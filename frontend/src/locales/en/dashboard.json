@@ -88,5 +88,17 @@
       "medium": "Medium",
       "low": "Low"
     }
+  },
+  "globalMap": {
+    "title": "Global Live DDoS Threat Map",
+    "subtitle": "Real-time worldwide DDoS attack telemetry (NETSCOUT Cyber Threat Horizon)",
+    "liveBadge": "Live",
+    "reload": "Reload",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "openExternal": "Open full portal",
+    "loading": "Loading global threat map...",
+    "sourceNote": "Powered by NETSCOUT Cyber Threat Horizon (horizon.netscout.com).",
+    "fallbackHint": "Blocked by browser frame policy? Open directly →"
   }
 }

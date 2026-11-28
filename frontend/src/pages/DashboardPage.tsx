@@ -38,6 +38,7 @@ import type { DashboardRange, OverviewData, TopBy } from '../services/dashboardS
 import { listServers, type Server } from '../services/serversService'
 import { cn, formatNumber } from '../utils/format'
 import { SurgeBanner } from './dashboard/OverviewSection'
+import GlobalDdosMap from './dashboard/GlobalDdosMap'
 import ServersPanel from './dashboard/ServersPanel'
 import ThreatMap from './dashboard/ThreatMap'
 import TimelineChart from './dashboard/TimelineChart'
@@ -374,6 +375,8 @@ export default function DashboardPage() {
           </div>
 
           <ThreatMap section={threat} onRetry={refresh} />
+
+          <GlobalDdosMap />
 
           {updatedAt && (
             <p className="text-center text-xs text-slate-600">

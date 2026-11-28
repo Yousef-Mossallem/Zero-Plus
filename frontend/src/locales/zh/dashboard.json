@@ -88,5 +88,17 @@
       "medium": "中危",
       "low": "低危"
     }
+  },
+  "globalMap": {
+    "title": "全球实时 DDoS 攻击地图",
+    "subtitle": "全球实时 DDoS 攻击遥测（NETSCOUT Cyber Threat Horizon）",
+    "liveBadge": "实时",
+    "reload": "重新加载",
+    "expand": "展开",
+    "collapse": "收起",
+    "openExternal": "独立窗口打开",
+    "loading": "正在加载全球威胁地图...",
+    "sourceNote": "数据来源：NETSCOUT Cyber Threat Horizon (horizon.netscout.com)。",
+    "fallbackHint": "被浏览器框架策略拦截？直接打开 →"
   }
 }

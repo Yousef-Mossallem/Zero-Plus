@@ -96,5 +96,17 @@
       "medium": "متوسط",
       "low": "منخفض"
     }
+  },
+  "globalMap": {
+    "title": "خريطة هجمات الـ DDoS العالمية المباشرة",
+    "subtitle": "رصد لحظي لهجمات حجب الخدمة حول العالم (NETSCOUT Cyber Threat Horizon)",
+    "liveBadge": "مباشر",
+    "reload": "إعادة تحميل",
+    "expand": "تكبير",
+    "collapse": "تصغير",
+    "openExternal": "فتح في نافذة مستقلة",
+    "loading": "جاري تحميل خريطة التهديدات العالمية...",
+    "sourceNote": "المصدر: NETSCOUT Cyber Threat Horizon (horizon.netscout.com).",
+    "fallbackHint": "لم تظهر الخريطة بسبب سياسة الحماية في المتصفح؟ افتحها مباشرة ←"
   }
 }
