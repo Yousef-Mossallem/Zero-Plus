@@ -74,6 +74,9 @@ export default function App() {
   // lang + dir على <html> حسب اللغة الحالية (وتحميل خط العربي)
   useDirection()
 
+  // ربط الإشعارات اللحظية في المستوى الأعلى مباشرة
+  useNotificationsLive()
+
   // حالة التحميل الأولية للتحقق من الجلسة
   const [isInitialized, setIsInitialized] = useState(false)
 
@@ -81,12 +84,27 @@ export default function App() {
   // Restore Session on App Load (بشكل آمن)
   // ----------------------------------------------------------------
   useEffect(() => {
+    let active = true
     const store = useAuthStore.getState()
-    // التحقق من وجود الدالة قبل استدعائها لمنع انهيار التطبيق
-    if (typeof (store as any).initializeAuth === 'function') {
-      (store as any).initializeAuth().then(() => setIsInitialized(true))
-    } else if (typeof (store as any).init === 'function') {
-      (store as any).init().then(() => setIsInitialized(true))
+    const initFn =
+      typeof (store as any).initializeAuth === 'function'
+        ? (store as any).initializeAuth
+        : typeof (store as any).init === 'function'
+          ? (store as any).init
+          : null
+
+    if (initFn) {
+      Promise.resolve(initFn())
+        .catch(() => {})
+        .finally(() => {
+          if (active) setIsInitialized(true)
+        })
+    } else {
+      setIsInitialized(true)
+    }
+
+    return () => {
+      active = false
     }
   }, [])
 
@@ -106,15 +124,6 @@ export default function App() {
       window.removeEventListener(SESSION_EXPIRED, handleSessionExpired)
     }
   }, [])
-
-  // ----------------------------------------------------------------
-  // Initialize Notifications Live (after auth is ready)
-  // ----------------------------------------------------------------
-  useEffect(() => {
-    if (isInitialized) {
-      useNotificationsLive()
-    }
-  }, [isInitialized])
 
   // ----------------------------------------------------------------
   // Render
