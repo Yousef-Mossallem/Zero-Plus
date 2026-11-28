@@ -56,8 +56,10 @@ export function Modal({
   footer?: ReactNode
   width?: string
 }) {
+  const { t, i18n } = useTranslation('common')
   useOverlayBehavior(open, onClose)
   if (!open) return null
+  const contentDir = i18n.dir(i18n.language)
 
   return (
     <div dir="ltr" className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4">
@@ -68,6 +70,7 @@ export function Modal({
       <div
         role="dialog"
         aria-modal="true"
+        dir={contentDir}
         className={cn(
           'zp-anim-scale-in relative flex w-full max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0b1224] shadow-2xl shadow-black/60 sm:max-h-[calc(100dvh-2rem)]',
           width,
@@ -158,7 +161,7 @@ export function Drawer({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-500 hover:bg-white/5 hover:text-white"
-            aria-label="Close"
+            aria-label={t('actions.close', 'Close')}
           >
             <X className="h-5 w-5" />
           </button>

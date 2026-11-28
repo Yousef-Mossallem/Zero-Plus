@@ -62,13 +62,15 @@ function extraValidate(form: ServerForm): Record<string, string> {
     }
   }
 
-  if (form.originIp.includes(':')) {
-    errs.originIp = 'validation.originIp.ipv6'
-  }
+  if (form.connectionType === 'ORIGIN') {
+    if (form.originIp.includes(':')) {
+      errs.originIp = 'validation.originIp.ipv6'
+    }
 
-  const port = form.originPort.trim()
-  if (port !== '' && BLOCKED_PORTS.has(Number(port))) {
-    errs.originPort = 'validation.originPort.reserved'
+    const port = form.originPort.trim()
+    if (port !== '' && BLOCKED_PORTS.has(Number(port))) {
+      errs.originPort = 'validation.originPort.reserved'
+    }
   }
 
   return errs
@@ -130,9 +132,9 @@ export function ServerFormModal({
       server
         ? {
             domain: server.domain,
-            connectionType: server.setupMode ?? ((server.agentToken || server.tunnelUp) ? 'GUARD' : 'ORIGIN'),
-            originIp: server.originIp,
-            originPort: String(server.originPort),
+            connectionType: server.setupMode ?? ((server.agentToken || server.agentTokenHash || server.tunnelUp) ? 'GUARD' : 'ORIGIN'),
+            originIp: server.originIp ?? '',
+            originPort: String(server.originPort ?? 443),
             sslEnabled: server.sslEnabled,
             mode: server.mode,
           }
@@ -159,15 +161,27 @@ export function ServerFormModal({
   }
 
   // What will an edit change? (to warn before saving)
+  const isEditingGuard = server?.setupMode === 'GUARD'
+  const isFormGuard = (server?.setupMode ?? form.connectionType) === 'GUARD'
+
   const pending = useMemo(() => {
     if (!server) return null
+    const domainChanged = normalizeDomain(form.domain) !== server.domain
+    if (isEditingGuard) {
+      return {
+        domain: domainChanged,
+        origin: false,
+        ssl: false,
+      }
+    }
     return {
-      domain: normalizeDomain(form.domain) !== server.domain,
+      domain: domainChanged,
       origin:
-        form.originIp.trim() !== server.originIp || form.originPort.trim() !== String(server.originPort),
+        form.originIp.trim() !== (server.originIp ?? '') ||
+        form.originPort.trim() !== String(server.originPort),
       ssl: form.sslEnabled !== server.sslEnabled,
     }
-  }, [form, server])
+  }, [form, server, isEditingGuard])
 
   const submit = async () => {
     if (busy) return
@@ -187,7 +201,7 @@ export function ServerFormModal({
         const patch: UpdateServerInput = {}
         if (domain !== server.domain) patch.domain = domain
         if (!isGuard) {
-          if (form.originIp.trim() !== server.originIp) patch.originIp = form.originIp.trim()
+          if (form.originIp.trim() !== (server.originIp ?? '')) patch.originIp = form.originIp.trim()
           if (Number(form.originPort) !== server.originPort) patch.originPort = Number(form.originPort)
           if (form.sslEnabled !== server.sslEnabled) patch.sslEnabled = form.sslEnabled
         }
@@ -206,8 +220,8 @@ export function ServerFormModal({
         // Guard servers never open the Origin DNS flow
         onSaved(updatedServer, isGuard ? undefined : dnsRes)
       } else if (isGuard) {
-        const res = await createServer({ domain, setupMode: 'GUARD' })
-        toast.success(t('form.toast.added'), t('form.toast.addedDesc'))
+        const res = await createServer({ domain, setupMode: 'GUARD', mode: form.mode })
+        toast.success(t('form.toast.added'), t('form.toast.addedGuardDesc'))
         try {
           const tunnelRes = await enableTunnel(res.server.id)
           onTunnelCreated?.(res.server, tunnelRes)
@@ -272,7 +286,13 @@ export function ServerFormModal({
       open={open}
       onClose={busy ? () => {} : onClose}
       title={server ? t('form.editTitle') : t('form.addTitle')}
-      description={server ? t('form.editDesc') : t('form.addDesc')}
+      description={
+        server
+          ? isEditingGuard
+            ? t('form.editGuardDesc')
+            : t('form.editDesc')
+          : t('form.addDesc')
+      }
       icon={ServerIcon}
       footer={
         <>
@@ -442,24 +462,26 @@ export function ServerFormModal({
           )}
         </Field>
 
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/3 px-4 py-3">
-          <div>
-            <p className="text-sm font-medium text-white">{t('form.https.title')}</p>
-            <p className="text-xs text-slate-500">{t('form.https.hint')}</p>
+        {!isFormGuard && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/3 px-4 py-3">
+            <div>
+              <p className="text-sm font-medium text-white">{t('form.https.title')}</p>
+              <p className="text-xs text-slate-500">{t('form.https.hint')}</p>
+            </div>
+            <Toggle
+              checked={form.sslEnabled}
+              onChange={(v) => {
+                sslTouched.current = true
+                set('sslEnabled', v)
+              }}
+              disabled={busy}
+              label={t('form.https.title')}
+            />
           </div>
-          <Toggle
-            checked={form.sslEnabled}
-            onChange={(v) => {
-              sslTouched.current = true
-              set('sslEnabled', v)
-            }}
-            disabled={busy}
-            label={t('form.https.title')}
-          />
-        </div>
+        )}
 
         {/* What this edit will cause (from the backend’s behaviour) */}
-        {pending?.domain && (
+        {pending?.domain && !isEditingGuard && (
           <Notice tone="amber">
             {t('form.notice.domain')}
           </Notice>

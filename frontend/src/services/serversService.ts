@@ -36,7 +36,8 @@ export interface Server {
   // ---- أساسي ----
   id: string
   domain: string
-  originIp: string
+  /** null for GUARD servers; IPv4 string for ORIGIN servers */
+  originIp: string | null
   originPort: number
   status: ServerStatus
   mode: ServerMode
@@ -148,7 +149,7 @@ export interface ServersQuery {
   setupMode?: SetupMode
   tunnelUp?: boolean
   search?: string
-  sortBy?: 'createdAt' | 'updatedAt' | 'domain' | 'status'
+  sortBy?: 'createdAt' | 'updatedAt' | 'domain' | 'status' | 'lastAgentAt'
   sortOrder?: 'asc' | 'desc'
 }
 
@@ -156,9 +157,16 @@ export interface ServersListResult {
   data: Server[]
   pagination: Pagination
   summary: Record<ServerStatus, number>
+  setupSummary?: Record<SetupMode, number>
 }
 
 export type SetupMode = 'ORIGIN' | 'GUARD'
+
+export interface GuardInstructions {
+  nextAction: 'ENABLE_TUNNEL'
+  steps: string[]
+  warnings: string[]
+}
 
 /** POST /servers — setupMode is sent explicitly and is immutable afterwards */
 export type CreateServerInput =
@@ -174,6 +182,7 @@ export type CreateServerInput =
       // GUARD: the backend rejects origin fields (ORIGIN_FIELDS_NOT_ALLOWED_FOR_GUARD)
       domain: string
       setupMode: 'GUARD'
+      mode?: ServerMode
     }
 
 /** PATCH /servers/:id — setupMode can never be changed */
@@ -213,12 +222,15 @@ export interface ServerStatusEvent {
   id: string
   organizationId: string
   domain: string
+  setupMode?: SetupMode
   status: ServerStatus
   previousStatus?: ServerStatus
   mode: ServerMode
   dnsVerified: boolean
   gatewayReachable: boolean
   originReachable: boolean
+  tunnelUp?: boolean
+  lastAgentAt?: string | null
   avgResponseTimeMs: number | null
   currentLoadPercent: number | null
 
@@ -331,11 +343,14 @@ export function mergeServerStatusEvent(server: Server, event: ServerStatusEvent)
   return {
     ...server,
     domain: event.domain,
+    ...(event.setupMode !== undefined ? { setupMode: event.setupMode } : {}),
     status: event.status,
     mode: event.mode,
     dnsVerified: event.dnsVerified,
     gatewayReachable: event.gatewayReachable,
     originReachable: event.originReachable,
+    ...(event.tunnelUp !== undefined ? { tunnelUp: event.tunnelUp } : {}),
+    ...(event.lastAgentAt !== undefined ? { lastAgentAt: event.lastAgentAt } : {}),
     avgResponseTimeMs: event.avgResponseTimeMs,
     currentLoadPercent: event.currentLoadPercent,
     maxRequestsPerSecond: event.maxRequestsPerSecond,
@@ -356,7 +371,12 @@ export async function listServers(query: ServersQuery = {}): Promise<ServersList
   const { data } = await api.get<{ success: boolean } & ServersListResult>('/servers', {
     params: cleanParams(query),
   })
-  return { data: data.data, pagination: data.pagination, summary: data.summary }
+  return {
+    data: data.data,
+    pagination: data.pagination,
+    summary: data.summary,
+    ...(data.setupSummary ? { setupSummary: data.setupSummary } : {}),
+  }
 }
 
 export async function getServer(id: string): Promise<Server> {
@@ -366,13 +386,28 @@ export async function getServer(id: string): Promise<Server> {
 
 export async function createServer(
   input: CreateServerInput,
-): Promise<{ message: string; server: Server; dns: DnsInstructions }> {
+): Promise<{
+  message: string
+  server: Server
+  setupMode?: SetupMode
+  dns?: DnsInstructions
+  guard?: GuardInstructions
+}> {
   const { data } = await api.post<{
     message: string
     data: Server
-    dns: DnsInstructions
+    setupMode?: SetupMode
+    dns?: DnsInstructions
+    guard?: GuardInstructions
   }>('/servers', input)
-  return { message: data.message, server: data.data, dns: data.dns }
+  return {
+    message: data.message,
+    server: data.data,
+    setupMode: data.setupMode ?? data.data.setupMode,
+    // Strict separation: never forward DNS for GUARD servers even if present
+    dns: (data.setupMode ?? data.data.setupMode) === 'GUARD' ? undefined : data.dns,
+    guard: data.guard,
+  }
 }
 
 export async function getServerDns(id: string): Promise<{

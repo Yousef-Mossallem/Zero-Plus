@@ -40,7 +40,23 @@
     "privacyNote": "Your biometrics never leave this device. Only the public key is sent.",
     "accepting": "Waiting for passkey...",
     "acceptButton": "Accept Invite & Register Passkey",
-    "trustNote": "Protected by Zero Plus passwordless authentication"
+    "trustNote": "Protected by Zero Plus passwordless authentication",
+    "errors": {
+      "webauthnCancelled": "Passkey verification was cancelled or timed out",
+      "webauthnAlreadyRegistered": "This device is already registered",
+      "webauthnUnsupported": "Your device or browser does not support Passkeys",
+      "webauthnSecurity": "Domain mismatch or insecure context. Contact your administrator.",
+      "webauthnAborted": "Operation was aborted",
+      "expired": "This invitation has expired. Request a new one.",
+      "alreadyUsed": "This invitation has already been accepted.",
+      "revoked": "This invitation has been revoked.",
+      "notFound": "Invitation not found or expired.",
+      "emailExists": "This email is already registered.",
+      "orgDisabled": "Organization is disabled. Contact your administrator.",
+      "challengeExpired": "Verification timed out. Please try again.",
+      "webauthnFailed": "Passkey verification failed. Please try again.",
+      "unexpected": "An unexpected error occurred. Please try again."
+    }
   },
   "members": {
     "search": "Search by name or email...",
@@ -59,6 +75,8 @@
     "noGroups": "No groups",
     "effectivePermissions": "Effective permissions ({{count}})",
     "morePermissions": "+{{count}} more",
+    "showAllPermissions": "Show all",
+    "showLessPermissions": "Show less",
     "overrides": "Individual overrides",
     "deny": "Deny",
     "grant": "Grant",
@@ -80,7 +98,9 @@
       "toggle": "Failed to update member status",
       "loadMember": "Failed to load member details",
       "groups": "Failed to update groups",
-      "override": "Failed to update override"
+      "override": "Failed to update override",
+      "loadGroups": "Failed to load groups",
+      "loadCatalog": "Failed to load permissions catalog"
     },
     "allRoles": "All roles",
     "allStatuses": "All statuses",
@@ -156,7 +176,13 @@
     "removeMember": "Remove from group",
     "currentMembers": "Current members ({{count}})",
     "noMembers": "This group has no members",
-    "confirmRemoveMember": "Remove {{name}} from this group?"
+    "confirmRemoveMember": "Remove {{name}} from this group?",
+    "selectAll": "Select all",
+    "clearAll": "Clear all",
+    "nameTooShort": "Group name must be at least {{min}} characters",
+    "permissionsTitle": "Permissions ({{count}})",
+    "noPermissions": "No permissions",
+    "viewDetails": "View details"
   },
   "invites": {
     "create": "Invite Member",
@@ -173,7 +199,8 @@
       "send": "Failed to send invite",
       "load": "Failed to load invites",
       "resend": "Failed to resend invite",
-      "revoke": "Failed to revoke invite"
+      "revoke": "Failed to revoke invite",
+      "refresh": "Failed to refresh the invites list"
     },
     "newTitle": "Invite a new member",
     "expiresHours": "Expires in (hours)",
@@ -193,7 +220,8 @@
       "status": "Status",
       "expiresAt": "Expires",
       "sentAt": "Sent",
-      "actions": "Actions"
+      "actions": "Actions",
+      "invitedBy": "Invited by"
     },
     "empty": "No invites",
     "range": "{{from}}–{{to}} of {{total}}",
@@ -208,7 +236,41 @@
       "revoked": "Invite revoked",
       "created": "Invite created"
     },
-    "confirmRevoke": "Revoke the invite for {{email}}?"
+    "confirmRevoke": "Revoke the invite for {{email}}?",
+    "emptyFiltered": "No invites match this filter",
+    "acceptedAt": "Accepted {{date}}",
+    "groupsCount": "{{count}} initial groups",
+    "emailTooLong": "Email must be 255 characters or fewer",
+    "groupsLoadFailed": "Failed to load groups",
+    "groupsLimit": "You can select up to {{max}} groups",
+    "ttl": {
+      "default": "Server default",
+      "hours": "{{count}} hours",
+      "days": "{{count}} days",
+      "custom": "Custom…"
+    },
+    "delivery": {
+      "sent": "Invitation emailed to {{email}}",
+      "skipped": "Invite saved for {{email}}, but email delivery is disabled",
+      "failed": "Invite saved for {{email}}, but the email could not be sent",
+      "manualHint": "Share the link below with the invitee manually.",
+      "failedHint": "Use the link below or resend the invite later.",
+      "reason": "Reason",
+      "link": "Invitation link",
+      "linkWarning": "Anyone with this link can join the organization — share it only with the invitee.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "Copy failed"
+    },
+    "resendModal": {
+      "title": "Resend invitation",
+      "body": "A new invitation link will be generated for {{email}}. The previous link will stop working.",
+      "expiredNote": "This invite has expired — resending makes it active again."
+    },
+    "revokeModal": {
+      "title": "Revoke invitation",
+      "hint": "The invitation link will stop working immediately."
+    }
   },
   "errors": {
     "noPermission": "You do not have permission to view this page"

@@ -44,6 +44,7 @@ import SimulationPage from '../pages/SimulationPage'
 import ProfilePage from '../pages/ProfilePage'
 import TeamPage from '../pages/TeamPage'
 import RequirePermission from '../components/RequirePermission'
+import DashboardLayout from '../components/DashboardLayout'
 
 // ------------------------------------------------------------------
 // Secondary (تفعّل لما الملفات تبقى جاهزة)
@@ -129,25 +130,32 @@ export default function AppRouter() {
       <Route path="/accept-invite/:token" element={<AcceptInvitePage />} />
 
       {/* ============================================================
-          Protected — محتاجة تسجيل دخول (من غير لغة في الرابط)
+          Protected — محتاجة تسجيل دخول + الـ Dashboard Layout (Navbar)
+          DashboardLayout بيعرض السايد بار بس للصفحات دي.
+          الصفحات العامة (login / signup / accept-invite…) مش هنا،
+          فمفيش Navbar بيظهر عليها.
       ============================================================ */}
 
-      <Route path="/dashboard" element={guard(<DashboardPage />)} />
-      <Route path="/servers" element={guard(<ServersPage />)} />
-      <Route path="/security-events" element={guard(<SecurityEventsPage />)} />
-      <Route path="/reputation" element={guard(<ReputationPage />)} />
-      <Route path="/organizations" element={guard(<OrganizationsPage />)} />
-      <Route path="/team" element={guard(
-          <RequirePermission permission="team:view">
-            <TeamPage />
-          </RequirePermission>,
-        )} />
-      <Route path="/policies" element={guard(<PoliciesPage />)} />
-      <Route path="/reports" element={guard(<ReportsPage />)} />
-      <Route path="/notifications" element={guard(<NotificationsPage />)} />
-      <Route path="/simulation" element={guard(<SimulationPage />)} />
-      <Route path="/profile" element={guard(<ProfilePage />)} />
-      <Route path="/team" element={guard(<TeamPage />)} />
+      <Route element={<DashboardLayout />}>
+        <Route path="/dashboard" element={guard(<DashboardPage />)} />
+        <Route path="/servers" element={guard(<ServersPage />)} />
+        <Route path="/security-events" element={guard(<SecurityEventsPage />)} />
+        <Route path="/reputation" element={guard(<ReputationPage />)} />
+        <Route path="/organizations" element={guard(<OrganizationsPage />)} />
+        <Route
+          path="/team"
+          element={guard(
+            <RequirePermission permission="team:view">
+              <TeamPage />
+            </RequirePermission>,
+          )}
+        />
+        <Route path="/policies" element={guard(<PoliciesPage />)} />
+        <Route path="/reports" element={guard(<ReportsPage />)} />
+        <Route path="/notifications" element={guard(<NotificationsPage />)} />
+        <Route path="/simulation" element={guard(<SimulationPage />)} />
+        <Route path="/profile" element={guard(<ProfilePage />)} />
+      </Route>
 
       {/* لما الصفحات دي تجهز:
           <Route path="/live-traffic" element={guard(<LiveTrafficPage />)} />

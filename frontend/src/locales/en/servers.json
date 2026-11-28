@@ -316,7 +316,8 @@
       "addedDesc": "Follow the DNS steps to activate protection.",
       "updateFailed": "Could not update server",
       "addFailed": "Could not add server",
-      "tunnelFailed": "Server created, but enabling the tunnel failed"
+      "tunnelFailed": "Server created, but enabling the tunnel failed",
+      "addedGuardDesc": "Guard server created. Configure the agent tunnel to activate protection."
     },
     "connectionType": {
       "origin": "Standard Origin",
@@ -325,7 +326,9 @@
       "guardDesc": "Encrypted tunnel with an Agent installed on your server.",
       "guardNotice": "In Guard mode you do not need an origin IP. A secure tunnel is created and an install command is generated to run on your server.",
       "label": "Setup type"
-    }
+    },
+    "addedGuardDesc": "Guard server created. Configure the agent tunnel to activate protection.",
+    "editGuardDesc": "Edit Guard server settings."
   },
   "validation": {
     "domain": {
@@ -375,7 +378,12 @@
     "step3": "The tunnel status on the server card will automatically switch to «Online».",
     "docsLink": "Installation & Troubleshooting Docs",
     "copyFailed": "Failed to copy to clipboard",
-    "enableFailed": "Failed to enable agent"
+    "enableFailed": "Failed to enable agent",
+    "channels": {
+      "script": "Install Script",
+      "docker": "Docker",
+      "binary": "Binary"
+    }
   },
   "errors": {
     "probeNotAvailableForGuard": "Probe is not available for Guard servers.",

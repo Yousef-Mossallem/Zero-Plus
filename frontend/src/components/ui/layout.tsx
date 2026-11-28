@@ -4,33 +4,24 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import Navbar from '../Navbar'
 import { cn } from '../../utils/format'
 import type { Decision } from '../../services/types'
 import { TONE_BADGE, TONE_ICON, type IconType, type Tone } from './tones'
 
 // ==================================================================
-// PageShell: الهيكل العام (Navbar + محتوى الصفحة)
-// i18n: شلنا dir="ltr" الثابت، فالصفحة بتاخد اتجاه <html> (rtl للعربي)
-// والـ Navbar بيبقى على اليمين تلقائياً لأنه بيستخدم start/end.
+// PageShell: محتوى الصفحة فقط (بدون Navbar)
+// الـ Navbar والـ flex container بيجوا من DashboardLayout اللي بيلف
+// الصفحات المحمية في AppRouter.
+// الصفحات العامة (Login / AcceptInvite…) مش بتستخدم DashboardLayout
+// فمفيش Navbar بيظهر عليها.
 // ==================================================================
 
 export function PageShell({ children }: { children: ReactNode }) {
   return (
-    <div className="relative flex min-h-screen w-full text-white">
-      {/* توهجات خلفية ثابتة (start/end عشان تتقلب مع الاتجاه) */}
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -start-40 top-1/4 h-105 w-105 rounded-full bg-cyan-500/8 blur-[120px]" />
-        <div className="absolute -end-40 bottom-1/4 h-95 w-95 rounded-full bg-indigo-600/10 blur-[110px]" />
-      </div>
-
-      <Navbar />
-
-      {/* pt-20 على الموبايل عشان الـ Top Bar الثابت (h-14) */}
-      <main className="min-w-0 flex-1 px-4 pb-12 pt-20 sm:px-6 lg:px-8 lg:pt-8">
-        <div className="mx-auto w-full max-w-7xl space-y-6">{children}</div>
-      </main>
-    </div>
+    /* pt-20 على الموبايل عشان الـ Top Bar الثابت (h-14) */
+    <main className="min-w-0 flex-1 px-4 pb-12 pt-20 sm:px-6 lg:px-8 lg:pt-8">
+      <div className="mx-auto w-full max-w-7xl space-y-6">{children}</div>
+    </main>
   )
 }
 

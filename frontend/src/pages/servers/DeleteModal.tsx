@@ -100,9 +100,15 @@ export function DeleteModal({
             <p dir="ltr" className="break-all text-start text-sm font-semibold text-white">
               {server.domain}
             </p>
-            <p dir="ltr" className="mt-0.5 text-start font-mono text-xs text-slate-500">
-              {t('delete.origin', { addr: `${server.originIp}:${server.originPort}` })}
-            </p>
+            {server.setupMode === 'GUARD' ? (
+              <p className="mt-0.5 text-xs text-cyan-400/80">
+                {t('card.setupMode.GUARD')}
+              </p>
+            ) : (
+              <p dir="ltr" className="mt-0.5 text-start font-mono text-xs text-slate-500">
+                {t('delete.origin', { addr: `${server.originIp ?? '—'}:${server.originPort}` })}
+              </p>
+            )}
           </div>
         )}
 

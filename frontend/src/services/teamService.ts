@@ -1,50 +1,137 @@
 // frontend/src/services/teamService.ts
 // ==================================================================
 // Zero Plus - Team Management Service
-// يتوافق مع:
-//   GET  /team/members
-//   GET  /team/members/:userId
-//   PATCH /team/members/:userId
-//   PUT  /team/members/:userId/groups
-//   POST /team/members/:userId/deactivate
-//   POST /team/members/:userId/activate
-//   PUT  /team/members/:userId/overrides
-//   PATCH /team/members/:userId/overrides
-//   DELETE /team/members/:userId/overrides
-//   POST /team/members/:userId/refresh-token
-//   GET  /team/groups
-//   GET  /team/groups/:groupId
-//   POST /team/groups
-//   PATCH /team/groups/:groupId
-//   DELETE /team/groups/:groupId
-//   POST /team/groups/:groupId/members
-//   DELETE /team/groups/:groupId/members
-//   GET  /team/invites
-//   POST /team/invites
-//   POST /team/invites/:inviteId/resend
-//   POST /team/invites/:inviteId/revoke
-//   GET  /team/permissions-catalog
-//   POST /team/ensure-system-groups
+// مطابق لـ backend/src/modules/team (team.routes.ts / team.service.ts / team.schema.ts)
+//
+// عقد الـ Backend (كل الردود): { success: true, data: ... }
+//   - قوائم (members / groups / invites): data = { items, page, limit, total }
+//   - عضو (GET/PATCH role/PUT groups/overrides): data = عضو كامل
+//       { id, email, fullName, role, isActive, lastLoginAt, createdAt, invitedById,
+//         groups[], overrides[], permissions[] }   (+ حقول Prisma الخام الزيادة بنتجاهلها)
+//   - activate / deactivate / deleteGroup / removeGroupMembers / revokeInvite: data = { ok: true }
+//   - addGroupMembers: data = { ok: true, added }
+//   - createGroup / updateGroup: data = صف Prisma خام (بدون membersCount)
+//   - getGroup: data = مجموعة + members[] (بيانات مستخدم مختصرة بس)
+//   - createInvite / resendInvite: data = { invite, email }
+//   - الأخطاء: { success: false, error: { code, message, messageAr, details? } }
+//
+// كل unwrap والتحقق من الشكل بيحصل هنا فقط. لو الرد مش مطابق للعقد بنرمي
+// TeamContractError بدل ما نخمّن قيم (مثلاً ما نفترضش role = VIEWER).
+// الاستثناء الوحيد: المصفوفات (groups / overrides / permissions / items الداخلية)
+// لو جت null أو غايبة بتتحوّل لـ [].
 // ==================================================================
 
 import api from './api'
 import { cleanParams } from './types'
 
 // ==================================================================
-// Shared response wrapper
+// Envelope + contract helpers
 // ==================================================================
 
-interface ApiResponse<T> {
-  success: boolean
-  message?: string
-  data: T
-}
-
-interface PaginatedResponse<T> {
+export interface PaginatedResponse<T> {
   items: T[]
   page: number
   limit: number
   total: number
+}
+
+/** الرد من الـ Backend مش مطابق للعقد (شكل غير متوقع) — خطأ برمجي/نشر، مش خطأ مستخدم */
+export class TeamContractError extends Error {
+  readonly endpoint: string
+  constructor(endpoint: string, detail: string) {
+    super(`[team] ${endpoint}: ${detail}`)
+    this.name = 'TeamContractError'
+    this.endpoint = endpoint
+  }
+}
+
+type Obj = Record<string, unknown>
+
+function isObj(v: unknown): v is Obj {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
+}
+
+/** يفكّ { success, data } ويتأكد إن الغلاف سليم */
+function unwrap(res: { data?: unknown } | undefined, endpoint: string): unknown {
+  const body = res?.data
+  if (!isObj(body) || body.success !== true || !('data' in body) || body.data == null) {
+    throw new TeamContractError(endpoint, 'expected { success: true, data } envelope')
+  }
+  return body.data
+}
+
+function obj(v: unknown, endpoint: string, what: string): Obj {
+  if (!isObj(v)) throw new TeamContractError(endpoint, `${what} is not an object`)
+  return v
+}
+
+function str(o: Obj, key: string, endpoint: string): string {
+  const v = o[key]
+  if (typeof v !== 'string') throw new TeamContractError(endpoint, `field "${key}" must be a string`)
+  return v
+}
+
+function strOrNull(o: Obj, key: string, endpoint: string): string | null {
+  const v = o[key]
+  if (v == null) return null
+  if (typeof v !== 'string') throw new TeamContractError(endpoint, `field "${key}" must be a string or null`)
+  return v
+}
+
+function bool(o: Obj, key: string, endpoint: string): boolean {
+  const v = o[key]
+  if (typeof v !== 'boolean') throw new TeamContractError(endpoint, `field "${key}" must be a boolean`)
+  return v
+}
+
+function num(o: Obj, key: string, endpoint: string): number {
+  const v = o[key]
+  if (typeof v !== 'number' || !Number.isFinite(v)) {
+    throw new TeamContractError(endpoint, `field "${key}" must be a number`)
+  }
+  return v
+}
+
+/** null/undefined → []، أي نوع تاني غير Array → خطأ عقد */
+function list(o: Obj, key: string, endpoint: string): unknown[] {
+  const v = o[key]
+  if (v == null) return []
+  if (!Array.isArray(v)) throw new TeamContractError(endpoint, `field "${key}" must be an array`)
+  return v
+}
+
+function strList(o: Obj, key: string, endpoint: string): string[] {
+  return list(o, key, endpoint).map((x) => {
+    if (typeof x !== 'string') throw new TeamContractError(endpoint, `"${key}" must contain strings only`)
+    return x
+  })
+}
+
+function oneOf<T extends string>(value: unknown, allowed: readonly T[], key: string, endpoint: string): T {
+  if (typeof value !== 'string' || !(allowed as readonly string[]).includes(value)) {
+    throw new TeamContractError(endpoint, `field "${key}" has unexpected value`)
+  }
+  return value as T
+}
+
+function normalizePage<T>(
+  data: unknown,
+  endpoint: string,
+  mapItem: (raw: unknown) => T,
+): PaginatedResponse<T> {
+  const o = obj(data, endpoint, 'data')
+  if (!Array.isArray(o.items)) throw new TeamContractError(endpoint, 'field "items" must be an array')
+  return {
+    items: o.items.map(mapItem),
+    page: num(o, 'page', endpoint),
+    limit: num(o, 'limit', endpoint),
+    total: num(o, 'total', endpoint),
+  }
+}
+
+/** { ok: true } */
+function expectOk(data: unknown, endpoint: string): void {
+  if (!isObj(data) || data.ok !== true) throw new TeamContractError(endpoint, 'expected { ok: true }')
 }
 
 // ==================================================================
@@ -54,14 +141,23 @@ interface PaginatedResponse<T> {
 export type TeamRole = 'OWNER' | 'ADMIN' | 'ANALYST' | 'VIEWER'
 export type EditableRole = 'ADMIN' | 'ANALYST' | 'VIEWER'
 
+const TEAM_ROLES: readonly TeamRole[] = ['OWNER', 'ADMIN', 'ANALYST', 'VIEWER']
+
 export interface GroupSummary {
   id: string
   name: string
+  /** GET /members/:id فقط */
+  permissions?: string[]
+  /** GET /members/:id فقط */
+  isSystem?: boolean
 }
 
 export interface Override {
   permission: string
   isDeny: boolean
+  /** GET /members/:id فقط */
+  id?: string
+  createdAt?: string
 }
 
 export interface TeamMember {
@@ -102,8 +198,17 @@ export interface TeamGroup {
   updatedAt: string
 }
 
+/** مستخدم داخل GET /groups/:id — بيانات مختصرة فقط (مفيش groups/overrides/permissions) */
+export interface GroupMemberUser {
+  id: string
+  email: string
+  fullName: string
+  role: TeamRole
+  isActive: boolean
+}
+
 export interface TeamGroupDetail extends TeamGroup {
-  members: TeamMember[]
+  members: GroupMemberUser[]
 }
 
 export interface ListGroupsParams {
@@ -130,17 +235,58 @@ export interface UpdateGroupBody {
 
 export type InviteStatus = 'PENDING' | 'ACCEPTED' | 'EXPIRED' | 'REVOKED'
 
+const INVITE_STATUSES: readonly InviteStatus[] = ['PENDING', 'ACCEPTED', 'EXPIRED', 'REVOKED']
+
+export interface InviteSender {
+  id: string
+  fullName: string
+  email: string
+}
+
+/** عنصر في GET /team/invites */
 export interface TeamInvite {
   id: string
   email: string
-  role: EditableRole
+  role: TeamRole
   status: InviteStatus
   expiresAt: string
   createdAt: string
-  invitedById: string | null
-  initialGroupIds?: string[]
-  acceptUrl?: string // تظهر في dev لو الإيميل اتعطل
+  usedAt: string | null
+  initialGroupIds: string[]
+  invitedBy: InviteSender | null
 }
+
+/** الدعوة داخل رد create/resend (حقول أقل من القائمة) */
+export interface InviteSummary {
+  id: string
+  email: string
+  role: TeamRole
+  status: InviteStatus
+  expiresAt: string
+  /** create فقط */
+  createdAt?: string
+  /** create فقط */
+  initialGroupIds?: string[]
+}
+
+export interface InviteEmailResult {
+  ok: boolean
+  skipped: boolean
+  /** create فقط */
+  id?: string
+  /** بتظهر لما الإيميل متعطّل (dev) */
+  acceptUrl?: string
+  error?: string
+}
+
+/** رد createInvite و resendInvite */
+export interface InviteDeliveryResult {
+  invite: InviteSummary
+  email: InviteEmailResult
+}
+
+/** @deprecated استخدم InviteDeliveryResult */
+export type CreateInviteResult = InviteDeliveryResult
 
 export interface ListInvitesParams {
   status?: InviteStatus
@@ -153,15 +299,6 @@ export interface CreateInviteBody {
   role?: EditableRole
   initialGroupIds?: string[]
   expiresInHours?: number
-}
-
-export interface CreateInviteResult {
-  invite: TeamInvite
-  email: {
-    ok: boolean
-    skipped?: boolean
-    acceptUrl?: string
-  }
 }
 
 // ==================================================================
@@ -186,250 +323,297 @@ export interface PermissionsCatalog {
 }
 
 // ==================================================================
-// Members API
+// Normalizers
 // ==================================================================
 
-/**
- * Normalizes a member payload from the Backend into the strict TeamMember shape.
- * GET /team/members/:id spreads Prisma fields (`groupMemberships`, `permissionOverrides`)
- * and also attaches mapped `groups` / `overrides` / `permissions`.
- * List endpoint returns the mapped shape. Some mutations (e.g. role update) historically
- * returned a partial user without arrays — we always coerce to real arrays here so
- * components never see undefined.
- */
-type RawMember = Partial<Omit<TeamMember, 'groups' | 'overrides' | 'permissions'>> & {
-  id: string
-  groups?: GroupSummary[] | null
-  groupMemberships?: Array<{ group?: GroupSummary | null } | GroupSummary> | null
-  overrides?: Override[] | null
-  permissionOverrides?: Override[] | null
-  permissions?: string[] | null
+function normalizeGroupSummary(raw: unknown, ep: string): GroupSummary {
+  const g = obj(raw, ep, 'group')
+  const out: GroupSummary = { id: str(g, 'id', ep), name: str(g, 'name', ep) }
+  if (g.permissions != null) out.permissions = strList(g, 'permissions', ep)
+  if (typeof g.isSystem === 'boolean') out.isSystem = g.isSystem
+  return out
 }
 
-function normalizeMember(raw: RawMember): TeamMember {
-  // Prefer explicit `groups`; fall back to Prisma relation shape
-  let groups: GroupSummary[] = []
-  if (Array.isArray(raw.groups)) {
-    groups = raw.groups.filter(Boolean).map((g) => ({ id: g.id, name: g.name }))
-  } else if (Array.isArray(raw.groupMemberships)) {
-    groups = raw.groupMemberships
-      .map((m) => {
-        if (m && typeof m === 'object' && 'group' in m && m.group) {
-          return { id: m.group.id, name: m.group.name }
-        }
-        if (m && typeof m === 'object' && 'id' in m && 'name' in m) {
-          return { id: (m as GroupSummary).id, name: (m as GroupSummary).name }
-        }
-        return null
-      })
-      .filter((g): g is GroupSummary => g != null)
-  }
+function normalizeOverride(raw: unknown, ep: string): Override {
+  const o = obj(raw, ep, 'override')
+  const out: Override = { permission: str(o, 'permission', ep), isDeny: bool(o, 'isDeny', ep) }
+  if (typeof o.id === 'string') out.id = o.id
+  if (typeof o.createdAt === 'string') out.createdAt = o.createdAt
+  return out
+}
 
-  const overrides: Override[] = Array.isArray(raw.overrides)
-    ? raw.overrides
-    : Array.isArray(raw.permissionOverrides)
-      ? raw.permissionOverrides
-      : []
-
-  const permissions: string[] = Array.isArray(raw.permissions) ? raw.permissions : []
-
+function normalizeMember(raw: unknown, ep: string): TeamMember {
+  const m = obj(raw, ep, 'member')
   return {
-    id: raw.id,
-    email: raw.email ?? '',
-    fullName: raw.fullName ?? '',
-    role: (raw.role as TeamRole) ?? 'VIEWER',
-    isActive: Boolean(raw.isActive),
-    lastLoginAt: raw.lastLoginAt ?? null,
-    createdAt: raw.createdAt ?? '',
-    invitedById: raw.invitedById ?? null,
-    groups,
-    overrides,
-    permissions,
+    id: str(m, 'id', ep),
+    email: str(m, 'email', ep),
+    fullName: strOrNull(m, 'fullName', ep) ?? '',
+    role: oneOf(m.role, TEAM_ROLES, 'role', ep),
+    isActive: bool(m, 'isActive', ep),
+    lastLoginAt: strOrNull(m, 'lastLoginAt', ep),
+    createdAt: str(m, 'createdAt', ep),
+    invitedById: strOrNull(m, 'invitedById', ep),
+    groups: list(m, 'groups', ep).map((g) => normalizeGroupSummary(g, ep)),
+    overrides: list(m, 'overrides', ep).map((o) => normalizeOverride(o, ep)),
+    permissions: strList(m, 'permissions', ep),
   }
 }
+
+function normalizeGroup(raw: unknown, ep: string, membersCount: number): TeamGroup {
+  const g = obj(raw, ep, 'group')
+  return {
+    id: str(g, 'id', ep),
+    name: str(g, 'name', ep),
+    description: strOrNull(g, 'description', ep),
+    permissions: strList(g, 'permissions', ep),
+    isSystem: bool(g, 'isSystem', ep),
+    membersCount,
+    createdAt: str(g, 'createdAt', ep),
+    updatedAt: str(g, 'updatedAt', ep),
+  }
+}
+
+function normalizeGroupListItem(raw: unknown, ep: string): TeamGroup {
+  const g = obj(raw, ep, 'group')
+  return normalizeGroup(g, ep, num(g, 'membersCount', ep))
+}
+
+function normalizeGroupMemberUser(raw: unknown, ep: string): GroupMemberUser {
+  const u = obj(raw, ep, 'group member')
+  return {
+    id: str(u, 'id', ep),
+    email: str(u, 'email', ep),
+    fullName: strOrNull(u, 'fullName', ep) ?? '',
+    role: oneOf(u.role, TEAM_ROLES, 'role', ep),
+    isActive: bool(u, 'isActive', ep),
+  }
+}
+
+function normalizeGroupDetail(raw: unknown, ep: string): TeamGroupDetail {
+  const g = obj(raw, ep, 'group')
+  const members = list(g, 'members', ep).map((u) => normalizeGroupMemberUser(u, ep))
+  return { ...normalizeGroup(g, ep, members.length), members }
+}
+
+function normalizeInviteSummary(raw: unknown, ep: string): InviteSummary {
+  const i = obj(raw, ep, 'invite')
+  const out: InviteSummary = {
+    id: str(i, 'id', ep),
+    email: str(i, 'email', ep),
+    role: oneOf(i.role, TEAM_ROLES, 'role', ep),
+    status: oneOf(i.status, INVITE_STATUSES, 'status', ep),
+    expiresAt: str(i, 'expiresAt', ep),
+  }
+  if (typeof i.createdAt === 'string') out.createdAt = i.createdAt
+  if (Array.isArray(i.initialGroupIds)) out.initialGroupIds = strList(i, 'initialGroupIds', ep)
+  return out
+}
+
+function normalizeInvite(raw: unknown, ep: string): TeamInvite {
+  const i = obj(raw, ep, 'invite')
+  let invitedBy: InviteSender | null = null
+  if (i.invitedBy != null) {
+    const s = obj(i.invitedBy, ep, 'invitedBy')
+    invitedBy = {
+      id: str(s, 'id', ep),
+      fullName: strOrNull(s, 'fullName', ep) ?? '',
+      email: str(s, 'email', ep),
+    }
+  }
+  return {
+    ...normalizeInviteSummary(i, ep),
+    createdAt: str(i, 'createdAt', ep),
+    usedAt: strOrNull(i, 'usedAt', ep),
+    initialGroupIds: strList(i, 'initialGroupIds', ep),
+    invitedBy,
+  }
+}
+
+function normalizeDelivery(raw: unknown, ep: string): InviteDeliveryResult {
+  const d = obj(raw, ep, 'data')
+  const e = obj(d.email, ep, 'email')
+  const email: InviteEmailResult = {
+    ok: bool(e, 'ok', ep),
+    skipped: e.skipped === true,
+  }
+  if (typeof e.id === 'string') email.id = e.id
+  if (typeof e.acceptUrl === 'string') email.acceptUrl = e.acceptUrl
+  if (typeof e.error === 'string') email.error = e.error
+  return { invite: normalizeInviteSummary(d.invite, ep), email }
+}
+
+// ==================================================================
+// Members API
+// ==================================================================
 
 export async function listMembers(
   params: ListMembersParams = {},
 ): Promise<PaginatedResponse<TeamMember>> {
-  const response = await api.get<
-    ApiResponse<PaginatedResponse<RawMember>>
-  >('/team/members', { params: cleanParams(params) })
-  const data = response.data.data
-  return { ...data, items: data.items.map(normalizeMember) }
+  const ep = 'GET /team/members'
+  const res = await api.get('/team/members', { params: cleanParams(params) })
+  return normalizePage(unwrap(res, ep), ep, (x) => normalizeMember(x, ep))
 }
 
 export async function getMember(userId: string): Promise<TeamMember> {
-  const response = await api.get<ApiResponse<RawMember>>(
-    `/team/members/${userId}`,
-  )
-  return normalizeMember(response.data.data)
+  const ep = 'GET /team/members/:userId'
+  const res = await api.get(`/team/members/${userId}`)
+  return normalizeMember(unwrap(res, ep), ep)
 }
 
-export async function updateMemberRole(
-  userId: string,
-  role: EditableRole,
-): Promise<TeamMember> {
-  // Backend updateMemberRole returns a partial user (id/email/role only).
-  // Always re-fetch the full member so the Drawer keeps groups/overrides/permissions.
-  await api.patch(`/team/members/${userId}`, { role })
-  return getMember(userId)
+/** الـ Backend بيرجّع العضو كامل (getMember) بعد التحديث */
+export async function updateMemberRole(userId: string, role: EditableRole): Promise<TeamMember> {
+  const ep = 'PATCH /team/members/:userId'
+  const res = await api.patch(`/team/members/${userId}`, { role })
+  return normalizeMember(unwrap(res, ep), ep)
 }
 
-export async function setMemberGroups(
-  userId: string,
-  groupIds: string[],
-): Promise<TeamMember> {
-  const response = await api.put<ApiResponse<RawMember>>(
-    `/team/members/${userId}/groups`,
-    { groupIds },
-  )
-  return normalizeMember(response.data.data)
+export async function setMemberGroups(userId: string, groupIds: string[]): Promise<TeamMember> {
+  const ep = 'PUT /team/members/:userId/groups'
+  const res = await api.put(`/team/members/${userId}/groups`, { groupIds })
+  return normalizeMember(unwrap(res, ep), ep)
 }
 
-export async function deactivateMember(userId: string): Promise<void> {
-  await api.post(`/team/members/${userId}/deactivate`)
+/** رد الـ Backend: { ok: true } — مش عضو. حدّث العضو بـ getMember(). */
+export async function deactivateMember(userId: string): Promise<{ ok: true }> {
+  const ep = 'POST /team/members/:userId/deactivate'
+  const res = await api.post(`/team/members/${userId}/deactivate`)
+  expectOk(unwrap(res, ep), ep)
+  return { ok: true }
 }
 
-export async function activateMember(userId: string): Promise<void> {
-  await api.post(`/team/members/${userId}/activate`)
+/** رد الـ Backend: { ok: true } — مش عضو. حدّث العضو بـ getMember(). */
+export async function activateMember(userId: string): Promise<{ ok: true }> {
+  const ep = 'POST /team/members/:userId/activate'
+  const res = await api.post(`/team/members/${userId}/activate`)
+  expectOk(unwrap(res, ep), ep)
+  return { ok: true }
 }
 
 /** استبدال كامل للـ overrides */
-export async function setMemberOverrides(
-  userId: string,
-  overrides: Override[],
-): Promise<TeamMember> {
-  const response = await api.put<ApiResponse<RawMember>>(
-    `/team/members/${userId}/overrides`,
-    { overrides },
-  )
-  return normalizeMember(response.data.data)
+export async function setMemberOverrides(userId: string, overrides: Override[]): Promise<TeamMember> {
+  const ep = 'PUT /team/members/:userId/overrides'
+  const body = { overrides: overrides.map(({ permission, isDeny }) => ({ permission, isDeny })) }
+  const res = await api.put(`/team/members/${userId}/overrides`, body)
+  return normalizeMember(unwrap(res, ep), ep)
 }
 
 /** إضافة/تعديل استثناء واحد */
-export async function patchMemberOverride(
-  userId: string,
-  override: Override,
-): Promise<TeamMember> {
-  const response = await api.patch<ApiResponse<RawMember>>(
-    `/team/members/${userId}/overrides`,
-    override,
-  )
-  return normalizeMember(response.data.data)
+export async function patchMemberOverride(userId: string, override: Override): Promise<TeamMember> {
+  const ep = 'PATCH /team/members/:userId/overrides'
+  const res = await api.patch(`/team/members/${userId}/overrides`, {
+    permission: override.permission,
+    isDeny: override.isDeny,
+  })
+  return normalizeMember(unwrap(res, ep), ep)
 }
 
 /** حذف استثناء واحد */
-export async function deleteMemberOverride(
-  userId: string,
-  permission: string,
-): Promise<TeamMember> {
-  const response = await api.delete<ApiResponse<RawMember>>(
-    `/team/members/${userId}/overrides`,
-    { data: { permission } },
-  )
-  return normalizeMember(response.data.data)
+export async function deleteMemberOverride(userId: string, permission: string): Promise<TeamMember> {
+  const ep = 'DELETE /team/members/:userId/overrides'
+  const res = await api.delete(`/team/members/${userId}/overrides`, { data: { permission } })
+  return normalizeMember(unwrap(res, ep), ep)
 }
 
 /** تجديد توكن عضو بعد تغيير صلاحياته */
 export async function refreshMemberToken(userId: string): Promise<{ token: string }> {
-  const response = await api.post<ApiResponse<{ token: string }>>(
-    `/team/members/${userId}/refresh-token`,
-  )
-  return response.data.data
+  const ep = 'POST /team/members/:userId/refresh-token'
+  const res = await api.post(`/team/members/${userId}/refresh-token`)
+  const d = obj(unwrap(res, ep), ep, 'data')
+  return { token: str(d, 'token', ep) }
 }
 
 // ==================================================================
 // Groups API
 // ==================================================================
 
-export async function listGroups(
-  params: ListGroupsParams = {},
-): Promise<PaginatedResponse<TeamGroup>> {
-  const response = await api.get<ApiResponse<PaginatedResponse<TeamGroup>>>(
-    '/team/groups',
-    { params: cleanParams(params) },
-  )
-  return response.data.data
+/** دايمًا { items: TeamGroup[], page, limit, total } — أو TeamContractError لو الرد مش مطابق */
+export async function listGroups(params: ListGroupsParams = {}): Promise<PaginatedResponse<TeamGroup>> {
+  const ep = 'GET /team/groups'
+  const res = await api.get('/team/groups', { params: cleanParams(params) })
+  return normalizePage(unwrap(res, ep), ep, (x) => normalizeGroupListItem(x, ep))
 }
 
 export async function getGroup(groupId: string): Promise<TeamGroupDetail> {
-  const response = await api.get<ApiResponse<TeamGroupDetail>>(
-    `/team/groups/${groupId}`,
-  )
-  return response.data.data
+  const ep = 'GET /team/groups/:groupId'
+  const res = await api.get(`/team/groups/${groupId}`)
+  return normalizeGroupDetail(unwrap(res, ep), ep)
 }
 
+/** الـ Backend بيرجّع صف المجموعة بدون membersCount — مجموعة جديدة = 0 أعضاء */
 export async function createGroup(body: CreateGroupBody): Promise<TeamGroup> {
-  const response = await api.post<ApiResponse<TeamGroup>>('/team/groups', body)
-  return response.data.data
+  const ep = 'POST /team/groups'
+  const res = await api.post('/team/groups', body)
+  return normalizeGroup(unwrap(res, ep), ep, 0)
 }
 
-export async function updateGroup(
-  groupId: string,
-  body: UpdateGroupBody,
-): Promise<TeamGroup> {
-  const response = await api.patch<ApiResponse<TeamGroup>>(
-    `/team/groups/${groupId}`,
-    body,
-  )
-  return response.data.data
+/**
+ * الـ Backend بيرجّع صف المجموعة بدون membersCount، فبنقرأ المجموعة تاني
+ * عشان العدد يطلع صح بدل ما نفترضه.
+ */
+export async function updateGroup(groupId: string, body: UpdateGroupBody): Promise<TeamGroup> {
+  const ep = 'PATCH /team/groups/:groupId'
+  const res = await api.patch(`/team/groups/${groupId}`, body)
+  unwrap(res, ep)
+  const { members: _members, ...group } = await getGroup(groupId)
+  return group
 }
 
-export async function deleteGroup(groupId: string): Promise<void> {
-  await api.delete(`/team/groups/${groupId}`)
+export async function deleteGroup(groupId: string): Promise<{ ok: true }> {
+  const ep = 'DELETE /team/groups/:groupId'
+  const res = await api.delete(`/team/groups/${groupId}`)
+  expectOk(unwrap(res, ep), ep)
+  return { ok: true }
 }
 
-export async function addGroupMembers(
-  groupId: string,
-  userIds: string[],
-): Promise<void> {
-  await api.post(`/team/groups/${groupId}/members`, { userIds })
+export async function addGroupMembers(groupId: string, userIds: string[]): Promise<{ added: number }> {
+  const ep = 'POST /team/groups/:groupId/members'
+  const res = await api.post(`/team/groups/${groupId}/members`, { userIds })
+  const d = obj(unwrap(res, ep), ep, 'data')
+  expectOk(d, ep)
+  return { added: num(d, 'added', ep) }
 }
 
-export async function removeGroupMembers(
-  groupId: string,
-  userIds: string[],
-): Promise<void> {
-  await api.delete(`/team/groups/${groupId}/members`, { data: { userIds } })
+export async function removeGroupMembers(groupId: string, userIds: string[]): Promise<{ ok: true }> {
+  const ep = 'DELETE /team/groups/:groupId/members'
+  const res = await api.delete(`/team/groups/${groupId}/members`, { data: { userIds } })
+  expectOk(unwrap(res, ep), ep)
+  return { ok: true }
 }
 
 // ==================================================================
 // Invites API
 // ==================================================================
 
-export async function listInvites(
-  params: ListInvitesParams = {},
-): Promise<PaginatedResponse<TeamInvite>> {
-  const response = await api.get<ApiResponse<PaginatedResponse<TeamInvite>>>(
-    '/team/invites',
-    { params: cleanParams(params) },
-  )
-  return response.data.data
+export async function listInvites(params: ListInvitesParams = {}): Promise<PaginatedResponse<TeamInvite>> {
+  const ep = 'GET /team/invites'
+  const res = await api.get('/team/invites', { params: cleanParams(params) })
+  return normalizePage(unwrap(res, ep), ep, (x) => normalizeInvite(x, ep))
 }
 
-export async function createInvite(
-  body: CreateInviteBody,
-): Promise<CreateInviteResult> {
-  const response = await api.post<ApiResponse<CreateInviteResult>>(
-    '/team/invites',
-    body,
-  )
-  return response.data.data
+export async function createInvite(body: CreateInviteBody): Promise<InviteDeliveryResult> {
+  const ep = 'POST /team/invites'
+  const res = await api.post('/team/invites', body)
+  return normalizeDelivery(unwrap(res, ep), ep)
 }
 
+/** الـ Backend بيرجّع { invite, email } (مش TeamInvite) */
 export async function resendInvite(
   inviteId: string,
   expiresInHours?: number,
-): Promise<TeamInvite> {
-  const response = await api.post<ApiResponse<TeamInvite>>(
+): Promise<InviteDeliveryResult> {
+  const ep = 'POST /team/invites/:inviteId/resend'
+  const res = await api.post(
     `/team/invites/${inviteId}/resend`,
     expiresInHours !== undefined ? { expiresInHours } : {},
   )
-  return response.data.data
+  return normalizeDelivery(unwrap(res, ep), ep)
 }
 
-export async function revokeInvite(inviteId: string): Promise<void> {
-  await api.post(`/team/invites/${inviteId}/revoke`)
+export async function revokeInvite(inviteId: string): Promise<{ ok: true }> {
+  const ep = 'POST /team/invites/:inviteId/revoke'
+  const res = await api.post(`/team/invites/${inviteId}/revoke`)
+  expectOk(unwrap(res, ep), ep)
+  return { ok: true }
 }
 
 // ==================================================================
@@ -437,40 +621,78 @@ export async function revokeInvite(inviteId: string): Promise<void> {
 // ==================================================================
 
 export async function getPermissionsCatalog(): Promise<PermissionsCatalog> {
-  const response = await api.get<ApiResponse<PermissionsCatalog>>(
-    '/team/permissions-catalog',
-  )
-  return response.data.data
+  const ep = 'GET /team/permissions-catalog'
+  const res = await api.get('/team/permissions-catalog')
+  const d = obj(unwrap(res, ep), ep, 'data')
+  return {
+    permissions: list(d, 'permissions', ep).map((raw) => {
+      const p = obj(raw, ep, 'permission')
+      return { id: str(p, 'id', ep), en: str(p, 'en', ep), ar: str(p, 'ar', ep) }
+    }),
+    systemGroupTemplates: list(d, 'systemGroupTemplates', ep).map((raw) => {
+      const t = obj(raw, ep, 'template')
+      return {
+        name: str(t, 'name', ep),
+        description: strOrNull(t, 'description', ep) ?? '',
+        permissions: strList(t, 'permissions', ep),
+      }
+    }),
+  }
 }
 
 export async function ensureSystemGroups(): Promise<{ created: number }> {
-  const response = await api.post<ApiResponse<{ created: number }>>(
-    '/team/ensure-system-groups',
-  )
-  return response.data.data
+  const ep = 'POST /team/ensure-system-groups'
+  const res = await api.post('/team/ensure-system-groups')
+  const d = obj(unwrap(res, ep), ep, 'data')
+  return { created: num(d, 'created', ep) }
 }
 
 // ==================================================================
-// Error helper — يفضّل الرسالة العربية لو موجودة
+// Error helper
+// الـ Backend: { success:false, error:{ code, message, messageAr, details? } }
 // ==================================================================
 
-export function getTeamErrorMessage(error: unknown, fallback = 'حدث خطأ'): string {
-  if (typeof error === 'object' && error !== null) {
+export type TeamErrorLang = 'ar' | 'en'
+
+function currentLang(): TeamErrorLang {
+  if (typeof document !== 'undefined') {
+    const l = document.documentElement.lang?.toLowerCase()
+    if (l) return l.startsWith('ar') ? 'ar' : 'en'
+  }
+  return 'ar'
+}
+
+/** كود الخطأ من الـ Backend (مثلاً GROUP_NAME_EXISTS) لو موجود */
+export function getTeamErrorCode(error: unknown): string | null {
+  const code = (error as { response?: { data?: { error?: { code?: unknown } } } })?.response?.data?.error?.code
+  return typeof code === 'string' ? code : null
+}
+
+/**
+ * يرجّع messageAr لو اللغة عربي (وإلا message). بدون رسالة من الـ Backend
+ * بيرجّع fallback اللي بعته الـ caller (المفروض مترجم بـ i18n).
+ * TeamContractError ما بيتعرضش للمستخدم — بيتسجل في الـ Console ويرجع fallback.
+ */
+export function getTeamErrorMessage(error: unknown, fallback?: string, lang: TeamErrorLang = currentLang()): string {
+  const defaultMsg = fallback ?? (lang === 'ar' ? 'حدث خطأ' : 'Something went wrong')
+
+  if (error instanceof TeamContractError) {
+    console.error(error)
+    return defaultMsg
+  }
+
+  if (isObj(error)) {
     const e = error as {
-      response?: {
-        data?: {
-          error?: { messageAr?: string; message?: string }
-          message?: string
-        }
-      }
+      response?: { data?: { error?: { messageAr?: string; message?: string }; message?: string } }
       message?: string
     }
-    const msgAr = e.response?.data?.error?.messageAr
-    if (msgAr) return msgAr
-    const msg = e.response?.data?.error?.message ?? e.response?.data?.message ?? e.message
-    if (msg) return msg
+    const be = e.response?.data?.error
+    const picked = lang === 'ar' ? (be?.messageAr ?? be?.message) : (be?.message ?? be?.messageAr)
+    if (picked) return picked
+    const generic = e.response?.data?.message ?? e.message
+    if (generic) return generic
   }
-  return fallback
+  return defaultMsg
 }
 
 // ==================================================================
@@ -502,6 +724,7 @@ const teamService = {
   getPermissionsCatalog,
   ensureSystemGroups,
   getTeamErrorMessage,
+  getTeamErrorCode,
 }
 
 export default teamService

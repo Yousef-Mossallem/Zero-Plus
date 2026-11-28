@@ -46,7 +46,6 @@ export interface AuthUser {
   /** الصلاحيات النهائية (GET /auth/me) — OWNER = كل الصلاحيات */
   permissions?: string[]
   organizationId: string
-  permissions?: string[]
   lastLoginAt?: string | null
   createdAt?: string
   uiPreferences?: unknown

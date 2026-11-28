@@ -6,7 +6,7 @@ import type { TeamRole } from '../../services/teamService'
 
 export function formatRole(role: TeamRole | string): string {
   // المفتاح ديناميكي (حسب الدور) فمنعدّي على الـ typed keys
-  const tr = i18n.t.bind(i18n) as (key: string, opts?: Record<string, unknown>) => string
+  const tr = i18n.t.bind(i18n) as unknown as (key: string, opts?: Record<string, unknown>) => string
   return tr(`team:roles.${String(role).toLowerCase()}`, { defaultValue: String(role) })
 }
 
@@ -36,9 +36,26 @@ export function inviteStatusColor(status: string): string {
   return map[status] ?? 'text-slate-400 bg-slate-500/10 border-slate-400/20'
 }
 
+/** لغات المشروع: ar / en / de / zh — كل لغة بتاخد locale التواريخ بتاعها (مش ar أو en بس) */
+function dateLocale(): string {
+  const lang = i18n.language?.toLowerCase() ?? 'en'
+  if (lang.startsWith('ar')) return 'ar-EG'
+  if (lang.startsWith('de')) return 'de-DE'
+  if (lang.startsWith('zh')) return 'zh-CN'
+  return 'en-US'
+}
+
+/** تاريخ غير صالح (ISO بايظ) → '—' بدل "Invalid Date" */
+function parseDate(iso: string | null | undefined): Date | null {
+  if (!iso) return null
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
 export function formatDate(iso: string | null | undefined): string {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleDateString((i18n.language?.startsWith('ar') ? 'ar-EG' : 'en-US'), {
+  const d = parseDate(iso)
+  if (!d) return '—'
+  return d.toLocaleDateString(dateLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -46,8 +63,9 @@ export function formatDate(iso: string | null | undefined): string {
 }
 
 export function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleString((i18n.language?.startsWith('ar') ? 'ar-EG' : 'en-US'), {
+  const d = parseDate(iso)
+  if (!d) return '—'
+  return d.toLocaleString(dateLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

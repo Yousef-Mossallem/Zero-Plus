@@ -536,7 +536,9 @@ export const useAuthStore = create<AuthState>()(
 
       hasPermission: (permission: string) => {
         const user = get().user
-        return user?.permissions?.includes(permission) ?? false
+        if (!user) return false
+        if (user.role === 'OWNER') return true
+        return Array.isArray(user.permissions) && user.permissions.includes(permission)
       },
     }),
 
