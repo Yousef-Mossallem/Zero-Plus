@@ -26,7 +26,7 @@ const NAV_LINKS: { key: 'home' | 'about' | 'contact' | 'policies'; page: Landing
   { key: 'policies', page: 'legal' },
 ]
 
-const LEGAL_LINKS = ['privacy', 'terms', 'security'] as const
+const LEGAL_LINKS = ['privacy', 'terms', 'refund'] as const
 
 // ============================================================
 // Particle Field — 12 جسيم خفيف فوق الخلفية

@@ -1,109 +1,224 @@
 {
   "hero": {
-    "titleLine": "Policies",
-    "titleHighlight": "& terms",
-    "description": "We state clearly how we handle your data, what you can expect from us, and what we expect from you."
+    "titleLine": "Legal &",
+    "titleHighlight": "Policies",
+    "description": "Transparency is part of our security promise. Here you will find exactly how we handle your data, what you are entitled to, and how payments work."
   },
-  "updated": "Last updated: October 2026",
+  "updated": "Last updated: November 2026",
+  "paddleBadge": "Payments powered by Paddle · Merchant of Record",
+  "ui": {
+    "tocTitle": "On this page",
+    "contactTitle": "Legal & Billing Contact",
+    "contactDesc": "Questions about your data, terms, or billing?",
+    "supportLabel": "Support",
+    "privacyLabel": "Privacy",
+    "billingLabel": "Billing & Refunds (Paddle)"
+  },
+
   "privacy": {
     "label": "Privacy Policy",
-    "intro": "This policy explains what data Zero Plus collects, why, and how we protect it.",
+    "intro": "ZeroPlus takes your privacy seriously. This policy explains every piece of data we collect, why we collect it, who can see it, and what rights you have over it. If anything is unclear, email us at privacy@zeroplus.io.",
     "sections": [
       {
-        "heading": "Data we collect",
+        "heading": "1. Who We Are",
+        "body": "ZeroPlus is a Layer 7 Web Application Firewall and security gateway operated by ZeroPlus Technologies. Our registered contact for privacy matters is privacy@zeroplus.io."
+      },
+      {
+        "heading": "2. Data We Collect",
         "points": [
-          "Account data: name, email, Organization name, and user role.",
-          "Protected server data: domain, origin server address, and port.",
-          "Request data passing through the Gateway: IP address, device fingerprint, TLS/JA3/JA4 fingerprint, approximate geolocation, and the decision taken."
+          "Account data: full name (optional), email address, organization name, billing country, and user role.",
+          "Authentication data: passkey public key only — your private key never leaves your device and is never transmitted to us.",
+          "Server configuration: domain names, origin server addresses, port numbers, and setup mode (ORIGIN or GUARD).",
+          "Security telemetry: IP addresses, device fingerprints (TLS/JA3/JA4), geolocation (country level), HTTP request metadata, and the security decision taken for each request.",
+          "Usage data: dashboard feature usage, API call logs, and error events.",
+          "Payment data: we do NOT store any card or bank data. All payments are processed by Paddle.com as our Merchant of Record. See Paddle's privacy policy at paddle.com/legal/privacy-policy."
         ]
       },
       {
-        "heading": "How we use the data",
+        "heading": "3. How We Use Your Data",
         "points": [
-          "Decide allow, block, or extra checks for every request.",
-          "Show events, reports, and alerts inside your organization’s dashboard.",
-          "Improve detection accuracy and reduce false positives."
+          "Operate and deliver the ZeroPlus security gateway service.",
+          "Detect, block, and log malicious traffic in real time.",
+          "Generate security alerts, reports, and AI-powered summaries for your dashboard.",
+          "Send transactional emails — team invitations and security alerts — via Resend.",
+          "Improve detection models using anonymized signals from your own traffic only. Your data is never shared with other organizations for model training.",
+          "Fulfill legal and contractual obligations, including tax records managed by Paddle.",
+          "Respond to your support and legal requests."
         ]
       },
       {
-        "heading": "Lazy Registration",
-        "body": "We do not create a permanent record for any device unless a real bad event comes from it. A visitor who causes no problem does not get a reputation profile."
+        "heading": "4. Federated Threat Intelligence (Anonymized)",
+        "body": "When a confirmed attack is detected, ZeroPlus extracts only the attacker's device fingerprint hash — stripped of IP address, payload, and all identifying information — and adds it to a shared threat library so other ZeroPlus customers are pre-hardened against the same attack pattern. No personal data, no traffic content, and no organization identity is ever included in this sharing."
       },
       {
-        "heading": "Third-party services",
-        "body": "We use the Gemini API only to draft report and notification text—turning data about an event that already happened (attack type, severity, IP) into plain language. Gemini does not take part in any security decision."
+        "heading": "5. Data Sharing — Our Partners",
+        "points": [
+          "Paddle.com — payment processing and billing as our Merchant of Record (paddle.com/legal).",
+          "Resend — transactional email delivery for invitations and alerts (resend.com/privacy).",
+          "Infrastructure providers (Hetzner, AWS) — hosting and storage, bound by GDPR data processing agreements.",
+          "Google Gemini API — used only to convert security event data into human-readable report text after a decision is already made. Gemini has no access to raw traffic or user data.",
+          "We do NOT sell, rent, or broker your data to any third party for advertising or profiling."
+        ]
       },
       {
-        "heading": "Your rights",
-        "body": "You can request access to, correction of, or deletion of your organization’s data by contacting us via the Contact page or at example@example.com."
+        "heading": "6. Data Retention",
+        "points": [
+          "Account and configuration data: retained while your account is active, plus 30 days after deletion to allow recovery.",
+          "Security event logs: 90 days rolling window.",
+          "Anonymized threat fingerprints: may be retained indefinitely in the shared threat library.",
+          "Payment records: retained as required by Paddle's policies and applicable tax law (typically 7 years)."
+        ]
+      },
+      {
+        "heading": "7. Your Rights",
+        "points": [
+          "Access: request a full export of your account data at any time via the dashboard or by emailing privacy@zeroplus.io.",
+          "Correction: update inaccurate data directly in your dashboard settings.",
+          "Deletion: delete your account and all associated data from your dashboard. We will purge data within 30 days.",
+          "Portability: request your data in machine-readable format.",
+          "Objection: object to any processing activity by emailing privacy@zeroplus.io.",
+          "Complaint: lodge a complaint with your local data protection authority at any time.",
+          "Response time: we respond to all privacy requests within 30 days."
+        ]
+      },
+      {
+        "heading": "8. Security Measures",
+        "points": [
+          "All data in transit is encrypted with TLS 1.3.",
+          "Authentication is passkey-only — no password databases to breach.",
+          "Per-organization data isolation: no organization can access another's data.",
+          "Independent encryption keys per tenant."
+        ]
+      },
+      {
+        "heading": "9. Changes to This Policy",
+        "body": "We will notify you by email at least 14 days before any material change to this Privacy Policy takes effect. Continued use of the service after the change means you accept the updated policy."
       }
     ]
   },
+
+  "refund": {
+    "label": "Refund Policy",
+    "intro": "ZeroPlus subscriptions are processed by Paddle.com, our Merchant of Record. All refund requests are handled directly by Paddle through their self-service portal. The terms below define when a refund may be issued.",
+    "sections": [
+      {
+        "heading": "Merchant of Record Disclosure",
+        "body": "Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all ZeroPlus orders. Paddle provides all customer service for purchases and handles all returns and refunds on our behalf. To initiate any payment-related request, visit paddle.net."
+      },
+      {
+        "heading": "14-Day Refund Window",
+        "body": "You are entitled to a full refund only if you request it within 14 calendar days of your payment date — whether it is your first subscription payment or any subsequent renewal. Once this 14-day window expires, all sales are final and no refunds are issued."
+      },
+      {
+        "heading": "How to Request a Refund",
+        "points": [
+          "Go to paddle.net and enter the email address used for your purchase.",
+          "Find the relevant order and click 'Request Refund'.",
+          "Paddle will review and process your refund within 5–10 business days.",
+          "For any issue with the portal, contact Paddle support directly at paddle.com/support."
+        ]
+      },
+      {
+        "heading": "Situations Where Refunds Are Not Issued",
+        "points": [
+          "Refund requests submitted more than 14 calendar days after the billing date are strictly non-refundable.",
+          "Accounts suspended or terminated due to violations of our Terms of Service are not eligible for a refund.",
+          "Requests for partial or prorated refunds of a billing period are not supported.",
+          "Charges for periods where the service was used and the 14-day window has passed are non-refundable."
+        ]
+      },
+      {
+        "heading": "Cancellation",
+        "body": "You can cancel your subscription at any time from your ZeroPlus dashboard. Cancellation prevents future billing cycles. It does not automatically trigger a refund for the current period unless your request falls within the 14-day window described above."
+      },
+      {
+        "heading": "Questions",
+        "points": [
+          "Payment and refund issues: paddle.net",
+          "Product support: support@zeroplus.io",
+          "Billing disputes: legal@zeroplus.io"
+        ]
+      }
+    ]
+  },
+
   "terms": {
     "label": "Terms of Service",
-    "intro": "By using Zero Plus you agree to the following terms.",
+    "intro": "By accessing or using ZeroPlus, you agree to be bound by these Terms of Service. Please read them carefully. If you do not agree, you must not use the service.",
     "sections": [
       {
-        "heading": "Service description",
-        "body": "Zero Plus is a SaaS reverse proxy between your site’s visitors and your real server. It inspects requests and decides to allow, block, or apply extra verification. We run the infrastructure; you do not install any software."
+        "heading": "1. Agreement",
+        "body": "These Terms form a legally binding agreement between you (or the organization you represent) and ZeroPlus Technologies. Your continued use of the service constitutes ongoing acceptance of any updates to these Terms."
       },
       {
-        "heading": "Customer responsibilities",
+        "heading": "2. Merchant of Record",
+        "body": "Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle provides all customer service inquiries and handles returns. For all payment and billing matters, contact Paddle at paddle.net."
+      },
+      {
+        "heading": "3. What ZeroPlus Provides",
         "points": [
-          "Provide accurate account and server data, and keep login credentials confidential.",
-          "Change DNS settings as we specify so traffic flows through Zero Plus.",
-          "Prevent direct access to the origin server from outside Zero Plus; otherwise protection can be bypassed.",
-          "Responsibility for users you add to your organization and their permissions."
+          "A Layer 7 Web Application Firewall (WAF) and traffic gateway for your domains.",
+          "AI-powered threat detection, device fingerprinting, and real-time traffic analysis.",
+          "Security event logging, alerting, and dashboard reporting.",
+          "GUARD mode: an agent-based tunnel for servers without public DNS.",
+          "Team management, role-based access control, and permission groups."
         ]
       },
       {
-        "heading": "Acceptable use",
+        "heading": "4. Acceptable Use",
+        "body": "You agree NOT to use ZeroPlus to:",
         "points": [
-          "Using the service to protect illegal sites or services is prohibited.",
-          "Attempting to hack the service, bypass its limits, or access another customer’s data is prohibited.",
-          "Using the Simulation Lab against any server you do not own is prohibited."
+          "Host, distribute, or protect illegal content, services, or activities under any applicable law.",
+          "Conduct attacks, port scans, or any offensive security operation against third-party systems through our infrastructure.",
+          "Attempt to reverse-engineer, decompile, or extract our proprietary detection logic or AI models.",
+          "Share API tokens, agent tokens, or account credentials with unauthorized parties.",
+          "Circumvent usage limits, rate limits, or billing controls.",
+          "Use the Simulation Lab against any domain or server you do not own and have explicit authorization to test."
         ]
       },
       {
-        "heading": "Service limits",
-        "body": "We make every effort to keep protection continuous and accurate, but we cannot guarantee blocking every attack 100%, and a legitimate visitor may rarely be blocked by mistake. The dashboard provides tools to review such cases."
-      },
-      {
-        "heading": "Account suspension and changes",
-        "body": "We may suspend an account for violating these terms. You may stop using the service at any time. We may update these terms from time to time and will notify you of material changes before they take effect."
-      }
-    ]
-  },
-  "security": {
-    "label": "Security & Data Isolation",
-    "intro": "How we protect each customer’s data, what is shared, and what never leaves your environment.",
-    "sections": [
-      {
-        "heading": "Tenant Isolation",
+        "heading": "5. Your Responsibilities",
         "points": [
-          "Each customer has a logically separate data environment that does not overlap with any other customer.",
-          "Independent encryption keys per customer; unauthorized access to one company’s data does not grant access to another.",
-          "Each company’s reputation log and blacklist stay local inside its environment."
+          "Provide accurate account, billing, and server configuration data.",
+          "Configure DNS correctly so traffic routes through ZeroPlus as instructed.",
+          "Restrict direct access to your origin server to prevent bypass of our protection.",
+          "Manage your team members and their permission levels responsibly.",
+          "Keep your passkey device secure and report any suspected unauthorized access immediately."
         ]
       },
       {
-        "heading": "Federated Threat Memory",
-        "body": "When a bad event is confirmed, we extract only the attacking device’s fingerprint (e.g. TLS/JA3/JA4 type), stripped of any identity, and add it to a shared threat memory so other customers are hardened before they face the same attack."
+        "heading": "6. Data & Privacy",
+        "body": "Your use of ZeroPlus is also governed by our Privacy Policy, which is incorporated into these Terms by reference. We process your traffic data solely to provide and improve the security service. We never sell your data."
       },
       {
-        "heading": "What is shared and what is not",
+        "heading": "7. Availability & SLA",
+        "body": "We target 99.5% monthly uptime for the gateway service. During Beta or Early Access periods, no formal SLA is guaranteed. We will provide advance notice of planned maintenance windows. In the event of an outage, our liability is limited as described in Section 8."
+      },
+      {
+        "heading": "8. Limitation of Liability",
         "points": [
-          "Shared: the stripped threat fingerprint—non-sensitive data with no company identifier.",
-          "Never shared: user data, server details, full logs, account information."
+          "ZeroPlus is provided 'as is' without warranty of any kind, express or implied.",
+          "We are not liable for security breaches that bypass our protection through zero-day exploits or misconfigured origin servers.",
+          "We are not liable for data loss on your origin server or for indirect, consequential, or punitive damages.",
+          "Our maximum aggregate liability for any claim arising from your use of ZeroPlus is limited to the total amount you paid to Paddle in the 3 months preceding the claim."
         ]
       },
       {
-        "heading": "Security decisions independent of external services",
-        "body": "Allow and block decisions are made entirely inside the Zero Plus engine. External services (e.g. Gemini) are used only to draft text after the decision; no sensitive decision depends on a third-party response."
+        "heading": "9. Suspension & Termination",
+        "body": "We reserve the right to suspend or terminate accounts that violate these Terms, engage in abusive behavior, or represent a risk to the platform or other customers. We will provide notice where legally required. You may cancel your subscription at any time from the dashboard."
       },
       {
-        "heading": "Reporting a security vulnerability",
-        "body": "If you discover a vulnerability in Zero Plus, email security@example.com with details. We will review it seriously and respond."
+        "heading": "10. Governing Law & Disputes",
+        "body": "These Terms are governed by the laws of Egypt. Any disputes that cannot be resolved informally shall be submitted to the courts of Cairo, Egypt, unless otherwise required by applicable consumer protection law in your jurisdiction."
+      },
+      {
+        "heading": "11. Contact",
+        "points": [
+          "Legal & compliance: legal@zeroplus.io",
+          "Product support: support@zeroplus.io",
+          "Security disclosures: security@zeroplus.io",
+          "Payment & billing: paddle.net"
+        ]
       }
     ]
   }
