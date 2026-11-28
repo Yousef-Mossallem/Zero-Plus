@@ -88,5 +88,17 @@
       "medium": "Mittel",
       "low": "Niedrig"
     }
+  },
+  "globalMap": {
+    "title": "Globale Live-DDoS-Bedrohungskarte",
+    "subtitle": "Echtzeit-Telemetrie weltweiter DDoS-Angriffe (NETSCOUT Cyber Threat Horizon)",
+    "liveBadge": "Live",
+    "reload": "Neu laden",
+    "expand": "Vergrößern",
+    "collapse": "Verkleinern",
+    "openExternal": "Vollansicht öffnen",
+    "loading": "Globale Bedrohungskarte wird geladen...",
+    "sourceNote": "Quelle: NETSCOUT Cyber Threat Horizon (horizon.netscout.com).",
+    "fallbackHint": "Durch Browser-Richtlinie blockiert? Direkt öffnen →"
   }
 }
