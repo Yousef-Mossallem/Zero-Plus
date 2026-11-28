@@ -1,5 +1,7 @@
 {
-  "brand": { "tagline": "安全网关" },
+  "brand": {
+    "tagline": "安全网关"
+  },
   "groups": {
     "overview": "总览",
     "security": "安全防护",
@@ -46,7 +48,7 @@
       "legalLinks": {
         "privacy": "隐私政策",
         "terms": "服务条款",
-        "security": "安全与数据隔离"
+        "refund": "退款政策"
       }
     }
   }
