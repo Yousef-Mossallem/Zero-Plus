@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 
 import LandingLayout from './LandingLayout'
-import { GradientText, PageHero, cardClass } from './LandingShared'
+import { GradientText, PageHero, Reveal, cardClass } from './LandingShared'
 
 interface ContactForm {
   name: string
@@ -117,29 +117,32 @@ export default function ContactPage() {
 
       <section className="mx-auto grid max-w-6xl gap-8 px-6 py-8 lg:grid-cols-5">
         <aside className="space-y-4 lg:col-span-2">
-          {CONTACT_INFO.map((item) => {
+          {CONTACT_INFO.map((item, idx) => {
             const Icon = item.icon
             const isLtrValue = 'value' in item // الإيميل/التليفون بس
             return (
-              <div key={item.key} className={`${cardClass} flex items-center gap-4 p-5`}>
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-400">
-                  <Icon className="h-5 w-5" />
+              <Reveal key={item.key} delay={idx * 70}>
+                <div className={`${cardClass} flex items-center gap-4 p-5 transition-all duration-300 hover:border-cyan-500/30`}>
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-400/20">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs text-slate-500">{t(`info.${item.key}`)}</p>
+                    <p
+                      className="truncate text-sm font-medium text-white"
+                      dir={isLtrValue ? 'ltr' : undefined}
+                    >
+                      {'value' in item ? item.value : t(`info.${item.valueKey}`)}
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-xs text-slate-500">{t(`info.${item.key}`)}</p>
-                  <p
-                    className="truncate text-sm font-medium text-white"
-                    dir={isLtrValue ? 'ltr' : undefined}
-                  >
-                    {'value' in item ? item.value : t(`info.${item.valueKey}`)}
-                  </p>
-                </div>
-              </div>
+              </Reveal>
             )
           })}
         </aside>
 
-        <div className={`${cardClass} relative overflow-hidden p-7 lg:col-span-3`}>
+        <Reveal delay={120} className="lg:col-span-3">
+          <div className={`${cardClass} relative overflow-hidden p-7`}>
           <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/60 to-transparent" />
 
           <h2 className="mb-6 text-xl font-bold text-white">{t('form.title')}</h2>
@@ -236,7 +239,8 @@ export default function ContactPage() {
               )}
             </button>
           </form>
-        </div>
+          </div>
+        </Reveal>
       </section>
     </LandingLayout>
   )

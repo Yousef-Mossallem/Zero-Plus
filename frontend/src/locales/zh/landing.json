@@ -87,17 +87,47 @@
     "steps": {
       "title": "只需五步，全面开启源站防护",
       "items": {
-        "create": { "title": "创建企业账号", "desc": "初始化专属组织环境并分配首位管理员。" },
-        "addServer": { "title": "添加受保护服务器", "desc": "输入网站域名、源站真实 IP 及监听端口。" },
-        "dns": { "title": "更新 DNS 解析", "desc": "获取专属 CNAME / A 记录将域名指向安全网关。" },
-        "verify": { "title": "全自动连通性验证", "desc": "系统自动校验网关路由与源站可达性。" },
-        "live": { "title": "防护全天候上线", "desc": "所有公网流量均由网关深度清洗后安全回源。" }
+        "create": {
+          "title": "创建企业账号",
+          "desc": "初始化专属组织环境并分配首位管理员。"
+        },
+        "addServer": {
+          "title": "添加受保护服务器",
+          "desc": "输入网站域名、源站真实 IP 及监听端口。"
+        },
+        "dns": {
+          "title": "更新 DNS 解析",
+          "desc": "获取专属 CNAME / A 记录将域名指向安全网关。"
+        },
+        "verify": {
+          "title": "全自动连通性验证",
+          "desc": "系统自动校验网关路由与源站可达性。"
+        },
+        "live": {
+          "title": "防护全天候上线",
+          "desc": "所有公网流量均由网关深度清洗后安全回源。"
+        }
       }
     },
     "cta": {
       "title": "准备好为您的服务器筑起防线了吗？",
       "description": "立即注册账号接入首台服务器，或联系我们的专家团队获取量身定制的防护方案。",
       "contact": "联系安全专家"
+    },
+    "globalMap": {
+      "badge": "全球威胁遥测",
+      "title": "全球实时 DDoS 攻击地图",
+      "description": "实时观察世界各地正在发生的全球 DDoS 攻击向量。",
+      "cardTitle": "NETSCOUT Cyber Threat Horizon",
+      "cardSubtitle": "全球实时 DDoS 攻击活动数据流",
+      "liveBadge": "实时直播",
+      "reload": "重新加载",
+      "expand": "展开",
+      "collapse": "收起",
+      "openExternal": "打开完整地图",
+      "loading": "正在连接全球威胁遥测...",
+      "sourceNote": "数据来源：NETSCOUT Cyber Threat Horizon (horizon.netscout.com)",
+      "fallbackHint": "被浏览器框架策略拦截？直接打开 →"
     }
   },
   "about": {

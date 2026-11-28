@@ -35,7 +35,7 @@ function ServerRow({ s, i }: { s: ServerSummaryItem; i: number }) {
     <li
       onClick={() => navigate('/servers')}
       style={{ animationDelay: `${i * 50}ms` }}
-      className="zp-anim-fade-up cursor-pointer rounded-xl border border-white/6 bg-white/2 p-4 hover:border-cyan-400/25 hover:bg-white/4"
+      className="zp-anim-fade-up cursor-pointer rounded-xl border border-white/6 bg-white/2 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-400/30 hover:bg-white/4 hover:shadow-lg hover:shadow-black/20"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
@@ -110,11 +110,16 @@ export default function ServersPanel({
   const totals = section.data?.totals
 
   return (
-    <Card className="p-5" delay={200}>
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-white">{t('servers.title')}</h3>
+    <Card accent className="p-5 sm:p-6" delay={200}>
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-300">
+            <ServerIcon className="h-4.5 w-4.5" />
+          </div>
+          <h3 className="text-sm font-semibold text-white sm:text-base">{t('servers.title')}</h3>
+        </div>
         {totals && (
-          <span className="text-xs text-slate-500">
+          <span className="rounded-full border border-white/10 bg-white/4 px-2.5 py-0.5 text-xs font-medium text-slate-300 tabular-nums">
             {totals.online}/{totals.count} online
           </span>
         )}

@@ -87,17 +87,47 @@
     "steps": {
       "title": "Vom Konto zum Schutz in fünf Schritten",
       "items": {
-        "create": { "title": "Konto erstellen", "desc": "Eine Organisation wird mit einem Admin-Benutzer angelegt." },
-        "addServer": { "title": "Server hinzufügen", "desc": "Geben Sie Domain, Origin-Server-Adresse und Port ein." },
-        "dns": { "title": "DNS aktualisieren", "desc": "Wir geben Ihnen die Einträge, damit Ihre Domain auf Zero Plus zeigt." },
-        "verify": { "title": "Wir prüfen die Einrichtung", "desc": "Wir bestätigen, dass Gateway und Origin erreichbar sind." },
-        "live": { "title": "Schutz ist aktiv", "desc": "Der gesamte Datenverkehr läuft über Zero Plus, bevor er Ihren Server erreicht." }
+        "create": {
+          "title": "Konto erstellen",
+          "desc": "Eine Organisation wird mit einem Admin-Benutzer angelegt."
+        },
+        "addServer": {
+          "title": "Server hinzufügen",
+          "desc": "Geben Sie Domain, Origin-Server-Adresse und Port ein."
+        },
+        "dns": {
+          "title": "DNS aktualisieren",
+          "desc": "Wir geben Ihnen die Einträge, damit Ihre Domain auf Zero Plus zeigt."
+        },
+        "verify": {
+          "title": "Wir prüfen die Einrichtung",
+          "desc": "Wir bestätigen, dass Gateway und Origin erreichbar sind."
+        },
+        "live": {
+          "title": "Schutz ist aktiv",
+          "desc": "Der gesamte Datenverkehr läuft über Zero Plus, bevor er Ihren Server erreicht."
+        }
       }
     },
     "cta": {
       "title": "Bereit, Ihren Server zu schützen?",
       "description": "Erstellen Sie ein Konto und fügen Sie Ihren ersten geschützten Server hinzu – oder kontaktieren Sie uns bei Fragen.",
       "contact": "Kontakt aufnehmen"
+    },
+    "globalMap": {
+      "badge": "Globale Bedrohungstelemetrie",
+      "title": "Globale Live-DDoS-Karte",
+      "description": "Verfolgen Sie weltweite DDoS-Angriffsvektoren in Echtzeit rund um den Globus.",
+      "cardTitle": "NETSCOUT Cyber Threat Horizon",
+      "cardSubtitle": "Weltweiter Live-Stream von DDoS-Angriffsaktivitäten",
+      "liveBadge": "Live",
+      "reload": "Neu laden",
+      "expand": "Vergrößern",
+      "collapse": "Verkleinern",
+      "openExternal": "Vollbild öffnen",
+      "loading": "Verbindung zur globalen Bedrohungstelemetrie...",
+      "sourceNote": "Quelle: NETSCOUT Cyber Threat Horizon (horizon.netscout.com)",
+      "fallbackHint": "Durch Browser-Richtlinie blockiert? Direkt öffnen →"
     }
   },
   "about": {

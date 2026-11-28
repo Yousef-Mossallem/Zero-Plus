@@ -119,19 +119,19 @@ export function PaginationBar({
             type="button"
             disabled={disabled || page <= 1}
             onClick={() => onPage(page - 1)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-slate-400 hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/3 text-slate-400 transition hover:border-white/20 hover:bg-white/8 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
             aria-label={t('ui.prevPage', 'Previous page')}
           >
             <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
           </button>
-          <span className="min-w-20 text-center text-xs text-slate-400">
-            {t('ui.page', 'Page')} <span className="text-white">{page}</span> / {Math.max(1, totalPages)}
+          <span className="min-w-20 rounded-lg border border-white/6 bg-white/2 px-2.5 py-1 text-center text-xs text-slate-400 tabular-nums">
+            {t('ui.page', 'Page')} <span className="font-semibold text-white">{page}</span> / {Math.max(1, totalPages)}
           </span>
           <button
             type="button"
             disabled={disabled || page >= totalPages}
             onClick={() => onPage(page + 1)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-slate-400 hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/3 text-slate-400 transition hover:border-white/20 hover:bg-white/8 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
             aria-label={t('ui.nextPage', 'Next page')}
           >
             <ChevronRight className="h-4 w-4 rtl:rotate-180" />

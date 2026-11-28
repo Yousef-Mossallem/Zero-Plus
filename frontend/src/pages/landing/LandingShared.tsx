@@ -12,7 +12,7 @@ import { useInView } from '../../hooks/useInView'
 // ==================================================================
 
 export const cardClass =
-  'rounded-2xl border border-white/8 bg-white/3 backdrop-blur-xl'
+  'rounded-2xl border border-white/9 bg-[#0a1020]/65 shadow-xl shadow-black/30 backdrop-blur-xl'
 
 // ==================================================================
 // Gradient Text — نص بتدرج متحرك

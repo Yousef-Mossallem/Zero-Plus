@@ -28,7 +28,7 @@ import {
   Users,
 } from 'lucide-react'
 
-// import Logo from './Logo'
+import { ZeroLogo } from './ZeroLogo'
 import NotificationBell from './NotificationBell'
 import LanguageSwitcher from './LanguageSwitcher'
 import {
@@ -121,7 +121,7 @@ export default function Navbar() {
           ${collapsed ? 'justify-center px-2' : 'gap-3 px-5'}
         `}
       >
-        {/* <Logo className="h-8 w-8 shrink-0" /> */}
+        <ZeroLogo size={collapsed ? 28 : 30} />
         {!collapsed && (
           <div className="min-w-0">
             <p className="truncate text-sm font-bold tracking-tight text-white" dir="ltr">
@@ -321,7 +321,7 @@ export default function Navbar() {
       {/* ============================================================ */}
       <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-white/6 bg-[#070b14]/95 px-4 backdrop-blur-xl lg:hidden">
         <div className="flex items-center gap-2.5">
-          {/* <Logo className="h-7 w-7" /> */}
+          <ZeroLogo size={26} />
           <span className="text-sm font-bold text-white" dir="ltr">
             Zero<span className="text-cyan-400">Plus</span>
           </span>
@@ -350,7 +350,7 @@ export default function Navbar() {
           <aside className="absolute start-0 top-0 flex h-full w-70 flex-col border-e border-white/6 bg-[#070b14] shadow-2xl">
             <div className="flex h-14 items-center justify-between border-b border-white/6 px-4">
               <div className="flex items-center gap-2.5">
-                {/* <Logo className="h-7 w-7" /> */}
+                <ZeroLogo size={26} />
                 <span className="text-sm font-bold text-white" dir="ltr">
                   Zero<span className="text-cyan-400">Plus</span>
                 </span>

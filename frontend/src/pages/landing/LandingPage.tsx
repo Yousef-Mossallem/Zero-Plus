@@ -53,6 +53,7 @@ import { ArchitectureBefore, ArchitectureAfter } from './ArchitectureIllustratio
 import { SetupFlowRail } from './SetupIllustration'
 import { LiveDemoScope } from './LiveDemoIllustration'
 import { CtaShieldBackdrop } from './CtaShieldIllustration'
+import LandingGlobalMap from './LandingGlobalMap'
 
 // ============================================================
 // ثوابت الإحصائيات مع رسوم متحركة مخصصة لكل بطاقة
@@ -441,6 +442,9 @@ export default function LandingPage() {
           <HeroIllustration />
         </div>
       </section>
+
+      {/* ====================== GLOBAL LIVE DDOS MAP (CENTERPIECE) ====================== */}
+      <LandingGlobalMap />
 
       {/* ====================== STATS SECTION ====================== */}
       <section className="mx-auto max-w-7xl px-6 py-20">

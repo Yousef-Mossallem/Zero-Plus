@@ -87,17 +87,47 @@
     "steps": {
       "title": "From signup to protection in five steps",
       "items": {
-        "create": { "title": "Create your account", "desc": "An Organization is created with an Admin user." },
-        "addServer": { "title": "Add a server", "desc": "Enter the domain, origin server address, and port." },
-        "dns": { "title": "Update DNS", "desc": "We give you the records so your domain points to Zero Plus." },
-        "verify": { "title": "We verify setup", "desc": "We confirm both the Gateway and Origin are reachable." },
-        "live": { "title": "Protection is live", "desc": "All traffic passes through Zero Plus before your server." }
+        "create": {
+          "title": "Create your account",
+          "desc": "An Organization is created with an Admin user."
+        },
+        "addServer": {
+          "title": "Add a server",
+          "desc": "Enter the domain, origin server address, and port."
+        },
+        "dns": {
+          "title": "Update DNS",
+          "desc": "We give you the records so your domain points to Zero Plus."
+        },
+        "verify": {
+          "title": "We verify setup",
+          "desc": "We confirm both the Gateway and Origin are reachable."
+        },
+        "live": {
+          "title": "Protection is live",
+          "desc": "All traffic passes through Zero Plus before your server."
+        }
       }
     },
     "cta": {
       "title": "Ready to protect your server?",
       "description": "Create an account and add your first protected server, or contact us if you have any questions.",
       "contact": "Contact us"
+    },
+    "globalMap": {
+      "badge": "Global Threat Telemetry",
+      "title": "Live Worldwide DDoS Map",
+      "description": "Watch real-time global DDoS attack vectors as they happen around the world.",
+      "cardTitle": "NETSCOUT Cyber Threat Horizon",
+      "cardSubtitle": "Live global Layer 3/4/7 attack activity stream",
+      "liveBadge": "Live Stream",
+      "reload": "Reload",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "openExternal": "Open Full Map",
+      "loading": "Connecting to global threat telemetry...",
+      "sourceNote": "Source: NETSCOUT Cyber Threat Horizon (horizon.netscout.com)",
+      "fallbackHint": "Blocked by browser frame policy? Open directly →"
     }
   },
   "about": {

@@ -38,7 +38,6 @@ import type { DashboardRange, OverviewData, TopBy } from '../services/dashboardS
 import { listServers, type Server } from '../services/serversService'
 import { cn, formatNumber } from '../utils/format'
 import { SurgeBanner } from './dashboard/OverviewSection'
-import GlobalDdosMap from './dashboard/GlobalDdosMap'
 import ServersPanel from './dashboard/ServersPanel'
 import ThreatMap from './dashboard/ThreatMap'
 import TimelineChart from './dashboard/TimelineChart'
@@ -88,7 +87,11 @@ function RiskRing({ score, loading }: { score: number | null; loading: boolean }
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="relative h-36 w-36">
-        <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
+        <div
+          className="pointer-events-none absolute inset-4 rounded-full opacity-20 blur-xl transition-colors duration-700"
+          style={{ backgroundColor: score !== null && !loading ? meta.color : '#22d3ee' }}
+        />
+        <svg viewBox="0 0 120 120" className="relative h-full w-full -rotate-90 drop-shadow-[0_0_12px_rgba(34,211,238,0.12)]">
           <circle cx="60" cy="60" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" />
           {score !== null && !loading && (
             <circle
@@ -178,7 +181,7 @@ function Overview({ section, range, onRetry }: { section: Section<OverviewData>;
             )}
 
             {/* شريط تركيبة الترافيك */}
-            <div className="mt-6 flex h-3 overflow-hidden rounded-full bg-white/6">
+            <div className="mt-6 flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-white/6 p-0.5">
               {!first &&
                 tr &&
                 total > 0 &&
@@ -188,26 +191,31 @@ function Overview({ section, range, onRetry }: { section: Section<OverviewData>;
                     <div
                       key={s.key}
                       title={`${s.label}: ${formatNumber(value)}`}
-                      className={cn('zp-anim-bar h-full', s.bar)}
+                      className={cn('zp-anim-bar h-full rounded-full', s.bar)}
                       style={{ width: `${(value / total) * 100}%` }}
                     />
                   ) : null
                 })}
             </div>
 
-            <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 xl:grid-cols-5">
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
               {segments.map((s) => (
-                <div key={s.key}>
+                <div
+                  key={s.key}
+                  className="rounded-xl border border-white/6 bg-white/2 px-3.5 py-2.5 transition hover:border-white/12 hover:bg-white/4"
+                >
                   <p className="flex items-center gap-2 text-xs text-slate-400">
                     <span className={cn('h-2 w-2 rounded-full', s.bar)} />
-                    {s.label}
+                    <span className="truncate">{s.label}</span>
                   </p>
                   {first ? (
-                    <Skeleton className="mt-1.5 h-5 w-14" />
+                    <Skeleton className="mt-2 h-5 w-14" />
                   ) : (
-                    <p className="mt-1 text-base font-semibold tabular-nums text-white">
+                    <p className="mt-1.5 text-base font-bold tabular-nums text-white">
                       {formatNumber(tr?.[s.key])}
-                      <span className="ms-1.5 text-xs font-normal text-slate-500">{tr ? pct(tr[s.key] ?? 0, total) : ''}</span>
+                      <span className="ms-1.5 text-[11px] font-medium text-slate-500">
+                        {tr ? pct(tr[s.key] ?? 0, total) : ''}
+                      </span>
                     </p>
                   )}
                 </div>
@@ -322,15 +330,17 @@ export default function DashboardPage() {
         actions={
           <>
             {/* اختيار الفترة */}
-            <div className="flex rounded-xl border border-white/10 bg-white/3 p-1">
+            <div className="flex rounded-xl border border-white/10 bg-white/3 p-1 backdrop-blur-sm">
               {RANGES.map((r) => (
                 <button
                   key={r.value}
                   type="button"
                   onClick={() => setRange(r.value)}
                   className={cn(
-                    'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
-                    range === r.value ? 'bg-cyan-500/15 text-cyan-200' : 'text-slate-400 hover:text-white',
+                    'rounded-lg px-3 py-1.5 text-xs font-semibold transition-all',
+                    range === r.value
+                      ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/30 shadow-sm'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-white',
                   )}
                 >
                   {r.label}
@@ -375,8 +385,6 @@ export default function DashboardPage() {
           </div>
 
           <ThreatMap section={threat} onRetry={refresh} />
-
-          <GlobalDdosMap />
 
           {updatedAt && (
             <p className="text-center text-xs text-slate-600">

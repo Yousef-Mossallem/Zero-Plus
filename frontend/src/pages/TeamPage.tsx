@@ -90,7 +90,7 @@ export default function TeamPage() {
       {/* Tabs */}
       <div
         role="tablist"
-        className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-white/8 bg-white/2 p-1"
+        className="flex w-fit max-w-full gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-[#0a1020]/70 p-1.5 backdrop-blur-xl"
       >
         {TABS.map(({ id, labelKey, icon: Icon }) => {
           const isActive = activeTab === id
@@ -103,13 +103,13 @@ export default function TeamPage() {
               aria-selected={isActive}
               aria-controls="team-tabpanel"
               onClick={() => selectTab(id)}
-              className={`flex shrink-0 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all ${
+              className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200 ${
                 isActive
-                  ? 'bg-cyan-500/20 text-cyan-300 shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/30 shadow-sm'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className={`h-4 w-4 ${isActive ? 'text-cyan-300' : 'text-slate-500'}`} />
               {t(labelKey)}
             </button>
           )

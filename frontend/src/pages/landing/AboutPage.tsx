@@ -10,7 +10,7 @@ import { Eye, Target, Scale, Scan, Users, EyeOff, Cpu, MessageSquareText } from 
 import { toSupported } from '../../i18n/languages'
 import { landingPath } from '../../router/paths'
 import LandingLayout from './LandingLayout'
-import { GradientText, PageHero, SectionHeading, cardClass } from './LandingShared'
+import { GradientText, PageHero, Reveal, SectionHeading, cardClass } from './LandingShared'
 
 const PRINCIPLES = [
   { key: 'clear', icon: EyeOff },
@@ -43,50 +43,61 @@ export default function AboutPage() {
       />
 
       <section className="mx-auto grid max-w-5xl gap-5 px-6 py-8 md:grid-cols-2">
-        <div className={`${cardClass} p-7`}>
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-400">
-            <Eye className="h-5 w-5" />
+        <Reveal>
+          <div className={`${cardClass} relative h-full overflow-hidden p-7 transition-all duration-300 hover:border-cyan-500/30`}>
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/50 to-transparent" />
+            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-400/20">
+              <Eye className="h-5 w-5" />
+            </div>
+            <h2 className="mb-3 text-xl font-bold text-white">{t('about.vision.title')}</h2>
+            <p className="leading-relaxed text-slate-400">{t('about.vision.text')}</p>
           </div>
-          <h2 className="mb-3 text-xl font-bold text-white">{t('about.vision.title')}</h2>
-          <p className="leading-relaxed text-slate-400">{t('about.vision.text')}</p>
-        </div>
+        </Reveal>
 
-        <div className={`${cardClass} p-7`}>
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-400">
-            <Target className="h-5 w-5" />
+        <Reveal delay={100}>
+          <div className={`${cardClass} relative h-full overflow-hidden p-7 transition-all duration-300 hover:border-cyan-500/30`}>
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-indigo-400/50 to-transparent" />
+            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-400/20">
+              <Target className="h-5 w-5" />
+            </div>
+            <h2 className="mb-3 text-xl font-bold text-white">{t('about.mission.title')}</h2>
+            <p className="leading-relaxed text-slate-400">{t('about.mission.text')}</p>
           </div>
-          <h2 className="mb-3 text-xl font-bold text-white">{t('about.mission.title')}</h2>
-          <p className="leading-relaxed text-slate-400">{t('about.mission.text')}</p>
-        </div>
+        </Reveal>
       </section>
 
       <section className="mx-auto max-w-4xl px-6 py-16">
         <SectionHeading title={t('about.why.title')} />
 
-        <div className={`${cardClass} space-y-5 p-8 leading-loose text-slate-300`}>
-          <p>{t('about.why.p1')}</p>
-          <p>{t('about.why.p2')}</p>
-          <p>{t('about.why.p3')}</p>
-        </div>
+        <Reveal>
+          <div className={`${cardClass} relative space-y-5 overflow-hidden p-8 leading-loose text-slate-300`}>
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/50 to-transparent" />
+            <p>{t('about.why.p1')}</p>
+            <p>{t('about.why.p2')}</p>
+            <p>{t('about.why.p3')}</p>
+          </div>
+        </Reveal>
       </section>
 
       <section className="mx-auto max-w-6xl px-6 py-16">
         <SectionHeading title={t('about.principles.title')} />
         <div className="grid gap-5 md:grid-cols-2">
-          {PRINCIPLES.map(({ icon: Icon, key }) => (
-            <div key={key} className={`${cardClass} flex gap-4 p-6`}>
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-400">
-                <Icon className="h-5 w-5" />
+          {PRINCIPLES.map(({ icon: Icon, key }, idx) => (
+            <Reveal key={key} delay={idx * 70}>
+              <div className={`${cardClass} flex h-full gap-4 p-6 transition-all duration-300 hover:border-cyan-500/25`}>
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-400/20">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="mb-1.5 font-semibold text-white">
+                    {t(`about.principles.items.${key}.title`)}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-slate-400">
+                    {t(`about.principles.items.${key}.desc`)}
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className="mb-1.5 font-semibold text-white">
-                  {t(`about.principles.items.${key}.title`)}
-                </h3>
-                <p className="text-sm leading-relaxed text-slate-400">
-                  {t(`about.principles.items.${key}.desc`)}
-                </p>
-              </div>
-            </div>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -97,46 +108,58 @@ export default function AboutPage() {
           description={t('about.deciders.description')}
         />
         <div className="grid gap-5 md:grid-cols-2">
-          <div className={`${cardClass} border-cyan-500/30 p-7`}>
-            <div className="mb-4 flex items-center gap-3">
-              <Cpu className="h-5 w-5 text-cyan-400" />
-              <h3 className="font-semibold text-white">{t('about.deciders.engine.title')}</h3>
+          <Reveal>
+            <div className={`${cardClass} relative h-full overflow-hidden border-cyan-500/30 p-7 transition-all duration-300 hover:border-cyan-400/50`}>
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/60 to-transparent" />
+              <div className="mb-4 flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400 ring-1 ring-cyan-400/25">
+                  <Cpu className="h-5 w-5" />
+                </div>
+                <h3 className="font-semibold text-white">{t('about.deciders.engine.title')}</h3>
+              </div>
+              <p className="text-sm leading-relaxed text-slate-400">
+                {t('about.deciders.engine.desc')}
+              </p>
             </div>
-            <p className="text-sm leading-relaxed text-slate-400">
-              {t('about.deciders.engine.desc')}
-            </p>
-          </div>
+          </Reveal>
 
-          <div className={`${cardClass} p-7`}>
-            <div className="mb-4 flex items-center gap-3">
-              <MessageSquareText className="h-5 w-5 text-slate-400" />
-              <h3 className="font-semibold text-white">{t('about.deciders.gemini.title')}</h3>
+          <Reveal delay={100}>
+            <div className={`${cardClass} relative h-full overflow-hidden p-7 transition-all duration-300 hover:border-white/20`}>
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-indigo-400/40 to-transparent" />
+              <div className="mb-4 flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/6 text-slate-300 ring-1 ring-white/10">
+                  <MessageSquareText className="h-5 w-5" />
+                </div>
+                <h3 className="font-semibold text-white">{t('about.deciders.gemini.title')}</h3>
+              </div>
+              <p className="text-sm leading-relaxed text-slate-400">
+                {t('about.deciders.gemini.desc')}
+              </p>
             </div>
-            <p className="text-sm leading-relaxed text-slate-400">
-              {t('about.deciders.gemini.desc')}
-            </p>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       <section className="mx-auto max-w-4xl px-6 py-16">
         <SectionHeading title={t('about.stack.title')} />
-        <div className={`${cardClass} divide-y divide-white/6`}>
-          {STACK.map((s) => (
-            <div
-              key={s.layer}
-              className="flex flex-col gap-1 px-6 py-4 sm:flex-row sm:items-center sm:gap-6"
-            >
-              <span className="w-40 shrink-0 font-semibold text-cyan-300" dir="ltr">
-                {s.layer}
-              </span>
-              {/* التقنيات LTR، ووصف الـ IoT مترجم (dir=auto) */}
-              <span dir="auto" className="text-sm text-slate-400">
-                {s.items ?? t('about.stack.iot')}
-              </span>
-            </div>
-          ))}
-        </div>
+        <Reveal>
+          <div className={`${cardClass} divide-y divide-white/6 overflow-hidden`}>
+            {STACK.map((s) => (
+              <div
+                key={s.layer}
+                className="flex flex-col gap-1 px-6 py-4 transition-colors hover:bg-white/3 sm:flex-row sm:items-center sm:gap-6"
+              >
+                <span className="w-40 shrink-0 font-semibold text-cyan-300" dir="ltr">
+                  {s.layer}
+                </span>
+                {/* التقنيات LTR، ووصف الـ IoT مترجم (dir=auto) */}
+                <span dir="auto" className="text-sm text-slate-400">
+                  {s.items ?? t('about.stack.iot')}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Reveal>
       </section>
 
       <section className="mx-auto max-w-3xl px-6 pt-8 text-center">
