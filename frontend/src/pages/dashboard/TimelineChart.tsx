@@ -65,13 +65,18 @@ export default function TimelineChart({
   const hasData = useMemo(() => points.some((p) => p.total > 0), [points])
 
   return (
-    <Card className="p-5" delay={100}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold text-white">{t('timeline.title')}</h3>
-          <p className="text-xs text-slate-500">
-            {section.data ? `Grouped every ${section.data.interval}` : 'Requests per interval'}
-          </p>
+    <Card accent className="p-5 sm:p-6" delay={100}>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300">
+            <BarChart3 className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-white sm:text-base">{t('timeline.title')}</h3>
+            <p className="mt-0.5 text-xs text-slate-400">
+              {section.data ? `Grouped every ${section.data.interval}` : 'Requests per interval'}
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {series.map((s) => (
@@ -80,8 +85,10 @@ export default function TimelineChart({
               type="button"
               onClick={() => setActive((a) => ({ ...a, [s.key]: !a[s.key] }))}
               className={cn(
-                'flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs',
-                active[s.key] ? 'border-white/15 bg-white/6 text-white' : 'border-white/6 text-slate-500 hover:text-slate-300',
+                'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition',
+                active[s.key]
+                  ? 'border-white/20 bg-white/8 text-white shadow-sm'
+                  : 'border-white/6 bg-white/2 text-slate-500 hover:border-white/12 hover:text-slate-300',
               )}
             >
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: active[s.key] ? s.color : '#475569' }} />

@@ -41,9 +41,9 @@ export function PageHeader({
   actions?: ReactNode
 }) {
   return (
-    <div className="zp-anim-fade-up flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="zp-anim-fade-up flex flex-col gap-4 border-b border-white/6 pb-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-cyan-400/20 to-blue-600/20 text-cyan-300 shadow-lg shadow-cyan-500/10 ring-1 ring-cyan-400/20">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-cyan-400/20 to-blue-600/20 text-cyan-300 shadow-lg shadow-cyan-500/15 ring-1 ring-cyan-400/25">
           <Icon className="h-6 w-6" />
         </div>
         <div>
@@ -77,12 +77,12 @@ export function Card({
     <div
       style={{ animationDelay: `${delay}ms` }}
       className={cn(
-        'zp-anim-fade-up relative overflow-hidden rounded-2xl border border-white/8 bg-white/3 shadow-xl shadow-black/30 backdrop-blur-xl',
+        'zp-anim-fade-up relative overflow-hidden rounded-2xl border border-white/9 bg-[#0a1020]/65 shadow-xl shadow-black/35 backdrop-blur-xl transition-colors duration-200',
         className,
       )}
     >
       {accent && (
-        <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/60 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/65 to-transparent" />
       )}
       {children}
     </div>
@@ -111,16 +111,19 @@ export function StatCard({
   delay?: number
 }) {
   return (
-    <Card delay={delay} className="p-5">
+    <Card
+      delay={delay}
+      className="group p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/15 hover:shadow-2xl"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             {label}
           </p>
           {loading ? (
             <div className="zp-skeleton mt-2 h-8 w-20 rounded-md" />
           ) : (
-            <p className="mt-1.5 truncate text-3xl font-bold tracking-tight text-white">
+            <p className="mt-1.5 truncate text-3xl font-bold tracking-tight text-white tabular-nums">
               {value}
             </p>
           )}
@@ -128,7 +131,7 @@ export function StatCard({
         </div>
         <div
           className={cn(
-            'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+            'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-white/10 transition-transform duration-200 group-hover:scale-105',
             TONE_ICON[tone],
           )}
         >

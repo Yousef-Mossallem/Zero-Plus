@@ -1,0 +1,21 @@
+<svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="zp-fav" x1="4" y1="32" x2="30" y2="6" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+  </defs>
+  <rect width="36" height="36" rx="9" fill="#070B14" />
+  <path
+    d="M26.5 18.5C26.5 23.1944 22.6944 27 18 27C13.3056 27 9.5 23.1944 9.5 18.5C9.5 13.8056 13.3056 10 18 10C19.45 10 20.8 10.36 22 11"
+    stroke="url(#zp-fav)"
+    stroke-width="3.8"
+    stroke-linecap="round"
+  />
+  <path
+    d="M26.5 6.5V13.5M23 10H30"
+    stroke="#38BDF8"
+    stroke-width="3.2"
+    stroke-linecap="round"
+  />
+</svg>

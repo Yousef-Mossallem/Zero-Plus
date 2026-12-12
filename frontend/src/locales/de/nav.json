@@ -1,5 +1,7 @@
 {
-  "brand": { "tagline": "Sicherheits-Gateway" },
+  "brand": {
+    "tagline": "Sicherheits-Gateway"
+  },
   "groups": {
     "overview": "Übersicht",
     "security": "Sicherheit",
@@ -46,7 +48,7 @@
       "legalLinks": {
         "privacy": "Datenschutzerklärung",
         "terms": "Nutzungsbedingungen",
-        "security": "Sicherheit & Datenisolierung"
+        "refund": "Rückerstattungsrichtlinie"
       }
     }
   }

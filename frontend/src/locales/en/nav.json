@@ -1,5 +1,7 @@
 {
-  "brand": { "tagline": "Security Gateway" },
+  "brand": {
+    "tagline": "Security Gateway"
+  },
   "groups": {
     "overview": "Overview",
     "security": "Security",
@@ -47,7 +49,7 @@
       "legalLinks": {
         "privacy": "Privacy Policy",
         "terms": "Terms of Service",
-        "security": "Security & Data Isolation"
+        "refund": "Refund Policy"
       }
     }
   }
