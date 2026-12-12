@@ -34,20 +34,50 @@ import {
   Timer,
 } from 'lucide-react'
 import { useToast } from '../../components/ui/Toast'
-import { Badge, Button, Drawer, KeyValue, Skeleton } from '../../components/ui/kit'
+import { Badge, Button, Drawer, KeyValue, Modal, Skeleton } from '../../components/ui/kit'
 import {
   getApiErrorInfo,
   getApiErrorText,
   getServer,
+  getServerDetails,
+  getServerSetup,
   requestProbe,
   getAgentStatus,
   disableAgent,
   type AgentStatus,
   type Server,
+  type ServerCapabilities,
+  type SetupStep,
 } from '../../services/serversService'
 import { REC_META, formatRps, getConfidenceLabel } from '../../utils/serverMeta'
 import { formatDateTime, formatMs, timeAgo } from '../../utils/format'
+import HeartbeatCharts from './HeartbeatCharts'
 import { STATUS_META } from './shared'
+
+function formatBigIntBytes(raw: string | null | undefined): string {
+  if (!raw) return '—'
+  try {
+    const n = BigInt(raw)
+    const kb = 1024n
+    const mb = kb * 1024n
+    const gb = mb * 1024n
+    const tb = gb * 1024n
+    if (n >= tb) return `${(Number(n / gb) / 1024).toFixed(2)} TB`
+    if (n >= gb) return `${(Number(n / mb) / 1024).toFixed(2)} GB`
+    if (n >= mb) return `${(Number(n / kb) / 1024).toFixed(1)} MB`
+    if (n >= kb) return `${Number(n / kb)} KB`
+    return `${n.toString()} B`
+  } catch {
+    return raw
+  }
+}
+
+function formatBps(bps: number | null | undefined): string {
+  if (bps === null || bps === undefined) return '—'
+  if (bps >= 1024 * 1024) return `${(bps / (1024 * 1024)).toFixed(2)} MB/s`
+  if (bps >= 1024) return `${(bps / 1024).toFixed(1)} KB/s`
+  return `${bps.toFixed(0)} B/s`
+}
 
 /** The backend says ~2 minutes; we stay in "Measuring…" for up to 150 seconds */
 const PROBE_WAIT_MS = 150_000
@@ -83,8 +113,11 @@ export default function ServerDetailDrawer({
   const toast = useToast()
   const { t } = useTranslation('servers')
   const [full, setFull] = useState<Server | null>(null)
+  const [capabilities, setCapabilities] = useState<ServerCapabilities | null>(null)
+  const [setupStep, setSetupStep] = useState<SetupStep | null>(null)
   const [agentStatus, setAgentStatus] = useState<AgentStatus | null>(null)
   const [disablingAgent, setDisablingAgent] = useState(false)
+  const [confirmDisableOpen, setConfirmDisableOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [probing, setProbing] = useState(false)
   const [starting, setStarting] = useState(false)
@@ -123,6 +156,9 @@ export default function ServerDetailDrawer({
     setNeedsOwnership(false)
     setCooldown(0)
     setAgentStatus(null)
+    setCapabilities(null)
+    setSetupStep(null)
+    setConfirmDisableOpen(false)
     probeStartedWith.current = null
     clearProbeTimer()
     if (!id) setFull(null)
@@ -161,22 +197,27 @@ export default function ServerDetailDrawer({
     let cancelled = false
     setLoading(true)
 
-    getServer(id)
-      .then((data) => {
+    Promise.allSettled([getServerDetails(id), getServerSetup(id)])
+      .then(([detRes, setupRes]) => {
         if (cancelled) return
-        setFull(data)
-        // Only push upward when the fetched copy is actually newer (prevents update loops)
-        const current = serverRef.current
-        if (!current || Date.parse(data.updatedAt) > Date.parse(current.updatedAt)) {
-          cb.current.onServerUpdated(data)
+        if (detRes.status === 'fulfilled') {
+          const { server: data, capabilities: caps } = detRes.value
+          setFull(data)
+          if (caps) setCapabilities(caps)
+          const current = serverRef.current
+          if (!current || Date.parse(data.updatedAt) > Date.parse(current.updatedAt)) {
+            cb.current.onServerUpdated(data)
+          }
+        } else {
+          const info = getApiErrorInfo(detRes.reason)
+          if (info.status === 404) {
+            cb.current.toast.error(cb.current.t('toast.notFound'), cb.current.t('toast.notFoundDesc'))
+            cb.current.onClose()
+          }
         }
-      })
-      .catch((err) => {
-        if (cancelled) return
-        const info = getApiErrorInfo(err)
-        if (info.status === 404) {
-          cb.current.toast.error(cb.current.t('toast.notFound'), cb.current.t('toast.notFoundDesc'))
-          cb.current.onClose()
+        if (setupRes.status === 'fulfilled') {
+          setSetupStep(setupRes.value.currentStep)
+          if (setupRes.value.capabilities) setCapabilities(setupRes.value.capabilities)
         }
       })
       .finally(() => {
@@ -294,12 +335,18 @@ export default function ServerDetailDrawer({
       title={s?.domain ?? t('drawer.fallbackTitle')}
       subtitle={
         s ? (
-          <>
-            <span dir="ltr" className="inline-block">
-              {s.originIp}:{s.originPort}
-            </span>{' '}
-            · {t(`mode.${s.mode}`)}
-          </>
+          isGuard ? (
+            <>
+              {s.hostname ? <span dir="ltr">{s.hostname}</span> : t('card.setupMode.GUARD')} · {t(`mode.${s.mode}`)}
+            </>
+          ) : (
+            <>
+              <span dir="ltr" className="inline-block">
+                {s.originIp}:{s.originPort}
+              </span>{' '}
+              · {t(`mode.${s.mode}`)}
+            </>
+          )
         ) : undefined
       }
     >
@@ -310,6 +357,9 @@ export default function ServerDetailDrawer({
               {STATUS_META[s.status].label}
             </Badge>
             <Badge tone={isGuard ? 'cyan' : 'slate'}>{t(`card.setupMode.${isGuard ? 'GUARD' : 'ORIGIN'}`)}</Badge>
+            {setupStep && setupStep !== 'COMPLETE' && (
+              <Badge tone="amber">{t(`drawer.setupSteps.${setupStep}` as never)}</Badge>
+            )}
             {!isGuard && (
               <>
                 <Badge tone={s.dnsVerified ? 'emerald' : 'amber'}>
@@ -323,7 +373,7 @@ export default function ServerDetailDrawer({
           </div>
 
           {/* ---------- Safe capacity (primary number) ---------- */}
-          {!isGuard && (
+          {(capabilities?.ORIGIN_PROBE ?? !isGuard) && (
           <>
           <div className="relative overflow-hidden rounded-2xl border border-white/8 bg-white/3 p-5">
             <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/60 to-transparent" />
@@ -373,6 +423,7 @@ export default function ServerDetailDrawer({
             </KeyValue>
           </section>
 
+          <HeartbeatCharts serverId={s.id} />
           </>
           )}
 
@@ -414,14 +465,24 @@ export default function ServerDetailDrawer({
                 <KeyValue label={t('drawer.fields.agentOs')}>
                   {agentStatus.agentOs ? `${agentStatus.agentOs} (${agentStatus.agentArch ?? '—'})` : '—'}
                 </KeyValue>
+                <KeyValue label={t('drawer.fields.hostname')}>
+                  {agentStatus.hostname ?? s.hostname ?? '—'}
+                </KeyValue>
+                <KeyValue label={t('drawer.fields.cpuModel')}>
+                  {agentStatus.cpuModel ?? s.cpuModel ?? '—'}
+                </KeyValue>
                 <KeyValue label={t('drawer.fields.agentCpu')}>
                   {agentStatus.agentCpuPercent != null ? `${agentStatus.agentCpuPercent.toFixed(1)}%` : '—'}
                 </KeyValue>
                 <KeyValue label={t('drawer.fields.agentRam')}>
-                  {agentStatus.agentRamPercent != null ? `${agentStatus.agentRamPercent.toFixed(1)}%` : '—'}
+                  {agentStatus.agentRamPercent != null
+                    ? `${agentStatus.agentRamPercent.toFixed(1)}% (${formatBigIntBytes(agentStatus.memTotalBytes)})`
+                    : formatBigIntBytes(agentStatus.memTotalBytes)}
                 </KeyValue>
                 <KeyValue label={t('drawer.fields.agentDisk')}>
-                  {agentStatus.agentDiskPercent != null ? `${agentStatus.agentDiskPercent.toFixed(1)}%` : '—'}
+                  {agentStatus.agentDiskPercent != null
+                    ? `${agentStatus.agentDiskPercent.toFixed(1)}% (${formatBigIntBytes(agentStatus.diskTotalBytes)})`
+                    : formatBigIntBytes(agentStatus.diskTotalBytes)}
                 </KeyValue>
                 <KeyValue label={t('drawer.fields.agentLoad')}>
                   {agentStatus.agentLoadAvg1m != null ? agentStatus.agentLoadAvg1m.toFixed(2) : '—'}
@@ -429,19 +490,34 @@ export default function ServerDetailDrawer({
                 <KeyValue label={t('drawer.fields.estimatedMaxRps')}>
                   {agentStatus.estimatedMaxRps != null ? `${agentStatus.estimatedMaxRps.toLocaleString('en-US')} req/s` : '—'}
                 </KeyValue>
+                <KeyValue label={t('drawer.fields.networkTraffic')}>
+                  {agentStatus.netRxBytesPs != null || agentStatus.netTxBytesPs != null
+                    ? `↓ ${formatBps(agentStatus.netRxBytesPs)} · ↑ ${formatBps(agentStatus.netTxBytesPs)}${agentStatus.netInterface ? ` (${agentStatus.netInterface})` : ''}`
+                    : '—'}
+                </KeyValue>
                 <KeyValue label={t('drawer.fields.tunnelPeerIp')}>
-                  {agentStatus.tunnelPeerIp ?? '—'}
+                  {agentStatus.tunnelPeerIp
+                    ? `${agentStatus.tunnelPeerIp}${agentStatus.tunnelInterface ? ` (${agentStatus.tunnelInterface})` : ''}`
+                    : '—'}
+                </KeyValue>
+                <KeyValue label={t('drawer.fields.tunnelHandshake')}>
+                  {agentStatus.lastHandshakeAgeSec != null ? `${agentStatus.lastHandshakeAgeSec}s` : '—'}
+                </KeyValue>
+                <KeyValue label={t('drawer.fields.tunnelTraffic')}>
+                  {agentStatus.tunnelRxBytes || agentStatus.tunnelTxBytes
+                    ? `↓ ${formatBigIntBytes(agentStatus.tunnelRxBytes)} · ↑ ${formatBigIntBytes(agentStatus.tunnelTxBytes)}`
+                    : '—'}
                 </KeyValue>
                 <KeyValue label={t('drawer.fields.originHealth')}>
                   {agentStatus.agentOriginOk === true
                     ? t('drawer.fields.originHealthy', { ms: agentStatus.agentOriginLatMs ?? 0 })
                     : agentStatus.agentOriginOk === false
-                    ? t('drawer.fields.originDown')
+                    ? `${t('drawer.fields.originDown')}${agentStatus.agentOriginStatusCode ? ` (${agentStatus.agentOriginStatusCode})` : ''}${agentStatus.agentOriginError ? ` — ${agentStatus.agentOriginError}` : ''}`
                     : '—'}
                 </KeyValue>
 
                 {canAgent && (
-                  <div className="mt-4 flex flex-wrap gap-2 pt-2 border-t border-white/6">
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-white/6 pt-2">
                     <Button
                       size="sm"
                       variant="outline"
@@ -455,19 +531,7 @@ export default function ServerDetailDrawer({
                       variant="danger"
                       icon={PowerOff}
                       loading={disablingAgent}
-                      onClick={async () => {
-                        if (!confirm(t('drawer.confirmDisable'))) return
-                        setDisablingAgent(true)
-                        try {
-                          await disableAgent(s.id)
-                          toast.success(t('drawer.agentDisabledSuccess'))
-                          setAgentStatus((prev) => (prev ? { ...prev, tunnelUp: false, hasToken: false } : null))
-                        } catch {
-                          toast.error(t('drawer.disableFailed'))
-                        } finally {
-                          setDisablingAgent(false)
-                        }
-                      }}
+                      onClick={() => setConfirmDisableOpen(true)}
                     >
                       {t('drawer.stopAgent')}
                     </Button>
@@ -494,6 +558,7 @@ export default function ServerDetailDrawer({
             )}
           </section>
 
+          <HeartbeatCharts serverId={s.id} />
           </>
           )}
 
@@ -511,7 +576,7 @@ export default function ServerDetailDrawer({
 
           )}
 
-          {!isGuard && (
+          {(capabilities?.ORIGIN_PROBE ?? !isGuard) && (
           <>
           {/* ---------- Actions ---------- */}
           {needsOwnership && (
@@ -560,6 +625,42 @@ export default function ServerDetailDrawer({
           )}
         </div>
       )}
+
+      <Modal
+        open={confirmDisableOpen}
+        onClose={() => !disablingAgent && setConfirmDisableOpen(false)}
+        title={t('drawer.stopAgent')}
+        description={t('drawer.confirmDisable')}
+        icon={PowerOff}
+        tone="rose"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmDisableOpen(false)} disabled={disablingAgent}>
+              {t('drawer.cancel')}
+            </Button>
+            <Button
+              variant="danger"
+              loading={disablingAgent}
+              onClick={async () => {
+                if (!s) return
+                setDisablingAgent(true)
+                try {
+                  await disableAgent(s.id, true)
+                  toast.success(t('drawer.agentDisabledSuccess'))
+                  setAgentStatus((prev) => (prev ? { ...prev, tunnelUp: false, hasToken: false } : null))
+                  setConfirmDisableOpen(false)
+                } catch (err) {
+                  toast.error(t('drawer.disableFailed'), getApiErrorText(err))
+                } finally {
+                  setDisablingAgent(false)
+                }
+              }}
+            >
+              {t('drawer.stopAgent')}
+            </Button>
+          </>
+        }
+      />
     </Drawer>
   )
 }

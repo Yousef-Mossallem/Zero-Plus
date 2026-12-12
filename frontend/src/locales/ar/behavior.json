@@ -1,0 +1,164 @@
+{
+  "common": {
+    "yes": "نعم",
+    "no": "لا",
+    "asc": "تصاعدي",
+    "desc": "تنازلي",
+    "oldestFirst": "الأقدم أولاً",
+    "newestFirst": "الأحدث أولاً"
+  },
+  "page": {
+    "title": "تحليلات السلوك",
+    "subtitle": "تتبع سلوك الزوار، تفاعل الصفحات، مسارات التنقل، والنقرات لكل سيرفر.",
+    "refresh": "تحديث",
+    "noAccess": "ليس لديك صلاحية لعرض تحليلات السلوك",
+    "noAccessDesc": "اطلب من المالك أو المدير منحك صلاحية behavior:view.",
+    "noServersOpt": "لا توجد سيرفرات",
+    "noServersTitle": "لا توجد سيرفرات مضافة",
+    "noServersDesc": "أضف سيرفراً أولاً لإعداد تتبع السلوك وعرض التحليلات.",
+    "addServerCta": "الانتقال إلى السيرفرات"
+  },
+  "filters": {
+    "presets": {
+      "7d": "آخر 7 أيام",
+      "30d": "آخر 30 يوماً",
+      "90d": "آخر 90 يوماً",
+      "custom": "فترة مخصصة"
+    },
+    "pathPlaceholder": "فلترة حسب المسار (مثال /products)",
+    "limitOpt": "أعلى {{n}}",
+    "reset": "إعادة ضبط",
+    "invalidDate": "نطاق التاريخ غير صالح.",
+    "endBeforeStart": "تاريخ النهاية يجب أن يكون بعد أو يساوي تاريخ البداية.",
+    "max90Days": "الحد الأقصى للنطاق هو 90 يوماً فرق."
+  },
+  "tracking": {
+    "title": "إدارة التتبع",
+    "trackingId": "معرف التتبع",
+    "lastSeen": "آخر بيانات مستلمة",
+    "never": "لم يُرصد بعد",
+    "notLoadedHonestNote": "لم تصل بيانات بعد (لا يتوفر تأكيد مستقل لتحميل السكريبت).",
+    "policyEnabled": "السياسة: مفعّل",
+    "policyDisabled": "السياسة: معطّل",
+    "disabledBanner": "تتبع السلوك معطّل حالياً في سياسات المؤسسة. لن تصل بيانات حتى يتم تفعيله.",
+    "disabledSnippetNote": "قم بتفعيل تتبع السلوك من صفحة السياسات قبل تثبيت الكود.",
+    "goToPolicies": "التفعيل من السياسات",
+    "showSnippet": "كود التتبع",
+    "hideSnippet": "إخفاء الكود",
+    "snippetLabel": "كود HTML للتثبيت",
+    "copySnippet": "نسخ الكود",
+    "copied": "تم النسخ",
+    "copiedTitle": "تم النسخ إلى الحافظة",
+    "copyFailed": "فشل النسخ",
+    "scriptUrl": "رابط السكريبت",
+    "copyUrl": "نسخ الرابط",
+    "instructions": "تعليمات التثبيت",
+    "activeConfig": "إعدادات التتبع النشطة",
+    "setupMode": "وضع الإعداد",
+    "sampleRate": "نسبة العينات",
+    "collectMouse": "جمع حركة الماوس",
+    "requireConsent": "اشتراط الموافقة",
+    "useBeacon": "استخدام sendBeacon",
+    "excludedPaths": "المسارات المستثناة",
+    "snippetUnavailable503": "خدمة توليد السكريبت غير متاحة حالياً (BEHAVIOR_TRACKER_SCRIPT_URL غير مضبوط).",
+    "rotateBtn": "تدوير Tracking ID",
+    "rotatedTitle": "تم تدوير Tracking ID",
+    "rotatedDesc": "المعرف الجديد: {{id}}. يرجى تحديث الكود المثبت في موقعك.",
+    "rotateFailed": "فشل تدوير Tracking ID",
+    "states": {
+      "RECEIVING_DATA": "يستقبل البيانات",
+      "LOADED_NO_DATA": "محمّل بدون بيانات",
+      "NOT_LOADED": "لا توجد بيانات بعد"
+    },
+    "rotateModal": {
+      "title": "تدوير معرف التتبع؟",
+      "desc": "تدوير Tracking ID سيؤدي فوراً إلى توقف الأكواد القديمة عن إرسال بيانات مقبولة. ستحتاج إلى تحديث الكود في موقعك.",
+      "confirm": "تأكيد التدوير"
+    }
+  },
+  "summary": {
+    "periodLabel": "الفترة (UTC): {{start}} → {{end}} ({{days}} يوماً)",
+    "visitCount": "إجمالي الزيارات",
+    "pageViewCount": "مشاهدات الصفحات",
+    "dailyUniqueSum": "مجموع الزوار الفريدين يومياً",
+    "dailyUniqueHint": "مجموع الزوار الفريدين لكل يوم على حدة",
+    "avgSessionDuration": "متوسط مدة الجلسة",
+    "sessionsCount": "{{count}} جلسة مقاسة",
+    "bounceRate": "معدل الارتداد",
+    "bounceCount": "{{count}} زيارة مرتدة",
+    "returningVisits": "الزيارات العائدة",
+    "returningVisitRate": "نسبة الزيارات العائدة",
+    "totalSessionDuration": "إجمالي مدة الجلسات"
+  },
+  "trend": {
+    "title": "اتجاه الزيارات اليومي",
+    "subtitle": "مؤشرات الزيارات والتفاعل بمرور الوقت",
+    "empty": "لا توجد بيانات اتجاه في هذه الفترة",
+    "emptyDesc": "لم يتم تسجيل بيانات يومية للفلاتر المحددة.",
+    "missingDaysNote": "الأيام التي لا تحتوي على نشاط لا تُرجع من السيرفر (بدون Zero-filling).",
+    "metrics": {
+      "visitCount": "الزيارات",
+      "pageViewCount": "المشاهدات",
+      "uniqueVisitorCount": "الزوار الفريدون",
+      "bounceRatePercent": "معدل الارتداد %",
+      "returningVisitCount": "الزيارات العائدة",
+      "avgSessionDurationMs": "متوسط المدة"
+    }
+  },
+  "pages": {
+    "title": "تحليلات الصفحات",
+    "subtitle": "الصفحات الأكثر زيارة، الأطول بقاءً، وصفحات الخروج",
+    "empty": "لا توجد بيانات صفحات في هذه الفترة",
+    "dwellNote": "مرتبة حسب متوسط وقت البقاء (الافتراضي من السيرفر).",
+    "tabs": {
+      "popular": "الأكثر زيارة",
+      "dwell": "الأطول بقاءً",
+      "exit": "صفحات الخروج"
+    },
+    "sort": {
+      "pageViews": "الترتيب: المشاهدات",
+      "avgDwellMs": "الترتيب: متوسط البقاء",
+      "maxDwellMs": "الترتيب: أقصى بقاء",
+      "exitCount": "الترتيب: عدد الخروج",
+      "exitRate": "الترتيب: نسبة الخروج",
+      "avgScrollDepth": "الترتيب: عمق التمرير",
+      "longPauseCount": "الترتيب: التوقفات الطويلة"
+    },
+    "cols": {
+      "path": "مسار الصفحة",
+      "views": "المشاهدات",
+      "avgDwell": "متوسط البقاء",
+      "maxDwell": "أقصى بقاء",
+      "entries": "الدخول",
+      "exits": "الخروج",
+      "exitRate": "نسبة الخروج",
+      "scrollDepth": "عمق التمرير",
+      "longPauses": "التوقفات الطويلة"
+    }
+  },
+  "flows": {
+    "title": "مسارات تنقل المستخدمين",
+    "subtitle": "حركة الانتقال من صفحة إلى أخرى",
+    "empty": "لا توجد مسارات تنقل مسجلة في هذه الفترة",
+    "highestFirst": "الأعلى أولاً",
+    "lowestFirst": "الأقل أولاً",
+    "sourceCol": "صفحة المصدر",
+    "destCol": "صفحة الوجهة",
+    "transitionsCol": "الانتقالات"
+  },
+  "clicks": {
+    "title": "تفاعلات المستخدمين",
+    "subtitle": "إحصائيات النقرات والنقرات الغاضبة (Rage Clicks) المجمّعة لكل عنصر",
+    "empty": "لا توجد تفاعلات نقر مسجلة في هذه الفترة",
+    "sort": {
+      "clickCount": "الترتيب: إجمالي النقرات",
+      "rageClickCount": "الترتيب: Rage Clicks"
+    },
+    "cols": {
+      "element": "العنصر",
+      "path": "المسار",
+      "clicks": "النقرات",
+      "rageClicks": "Rage Clicks"
+    }
+  }
+}

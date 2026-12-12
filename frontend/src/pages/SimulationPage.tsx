@@ -48,6 +48,7 @@ import {
   PageHeader,
   PageShell,
   PaginationBar,
+  SelectInput,
   StatCard,
 } from '../components/ui/kit'
 import { parseApiError } from '../services/apiError'
@@ -57,11 +58,12 @@ import {
   listSimulations,
   startSimulation,
   stopSimulation,
+  type RunStatus,
   type SimulationPattern,
   type SimulationRun,
   type SimulationsListResult,
 } from '../services/simulationsService'
-import { selectUserRole, useAuthStore } from '../store/authStore'
+import { selectHasPermission, useAuthStore } from '../store/authStore'
 import { cn, formatMs, formatNumber, formatPercent } from '../utils/format'
 import { EventDrawer } from './events/EventDrawer'
 import { DecisionDonut, TimelineChart } from './simulation/Charts'
@@ -70,8 +72,8 @@ import RunEventsTable from './simulation/RunEventsTable'
 import RunsHistory from './simulation/RunsHistory'
 import SettingsPanel from './simulation/SettingsPanel'
 import {
-  DEFAULT_WEIGHTS,
-  SIM_ROLES,
+  ALL_FILTER_PATTERNS,
+  REALISTIC_MIX_WEIGHTS,
   STATUS_TONE,
   approxRps,
   blockedPercent,
@@ -93,8 +95,8 @@ const HISTORY_DEFAULT_LIMIT = 10
 export default function SimulationPage() {
   const { t } = useTranslation('simulation')
   const toast = useToast()
-  const role = useAuthStore(selectUserRole)
-  const canRun = role !== null && SIM_ROLES.includes(role)
+  const canRun = useAuthStore(selectHasPermission('simulation:run'))
+  const canStop = useAuthStore(selectHasPermission('simulation:stop'))
 
   // ---------------- Form ----------------
   const [form, setForm] = useState<SimForm>(() => defaultForm())
@@ -113,6 +115,9 @@ export default function SimulationPage() {
   const [historyError, setHistoryError] = useState<string | null>(null)
   const [historyPage, setHistoryPage] = useState(1)
   const [historyLimit, setHistoryLimit] = useState(HISTORY_DEFAULT_LIMIT)
+  const [historyStatus, setHistoryStatus] = useState<RunStatus | ''>('')
+  const [historyServerId, setHistoryServerId] = useState('')
+  const [historyPattern, setHistoryPattern] = useState<SimulationPattern | ''>('')
 
   // ---------------- Actions ----------------
   const [starting, setStarting] = useState(false)
@@ -127,7 +132,13 @@ export default function SimulationPage() {
     async (opts: { silent?: boolean } = {}) => {
       if (!opts.silent) setHistoryLoading(true)
       try {
-        const result = await listSimulations({ page: historyPage, limit: historyLimit })
+        const result = await listSimulations({
+          page: historyPage,
+          limit: historyLimit,
+          ...(historyStatus ? { status: historyStatus } : {}),
+          ...(historyServerId ? { serverId: historyServerId } : {}),
+          ...(historyPattern ? { pattern: historyPattern } : {}),
+        })
         setHistory(result)
         setHistoryError(null)
         return result
@@ -138,7 +149,7 @@ export default function SimulationPage() {
         setHistoryLoading(false)
       }
     },
-    [historyPage, historyLimit],
+    [historyPage, historyLimit, historyStatus, historyServerId, historyPattern],
   )
 
   // ================================================================
@@ -158,7 +169,7 @@ export default function SimulationPage() {
   })
 
   const { run } = tracker
-  const isRunning = run?.status === 'RUNNING'
+  const isRunning = run?.status === 'RUNNING' || run?.status === 'PENDING'
   const now = useNow(isRunning)
 
   // ================================================================
@@ -199,8 +210,8 @@ export default function SimulationPage() {
   useEffect(() => {
     if (resumeChecked || !history || historyPage !== 1) return
     setResumeChecked(true)
-    const active = history.items.find((r) => r.status === 'RUNNING')
-    if (active && !tracker.runId) tracker.track(active, { live: true })
+    const active = history.items.find((r) => r.status === 'RUNNING' || r.status === 'PENDING')
+    if (active && !tracker.run) tracker.track(active, { live: true })
   }, [history, historyPage, resumeChecked, tracker])
 
   // ================================================================
@@ -246,14 +257,13 @@ export default function SimulationPage() {
     setForm((f) => ({
       ...f,
       pattern,
-      // Non-custom patterns use their default weights; custom keeps current weights
-      weights: pattern === 'custom' ? { ...f.weights } : { ...DEFAULT_WEIGHTS[pattern] },
+      weights: pattern === 'CUSTOM' ? { ...f.weights } : { ...REALISTIC_MIX_WEIGHTS },
     }))
-    if (pattern === 'custom') setAdvancedOpen(true)
+    if (pattern === 'CUSTOM') setAdvancedOpen(true)
   }
 
   const handleCustomize = () => {
-    handlePatternChange('custom')
+    handlePatternChange('CUSTOM')
     setAdvancedOpen(true)
   }
 
@@ -372,7 +382,7 @@ export default function SimulationPage() {
               {run ? t(`status.${lastStatus}`, { defaultValue: lastStatus }) : `${t(`status.${lastStatus}`, { defaultValue: lastStatus })}`}
             </Badge>
 
-            {isRunning && (
+            {isRunning && canStop && (
               <Button
                 variant="danger"
                 icon={Square}
@@ -547,7 +557,7 @@ export default function SimulationPage() {
                   : t('page.events.subtitle')}
               </p>
             </div>
-            {isRunning && (
+            {isRunning && canStop && (
               <Badge tone="cyan" dot className="animate-pulse">
                 <Radio className="mr-1 h-3 w-3" />
                 Live
@@ -561,6 +571,10 @@ export default function SimulationPage() {
             error={tracker.eventsError}
             hasRun={Boolean(run)}
             running={isRunning}
+            decisionFilter={tracker.decisionFilter}
+            onDecisionFilter={tracker.setDecisionFilter}
+            pagination={tracker.eventsPagination}
+            onPageChange={tracker.setEventsPage}
             onRetry={() => void tracker.refreshEvents()}
             onRowClick={setDrawerEvent}
           />
@@ -572,15 +586,62 @@ export default function SimulationPage() {
           ============================================================ */}
       <section>
         <Card className="overflow-hidden" delay={220}>
-          <div className="flex items-center gap-2.5 border-b border-white/6 px-5 py-4">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-300">
-              <History className="h-4 w-4" />
-            </span>
-            <div>
-              <h3 className="text-sm font-semibold text-white">{t('page.history.title')}</h3>
-              <p className="mt-0.5 text-xs text-slate-500">
-                {t('page.history.subtitle')}
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/6 px-5 py-4">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-300">
+                <History className="h-4 w-4" />
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold text-white">{t('page.history.title')}</h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {t('page.history.subtitle')}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-36">
+                <SelectInput
+                  value={historyStatus}
+                  onChange={(e) => {
+                    setHistoryStatus(e.target.value as RunStatus | '')
+                    setHistoryPage(1)
+                  }}
+                >
+                  <option value="" className="bg-[#0b1224]">{t('page.history.allStatuses')}</option>
+                  {(['PENDING', 'RUNNING', 'COMPLETED', 'STOPPED', 'FAILED'] as RunStatus[]).map((st) => (
+                    <option key={st} value={st} className="bg-[#0b1224]">{st}</option>
+                  ))}
+                </SelectInput>
+              </div>
+              <div className="w-40">
+                <SelectInput
+                  value={historyPattern}
+                  onChange={(e) => {
+                    setHistoryPattern(e.target.value as SimulationPattern | '')
+                    setHistoryPage(1)
+                  }}
+                >
+                  <option value="" className="bg-[#0b1224]">{t('page.history.allPatterns')}</option>
+                  {ALL_FILTER_PATTERNS.map((p) => (
+                    <option key={p} value={p} className="bg-[#0b1224]">{p}</option>
+                  ))}
+                </SelectInput>
+              </div>
+              <div className="w-40">
+                <SelectInput
+                  value={historyServerId}
+                  onChange={(e) => {
+                    setHistoryServerId(e.target.value)
+                    setHistoryPage(1)
+                  }}
+                >
+                  <option value="" className="bg-[#0b1224]">{t('page.history.allServers')}</option>
+                  {servers.map((s) => (
+                    <option key={s.id} value={s.id} className="bg-[#0b1224]">{s.domain}</option>
+                  ))}
+                </SelectInput>
+              </div>
             </div>
           </div>
 
@@ -588,7 +649,7 @@ export default function SimulationPage() {
             items={history?.items ?? []}
             loading={historyLoading}
             error={historyError}
-            selectedId={tracker.runId}
+            selectedId={run?.id ?? null}
             lockedRunId={isRunning && run ? run.id : null}
             onRetry={() => void loadHistory()}
             onView={handleView}

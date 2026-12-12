@@ -7,6 +7,7 @@ import i18n from '../../i18n'
 import type { SecurityEvent } from '../../services/eventsService'
 import type {
   AiMode,
+  BehaviorPersonaId,
   Intensity,
   PersonaKey,
   PersonaWeights,
@@ -20,69 +21,87 @@ import type {
 import type { Tone } from '../../components/ui/kit'
 
 // ------------------------------------------------------------------
-// Limits (غيّرها هنا لو الـ Plan أو الباك اتغيّروا)
+// Limits (مطابقة تمامًا لقيود الباك إند)
 // ------------------------------------------------------------------
 
 export const MIN_DURATION_SEC = 30
-export const MAX_DURATION_SEC = 900 // أو حسب الـ Plan
+export const MAX_DURATION_SEC = 900
 export const MIN_RPS = 1
-export const MAX_RPS_LIMIT = 500
-export const MAX_IP_POOL = 1000
-export const MAX_PATHS = 20
+export const MAX_TARGET_RPS = 200
+export const MAX_MAX_RPS = 300
+export const MAX_IP_POOL = 500
+export const MAX_PATHS = 30
+export const MAX_PATH_LEN = 256
+export const MAX_PERSONA_WEIGHT = 1000
 export const BUCKET_MS = 5000
 
-/** الأدوار المسموح لها بتشغيل/إيقاف المحاكاة (زي إدارة السيرفرات) */
 export const SIM_ROLES = ['OWNER', 'ADMIN']
 
 // ------------------------------------------------------------------
-// Patterns
+// Patterns (13 مدعومة في الباك إند، الرئيسية 8 + 5 Legacy للعرض في السجل)
 // ------------------------------------------------------------------
 
 export const PATTERNS: Array<{ value: SimulationPattern; readonly label: string; readonly description: string }> = [
   {
-    value: 'realistic_mix',
+    value: 'REALISTIC_MIX',
     get label() { return i18n.t('simulation:patterns.realistic_mix.label', 'Realistic mix') },
     get description() { return i18n.t('simulation:patterns.realistic_mix.desc', 'Natural traffic blend with a small percentage of anomalous behavior. (Default)') },
   },
   {
-    value: 'legit_only',
+    value: 'LEGIT_ONLY',
     get label() { return i18n.t('simulation:patterns.legit_only.label', 'Legitimate only') },
     get description() { return i18n.t('simulation:patterns.legit_only.desc', 'Only legitimate visitors with standard browsing patterns.') },
   },
   {
-    value: 'login_focus',
+    value: 'LOGIN_FOCUS',
     get label() { return i18n.t('simulation:patterns.login_focus.label', 'Login focus') },
     get description() { return i18n.t('simulation:patterns.login_focus.desc', 'Concentrated traffic on /login and sensitive authorization endpoints.') },
   },
   {
-    value: 'rate_stress',
+    value: 'RATE_STRESS',
     get label() { return i18n.t('simulation:patterns.rate_stress.label', 'Rate stress') },
     get description() { return i18n.t('simulation:patterns.rate_stress.desc', 'High-volume traffic testing rate limit thresholds.') },
   },
   {
-    value: 'bot_wave',
+    value: 'BOT_WAVE',
     get label() { return i18n.t('simulation:patterns.bot_wave.label', 'Bot wave') },
     get description() { return i18n.t('simulation:patterns.bot_wave.desc', 'Automated scraper signatures, headless browsers, and failed JS challenges.') },
   },
   {
-    value: 'ban_recovery',
+    value: 'BAN_RECOVERY',
     get label() { return i18n.t('simulation:patterns.ban_recovery.label', 'Ban & recovery') },
     get description() { return i18n.t('simulation:patterns.ban_recovery.desc', 'Bursts of aggressive requests, trigger bans, and observe recovery.') },
   },
   {
-    value: 'full_pipeline',
+    value: 'FULL_PIPELINE',
     get label() { return i18n.t('simulation:patterns.full_pipeline.label', 'Full pipeline') },
     get description() { return i18n.t('simulation:patterns.full_pipeline.desc', 'Sequential execution through all visitor personas.') },
   },
   {
-    value: 'custom',
+    value: 'CUSTOM',
     get label() { return i18n.t('simulation:patterns.custom.label', 'Custom mix') },
     get description() { return i18n.t('simulation:patterns.custom.desc', 'Manually customized weights across individual personas.') },
   },
 ]
 
+export const ALL_FILTER_PATTERNS: SimulationPattern[] = [
+  'REALISTIC_MIX',
+  'LEGIT_ONLY',
+  'LOGIN_FOCUS',
+  'RATE_STRESS',
+  'BOT_WAVE',
+  'BAN_RECOVERY',
+  'FULL_PIPELINE',
+  'CUSTOM',
+  'NORMAL',
+  'SUSPICIOUS_BURST',
+  'REPEATED_REQUESTS',
+  'UNUSUAL_BEHAVIOR',
+  'KNOWN_TEST_SOURCE',
+]
+
 // ------------------------------------------------------------------
-// Personas
+// Personas & Behavior Personas
 // ------------------------------------------------------------------
 
 export const PERSONAS: Array<{ key: PersonaKey; readonly description: string }> = [
@@ -96,7 +115,16 @@ export const PERSONAS: Array<{ key: PersonaKey; readonly description: string }> 
   { key: 'bad_ip', get description() { return i18n.t('simulation:personas.bad_ip', 'Known malicious IP / high anomaly score') } },
 ]
 
-const REALISTIC_MIX: PersonaWeights = {
+export const BEHAVIOR_PERSONAS: BehaviorPersonaId[] = [
+  'realistic_human',
+  'touch_human',
+  'linear_bot',
+  'replay_bot',
+  'unscripted_bot',
+  'temporal_contradiction_bot',
+]
+
+export const REALISTIC_MIX_WEIGHTS: PersonaWeights = {
   legit_ok: 45,
   legit_sensitive: 15,
   rate_soft: 10,
@@ -107,24 +135,8 @@ const REALISTIC_MIX: PersonaWeights = {
   bad_ip: 5,
 }
 
-/**
- * الأوزان المعروضة لكل Pattern.
- * realistic_mix = الديفولت المحدد في الـ Spec.
- * باقي الأنماط = قيم عرض تقريبية؛ الباك هو مصدر الحقيقة لما الـ options مش بتتبعت.
- */
-export const DEFAULT_WEIGHTS: Record<SimulationPattern, PersonaWeights> = {
-  realistic_mix: REALISTIC_MIX,
-  legit_only: { legit_ok: 80, legit_sensitive: 20, rate_soft: 0, rate_hard: 0, bot_ua: 0, fail_js: 0, pass_js: 0, bad_ip: 0 },
-  login_focus: { legit_ok: 15, legit_sensitive: 40, rate_soft: 10, rate_hard: 5, bot_ua: 10, fail_js: 10, pass_js: 5, bad_ip: 5 },
-  rate_stress: { legit_ok: 15, legit_sensitive: 0, rate_soft: 40, rate_hard: 35, bot_ua: 5, fail_js: 0, pass_js: 0, bad_ip: 5 },
-  bot_wave: { legit_ok: 15, legit_sensitive: 0, rate_soft: 0, rate_hard: 0, bot_ua: 45, fail_js: 25, pass_js: 5, bad_ip: 10 },
-  ban_recovery: { legit_ok: 25, legit_sensitive: 0, rate_soft: 0, rate_hard: 40, bot_ua: 10, fail_js: 0, pass_js: 5, bad_ip: 20 },
-  full_pipeline: { legit_ok: 10, legit_sensitive: 10, rate_soft: 10, rate_hard: 10, bot_ua: 10, fail_js: 10, pass_js: 10, bad_ip: 10 },
-  custom: REALISTIC_MIX,
-}
-
 // ------------------------------------------------------------------
-// Form state (كل الحقول Strings عشان المستخدم يقدر يمسح الحقل)
+// Form state
 // ------------------------------------------------------------------
 
 export type DurationUnit = 'sec' | 'min'
@@ -145,30 +157,31 @@ export interface SimForm {
   aiFixedScore: string
   paths: string
   seed: string
+  behaviorPersonas: BehaviorPersonaId[]
 }
 
-/** ديفولتات كل حاجة ما عدا الـ Server */
-export function defaultSettings(pattern: SimulationPattern = 'realistic_mix'): Omit<SimForm, 'serverId'> {
+export function defaultSettings(pattern: SimulationPattern = 'REALISTIC_MIX'): Omit<SimForm, 'serverId'> {
   return {
     pattern,
     durationValue: '120',
     durationUnit: 'sec',
     targetRps: '15',
     maxRps: '40',
-    intensity: 'medium',
-    weights: { ...DEFAULT_WEIGHTS[pattern] },
-    ipPoolLegit: '12',
-    ipPoolAttack: '40',
+    intensity: 'MEDIUM',
+    weights: { ...REALISTIC_MIX_WEIGHTS },
+    ipPoolLegit: '40',
+    ipPoolAttack: '100',
     enableJaHeaders: true,
     aiMode: 'auto',
-    aiFixedScore: '0.35',
+    aiFixedScore: '0.7',
     paths: '',
     seed: '',
+    behaviorPersonas: [],
   }
 }
 
 export function defaultForm(serverId = ''): SimForm {
-  return { serverId, ...defaultSettings('realistic_mix') }
+  return { serverId, ...defaultSettings('REALISTIC_MIX') }
 }
 
 export function durationToSec(form: Pick<SimForm, 'durationValue' | 'durationUnit'>): number {
@@ -188,7 +201,7 @@ export function weightsTotal(weights: PersonaWeights): number {
 }
 
 // ------------------------------------------------------------------
-// Validation (قبل Start)
+// Validation (مطابق لـ Zod Schema في الباك إند)
 // ------------------------------------------------------------------
 
 export type FormErrors = Partial<Record<
@@ -201,7 +214,8 @@ export type FormErrors = Partial<Record<
   | 'ipPoolAttack'
   | 'aiFixedScore'
   | 'paths'
-  | 'seed',
+  | 'seed'
+  | 'behaviorPersonas',
   string
 >>
 
@@ -229,19 +243,19 @@ export function validateForm(
     errors.durationValue = `Duration must be between ${MIN_DURATION_SEC} and ${maxDurationSec} seconds`
   }
 
-  if (!isIntInRange(form.targetRps, MIN_RPS, MAX_RPS_LIMIT)) {
-    errors.targetRps = `Target RPS must be a whole number between ${MIN_RPS} and ${MAX_RPS_LIMIT}`
+  if (!isIntInRange(form.targetRps, MIN_RPS, MAX_TARGET_RPS)) {
+    errors.targetRps = `Target RPS must be a whole number between ${MIN_RPS} and ${MAX_TARGET_RPS}`
   }
-  if (!isIntInRange(form.maxRps, MIN_RPS, MAX_RPS_LIMIT)) {
-    errors.maxRps = `Max RPS must be a whole number between ${MIN_RPS} and ${MAX_RPS_LIMIT}`
+  if (!isIntInRange(form.maxRps, MIN_RPS, MAX_MAX_RPS)) {
+    errors.maxRps = `Max RPS must be a whole number between ${MIN_RPS} and ${MAX_MAX_RPS}`
   } else if (!errors.targetRps && Number(form.maxRps) < Number(form.targetRps)) {
     errors.maxRps = 'Max RPS cannot be lower than Target RPS'
   }
 
-  if (form.pattern === 'custom') {
+  if (form.pattern === 'CUSTOM') {
     const values = Object.values(form.weights)
-    if (values.some((w) => !Number.isInteger(w) || w < 0 || w > 100)) {
-      errors.weights = 'Each weight must be a whole number from 0 to 100'
+    if (values.some((w) => !Number.isInteger(w) || w < 0 || w > MAX_PERSONA_WEIGHT)) {
+      errors.weights = `Each weight must be a whole number from 0 to ${MAX_PERSONA_WEIGHT}`
     } else if (weightsTotal(form.weights) <= 0) {
       errors.weights = 'The sum of persona weights must be greater than zero'
     }
@@ -266,6 +280,8 @@ export function validateForm(
     errors.paths = `Up to ${MAX_PATHS} paths are allowed`
   } else if (paths.some((p) => !p.startsWith('/'))) {
     errors.paths = 'Every path must start with /'
+  } else if (paths.some((p) => p.length > MAX_PATH_LEN)) {
+    errors.paths = `Each path must be at most ${MAX_PATH_LEN} characters`
   }
 
   if (form.seed.trim() !== '' && !isIntInRange(form.seed, 0, 2_147_483_647)) {
@@ -276,18 +292,16 @@ export function validateForm(
 }
 
 // ------------------------------------------------------------------
-// Payload: الـ options اختيارية. بنبعت بس اللي المستخدم غيّره عن الديفولت
-// (في custom بنبعت الأوزان كما هي دائمًا) والباك يكمّل الباقي.
+// Payload Builder
 // ------------------------------------------------------------------
 
 export function buildStartPayload(form: SimForm): StartSimulationInput {
-  const base = defaultSettings(form.pattern === 'custom' ? 'realistic_mix' : form.pattern)
+  const base = defaultSettings(form.pattern === 'CUSTOM' ? 'REALISTIC_MIX' : form.pattern)
   const options: StartSimulationOptions = {}
 
-  const weightsChanged = (Object.keys(form.weights) as PersonaKey[]).some(
-    (k) => form.weights[k] !== base.weights[k],
-  )
-  if (form.pattern === 'custom' || weightsChanged) options.personaWeights = { ...form.weights }
+  if (form.pattern === 'CUSTOM') {
+    options.personaWeights = { ...form.weights }
+  }
 
   if (form.ipPoolLegit !== base.ipPoolLegit) options.ipPoolLegit = Number(form.ipPoolLegit)
   if (form.ipPoolAttack !== base.ipPoolAttack) options.ipPoolAttack = Number(form.ipPoolAttack)
@@ -298,6 +312,9 @@ export function buildStartPayload(form: SimForm): StartSimulationInput {
   const paths = parsePaths(form.paths)
   if (paths.length > 0) options.paths = paths
   if (form.seed.trim() !== '') options.seed = Number(form.seed)
+  if (form.behaviorPersonas.length > 0) {
+    options.behaviorPersonas = [...new Set(form.behaviorPersonas)]
+  }
 
   const payload: StartSimulationInput = {
     serverId: form.serverId,
@@ -311,7 +328,6 @@ export function buildStartPayload(form: SimForm): StartSimulationInput {
   return payload
 }
 
-/** أخطاء الباك (400) → حقول الفورم */
 export function mapBackendFieldErrors(fieldErrors: Record<string, string>): FormErrors {
   const out: FormErrors = {}
   for (const [field, message] of Object.entries(fieldErrors)) {
@@ -325,6 +341,7 @@ export function mapBackendFieldErrors(fieldErrors: Record<string, string>): Form
     else if (field === 'options.aiFixedScore') out.aiFixedScore = message
     else if (field.startsWith('options.paths')) out.paths = message
     else if (field === 'options.seed') out.seed = message
+    else if (field.startsWith('options.behaviorPersonas')) out.behaviorPersonas = message
   }
   return out
 }
@@ -337,6 +354,7 @@ export type DisplayStatus = 'IDLE' | RunStatus
 
 export const STATUS_TONE: Record<DisplayStatus, Tone> = {
   IDLE: 'slate',
+  PENDING: 'amber',
   RUNNING: 'cyan',
   STOPPED: 'amber',
   COMPLETED: 'emerald',
@@ -344,7 +362,7 @@ export const STATUS_TONE: Record<DisplayStatus, Tone> = {
 }
 
 // ------------------------------------------------------------------
-// Derived numbers (الأرقام الأساسية من الباك، ده عرض فقط)
+// Derived display helpers
 // ------------------------------------------------------------------
 
 export function blockedPercent(totals: Partial<RunTotals>): number | null {
@@ -355,7 +373,7 @@ export function blockedPercent(totals: Partial<RunTotals>): number | null {
 export function elapsedSec(run: SimulationRun, now: number): number | null {
   const start = Date.parse(run.startedAt)
   if (Number.isNaN(start)) return null
-  if (run.status === 'RUNNING') return Math.max(0, (now - start) / 1000)
+  if (run.status === 'RUNNING' || run.status === 'PENDING') return Math.max(0, (now - start) / 1000)
   if (run.stoppedAt) {
     const end = Date.parse(run.stoppedAt)
     if (!Number.isNaN(end)) return Math.max(0, (end - start) / 1000)
@@ -389,10 +407,6 @@ export function shortId(id: string): string {
   return id.length > 8 ? id.slice(0, 8) : id
 }
 
-// ------------------------------------------------------------------
-// RPS اللحظي (تقريبي من عداد Total Sent)
-// ------------------------------------------------------------------
-
 export interface Snapshot {
   ts: number
   totals: RunTotals
@@ -405,6 +419,7 @@ export function completeTotals(t: Partial<RunTotals>): RunTotals {
     challenged: t.challenged ?? 0,
     rateLimited: t.rateLimited ?? 0,
     blocked: t.blocked ?? 0,
+    failed: t.failed ?? 0,
   }
 }
 
@@ -412,16 +427,12 @@ export function approxRps(snapshots: Snapshot[]): number | null {
   if (snapshots.length < 2) return null
   const last = snapshots[snapshots.length - 1]
   if (!last) return null
-  const ref = snapshots.find((s) => s.ts < last.ts && last.ts - s.ts <= 6000)
+  const ref = snapshots.find((s) => s.ts < last.ts && last.ts - s.ts <= 8000)
   if (!ref) return null
   const dt = (last.ts - ref.ts) / 1000
   if (dt <= 0) return null
   return Math.max(0, (last.totals.sent - ref.totals.sent) / dt)
 }
-
-// ------------------------------------------------------------------
-// Timeline (Time Buckets كل 5 ثواني)
-// ------------------------------------------------------------------
 
 export interface TimelinePoint {
   label: string
@@ -448,7 +459,7 @@ function fromSnapshots(snapshots: Snapshot[], startMs: number): TimelinePoint[] 
     lastPerBucket.set(idx, s.totals)
   }
   const indexes = [...lastPerBucket.keys()].sort((a, b) => a - b)
-  let prev: RunTotals = { sent: 0, allowed: 0, challenged: 0, rateLimited: 0, blocked: 0 }
+  let prev: RunTotals = { sent: 0, allowed: 0, challenged: 0, rateLimited: 0, blocked: 0, failed: 0 }
   const points: TimelinePoint[] = []
   for (const idx of indexes) {
     const cur = lastPerBucket.get(idx)
@@ -482,10 +493,6 @@ function fromEvents(events: SecurityEvent[], startMs: number): TimelinePoint[] {
   return [...buckets.entries()].sort((a, b) => a[0] - b[0]).map(([, p]) => p)
 }
 
-/**
- * - Live: لقطات العدادات اللي اتسجلت أثناء المتابعة (لو بدأت من أول الـ Run).
- * - غير كده (Run قديم / فتحت الصفحة في نص الـ Run): من الأحداث المتاحة.
- */
 export function buildTimeline(
   run: SimulationRun | null,
   snapshots: Snapshot[],

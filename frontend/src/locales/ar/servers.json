@@ -63,7 +63,8 @@
       "updated": "المحدّث مؤخراً",
       "domainAsc": "النطاق أ → ي",
       "domainDesc": "النطاق ي → أ",
-      "status": "الحالة"
+      "status": "الحالة",
+      "lastAgent": "آخر نبضة للـ Agent"
     },
     "empty": {
       "filteredTitle": "لا توجد سيرفرات تطابق هذه الفلاتر",
@@ -183,8 +184,29 @@
       "originDown": "الأصل لا يستجيب",
       "agentLoad": "متوسط الحمل (دقيقة)",
       "estimatedMaxRps": "أقصى معدل تقديري",
-      "tunnelPeerIp": "عنوان الطرف الآخر للنفق"
+      "tunnelPeerIp": "عنوان الطرف الآخر للنفق",
+      "hostname": "اسم الجهاز (Hostname)",
+      "cpuModel": "طراز المعالج",
+      "networkTraffic": "حركة الشبكة",
+      "tunnelHandshake": "عمر آخر مصافحة (Handshake)",
+      "tunnelTraffic": "حركة النفق"
     },
+    "setupSteps": {
+      "INSTALL_AGENT": "الخطوة: تثبيت الـ Agent",
+      "WAIT_FOR_HEARTBEAT": "الخطوة: انتظار أول نبضة",
+      "VERIFY_DNS_OWNERSHIP": "الخطوة: إثبات ملكية DNS",
+      "CONFIGURE_DNS_ROUTING": "الخطوة: إعداد توجيه DNS"
+    },
+    "heartbeats": {
+      "title": "سجل النبضات (آخر 14 يومًا)",
+      "tunnelUpOnly": "النفق متصل فقط",
+      "empty": "لا يوجد سجل نبضات",
+      "emptyDesc": "لم يتم تسجيل نبضات خلال الفترة المحددة.",
+      "resourcesTitle": "استهلاك المعالج / الذاكرة / القرص (%)",
+      "networkTitle": "حركة الشبكة RX / TX (بايت/ث)",
+      "capacityLatencyTitle": "أقصى معدل مقترح وزمن استجابة الأصل (ms)"
+    },
+    "cancel": "إلغاء",
     "yes": "نعم",
     "no": "لا",
     "prove": {
@@ -369,7 +391,20 @@
     "needRotate": "يجب إعادة توليد التوكن لتغيير صيغة الأمر.",
     "rotateBtn": "إعادة توليد التوكن",
     "confirmRotate": "هل أنت متأكد؟ سيتوقف الـ Agent الحالي",
+    "confirmRotateWarn": "تدوير التوكن سيُبطل إعدادات الـ Agent السابقة. يجب إعادة تثبيت أو ضبط الـ Agent بالأمر الجديد.",
     "yesRotate": "نعم، دوّر",
+    "osLabel": "نظام التشغيل (Linux / Windows)",
+    "archLabel": "المعمارية (Architecture)",
+    "originHealthUrlLabel": "رابط فحص صحة الأصل (اختياري)",
+    "originHealthUrlHint": "رابط HTTP/HTTPS يفحصه الـ Agent",
+    "generateBtn": "تفعيل وتوليد الأمر",
+    "linuxCommandLabel": "أمر التثبيت على Linux",
+    "windowsCommandLabel": "أمر PowerShell على Windows",
+    "agentTokenLabel": "توكن الـ Agent",
+    "showToken": "إظهار",
+    "hideToken": "إخفاء",
+    "waitingHeartbeat": "في انتظار أول نبضة من الـ Agent...",
+    "heartbeatReceived": "تم استلام نبضة من الـ Agent",
     "rotatedTitle": "تم تدوير التوكن بنجاح",
     "rotatedDesc": "تم إنشاء أمر تثبيت وتوكن جديد. توقف الـ Agent القديم.",
     "rotateFailed": "فشل إعادة توليد التوكن",

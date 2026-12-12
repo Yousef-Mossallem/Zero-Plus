@@ -1,11 +1,12 @@
 // frontend/src/services/policiesService.ts
 // ==================================================================
-// Zero Plus - Policies Service
-// مربوط بـ backend/modules/policies (policies.routes.ts)
-//   GET   /policies/defaults  → { success, data: defaults }
-//   GET   /policies/me        → { success, data: Policy }
-//   PATCH /policies/me        → { success, message, data, changes }   (OWNER/ADMIN/ANALYST)
-//   POST  /policies/me/reset  → { success, message, data, changes }   body: { confirm:true, fields? }
+// Zero Plus - Policies Service + Behavior Tracking Snippet
+// مربوط بـ backend/modules/policies & backend/modules/behavior
+//   GET   /policies/defaults                 → { success, data: defaults }
+//   GET   /policies/me                       → { success, data: Policy }
+//   PATCH /policies/me                       → { success, message, data, changes }
+//   POST  /policies/me/reset                 → { success, message, data, changes }
+//   GET   /behavior/servers/:serverId/snippet → { success, data: BehaviorSnippetData }
 // ==================================================================
 
 import api from './api'
@@ -35,6 +36,14 @@ export interface PolicyValues {
   permanentBanScore: number
   // AI
   enableAiAnomaly: boolean
+  // Behavior Tracking Settings
+  enableBehaviorTracking: boolean
+  behaviorRetentionDays: number
+  behaviorSampleRate: number
+  behaviorExcludedPaths: string[]
+  behaviorCollectMouse: boolean
+  behaviorRequireConsent: boolean
+  behaviorUseBeacon: boolean
 }
 
 export type PolicyFieldKey = keyof PolicyValues
@@ -48,14 +57,34 @@ export interface Policy extends PolicyValues {
 
 export interface PolicyChange {
   field: PolicyFieldKey
-  from: number | boolean | null
-  to: number | boolean | null
+  from: number | boolean | string[] | null
+  to: number | boolean | string[] | null
 }
 
 export interface PolicyMutation {
   message: string
   policy: Policy
   changes: PolicyChange[]
+}
+
+export interface BehaviorSnippetData {
+  serverId: string
+  domain: string
+  trackingId: string
+  setupMode: string
+  enabled: boolean
+  scriptUrl: string
+  snippet: string
+  config: {
+    trackingId: string
+    domain: string
+    sampleRate: number
+    excludedPaths: string[]
+    collectMouse: boolean
+    requireConsent: boolean
+    useBeacon: boolean
+  }
+  instructions: string[]
 }
 
 export async function getPolicyDefaults(): Promise<PolicyValues> {
@@ -87,4 +116,11 @@ export async function resetMyPolicy(fields?: PolicyFieldKey[]): Promise<PolicyMu
     ...(fields && fields.length > 0 && { fields }),
   })
   return { message: data.message, policy: data.data, changes: data.changes }
+}
+
+export async function getBehaviorSnippet(serverId: string): Promise<BehaviorSnippetData> {
+  const { data } = await api.get<{ success: boolean; data: BehaviorSnippetData }>(
+    `/behavior/servers/${encodeURIComponent(serverId)}/snippet`,
+  )
+  return data.data
 }

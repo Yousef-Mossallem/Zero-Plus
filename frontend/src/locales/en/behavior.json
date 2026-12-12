@@ -1,0 +1,164 @@
+{
+  "common": {
+    "yes": "Yes",
+    "no": "No",
+    "asc": "Asc",
+    "desc": "Desc",
+    "oldestFirst": "Oldest first",
+    "newestFirst": "Newest first"
+  },
+  "page": {
+    "title": "Behavior Analytics",
+    "subtitle": "Visitor telemetry, page engagement, navigation flows, and click interactions per server.",
+    "refresh": "Refresh",
+    "noAccess": "You don't have permission to view Behavior Analytics",
+    "noAccessDesc": "Ask an Owner or Admin to grant the behavior:view permission.",
+    "noServersOpt": "No servers",
+    "noServersTitle": "No servers configured",
+    "noServersDesc": "Add a server first to configure behavior tracking and view analytics.",
+    "addServerCta": "Go to Servers"
+  },
+  "filters": {
+    "presets": {
+      "7d": "Last 7 Days",
+      "30d": "Last 30 Days",
+      "90d": "Last 90 Days",
+      "custom": "Custom Range"
+    },
+    "pathPlaceholder": "Filter by path (e.g. /products)",
+    "limitOpt": "Top {{n}}",
+    "reset": "Reset",
+    "invalidDate": "Invalid UTC date range.",
+    "endBeforeStart": "End date must be on or after start date.",
+    "max90Days": "Maximum allowed range is 90 days difference."
+  },
+  "tracking": {
+    "title": "Tracking Management",
+    "trackingId": "Tracking ID",
+    "lastSeen": "Last data received",
+    "never": "Never",
+    "notLoadedHonestNote": "No data received yet (script load cannot be independently confirmed).",
+    "policyEnabled": "Policy: Enabled",
+    "policyDisabled": "Policy: Disabled",
+    "disabledBanner": "Behavior Tracking is currently disabled in your organization Policy. Analytics will remain empty until enabled.",
+    "disabledSnippetNote": "Enable Behavior Tracking in Policies before installing or activating the snippet.",
+    "goToPolicies": "Enable in Policies",
+    "showSnippet": "Tracking Snippet",
+    "hideSnippet": "Hide Snippet",
+    "snippetLabel": "HTML Script Snippet",
+    "copySnippet": "Copy Snippet",
+    "copied": "Copied",
+    "copiedTitle": "Copied to clipboard",
+    "copyFailed": "Failed to copy",
+    "scriptUrl": "Script URL",
+    "copyUrl": "Copy URL",
+    "instructions": "Installation Instructions",
+    "activeConfig": "Active Policy Config",
+    "setupMode": "Setup Mode",
+    "sampleRate": "Sample Rate",
+    "collectMouse": "Collect Mouse",
+    "requireConsent": "Require Consent",
+    "useBeacon": "Use sendBeacon",
+    "excludedPaths": "Excluded Paths",
+    "snippetUnavailable503": "Tracking script service is unavailable (BEHAVIOR_TRACKER_SCRIPT_URL is not configured).",
+    "rotateBtn": "Rotate Tracking ID",
+    "rotatedTitle": "Tracking ID rotated",
+    "rotatedDesc": "New Tracking ID: {{id}}. Update the installed script on your site.",
+    "rotateFailed": "Failed to rotate Tracking ID",
+    "states": {
+      "RECEIVING_DATA": "Receiving Data",
+      "LOADED_NO_DATA": "Loaded (No Data)",
+      "NOT_LOADED": "No Data Yet"
+    },
+    "rotateModal": {
+      "title": "Rotate Tracking ID?",
+      "desc": "Rotating the Tracking ID will immediately stop older installed snippets from sending accepted telemetry. You will need to update the script on your website.",
+      "confirm": "Rotate Tracking ID"
+    }
+  },
+  "summary": {
+    "periodLabel": "UTC Period: {{start}} → {{end}} ({{days}} days)",
+    "visitCount": "Total Visits",
+    "pageViewCount": "Page Views",
+    "dailyUniqueSum": "Daily Unique Visitors Sum",
+    "dailyUniqueHint": "Sum of daily unique visitors across days",
+    "avgSessionDuration": "Avg Session Duration",
+    "sessionsCount": "{{count}} timed sessions",
+    "bounceRate": "Bounce Rate",
+    "bounceCount": "{{count}} bounced visits",
+    "returningVisits": "Returning Visits",
+    "returningVisitRate": "Returning Visit Rate",
+    "totalSessionDuration": "Total Session Duration"
+  },
+  "trend": {
+    "title": "Traffic Trend",
+    "subtitle": "Daily visitor and engagement telemetry",
+    "empty": "No trend data in this period",
+    "emptyDesc": "No daily behavior records were received for the selected filters.",
+    "missingDaysNote": "Days with no recorded activity are omitted by the backend (not zero-filled).",
+    "metrics": {
+      "visitCount": "Visits",
+      "pageViewCount": "Page Views",
+      "uniqueVisitorCount": "Unique Visitors",
+      "bounceRatePercent": "Bounce Rate %",
+      "returningVisitCount": "Returning Visits",
+      "avgSessionDurationMs": "Avg Duration"
+    }
+  },
+  "pages": {
+    "title": "Pages Analytics",
+    "subtitle": "Most visited, longest dwell, and top exit pages",
+    "empty": "No page data in this period",
+    "dwellNote": "Sorted by average dwell time (backend default).",
+    "tabs": {
+      "popular": "Popular Pages",
+      "dwell": "Longest Dwell",
+      "exit": "Exit Pages"
+    },
+    "sort": {
+      "pageViews": "Sort: Page Views",
+      "avgDwellMs": "Sort: Avg Dwell",
+      "maxDwellMs": "Sort: Max Dwell",
+      "exitCount": "Sort: Exit Count",
+      "exitRate": "Sort: Exit Rate",
+      "avgScrollDepth": "Sort: Scroll Depth",
+      "longPauseCount": "Sort: Long Pauses"
+    },
+    "cols": {
+      "path": "Page Path",
+      "views": "Views",
+      "avgDwell": "Avg Dwell",
+      "maxDwell": "Max Dwell",
+      "entries": "Entries",
+      "exits": "Exits",
+      "exitRate": "Exit Rate",
+      "scrollDepth": "Scroll Depth",
+      "longPauses": "Long Pauses"
+    }
+  },
+  "flows": {
+    "title": "User Navigation Flow",
+    "subtitle": "Page-to-page visitor transitions",
+    "empty": "No navigation flows recorded in this period",
+    "highestFirst": "Highest first",
+    "lowestFirst": "Lowest first",
+    "sourceCol": "Source Page",
+    "destCol": "Destination Page",
+    "transitionsCol": "Transitions"
+  },
+  "clicks": {
+    "title": "User Interactions",
+    "subtitle": "Aggregated click and rage-click counts per element",
+    "empty": "No click interactions recorded in this period",
+    "sort": {
+      "clickCount": "Sort: Total Clicks",
+      "rageClickCount": "Sort: Rage Clicks"
+    },
+    "cols": {
+      "element": "Element Label",
+      "path": "Page Path",
+      "clicks": "Clicks",
+      "rageClicks": "Rage Clicks"
+    }
+  }
+}

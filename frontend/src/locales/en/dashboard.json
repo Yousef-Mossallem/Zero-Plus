@@ -1,12 +1,17 @@
 {
+  "common": {
+    "orgWide": "Org-wide"
+  },
   "page": {
     "title": "Dashboard",
     "subtitle": "Live overview of traffic, threats and server health.",
     "allServers": "All servers",
     "refresh": "Refresh",
+    "settings": "Settings",
     "noAccess": "You don't have access to the dashboard",
     "noAccessDesc": "The dashboard is available to Owners, Admins and Analysts. Ask an Owner to change your role.",
-    "updatedAt": "Updated {{time}} · refreshes every 45 seconds"
+    "updatedAt": "Updated {{time}} · refreshes every {{sec}}s",
+    "serverFilterNote": "Filtering event-based metrics by selected server. Servers, Reputation and Notifications remain organization-wide."
   },
   "overview": {
     "totalRequests": "Total requests · {{range}}",
@@ -37,15 +42,58 @@
     "desc_one": "{{count}} surge signal in {{range}}. Review the timeline and consider tightening your policies.",
     "desc_other": "{{count}} surge signals in {{range}}. Review the timeline and consider tightening your policies."
   },
+  "attention": {
+    "title": "Attention required",
+    "subtitle": "Active security and infrastructure conditions",
+    "allClear": "No active issues detected across your organization.",
+    "actions": {
+      "servers": "Review servers",
+      "policies": "Review policies"
+    }
+  },
+  "protection": {
+    "title": "Protection status",
+    "manage": "Manage →",
+    "policyConfigured": "Security policy",
+    "aiAnomaly": "AI anomaly detection",
+    "surgeDetection": "Surge detection",
+    "enabled": "Enabled",
+    "disabled": "Disabled"
+  },
+  "notifications": {
+    "title": "Unread notifications",
+    "viewAll": "View all →",
+    "empty": "No unread notifications."
+  },
+  "recentActivity": {
+    "title": "Recent security activity",
+    "subtitle": "Latest 8 recorded security events",
+    "viewAll": "View all events →",
+    "empty": "No recent security events in this range.",
+    "challenged": "Challenged",
+    "challengePassed": "Challenge passed",
+    "challengeFailed": "Challenge failed",
+    "cols": {
+      "source": "Source IP",
+      "request": "Request",
+      "server": "Server",
+      "decision": "Decision",
+      "risk": "Risk",
+      "reason": "Reason",
+      "time": "Time"
+    }
+  },
   "timeline": {
     "title": "Traffic timeline",
+    "subtitle": "{{count}} time buckets",
     "noData": "No data points in this time range.",
     "series": {
       "total": "Total",
       "allowed": "Allowed",
       "blocked": "Blocked",
       "challenged": "Challenged",
-      "rateLimited": "Rate limited"
+      "rateLimited": "Rate limited",
+      "monitored": "Monitored"
     }
   },
   "top": {
@@ -59,21 +107,19 @@
       "stage": "Stage"
     },
     "empty": "No data for this breakdown.",
-    "avgRisk": "Avg risk {{score}}",
-    "share": "{{pct}}% of traffic"
+    "avgRisk": "Avg {{score}}",
+    "maxRisk": "Max {{score}}"
   },
   "servers": {
     "title": "Protected servers",
     "allServers": "View all servers →",
     "empty": "No servers added yet.",
     "safeCapacity": "Safe capacity",
+    "latency": "Avg latency",
     "quality": "Quality",
     "lastHour": "Last hour",
     "load": "Load",
     "blocked": "/ {{count}} blocked",
-    "notMeasured": "Not measured",
-    "protect": "Protect",
-    "monitor": "Monitor only",
     "checked": "checked {{time}}"
   },
   "threatMap": {
@@ -81,7 +127,15 @@
     "subtitle": "Requests grouped by originating country",
     "empty": "No geographical data available.",
     "unknown": "Unknown country: {{count}} requests",
-    "blockedPct": "{{pct}}% blocked",
+    "other": "Other countries: {{count}} requests",
+    "topLimitNote": "Showing top {{count}} countries",
+    "selectedCountry": "Country details",
+    "details": {
+      "total": "Total requests",
+      "blocked": "Blocked",
+      "challenged": "Challenged",
+      "blockRate": "Block rate"
+    },
     "levels": {
       "critical": "Critical",
       "high": "High",
@@ -89,16 +143,30 @@
       "low": "Low"
     }
   },
-  "globalMap": {
-    "title": "Global Live DDoS Threat Map",
-    "subtitle": "Real-time worldwide DDoS attack telemetry (NETSCOUT Cyber Threat Horizon)",
-    "liveBadge": "Live",
-    "reload": "Reload",
-    "expand": "Expand",
-    "collapse": "Collapse",
-    "openExternal": "Open full portal",
-    "loading": "Loading global threat map...",
-    "sourceNote": "Powered by NETSCOUT Cyber Threat Horizon (horizon.netscout.com).",
-    "fallbackHint": "Blocked by browser frame policy? Open directly →"
+  "settings": {
+    "title": "Dashboard settings",
+    "close": "Close",
+    "save": "Save settings",
+    "reset": "Reset to default",
+    "readOnlyNote": "Read-only: Only Owners and Admins can modify dashboard settings.",
+    "defaultRange": "Default time range",
+    "defaultTopBy": "Default top dimension",
+    "defaultServer": "Default server",
+    "refreshInterval": "Auto-refresh interval (15–3600s)",
+    "widgetsLayout": "Widgets visibility & order",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "show": "Show widget",
+    "hide": "Hide widget",
+    "widgets": {
+      "attention": "Attention required",
+      "overview": "Traffic, risk & KPIs",
+      "timeline": "Traffic timeline",
+      "top": "Top sources",
+      "servers": "Protected servers",
+      "threat-map": "Geographic threat map",
+      "recent-activity": "Recent security activity",
+      "notifications": "Protection & notifications"
+    }
   }
 }

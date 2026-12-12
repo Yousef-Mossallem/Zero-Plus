@@ -35,7 +35,10 @@
     "history": {
       "title": "Previous runs",
       "subtitle": "Past simulation experiments and results",
-      "empty": "No simulation runs recorded yet"
+      "empty": "No simulation runs recorded yet",
+      "allStatuses": "All statuses",
+      "allPatterns": "All patterns",
+      "allServers": "All servers"
     }
   },
   "columns": {
@@ -66,6 +69,7 @@
     "stopping": "Stopping…"
   },
   "eventsTable": {
+    "allDecisions": "All decisions",
     "noRun": "No run selected",
     "noRunDesc": "Start a simulation or open a previous run to see its security events.",
     "waiting": "Waiting for events…",
@@ -117,6 +121,8 @@
     "aiFixedScoreHint": "0 – 1 · used when AI mode is fixed",
     "enableJaHeaders": "Enable JA Headers",
     "enableJaHeadersHint": "Send JA3/JA4 when the worker and gateway support it",
+    "behaviorPersonas": "Behavior personas (optional)",
+    "behaviorPersonasHint": "Attach synthetic behavioral telemetry personas to the simulated requests",
     "enabled": "Enabled",
     "disabled": "Disabled",
     "preferPaths": "Prefer Paths",

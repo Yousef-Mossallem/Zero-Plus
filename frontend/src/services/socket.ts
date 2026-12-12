@@ -13,6 +13,7 @@ import { io, type Socket } from 'socket.io-client'
 export const SocketEvents = {
   NOTIFICATION_NEW: 'notification:new',
   SERVER_STATUS: 'server:status',
+  SERVER_METRICS: 'server:metrics',
   REPORT_STATUS: 'report:status',
   SECURITY_EVENT_NEW: 'security_event:new',
   TRAFFIC_UPDATE: 'traffic:update',

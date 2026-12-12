@@ -36,7 +36,7 @@ function Row({ label, value, tone = 'text-white' }: { label: string; value: stri
 }
 
 /** تنبيه ارتفاع غير طبيعي في الترافيك (risk.surgeDetected) */
-export function SurgeBanner({ data }: { data: OverviewData | null }) {
+export function SurgeBanner({ data }: { data: { risk: { surgeDetected: boolean; surgeCount: number }; rangeLabel: string } | null }) {
   const { t } = useTranslation('dashboard')
   if (!data?.risk.surgeDetected) return null
   return (

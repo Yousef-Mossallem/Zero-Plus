@@ -59,7 +59,8 @@
       "updated": "Recently updated",
       "domainAsc": "Domain A → Z",
       "domainDesc": "Domain Z → A",
-      "status": "Status"
+      "status": "Status",
+      "lastAgent": "Last heartbeat"
     },
     "empty": {
       "filteredTitle": "No servers match these filters",
@@ -179,8 +180,29 @@
       "originDown": "Origin not responding",
       "agentLoad": "Load average (1m)",
       "estimatedMaxRps": "Estimated max throughput",
-      "tunnelPeerIp": "Tunnel peer IP"
+      "tunnelPeerIp": "Tunnel peer IP",
+      "hostname": "Hostname",
+      "cpuModel": "CPU model",
+      "networkTraffic": "Network traffic",
+      "tunnelHandshake": "Last handshake age",
+      "tunnelTraffic": "Tunnel traffic"
     },
+    "setupSteps": {
+      "INSTALL_AGENT": "Step: Install Agent",
+      "WAIT_FOR_HEARTBEAT": "Step: Waiting for Heartbeat",
+      "VERIFY_DNS_OWNERSHIP": "Step: Verify DNS Ownership",
+      "CONFIGURE_DNS_ROUTING": "Step: Configure DNS Routing"
+    },
+    "heartbeats": {
+      "title": "Heartbeat history (14d)",
+      "tunnelUpOnly": "Tunnel up only",
+      "empty": "No heartbeat history",
+      "emptyDesc": "No heartbeats recorded in the selected range.",
+      "resourcesTitle": "CPU / RAM / Disk (%)",
+      "networkTitle": "Network RX / TX (Bytes/s)",
+      "capacityLatencyTitle": "Suggested Max RPS & Origin Latency (ms)"
+    },
+    "cancel": "Cancel",
     "yes": "Yes",
     "no": "No",
     "prove": {
@@ -365,7 +387,20 @@
     "needRotate": "Token must be rotated to change command format.",
     "rotateBtn": "Rotate Token",
     "confirmRotate": "Are you sure? Current agent will be disconnected",
+    "confirmRotateWarn": "Rotating the Agent Token will invalidate the previous Agent configuration. You must reinstall or reconfigure the Agent.",
     "yesRotate": "Yes, Rotate",
+    "osLabel": "Operating System (Linux / Windows)",
+    "archLabel": "Architecture",
+    "originHealthUrlLabel": "Origin health URL (optional)",
+    "originHealthUrlHint": "HTTP/HTTPS endpoint checked by the Agent",
+    "generateBtn": "Enable & Generate",
+    "linuxCommandLabel": "Linux Install Command",
+    "windowsCommandLabel": "Windows PowerShell Command",
+    "agentTokenLabel": "Agent Token",
+    "showToken": "Reveal",
+    "hideToken": "Hide",
+    "waitingHeartbeat": "Waiting for first Agent heartbeat...",
+    "heartbeatReceived": "Agent heartbeat received",
     "rotatedTitle": "Token rotated successfully",
     "rotatedDesc": "A new token and command were generated. Old agent stopped.",
     "rotateFailed": "Failed to rotate token",

@@ -22,6 +22,7 @@ import type simulation from '../locales/en/simulation.json'
 import type profile from '../locales/en/profile.json'
 import type organization from '../locales/en/organization.json'
 import type team from '../locales/en/team.json'
+import type behavior from '../locales/en/behavior.json'
 
 declare module 'i18next' {
   interface CustomTypeOptions {
@@ -43,6 +44,7 @@ declare module 'i18next' {
       reports: typeof reports
       simulation: typeof simulation
       profile: typeof profile
+      behavior: typeof behavior
       organization: typeof organization
       team: typeof team
     }

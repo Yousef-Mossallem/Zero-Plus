@@ -1,20 +1,12 @@
 // frontend/src/pages/PoliciesPage.tsx
 // ==================================================================
-// Zero Plus - Policies Page
-// تعديل حدود الـ Risk Score وإعدادات الحماية للشركة
-// (مربوطة بـ backend/modules/policies)
-//
-//   GET   /policies/me        → الإعدادات الحالية
-//   GET   /policies/defaults  → القيم الافتراضية (للمقارنة وزرار Reset)
-//   PATCH /policies/me        → بنبعت الحقول اللي اتغيرت بس (Partial)
-//   POST  /policies/me/reset  → { confirm: true } يرجّع كل حاجة للافتراضي
-//
-// فكرة الصفحة:
-//   - الأرقام بتتخزن كنصوص جوه الفورم (عشان المستخدم يقدر يمسح ويكتب براحته)
-//   - بنعمل نفس Validation بتاع الباك (policies.schema.ts) قبل الإرسال:
-//       allow ≤ rateLimit ≤ challenge  •  الحد الأقصى لكل IP ≥ الـ Rate limit الناعم
-//   - شريط ثابت بيظهر لما فيه تعديلات غير محفوظة (Save / Discard)
-//   - الـ VIEWER بيشوف الإعدادات بس (الحقول معطلة) والباك أصلاً بيرفض تعديله
+// Zero Plus - Policies Page (24 Policy Fields + Behavior Tracking Toggle/Snippet)
+// مربوطة بـ backend/modules/policies & backend/modules/behavior
+//   GET   /policies/me                       → الإعدادات الحالية
+//   GET   /policies/defaults                 → القيم الافتراضية
+//   PATCH /policies/me                       → إرسال الحقول المتغيرة فقط
+//   POST  /policies/me/reset                 → { confirm: true, fields? }
+//   GET   /behavior/servers/:serverId/snippet → داخل BehaviorTrackingSection
 // ==================================================================
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -44,10 +36,13 @@ import {
   updateMyPolicy,
   type Policy,
   type PolicyChange,
+  type PolicyFieldKey,
   type PolicyValues,
 } from '../services/policiesService'
 import { selectUserRole, useAuthStore } from '../store/authStore'
-import { cn, timeAgo } from '../utils/format'
+import { cn, formatNumber, timeAgo } from '../utils/format'
+import BehaviorTrackingSection from './policies/BehaviorTrackingSection'
+import { Section, ToggleRow } from './policies/blocks'
 import {
   BOOL_KEYS,
   NUM_META,
@@ -59,11 +54,12 @@ import {
   type Draft,
   type NumKey,
 } from './policies/form'
-import { Section, ToggleRow } from './policies/blocks'
 
-// ==================================================================
-// Page
-// ==================================================================
+function formatChangeVal(val: number | boolean | string[] | null, autoLabel: string): string {
+  if (val === null) return autoLabel
+  if (Array.isArray(val)) return val.length === 0 ? '[]' : val.join(', ')
+  return String(val)
+}
 
 export default function PoliciesPage() {
   const { t } = useTranslation(['policies', 'common'])
@@ -77,18 +73,20 @@ export default function PoliciesPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [resetOpen, setResetOpen] = useState(false)
+  const [togglingTracking, setTogglingTracking] = useState(false)
+  const [resetFields, setResetFields] = useState<PolicyFieldKey[] | null | undefined>(undefined)
   const [lastChanges, setLastChanges] = useState<PolicyChange[]>([])
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
 
   // ---------------- Load ----------------
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      // الاتنين مع بعض: الإعدادات الحالية + الافتراضي
       const [p, d] = await Promise.all([getMyPolicy(), getPolicyDefaults()])
       setPolicy(p)
       setDefaults(d)
       setDraft(toDraft(p))
+      setServerErrors({})
       setError(null)
     } catch (err) {
       const { message } = parseApiError(err)
@@ -104,16 +102,29 @@ export default function PoliciesPage() {
   }, [load])
 
   // ---------------- Derived ----------------
-  const errors = useMemo(
+  const clientErrors = useMemo(
     () => (draft ? validate(draft, (k, opts) => String(t(k as never, (opts || {}) as never))) : {}),
     [draft, t],
   )
-  const hasErrors = Object.keys(errors).length > 0
+  const errors = useMemo(() => {
+    const merged: Record<string, string> = { ...serverErrors }
+    for (const [k, v] of Object.entries(clientErrors)) {
+      if (v) merged[k] = v
+    }
+    // ربط أخطاء عناصر array مثل behaviorExcludedPaths.3
+    for (const [k, v] of Object.entries(serverErrors)) {
+      if (k.startsWith('behaviorExcludedPaths.') && !merged.behaviorExcludedPaths) {
+        merged.behaviorExcludedPaths = v
+      }
+    }
+    return merged
+  }, [clientErrors, serverErrors])
+
+  const hasClientErrors = Object.keys(clientErrors).length > 0
   const patch = useMemo(() => (draft && policy ? buildPatch(draft, policy) : {}), [draft, policy])
   const dirtyCount = Object.keys(patch).length
   const dirty = dirtyCount > 0
 
-  // تحذير لو المستخدم حاول يقفل الصفحة وفي تعديلات مش محفوظة
   useEffect(() => {
     if (!dirty) return
     const handler = (e: BeforeUnloadEvent) => e.preventDefault()
@@ -122,10 +133,30 @@ export default function PoliciesPage() {
   }, [dirty])
 
   // ---------------- Handlers ----------------
-  const setNum = (key: NumKey, value: string) =>
+  const clearServerErr = (key: string) => {
+    setServerErrors((prev) => {
+      if (!prev[key] && !Object.keys(prev).some((k) => k.startsWith(`${key}.`))) return prev
+      const next = { ...prev }
+      delete next[key]
+      for (const k of Object.keys(next)) {
+        if (k.startsWith(`${key}.`)) delete next[k]
+      }
+      return next
+    })
+  }
+
+  const setNum = (key: NumKey, value: string) => {
+    clearServerErr(key)
     setDraft((d) => (d ? { ...d, [key]: value } : d))
-  const setBool = (key: BoolKey, value: boolean) =>
+  }
+  const setBool = (key: BoolKey, value: boolean) => {
+    clearServerErr(key)
     setDraft((d) => (d ? { ...d, [key]: value } : d))
+  }
+  const setExcludedPaths = (paths: string[]) => {
+    clearServerErr('behaviorExcludedPaths')
+    setDraft((d) => (d ? { ...d, behaviorExcludedPaths: paths } : d))
+  }
 
   const isModified = (key: NumKey | BoolKey) => {
     if (!draft || !policy) return false
@@ -133,32 +164,66 @@ export default function PoliciesPage() {
     return draft[key as NumKey].trim() !== (policy[key as NumKey] === null ? '' : String(policy[key as NumKey]))
   }
 
+  const applyMutationResult = (res: { message: string; policy: Policy; changes: PolicyChange[] }) => {
+    setPolicy(res.policy)
+    setDraft(toDraft(res.policy))
+    setLastChanges(res.changes)
+    setServerErrors({})
+    if (res.changes.length === 0) {
+      toast.info(res.message)
+    } else {
+      toast.success(res.message, t('toast.updated', { count: res.changes.length }))
+    }
+  }
+
   const save = async () => {
-    if (!dirty || hasErrors) return
+    if (!dirty || hasClientErrors) return
     setSaving(true)
+    setServerErrors({})
     try {
       const res = await updateMyPolicy(patch)
-      setPolicy(res.policy)
-      setDraft(toDraft(res.policy))
-      setLastChanges(res.changes)
-      toast.success(res.message, t('toast.updated', { count: res.changes.length }))
+      applyMutationResult(res)
     } catch (err) {
-      const { message, status } = parseApiError(err)
-      toast.error(status === 403 ? t('toast.forbidden') : t('toast.saveFailed'), message)
+      const parsed = parseApiError(err)
+      if (Object.keys(parsed.fieldErrors).length > 0) {
+        setServerErrors(parsed.fieldErrors)
+      }
+      toast.error(parsed.status === 403 ? t('toast.forbidden') : t('toast.saveFailed'), parsed.message)
     } finally {
       setSaving(false)
     }
   }
 
-  const resetAll = async () => {
+  // تفعيل/إيقاف Behavior Tracking مباشرة بعد موافقة المستخدم الصريحة
+  const handleToggleTracking = async (enable: boolean): Promise<boolean> => {
+    setTogglingTracking(true)
+    try {
+      const res = await updateMyPolicy({ enableBehaviorTracking: enable })
+      setPolicy(res.policy)
+      setDraft((d) => (d ? { ...d, enableBehaviorTracking: res.policy.enableBehaviorTracking } : toDraft(res.policy)))
+      setLastChanges(res.changes)
+      if (res.changes.length === 0) {
+        toast.info(res.message)
+      } else {
+        toast.success(res.message, t('toast.updated', { count: res.changes.length }))
+      }
+      return res.policy.enableBehaviorTracking === enable
+    } catch (err) {
+      const parsed = parseApiError(err)
+      toast.error(parsed.status === 403 ? t('toast.forbidden') : t('toast.saveFailed'), parsed.message)
+      return false
+    } finally {
+      setTogglingTracking(false)
+    }
+  }
+
+  const confirmReset = async () => {
+    if (resetFields === undefined) return
     setSaving(true)
     try {
-      const res = await resetMyPolicy()
-      setPolicy(res.policy)
-      setDraft(toDraft(res.policy))
-      setLastChanges(res.changes)
-      setResetOpen(false)
-      toast.success(res.message)
+      const res = await resetMyPolicy(resetFields ?? undefined)
+      applyMutationResult(res)
+      setResetFields(undefined)
     } catch (err) {
       toast.error(t('toast.resetFailed'), parseApiError(err).message)
     } finally {
@@ -166,7 +231,7 @@ export default function PoliciesPage() {
     }
   }
 
-  // ---------------- Zone preview (من القيم الصحيحة بس، وإلا نرجع للمحفوظ) ----------------
+  // ---------------- Zone preview ----------------
   const zones = useMemo(() => {
     const read = (key: NumKey) => {
       const n = draft && !errors[key] ? parseInt10(draft[key]) : undefined
@@ -188,7 +253,7 @@ export default function PoliciesPage() {
     if (!draft || !defaults) return null
     const meta = NUM_META[key]
     const def = defaults[key]
-    const defStr = def === null ? t('auto') : String(def)
+    const defStr = def === null ? t('auto') : formatNumber(def)
     const hintText = `${t(`fields.${key}.hint` as never)} ${t('defaultSuffix', { val: defStr })}${meta.unit && def !== null ? ` ${meta.unit}` : ''}`
 
     return (
@@ -218,9 +283,18 @@ export default function PoliciesPage() {
     )
   }
 
-  // ==================================================================
-  // Render
-  // ==================================================================
+  const resetBtn = (fields: PolicyFieldKey[]) =>
+    canEdit ? (
+      <Button
+        variant="ghost"
+        size="sm"
+        icon={RotateCcw}
+        disabled={saving || togglingTracking}
+        onClick={() => setResetFields(fields)}
+      >
+        {t('sections.resetSection')}
+      </Button>
+    ) : undefined
 
   return (
     <PageShell>
@@ -234,7 +308,7 @@ export default function PoliciesPage() {
               {t('page.reload')}
             </Button>
             {canEdit && (
-              <Button icon={RotateCcw} variant="danger" onClick={() => setResetOpen(true)} disabled={loading || saving}>
+              <Button icon={RotateCcw} variant="danger" onClick={() => setResetFields(null)} disabled={loading || saving}>
                 {t('page.reset')}
               </Button>
             )}
@@ -261,14 +335,14 @@ export default function PoliciesPage() {
         </div>
       ) : (
         <>
-          {/* ============ Risk thresholds + live preview ============ */}
+          {/* ============ Risk thresholds ============ */}
           <Section
             icon={Gauge}
             title={t('sections.thresholds.title')}
             description={t('sections.thresholds.desc')}
             delay={0}
+            action={resetBtn(['allowMaxScore', 'rateLimitMaxScore', 'challengeMaxScore'])}
           >
-            {/* معاينة المناطق: بتتحدث مباشرة مع كل تعديل */}
             <div>
               <div className="flex h-4 w-full overflow-hidden rounded-full bg-white/6">
                 {zones.map((z) => (
@@ -317,6 +391,7 @@ export default function PoliciesPage() {
               title={t('sections.challenges.title')}
               description={t('sections.challenges.desc')}
               delay={60}
+              action={resetBtn(['enableJsChallenge', 'challengeAllVisitors', 'passTokenTtlMinutes'])}
             >
               <ToggleRow
                 label={t('sections.challenges.silentJs')}
@@ -343,6 +418,7 @@ export default function PoliciesPage() {
               title={t('sections.ai.title')}
               description={t('sections.ai.desc')}
               delay={120}
+              action={resetBtn(['enableAiAnomaly'])}
             >
               <ToggleRow
                 label={t('sections.ai.useAi')}
@@ -363,6 +439,7 @@ export default function PoliciesPage() {
               title={t('sections.rateLimiting.title')}
               description={t('sections.rateLimiting.desc')}
               delay={180}
+              action={resetBtn(['rateLimitRequests', 'rateLimitWindowSec', 'maxRequestsPerIp', 'maxRequestsWindowSec', 'banOnMaxRequests'])}
             >
               <div className="grid gap-5 sm:grid-cols-2">
                 {num('rateLimitRequests')}
@@ -386,6 +463,7 @@ export default function PoliciesPage() {
               title={t('sections.autoBans.title')}
               description={t('sections.autoBans.desc')}
               delay={240}
+              action={resetBtn(['autoBanAfterFails', 'temporaryBanMinutes', 'permanentBanScore'])}
             >
               <div className="grid gap-5 sm:grid-cols-2">
                 {num('autoBanAfterFails')}
@@ -401,12 +479,39 @@ export default function PoliciesPage() {
             title={t('sections.capacity.title')}
             description={t('sections.capacity.desc')}
             delay={300}
+            action={resetBtn(['maxServerRps', 'capacityWarnPercent'])}
           >
             <div className="grid gap-5 sm:grid-cols-2">
               {num('maxServerRps')}
               {num('capacityWarnPercent')}
             </div>
           </Section>
+
+          {/* ============ Behavior Tracking Settings & Snippet ============ */}
+          <BehaviorTrackingSection
+            policy={policy}
+            draft={draft}
+            canEdit={canEdit}
+            saving={saving}
+            togglingTracking={togglingTracking}
+            excludedPathsError={errors.behaviorExcludedPaths}
+            renderNumField={(k) => num(k)}
+            onToggleTracking={handleToggleTracking}
+            onSetBool={setBool}
+            onSetExcludedPaths={setExcludedPaths}
+            onResetSection={() =>
+              setResetFields([
+                'enableBehaviorTracking',
+                'behaviorRetentionDays',
+                'behaviorSampleRate',
+                'behaviorExcludedPaths',
+                'behaviorCollectMouse',
+                'behaviorRequireConsent',
+                'behaviorUseBeacon',
+              ])
+            }
+            isModified={(k) => isModified(k)}
+          />
 
           {/* ============ آخر تعديل اتحفظ ============ */}
           {lastChanges.length > 0 && (
@@ -426,9 +531,9 @@ export default function PoliciesPage() {
                 {lastChanges.map((c) => (
                   <li key={c.field} className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="font-mono text-xs text-slate-300">{c.field}</span>
-                    <span className="text-slate-600">{String(c.from ?? t('auto'))}</span>
+                    <span className="text-slate-600">{formatChangeVal(c.from, t('auto'))}</span>
                     <span className="text-slate-600">→</span>
-                    <span className="text-emerald-300">{String(c.to ?? t('auto'))}</span>
+                    <span className="text-emerald-300">{formatChangeVal(c.to, t('auto'))}</span>
                   </li>
                 ))}
               </ul>
@@ -439,7 +544,7 @@ export default function PoliciesPage() {
             {t('updatedAt', { time: timeAgo(policy.updatedAt) })}
           </p>
 
-          {/* ============ شريط الحفظ (بيظهر مع وجود تعديلات) ============ */}
+          {/* ============ شريط الحفظ ============ */}
           {canEdit && dirty && (
             <div className="sticky bottom-4 z-30 flex justify-center">
               <div className="zp-anim-scale-in flex w-full max-w-xl items-center justify-between gap-4 rounded-2xl border border-amber-400/25 bg-[#0b1224]/95 px-5 py-3.5 shadow-2xl shadow-black/60 backdrop-blur-xl">
@@ -448,14 +553,22 @@ export default function PoliciesPage() {
                     {t('bar.unsaved', { count: dirtyCount })}
                   </p>
                   <p className="truncate text-xs text-slate-500">
-                    {hasErrors ? t('bar.fixErrors') : t('bar.review')}
+                    {hasClientErrors ? t('bar.fixErrors') : t('bar.review')}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                  <Button variant="ghost" icon={Undo2} disabled={saving} onClick={() => policy && setDraft(toDraft(policy))}>
+                  <Button
+                    variant="ghost"
+                    icon={Undo2}
+                    disabled={saving}
+                    onClick={() => {
+                      if (policy) setDraft(toDraft(policy))
+                      setServerErrors({})
+                    }}
+                  >
                     {t('bar.discard')}
                   </Button>
-                  <Button variant="primary" icon={Save} loading={saving} disabled={hasErrors} onClick={() => void save()}>
+                  <Button variant="primary" icon={Save} loading={saving} disabled={hasClientErrors} onClick={() => void save()}>
                     {t('bar.save')}
                   </Button>
                 </div>
@@ -465,21 +578,21 @@ export default function PoliciesPage() {
         </>
       )}
 
-      {/* ============ Reset confirm ============ */}
+      {/* ============ Reset confirm (All or Selected Fields) ============ */}
       <Modal
-        open={resetOpen}
-        onClose={() => !saving && setResetOpen(false)}
-        title={t('resetModal.title')}
-        description={t('resetModal.description')}
+        open={resetFields !== undefined}
+        onClose={() => !saving && setResetFields(undefined)}
+        title={resetFields === null ? t('resetModal.title') : t('resetModal.sectionTitle')}
+        description={resetFields === null ? t('resetModal.description') : t('resetModal.sectionDesc', { count: resetFields?.length ?? 0 })}
         icon={RotateCcw}
         tone="amber"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setResetOpen(false)} disabled={saving}>
+            <Button variant="ghost" onClick={() => setResetFields(undefined)} disabled={saving}>
               {t('actions.cancel', { ns: 'common' })}
             </Button>
-            <Button variant="danger" loading={saving} onClick={() => void resetAll()}>
-              {t('resetModal.confirm')}
+            <Button variant="danger" loading={saving} onClick={() => void confirmReset()}>
+              {resetFields === null ? t('resetModal.confirm') : t('resetModal.confirmSection')}
             </Button>
           </>
         }

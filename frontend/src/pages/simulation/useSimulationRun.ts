@@ -1,10 +1,9 @@
 // frontend/src/pages/simulation/useSimulationRun.ts
 // ==================================================================
-// متابعة Run واحد (الباك هو مصدر الحقيقة):
-//   - Polling على GET /simulations/:id كل ~1.5 ثانية أثناء RUNNING
-//   - جلب الأحداث (GET /events?simulationRunId=) كل ~3 ثواني + مرة أخيرة عند النهاية
-//   - بيوقف الـ Polling أول ما الباك يرجّع حالة نهائية (STOPPED / COMPLETED / FAILED)
-//   - بيسجّل لقطات العدادات عشان الـ Timeline Chart والـ RPS التقريبي
+// متابعة Run واحد بالـ Polling (لا توجد Socket.IO Events لوحدة Simulations):
+//   - GET /simulations/:id كل 3 ثوانٍ أثناء PENDING / RUNNING
+//   - GET /simulations/:id/events مع دعم decision filter و pagination
+//   - يوقف الـ Polling فورًا عند الوصول لحالة نهائية (STOPPED / COMPLETED / FAILED)
 // ==================================================================
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -16,14 +15,15 @@ import {
   getSimulation,
   isTerminal,
   mergeRun,
+  type DecisionFilter,
   type SimulationRun,
+  type SimulationsPagination,
 } from '../../services/simulationsService'
 import { completeTotals, type Snapshot } from './shared'
 
-const POLL_MS = 1500
-const RETRY_MS = 3000
-const EVENTS_EVERY_MS = 3000
-const EVENTS_LIMIT = 100
+const POLL_MS = 3000
+const RETRY_MS = 4000
+const EVENTS_LIMIT = 50
 const MAX_SNAPSHOTS = 600
 
 export function useNow(active: boolean, intervalMs = 1000): number {
@@ -40,7 +40,6 @@ export function useNow(active: boolean, intervalMs = 1000): number {
 export function useSimulationRun({
   onFinished,
 }: {
-  /** بيتنادى لما الباك يأكد حالة نهائية. liveObserved = كنا شايفينه RUNNING قبلها */
   onFinished?: (run: SimulationRun, liveObserved: boolean) => void
 }) {
   const [runId, setRunId] = useState<string | null>(null)
@@ -49,6 +48,9 @@ export function useSimulationRun({
   const [pollError, setPollError] = useState<string | null>(null)
 
   const [events, setEvents] = useState<SecurityEvent[]>([])
+  const [eventsPagination, setEventsPagination] = useState<SimulationsPagination | null>(null)
+  const [eventsPage, setEventsPage] = useState(1)
+  const [decisionFilter, setDecisionFilter] = useState<DecisionFilter | ''>('')
   const [eventsLoading, setEventsLoading] = useState(false)
   const [eventsError, setEventsError] = useState<string | null>(null)
 
@@ -56,8 +58,11 @@ export function useSimulationRun({
 
   const onFinishedRef = useRef(onFinished)
   onFinishedRef.current = onFinished
-  // لو الـ Run اتبدأ دلوقتي من الصفحة نفسها فهو "Live" حتى لو أول رد جه نهائي
   const liveHintRef = useRef(false)
+  const eventsPageRef = useRef(eventsPage)
+  eventsPageRef.current = eventsPage
+  const decisionRef = useRef(decisionFilter)
+  decisionRef.current = decisionFilter
 
   const pushSnapshot = useCallback((next: SimulationRun) => {
     if (next.totals.sent === undefined) return
@@ -65,11 +70,13 @@ export function useSimulationRun({
     setSnapshots((prev) => [...prev, snap].slice(-MAX_SNAPSHOTS))
   }, [])
 
-  /** بدء متابعة Run (بعد Start، أو View من السجل، أو استئناف Run شغال) */
   const track = useCallback((initial: SimulationRun, opts: { live?: boolean } = {}) => {
-    liveHintRef.current = opts.live ?? initial.status === 'RUNNING'
+    liveHintRef.current = opts.live ?? (initial.status === 'RUNNING' || initial.status === 'PENDING')
     setRun(initial)
     setEvents([])
+    setEventsPagination(null)
+    setEventsPage(1)
+    setDecisionFilter('')
     setEventsError(null)
     setEventsLoading(true)
     setSnapshots([])
@@ -82,6 +89,7 @@ export function useSimulationRun({
     setRunId(null)
     setRun(null)
     setEvents([])
+    setEventsPagination(null)
     setSnapshots([])
     setPollError(null)
     setEventsError(null)
@@ -89,7 +97,6 @@ export function useSimulationRun({
     setEventsLoading(false)
   }, [])
 
-  /** بعد نجاح Stop: بندمج الرد، والـ Polling بيأكد الحالة النهائية ويقفل */
   const applyPartial = useCallback(
     (partial: unknown) => {
       setRun((prev) => {
@@ -102,39 +109,45 @@ export function useSimulationRun({
     [pushSnapshot],
   )
 
+  const fetchEvents = useCallback(
+    async (targetRunId: string, page: number, decision: DecisionFilter | '') => {
+      setEventsLoading(true)
+      try {
+        const res = await getRunEvents(targetRunId, {
+          page,
+          limit: EVENTS_LIMIT,
+          ...(decision ? { decision } : {}),
+        })
+        setEvents(res.events)
+        setEventsPagination(res.pagination)
+        setEventsError(null)
+      } catch (err) {
+        setEventsError(parseApiError(err).message)
+      } finally {
+        setEventsLoading(false)
+      }
+    },
+    [],
+  )
+
   const refreshEvents = useCallback(async () => {
     if (!runId) return
-    setEventsLoading(true)
-    try {
-      setEvents(await getRunEvents(runId, EVENTS_LIMIT))
-      setEventsError(null)
-    } catch (err) {
-      setEventsError(parseApiError(err).message)
-    } finally {
-      setEventsLoading(false)
-    }
-  }, [runId])
+    await fetchEvents(runId, eventsPageRef.current, decisionRef.current)
+  }, [runId, fetchEvents])
 
+  // إعادة جلب الأحداث عند تغيير صفحة الأحداث أو فلتر الـ Decision
+  useEffect(() => {
+    if (!runId) return
+    void fetchEvents(runId, eventsPage, decisionFilter)
+  }, [runId, eventsPage, decisionFilter, fetchEvents])
+
+  // Polling على GET /simulations/:id كل 3 ثوانٍ أثناء التشغيل فقط
   useEffect(() => {
     if (!runId) return
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let failures = 0
-    let lastEventsAt = 0
     let sawRunning = liveHintRef.current
-
-    const loadEvents = async () => {
-      try {
-        const list = await getRunEvents(runId, EVENTS_LIMIT)
-        if (cancelled) return
-        setEvents(list)
-        setEventsError(null)
-      } catch (err) {
-        if (!cancelled) setEventsError(parseApiError(err).message)
-      } finally {
-        if (!cancelled) setEventsLoading(false)
-      }
-    }
 
     const tick = async () => {
       try {
@@ -149,8 +162,7 @@ export function useSimulationRun({
         if (next.status === 'RUNNING') sawRunning = true
 
         if (isTerminal(next.status)) {
-          // حالة نهائية مؤكدة من الباك: نقفل الـ Polling بعد آخر جلب للأحداث
-          await loadEvents()
+          await fetchEvents(runId, eventsPageRef.current, decisionRef.current)
           if (!cancelled) onFinishedRef.current?.(next, sawRunning)
           return
         }
@@ -161,15 +173,13 @@ export function useSimulationRun({
         setLoading(false)
         setEventsLoading(false)
         setPollError(parsed.message)
-        // 404/403: الـ Run مش موجود أو مش مسموح، مفيش فايدة من إعادة المحاولة
         if (parsed.status === 404 || parsed.status === 403) return
       }
 
-      if (Date.now() - lastEventsAt >= EVENTS_EVERY_MS) {
-        lastEventsAt = Date.now()
-        void loadEvents()
+      if (!cancelled) {
+        void fetchEvents(runId, eventsPageRef.current, decisionRef.current)
+        timer = setTimeout(tick, failures > 0 ? RETRY_MS : POLL_MS)
       }
-      timer = setTimeout(tick, failures > 0 ? RETRY_MS : POLL_MS)
     }
 
     void tick()
@@ -178,14 +188,21 @@ export function useSimulationRun({
       cancelled = true
       if (timer) clearTimeout(timer)
     }
-  }, [runId, pushSnapshot])
+  }, [runId, pushSnapshot, fetchEvents])
 
   return {
-    runId,
     run,
     loading,
     pollError,
     events,
+    eventsPagination,
+    eventsPage,
+    setEventsPage,
+    decisionFilter,
+    setDecisionFilter: (d: DecisionFilter | '') => {
+      setEventsPage(1)
+      setDecisionFilter(d)
+    },
     eventsLoading,
     eventsError,
     snapshots,

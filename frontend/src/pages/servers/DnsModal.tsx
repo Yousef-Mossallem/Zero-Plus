@@ -286,7 +286,7 @@ export function DnsModal({
       icon={Globe}
       width="max-w-2xl"
       footer={
-        canManage ? (
+        canManage && server?.setupMode !== 'GUARD' ? (
           <>
             <Button variant="ghost" onClick={onClose}>
               {t('actions.close', { ns: 'common' })}

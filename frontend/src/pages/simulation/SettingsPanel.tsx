@@ -27,14 +27,18 @@ import {
 import type { Server } from '../../services/serversService'
 import type {
   AiMode,
+  BehaviorPersonaId,
   Intensity,
   PersonaKey,
   SimulationPattern,
 } from '../../services/simulationsService'
 import { cn } from '../../utils/format'
 import {
+  BEHAVIOR_PERSONAS,
   MAX_DURATION_SEC,
-  MAX_RPS_LIMIT,
+  MAX_MAX_RPS,
+  MAX_PERSONA_WEIGHT,
+  MAX_TARGET_RPS,
   MIN_DURATION_SEC,
   PATTERNS,
   PERSONAS,
@@ -62,7 +66,7 @@ interface SettingsPanelProps {
   onReset: () => void
 }
 
-const INTENSITIES: Intensity[] = ['low', 'medium', 'high']
+const INTENSITIES: Intensity[] = ['LOW', 'MEDIUM', 'HIGH']
 const AI_MODES: AiMode[] = ['auto', 'fixed', 'off']
 
 /** Human readable total for the duration hint (e.g. "= 90s" / "= 2m 30s") */
@@ -147,7 +151,7 @@ function WeightsEditor({
               <input
                 type="range"
                 min={0}
-                max={100}
+                max={MAX_PERSONA_WEIGHT}
                 step={1}
                 value={weight}
                 disabled={disabled}
@@ -160,7 +164,7 @@ function WeightsEditor({
                 <input
                   type="number"
                   min={0}
-                  max={100}
+                  max={MAX_PERSONA_WEIGHT}
                   value={weight}
                   disabled={disabled}
                   onChange={(e) => setWeight(p.key, e.target.value)}
@@ -205,7 +209,7 @@ export default function SettingsPanel({
   const selected = servers.find((s) => s.id === form.serverId)
   const hasOnline = servers.some((s) => s.status === 'ONLINE')
   const patternMeta = PATTERNS.find((p) => p.value === form.pattern)
-  const isCustom = form.pattern === 'custom'
+  const isCustom = form.pattern === 'CUSTOM'
 
   const totalLabel = formatTotalDuration(form.durationValue, form.durationUnit)
   const durationHint = `${t('settings.durationHint', { min: MIN_DURATION_SEC, max: MAX_DURATION_SEC })}${
@@ -367,9 +371,9 @@ export default function SettingsPanel({
               >
                 {INTENSITIES.map((i) => {
                   const labelMap: Record<Intensity, string> = {
-                    low: t('settings.intensityLow'),
-                    medium: t('settings.intensityMedium'),
-                    high: t('settings.intensityHigh'),
+                    LOW: t('settings.intensityLow'),
+                    MEDIUM: t('settings.intensityMedium'),
+                    HIGH: t('settings.intensityHigh'),
                   }
                   return (
                     <option key={i} value={i} className="bg-[#0b1224]">
@@ -427,7 +431,7 @@ export default function SettingsPanel({
                 type="number"
                 inputMode="numeric"
                 min={1}
-                max={MAX_RPS_LIMIT}
+                max={MAX_TARGET_RPS}
                 value={form.targetRps}
                 invalid={Boolean(errors.targetRps)}
                 disabled={locked}
@@ -447,7 +451,7 @@ export default function SettingsPanel({
                 type="number"
                 inputMode="numeric"
                 min={1}
-                max={MAX_RPS_LIMIT}
+                max={MAX_MAX_RPS}
                 value={form.maxRps}
                 invalid={Boolean(errors.maxRps)}
                 disabled={locked}
@@ -634,6 +638,42 @@ export default function SettingsPanel({
                       disabled={locked}
                       onChange={(e) => patch('paths', e.target.value)}
                     />
+                  </Field>
+                </div>
+
+                {/* Behavior Personas (optional synthetic telemetry) */}
+                <div className="min-w-0 sm:col-span-2">
+                  <Field
+                    label={t('settings.behaviorPersonas')}
+                    hint={t('settings.behaviorPersonasHint')}
+                    error={errors.behaviorPersonas}
+                  >
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {BEHAVIOR_PERSONAS.map((bp: BehaviorPersonaId) => {
+                        const active = form.behaviorPersonas.includes(bp)
+                        return (
+                          <button
+                            key={bp}
+                            type="button"
+                            disabled={locked}
+                            onClick={() => {
+                              const next = active
+                                ? form.behaviorPersonas.filter((x) => x !== bp)
+                                : [...form.behaviorPersonas, bp]
+                              patch('behaviorPersonas', next)
+                            }}
+                            className={cn(
+                              'rounded-lg border px-2.5 py-1 font-mono text-xs transition',
+                              active
+                                ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
+                                : 'border-white/10 bg-white/3 text-slate-400 hover:border-white/20 hover:text-white',
+                            )}
+                          >
+                            {bp}
+                          </button>
+                        )
+                      })}
+                    </div>
                   </Field>
                 </div>
               </div>

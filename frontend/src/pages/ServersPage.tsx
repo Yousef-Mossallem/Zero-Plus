@@ -51,12 +51,14 @@ import {
   getApiErrorInfo,
   getApiErrorText,
   listServers,
+  mergeServerMetricsEvent,
   mergeServerStatusEvent,
   requestProbe,
   setMaintenance,
   type DnsInstructions,
   type DnsVerificationResult,
   type Server,
+  type ServerMetricsEvent,
   type ServersQuery,
   type ServerStatusEvent,
 } from '../services/serversService'
@@ -89,11 +91,11 @@ const STATUS_BAR: Record<ServerStatus, string> = {
   MAINTENANCE: 'bg-indigo-400',
 }
 
-type SortKey = 'newest' | 'oldest' | 'updated' | 'domain-asc' | 'domain-desc' | 'status'
+type SortKey = 'newest' | 'oldest' | 'updated' | 'domain-asc' | 'domain-desc' | 'status' | 'last-agent'
 
 const SORT_OPTIONS: {
   value: SortKey
-  labelKey: 'page.sort.newest' | 'page.sort.oldest' | 'page.sort.updated' | 'page.sort.domainAsc' | 'page.sort.domainDesc' | 'page.sort.status'
+  labelKey: 'page.sort.newest' | 'page.sort.oldest' | 'page.sort.updated' | 'page.sort.domainAsc' | 'page.sort.domainDesc' | 'page.sort.status' | 'page.sort.lastAgent'
   sortBy: NonNullable<ServersQuery['sortBy']>
   sortOrder: 'asc' | 'desc'
 }[] = [
@@ -103,6 +105,7 @@ const SORT_OPTIONS: {
   { value: 'domain-asc', labelKey: 'page.sort.domainAsc', sortBy: 'domain', sortOrder: 'asc' },
   { value: 'domain-desc', labelKey: 'page.sort.domainDesc', sortBy: 'domain', sortOrder: 'desc' },
   { value: 'status', labelKey: 'page.sort.status', sortBy: 'status', sortOrder: 'asc' },
+  { value: 'last-agent', labelKey: 'page.sort.lastAgent', sortBy: 'lastAgentAt', sortOrder: 'desc' },
 ]
 
 /** The backend says ~2 minutes for a measurement; we show "measuring" for up to 150s */
@@ -113,8 +116,8 @@ const SOCKET_RELOAD_DEBOUNCE_MS = 600
 
 /** Minimal shape we need from the socket client (socket.io compatible) */
 interface SocketLike {
-  on: (event: string, handler: (payload: ServerStatusEvent) => void) => unknown
-  off: (event: string, handler: (payload: ServerStatusEvent) => void) => unknown
+  on: (event: string, handler: (payload: never) => void) => unknown
+  off: (event: string, handler: (payload: never) => void) => unknown
 }
 
 function isNewer(value: string | null | undefined, base: string | null): boolean {
@@ -365,14 +368,21 @@ export default function ServersPage() {
     [scheduleReload, stopProbing],
   )
 
+  const handleMetricsEvent = useCallback((e: ServerMetricsEvent) => {
+    if (!e || typeof e.serverId !== 'string') return
+    setServers((prev) => prev.map((s) => (s.id === e.serverId ? mergeServerMetricsEvent(s, e) : s)))
+  }, [])
+
   useEffect(() => {
     const socket = getSocket() as SocketLike | null
     if (!socket) return
     socket.on('server:status', handleSocketEvent)
+    socket.on('server:metrics', handleMetricsEvent)
     return () => {
       socket.off('server:status', handleSocketEvent)
+      socket.off('server:metrics', handleMetricsEvent)
     }
-  }, [handleSocketEvent])
+  }, [handleSocketEvent, handleMetricsEvent])
 
   // ---------------- Helpers ----------------
   const hasFilters = Boolean(search || status || mode || dnsFilter || setupFilter || tunnelFilter)

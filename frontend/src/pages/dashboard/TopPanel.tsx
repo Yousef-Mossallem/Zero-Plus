@@ -1,8 +1,8 @@
 // frontend/src/pages/dashboard/TopPanel.tsx
 // ==================================================================
-// أعلى المصادر/المسارات من GET /dashboard/top?by=...&limit=10
+// أعلى المصادر/المسارات (summary.top أو GET /dashboard/top)
 // Tabs: ip | path | country | asn | ipType | stage
-// كل صف: القيمة + شريط نسبي (total) مقسّم blocked/challenged + متوسط الخطورة
+// يعرض value + fallback للـ label + total / blocked / avgRiskScore / maxRiskScore
 // ==================================================================
 
 import { ListOrdered } from 'lucide-react'
@@ -22,13 +22,6 @@ const TABS_CONFIG: Array<{ by: TopBy; labelKey: string }> = [
   { by: 'ipType', labelKey: 'top.tabs.ipType' },
   { by: 'stage', labelKey: 'top.tabs.stage' },
 ]
-
-function riskColor(score: number): string {
-  if (score >= 80) return 'text-rose-300'
-  if (score >= 60) return 'text-orange-300'
-  if (score >= 31) return 'text-amber-300'
-  return 'text-emerald-300'
-}
 
 export default function TopPanel({
   section,
@@ -89,36 +82,50 @@ export default function TopPanel({
             const width = (item.total / max) * 100
             const blockedW = item.total ? (item.blocked / item.total) * width : 0
             const challengedW = item.total ? (item.challenged / item.total) * width : 0
+
             return (
               <li
                 key={`${item.value}-${i}`}
-                style={{ animationDelay: `${i * 40}ms` }}
-                className="zp-anim-fade-up rounded-xl border border-white/6 bg-white/2 p-3 transition hover:border-white/12 hover:bg-white/4"
+                className="rounded-xl border border-white/6 bg-white/2 p-3 transition hover:border-white/15 hover:bg-white/4"
               >
-                <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
-                  <span className="flex min-w-0 items-center gap-2 truncate font-mono text-slate-200" title={item.label ?? item.value}>
-                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/6 font-sans text-[11px] font-bold text-slate-400">
-                      {i + 1}
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs text-slate-500">#{i + 1}</span>
+                      <span dir="ltr" className="truncate font-mono text-sm font-medium text-white">
+                        {item.value || '—'}
+                      </span>
+                      {item.label && (
+                        <DynamicText
+                          text={item.label}
+                          as="span"
+                          className="truncate text-xs text-slate-400"
+                        />
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums">
+                    <span className="font-semibold text-white">{formatNumber(item.total)}</span>
+                    <span className="text-rose-300">{formatNumber(item.blocked)} blk</span>
+                    <span className="text-slate-400">
+                      {t('top.avgRisk', { score: item.avgRiskScore.toFixed(1) })}
                     </span>
-                    <span className="truncate">
-                      <DynamicText text={item.label || item.value} />
+                    <span className="hidden text-slate-500 sm:inline">
+                      {t('top.maxRisk', { score: item.maxRiskScore })}
                     </span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-2.5 text-xs">
-                    <span className="font-medium text-slate-300 tabular-nums">{formatNumber(item.total)} req</span>
-                    <span className={cn('rounded-md bg-white/5 px-1.5 py-0.5 font-semibold tabular-nums', riskColor(item.avgRiskScore))}>
-                      {t('top.avgRisk', { score: item.avgRiskScore.toFixed(0) })}
-                    </span>
-                  </span>
+                  </div>
                 </div>
-                <div className="relative h-1.5 overflow-hidden rounded-full bg-white/6">
-                  <div className="zp-anim-bar absolute inset-y-0 start-0 rounded-full bg-cyan-400/60" style={{ width: `${width}%` }} />
-                  <div className="zp-anim-bar absolute inset-y-0 start-0 rounded-full bg-indigo-400" style={{ width: `${blockedW + challengedW}%` }} />
-                  <div className="zp-anim-bar absolute inset-y-0 start-0 rounded-full bg-rose-500" style={{ width: `${blockedW}%` }} />
+
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/8">
+                  <div className="flex h-full">
+                    <div className="bg-rose-400" style={{ width: `${blockedW}%` }} />
+                    <div className="bg-indigo-400" style={{ width: `${challengedW}%` }} />
+                    <div
+                      className="bg-cyan-400/70"
+                      style={{ width: `${Math.max(0, width - blockedW - challengedW)}%` }}
+                    />
+                  </div>
                 </div>
-                <p className="mt-1.5 text-[11px] text-slate-500">
-                  {formatNumber(item.blocked)} blocked · {formatNumber(item.challenged)} challenged
-                </p>
               </li>
             )
           })}

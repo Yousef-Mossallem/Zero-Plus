@@ -58,6 +58,20 @@ export function parseApiError(
   const data = response['data']
   if (!isObject(data)) return result
 
+  // behavior error envelope: { success: false, error: { code, message, messageAr, details } }
+  const errObj = data['error']
+  if (isObject(errObj)) {
+    if (typeof errObj['code'] === 'string') result.code = errObj['code']
+    const isAr = typeof document !== 'undefined' && document.documentElement.lang?.toLowerCase().startsWith('ar')
+    const msg =
+      isAr && typeof errObj['messageAr'] === 'string' && errObj['messageAr']
+        ? errObj['messageAr']
+        : typeof errObj['message'] === 'string' && errObj['message']
+          ? errObj['message']
+          : undefined
+    if (msg) result.message = msg
+  }
+
   if (typeof data['message'] === 'string' && data['message']) {
     result.message = data['message']
   }
@@ -78,9 +92,20 @@ export function parseApiError(
     }
   }
 
-  // details: zod .format()
+  // details: array [{ path, message }] (مثل INVALID_POLICY) أو zod .format()
   const details = data['details']
-  if (isObject(details)) {
+  if (Array.isArray(details)) {
+    for (const item of details) {
+      if (!isObject(item) || typeof item['message'] !== 'string') continue
+      const field =
+        typeof item['path'] === 'string'
+          ? item['path']
+          : Array.isArray(item['path'])
+            ? item['path'].map(String).join('.')
+            : ''
+      if (field && !result.fieldErrors[field]) result.fieldErrors[field] = item['message']
+    }
+  } else if (isObject(details)) {
     Object.assign(result.fieldErrors, flattenZodFormat(details))
   }
 

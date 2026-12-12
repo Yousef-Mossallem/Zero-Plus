@@ -1,24 +1,22 @@
 // frontend/src/pages/DashboardPage.tsx
 // ==================================================================
-// Zero Plus - Dashboard Page (قراءة فقط)
-// مربوطة بـ backend/modules/dashboard:
-//   overview • timeline • top • servers • threat-map
-// الأدوار: OWNER / ADMIN / ANALYST (الـ VIEWER بيرجع 403 فنعرض رسالة صلاحيات)
-// التحميل والتحديث (كل 45 ثانية) في hooks: dashboard/useDashboardData.ts
-//
-// التصميم: كارت رئيسي (إجمالي الطلبات + تركيبة الترافيك + دايرة الخطورة)
-//          ثم كروت KPI صغيرة، ثم الرسم الزمني، ثم Top + Servers، ثم الخريطة
+// Zero Plus - Dashboard Page
+// المصدر الأساسي: GET /dashboard/summary (+ /dashboard/servers, /dashboard/top, /dashboard/config)
+// الأدوار: OWNER / ADMIN / ANALYST (VIEWER ← 403)
+// تعديل الإعدادات: OWNER / ADMIN فقط
 // ==================================================================
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Ban,
   Fingerprint,
+  Info,
   LayoutDashboard,
   Lock,
   RefreshCw,
   Server as ServerIcon,
+  Settings2,
   ShieldCheck,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -34,10 +32,14 @@ import {
   Skeleton,
   StatCard,
 } from '../components/ui/kit'
-import type { DashboardRange, OverviewData, TopBy } from '../services/dashboardService'
-import { listServers, type Server } from '../services/serversService'
+import type { DashboardRange, DashboardSummaryData } from '../services/dashboardService'
+import useAuthStore from '../store/authStore'
 import { cn, formatNumber } from '../utils/format'
+import AttentionPanel from './dashboard/AttentionPanel'
+import DashboardSettingsModal, { normalizeLayout } from './dashboard/DashboardSettingsModal'
 import { SurgeBanner } from './dashboard/OverviewSection'
+import { NotificationsPreviewCard, ProtectionStatusCard } from './dashboard/ProtectionAndNotifications'
+import RecentActivityPanel from './dashboard/RecentActivityPanel'
 import ServersPanel from './dashboard/ServersPanel'
 import ThreatMap from './dashboard/ThreatMap'
 import TimelineChart from './dashboard/TimelineChart'
@@ -54,44 +56,29 @@ const RANGES: Array<{ value: DashboardRange; label: string }> = [
 type SegmentKey = 'allowed' | 'monitored' | 'challenged' | 'rateLimited' | 'blocked'
 
 const SEGMENTS_CONFIG: Array<{ key: SegmentKey; bar: string }> = [
-  { key: 'allowed', bar: 'bg-emerald-400' },
+  { key: 'allowed', bar: 'bg-[#00F5A0]' },
   { key: 'monitored', bar: 'bg-cyan-400' },
   { key: 'challenged', bar: 'bg-indigo-400' },
   { key: 'rateLimited', bar: 'bg-amber-400' },
   { key: 'blocked', bar: 'bg-rose-400' },
 ]
 
-/** نسبة مئوية بدون كسور زيادة */
 function pct(part: number, total: number): string {
   return total > 0 ? `${((part / total) * 100).toFixed(1)}%` : '0%'
 }
 
-// ==================================================================
-// دايرة الخطورة (متوسط الـ Risk Score من 0 إلى 100)
-// ==================================================================
-
+// دايرة متوسط الخطورة (بدون اختراع تصنيفات Low/Medium/High غير موجودة في الباك إند)
 function RiskRing({ score, loading }: { score: number | null; loading: boolean }) {
   const { t } = useTranslation('dashboard')
   const r = 52
   const c = 2 * Math.PI * r
   const v = Math.max(0, Math.min(100, score ?? 0))
-  const meta =
-    v >= 80
-      ? { label: t('threatMap.levels.critical'), color: '#fb7185' }
-      : v >= 60
-        ? { label: t('threatMap.levels.high'), color: '#fb923c' }
-        : v >= 31
-          ? { label: t('threatMap.levels.medium'), color: '#fbbf24' }
-          : { label: t('threatMap.levels.low'), color: '#34d399' }
 
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex flex-col items-center gap-2.5">
       <div className="relative h-36 w-36">
-        <div
-          className="pointer-events-none absolute inset-4 rounded-full opacity-20 blur-xl transition-colors duration-700"
-          style={{ backgroundColor: score !== null && !loading ? meta.color : '#22d3ee' }}
-        />
-        <svg viewBox="0 0 120 120" className="relative h-full w-full -rotate-90 drop-shadow-[0_0_12px_rgba(34,211,238,0.12)]">
+        <div className="pointer-events-none absolute inset-4 rounded-full bg-[#38BDF8]/20 blur-xl" />
+        <svg viewBox="0 0 120 120" className="relative h-full w-full -rotate-90">
           <circle cx="60" cy="60" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" />
           {score !== null && !loading && (
             <circle
@@ -99,7 +86,7 @@ function RiskRing({ score, loading }: { score: number | null; loading: boolean }
               cy="60"
               r={r}
               fill="none"
-              stroke={meta.color}
+              stroke="#38BDF8"
               strokeWidth="10"
               strokeLinecap="round"
               strokeDasharray={c}
@@ -116,28 +103,25 @@ function RiskRing({ score, loading }: { score: number | null; loading: boolean }
               <span className="text-3xl font-bold tabular-nums text-white">
                 {score !== null ? score.toFixed(1) : '—'}
               </span>
-              <span className="text-[11px] text-slate-500">{t('overview.outOf')}</span>
+              <span className="text-[11px] text-slate-400">{t('overview.outOf')}</span>
             </>
           )}
         </div>
       </div>
-      <div className="text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{t('overview.avgRisk')}</p>
-        {!loading && score !== null && (
-          <p className="mt-0.5 text-sm font-semibold" style={{ color: meta.color }}>
-            {meta.label}
-          </p>
-        )}
-      </div>
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{t('overview.avgRisk')}</p>
     </div>
   )
 }
 
-// ==================================================================
-// الكارت الرئيسي + كروت الـ KPI
-// ==================================================================
-
-function Overview({ section, range, onRetry }: { section: Section<OverviewData>; range: DashboardRange; onRetry: () => void }) {
+function OverviewBlock({
+  section,
+  range,
+  onRetry,
+}: {
+  section: Section<DashboardSummaryData>
+  range: DashboardRange
+  onRetry: () => void
+}) {
   const { t } = useTranslation('dashboard')
   const { data, loading, error } = section
   const first = loading && !data
@@ -151,196 +135,235 @@ function Overview({ section, range, onRetry }: { section: Section<OverviewData>;
     [t],
   )
 
-  if (error && !data) {
-    return (
-      <Card>
-        <ErrorState message={error} onRetry={onRetry} />
-      </Card>
-    )
-  }
+  if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
 
   const tr = data?.traffic
-  const total = tr?.total ?? 0
-  const serverTotal = data ? Object.values(data.servers).reduce((n, v) => n + (v ?? 0), 0) : 0
-  const online = data?.servers.ONLINE ?? 0
-  const passRate = data && data.challenges.total > 0 ? pct(data.challenges.passed, data.challenges.total) : '—'
+  const ch = data?.challenges
+  const rep = data?.reputation
+  const srv = data?.servers
+
+  const srvTotal = srv ? srv.ONLINE + srv.DEGRADED + srv.OFFLINE + srv.PENDING + srv.MAINTENANCE : 0
+  const passRate = ch && ch.total > 0 ? `${((ch.passed / ch.total) * 100).toFixed(1)}%` : '—'
 
   return (
-    <>
-      {/* ---------- الكارت الرئيسي ---------- */}
-      <Card accent className="p-6">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+    <div className="space-y-4">
+      <Card accent className="p-6 sm:p-7">
+        <div className="grid items-center gap-8 lg:grid-cols-[1fr_auto]">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              {t('overview.totalRequests', { range: data?.rangeLabel ?? range })}
-            </p>
-            {first ? (
-              <Skeleton className="mt-2 h-12 w-48 rounded-md" />
-            ) : (
-              <p className="mt-1 text-5xl font-bold tracking-tight text-white tabular-nums">{formatNumber(tr?.total)}</p>
-            )}
-
-            {/* شريط تركيبة الترافيك */}
-            <div className="mt-6 flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-white/6 p-0.5">
-              {!first &&
-                tr &&
-                total > 0 &&
-                segments.map((s) => {
-                  const value = tr[s.key] ?? 0
-                  return value > 0 ? (
-                    <div
-                      key={s.key}
-                      title={`${s.label}: ${formatNumber(value)}`}
-                      className={cn('zp-anim-bar h-full rounded-full', s.bar)}
-                      style={{ width: `${(value / total) * 100}%` }}
-                    />
-                  ) : null
-                })}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                {t('overview.totalRequests', { range: data?.rangeLabel ?? range })}
+              </p>
+              {data && data.notifications.unread > 0 && (
+                <Link to="/notifications" className="text-xs font-medium text-cyan-300 hover:text-cyan-200">
+                  {t('overview.unread', { count: data.notifications.unread })}
+                </Link>
+              )}
             </div>
 
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-              {segments.map((s) => (
-                <div
-                  key={s.key}
-                  className="rounded-xl border border-white/6 bg-white/2 px-3.5 py-2.5 transition hover:border-white/12 hover:bg-white/4"
-                >
-                  <p className="flex items-center gap-2 text-xs text-slate-400">
-                    <span className={cn('h-2 w-2 rounded-full', s.bar)} />
-                    <span className="truncate">{s.label}</span>
-                  </p>
-                  {first ? (
-                    <Skeleton className="mt-2 h-5 w-14" />
-                  ) : (
-                    <p className="mt-1.5 text-base font-bold tabular-nums text-white">
-                      {formatNumber(tr?.[s.key])}
-                      <span className="ms-1.5 text-[11px] font-medium text-slate-500">
-                        {tr ? pct(tr[s.key] ?? 0, total) : ''}
-                      </span>
-                    </p>
-                  )}
+            {first ? (
+              <Skeleton className="mt-3 h-11 w-48" />
+            ) : (
+              <p className="mt-2 font-mono text-4xl font-bold tracking-tight tabular-nums text-white sm:text-5xl">
+                {formatNumber(tr?.total)}
+              </p>
+            )}
+
+            {/* تنبيه: النسب للعرض النسبي ولا يُفترض أن مجموعها = total لتداخل challenged */}
+            <div className="mt-5 flex h-2.5 overflow-hidden rounded-full bg-white/8">
+              {tr &&
+                tr.total > 0 &&
+                segments.map(({ key, bar }) => (
+                  <div
+                    key={key}
+                    className={cn('h-full transition-all duration-700', bar)}
+                    style={{ width: `${(tr[key] / tr.total) * 100}%` }}
+                  />
+                ))}
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2.5">
+              {segments.map(({ key, label, bar }) => (
+                <div key={key} className="flex items-center gap-2 text-xs">
+                  <span className={cn('h-2 w-2 rounded-full', bar)} />
+                  <span className="text-slate-400">{label}</span>
+                  <span className="font-semibold tabular-nums text-white">{tr ? formatNumber(tr[key]) : '—'}</span>
+                  {tr && <span className="text-slate-500">({pct(tr[key], tr.total)})</span>}
                 </div>
               ))}
             </div>
-
-            {data && data.unreadNotifications > 0 && (
-              <Link
-                to="/notifications"
-                className="mt-5 inline-flex items-center gap-2 rounded-lg border border-cyan-400/20 bg-cyan-500/8 px-3 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/15"
-              >
-                {t('overview.unread', { count: data.unreadNotifications })}
-              </Link>
-            )}
           </div>
 
-          <div className="flex justify-center lg:border-s lg:border-white/8 lg:ps-8">
+          <div className="flex justify-center border-t border-white/8 pt-6 lg:border-s lg:border-t-0 lg:ps-8 lg:pt-0">
             <RiskRing score={data ? data.risk.avgScore : null} loading={first} />
           </div>
         </div>
       </Card>
 
-      {/* ---------- كروت KPI ---------- */}
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           label={t('kpi.activeBans')}
-          value={formatNumber(data?.reputation.activeBans)}
+          value={formatNumber(rep?.activeBans)}
+          hint={rep ? `${t('kpi.permanent', { count: rep.permanentBans })} · ${t('common.orgWide')}` : undefined}
           icon={Ban}
           tone="rose"
           loading={first}
-          delay={0}
-          hint={data ? t('kpi.permanent', { count: formatNumber(data.reputation.permanentBans) }) : undefined}
+          delay={50}
         />
         <StatCard
           label={t('kpi.criticalEntries')}
-          value={formatNumber(data?.reputation.criticalEntries)}
+          value={formatNumber(rep?.criticalEntries)}
+          hint={rep ? `${t('kpi.newBans', { count: rep.newBansInRange })} · ${t('common.orgWide')}` : undefined}
           icon={Fingerprint}
           tone="amber"
           loading={first}
-          delay={50}
-          hint={data ? t('kpi.newBans', { count: formatNumber(data.reputation.newBansInRange) }) : undefined}
+          delay={100}
         />
         <StatCard
           label={t('kpi.challengePass')}
           value={passRate}
+          hint={ch ? t('kpi.passedOf', { passed: formatNumber(ch.passed), total: formatNumber(ch.total) }) : undefined}
           icon={ShieldCheck}
           tone="indigo"
           loading={first}
-          delay={100}
-          hint={
-            data
-              ? t('kpi.passedOf', {
-                  passed: formatNumber(data.challenges.passed),
-                  total: formatNumber(data.challenges.total),
-                })
-              : undefined
-          }
+          delay={150}
         />
         <StatCard
           label={t('kpi.serversOnline')}
-          value={data ? `${online}/${serverTotal}` : '—'}
+          value={srv ? `${srv.ONLINE}/${srvTotal}` : '—'}
+          hint={srv ? `${t('kpi.serverHealth', { degraded: srv.DEGRADED, offline: srv.OFFLINE })} · ${t('common.orgWide')}` : undefined}
           icon={ServerIcon}
-          tone={data && online < serverTotal ? 'amber' : 'emerald'}
+          tone="emerald"
           loading={first}
-          delay={150}
-          hint={
-            data
-              ? t('kpi.serverHealth', {
-                  degraded: data.servers.DEGRADED ?? 0,
-                  offline: data.servers.OFFLINE ?? 0,
-                })
-              : undefined
-          }
+          delay={200}
         />
       </div>
-    </>
+    </div>
   )
 }
 
-// ==================================================================
-// Page
-// ==================================================================
-
 export default function DashboardPage() {
-  const { t, i18n } = useTranslation('dashboard')
-  const [range, setRange] = useState<DashboardRange>('24h')
-  const [serverId, setServerId] = useState('')
-  const [topBy, setTopBy] = useState<TopBy>('ip')
-  const [serverOptions, setServerOptions] = useState<Server[]>([])
+  const { t } = useTranslation('dashboard')
+  const userRole = useAuthStore((s) => s.user?.role)
+  const canEditConfig = userRole === 'OWNER' || userRole === 'ADMIN'
 
-  const { overview, timeline, servers, threat, top, forbidden, updatedAt, refresh } = useDashboardData(
+  const {
+    config,
     range,
+    setRange,
     serverId,
+    setServerId,
     topBy,
+    setTopBy,
+    summary,
+    servers,
+    top,
+    forbidden,
+    updatedAt,
+    refresh,
+    retryTop,
+    saveConfig,
+    resetConfig,
+  } = useDashboardData()
+
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const serverList = servers.data?.servers ?? []
+
+  const orderedWidgets = useMemo(
+    () => normalizeLayout(config?.layout).filter((w) => w.visible),
+    [config?.layout],
   )
 
-  // قايمة السيرفرات للفلتر (اختيارية: لو فشلت الصفحة تشتغل من غيرها)
-  useEffect(() => {
-    listServers({ limit: 100, sortBy: 'domain', sortOrder: 'asc' })
-      .then((res) => setServerOptions(res.data))
-      .catch(() => {})
-  }, [])
+  if (forbidden) {
+    return (
+      <PageShell>
+        <PageHeader title={t('page.title')} icon={LayoutDashboard} />
+        <Card className="p-8">
+          <EmptyState icon={Lock} title={t('page.noAccess')} description={t('page.noAccessDesc')} />
+        </Card>
+      </PageShell>
+    )
+  }
 
-  const refreshing = overview.loading || timeline.loading
+  const loadingAny = summary.loading || servers.loading || top.loading
+  const refreshSec = config?.refreshIntervalSec ?? 45
+
+  const renderWidget = (key: string) => {
+    switch (key) {
+      case 'attention':
+        return <AttentionPanel key={key} items={summary.data?.attention ?? null} loading={summary.loading} />
+      case 'overview':
+        return <OverviewBlock key={key} section={summary} range={range} onRetry={refresh} />
+      case 'timeline':
+        return (
+          <TimelineChart
+            key={key}
+            points={summary.data?.timeline ?? null}
+            loading={summary.loading}
+            error={summary.error}
+            range={range}
+            onRetry={refresh}
+          />
+        )
+      case 'top':
+        return <TopPanel key={key} section={top} by={topBy} onBy={setTopBy} onRetry={retryTop} />
+      case 'servers':
+        return <ServersPanel key={key} section={servers} onRetry={refresh} />
+      case 'threat-map':
+        return (
+          <ThreatMap
+            key={key}
+            threatMap={summary.data?.threatMap ?? null}
+            loading={summary.loading}
+            error={summary.error}
+            onRetry={refresh}
+          />
+        )
+      case 'recent-activity':
+        return (
+          <RecentActivityPanel
+            key={key}
+            items={summary.data?.recentActivity ?? null}
+            loading={summary.loading}
+            error={summary.error}
+            onRetry={refresh}
+          />
+        )
+      case 'notifications':
+        return (
+          <div key={key} className="grid gap-4 lg:grid-cols-2">
+            <ProtectionStatusCard protection={summary.data?.protection ?? null} loading={summary.loading} />
+            <NotificationsPreviewCard notifications={summary.data?.notifications ?? null} loading={summary.loading} />
+          </div>
+        )
+      default:
+        return null
+    }
+  }
 
   return (
     <PageShell>
       <PageHeader
-        icon={LayoutDashboard}
         title={t('page.title')}
-        subtitle={t('page.subtitle')}
+        subtitle={
+          updatedAt
+            ? t('page.updatedAt', { time: updatedAt.toLocaleTimeString(), sec: refreshSec })
+            : t('page.subtitle')
+        }
+        icon={LayoutDashboard}
         actions={
           <>
-            {/* اختيار الفترة */}
-            <div className="flex rounded-xl border border-white/10 bg-white/3 p-1 backdrop-blur-sm">
+            <div className="flex rounded-xl border border-white/10 bg-[#0A0F1D]/80 p-1">
               {RANGES.map((r) => (
                 <button
                   key={r.value}
                   type="button"
                   onClick={() => setRange(r.value)}
                   className={cn(
-                    'rounded-lg px-3 py-1.5 text-xs font-semibold transition-all',
+                    'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
                     range === r.value
-                      ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/30 shadow-sm'
-                      : 'text-slate-400 hover:bg-white/5 hover:text-white',
+                      ? 'bg-[#38BDF8]/20 text-[#38BDF8]'
+                      : 'text-slate-400 hover:text-white',
                   )}
                 >
                   {r.label}
@@ -348,53 +371,50 @@ export default function DashboardPage() {
               ))}
             </div>
 
-            <SelectInput value={serverId} onChange={(e) => setServerId(e.target.value)} className="w-44">
-              <option value="">{t('page.allServers')}</option>
-              {serverOptions.map((s) => (
-                <option key={s.id} value={s.id} className="bg-[#0b1224]">
-                  {s.domain}
-                </option>
-              ))}
-            </SelectInput>
+            <div className="w-44">
+              <SelectInput value={serverId} onChange={(e) => setServerId(e.target.value)}>
+                <option value="all">{t('page.allServers')}</option>
+                {serverList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.domain}
+                  </option>
+                ))}
+              </SelectInput>
+            </div>
 
-            <Button variant="outline" icon={RefreshCw} loading={refreshing && Boolean(overview.data)} onClick={refresh}>
+            <Button variant="ghost" onClick={() => setSettingsOpen(true)}>
+              <Settings2 className="h-4 w-4" />
+              {t('page.settings')}
+            </Button>
+
+            <Button variant="ghost" onClick={refresh} disabled={loadingAny}>
+              <RefreshCw className={cn('h-4 w-4', loadingAny && 'animate-spin')} />
               {t('page.refresh')}
             </Button>
           </>
         }
       />
 
-      {forbidden ? (
-        <Card>
-          <EmptyState
-            icon={Lock}
-            title={t('page.noAccess')}
-            description={t('page.noAccessDesc')}
-          />
-        </Card>
-      ) : (
-        <>
-          <SurgeBanner data={overview.data} />
-          <Overview section={overview} range={range} onRetry={refresh} />
-
-          <TimelineChart section={timeline} range={range} onRetry={refresh} />
-
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <TopPanel section={top} by={topBy} onBy={setTopBy} onRetry={refresh} />
-            <ServersPanel section={servers} onRetry={refresh} />
-          </div>
-
-          <ThreatMap section={threat} onRetry={refresh} />
-
-          {updatedAt && (
-            <p className="text-center text-xs text-slate-600">
-              {t('page.updatedAt', {
-                time: updatedAt.toLocaleTimeString(i18n.language.startsWith('ar') ? 'ar-u-nu-latn' : 'en-GB'),
-              })}
-            </p>
-          )}
-        </>
+      {serverId !== 'all' && (
+        <div className="flex items-center gap-2 rounded-xl border border-cyan-500/20 bg-cyan-500/5 px-4 py-2.5 text-xs text-cyan-200/90">
+          <Info className="h-4 w-4 shrink-0 text-cyan-400" />
+          <span>{t('page.serverFilterNote')}</span>
+        </div>
       )}
+
+      <SurgeBanner data={summary.data} />
+
+      {orderedWidgets.map((w) => renderWidget(w.key))}
+
+      <DashboardSettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        config={config}
+        servers={serverList}
+        canEdit={canEditConfig}
+        onSave={saveConfig}
+        onReset={resetConfig}
+      />
     </PageShell>
   )
 }

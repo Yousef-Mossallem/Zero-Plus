@@ -1,11 +1,7 @@
-// frontend/src/pages/policies/form.ts — بيانات الحقول + Validation + بناء الـ Patch (منطق صرف)
+// frontend/src/pages/policies/form.ts — بيانات الحقول الـ 24 + Validation + بناء الـ Patch
 
 import i18n from '../../i18n'
 import { type PolicyValues } from '../../services/policiesService'
-
-// ==================================================================
-// Field metadata (مطابقة لحدود policies.schema.ts)
-// ==================================================================
 
 export type NumKey = {
   [K in keyof PolicyValues]: PolicyValues[K] extends number | null ? K : never
@@ -21,7 +17,6 @@ export interface NumMeta {
   min: number
   max: number
   unit?: string
-  /** maxServerRps: الفاضي معناه null (السعة بتتحدد تلقائيًا) */
   nullable?: boolean
 }
 
@@ -56,13 +51,13 @@ export const NUM_META: Record<NumKey, NumMeta> = {
   autoBanAfterFails: field('autoBanAfterFails', 1, 20, 'fails'),
   temporaryBanMinutes: field('temporaryBanMinutes', 1, 10_080, 'min'),
   permanentBanScore: field('permanentBanScore', 1, 10, 'score'),
+  behaviorRetentionDays: field('behaviorRetentionDays', 1, 365, 'days'),
+  behaviorSampleRate: field('behaviorSampleRate', 0, 100, 'percent'),
 }
 
-// ==================================================================
-// Draft (الفورم): الأرقام نصوص، الـ booleans زي ما هي
-// ==================================================================
-
-export type Draft = { [K in NumKey]: string } & { [K in BoolKey]: boolean }
+export type Draft = { [K in NumKey]: string } & { [K in BoolKey]: boolean } & {
+  behaviorExcludedPaths: string[]
+}
 
 export const NUM_KEYS = Object.keys(NUM_META) as NumKey[]
 export const BOOL_KEYS: BoolKey[] = [
@@ -70,31 +65,52 @@ export const BOOL_KEYS: BoolKey[] = [
   'challengeAllVisitors',
   'banOnMaxRequests',
   'enableAiAnomaly',
+  'enableBehaviorTracking',
+  'behaviorCollectMouse',
+  'behaviorRequireConsent',
+  'behaviorUseBeacon',
 ]
 
 export function toDraft(values: PolicyValues): Draft {
-  const draft = {} as Record<string, string | boolean>
+  const draft = {} as Record<string, string | boolean | string[]>
   for (const k of NUM_KEYS) draft[k] = values[k] === null ? '' : String(values[k])
   for (const k of BOOL_KEYS) draft[k] = values[k]
+  draft.behaviorExcludedPaths = [...(values.behaviorExcludedPaths ?? [])]
   return draft as Draft
 }
 
-/** بيحوّل رقم من نص: بيرجع undefined لو مش رقم صحيح */
 export function parseInt10(text: string): number | undefined {
   const t = text.trim()
   return /^-?\d+$/.test(t) ? Number(t) : undefined
 }
 
-/** Validation: نفس قواعد الباك (حدود كل حقل + قواعد الترابط) */
+const EXCLUDED_PATH_REGEX = /^\/[^?#\s]*$/
+
+export function validateExcludedPath(
+  raw: string,
+  existing: string[],
+  translate: (key: string, opts?: Record<string, unknown>) => string,
+): string | null {
+  const p = raw.trim()
+  if (p.length < 1 || p.length > 200) return translate('validation.pathLength')
+  if (!p.startsWith('/')) return translate('validation.pathSlash')
+  if (!EXCLUDED_PATH_REGEX.test(p)) return translate('validation.pathChars')
+  if (existing.includes(p)) return translate('validation.pathDuplicate')
+  if (existing.length >= 100) return translate('validation.pathMax')
+  return null
+}
+
+export type FormErrors = Partial<Record<NumKey | 'behaviorExcludedPaths', string>>
+
 export function validate(
   draft: Draft,
   t?: (key: string, opts?: Record<string, unknown>) => string,
-): Partial<Record<NumKey, string>> {
+): FormErrors {
   const translate: (key: string, opts?: Record<string, unknown>) => string =
     t ||
     ((key: string, opts?: Record<string, unknown>): string =>
       String(i18n.t(key as never, { ns: 'policies', ...opts } as never)))
-  const errors: Partial<Record<NumKey, string>> = {}
+  const errors: FormErrors = {}
 
   for (const key of NUM_KEYS) {
     const meta = NUM_META[key]
@@ -134,12 +150,23 @@ export function validate(
     errors.maxRequestsPerIp = translate('validation.hardGeSoft')
   }
 
+  if (draft.behaviorExcludedPaths.length > 100) {
+    errors.behaviorExcludedPaths = translate('validation.pathMax')
+  }
+
   return errors
 }
 
-/** الفرق بين الفورم والمحفوظ → Patch للباك (الحقول المتغيرة بس) */
+function sameStringArray(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false
+  }
+  return true
+}
+
 export function buildPatch(draft: Draft, saved: PolicyValues): Partial<PolicyValues> {
-  const patch: Record<string, number | boolean | null> = {}
+  const patch: Record<string, number | boolean | string[] | null> = {}
 
   for (const key of NUM_KEYS) {
     const text = draft[key].trim()
@@ -148,6 +175,9 @@ export function buildPatch(draft: Draft, saved: PolicyValues): Partial<PolicyVal
   }
   for (const key of BOOL_KEYS) {
     if (draft[key] !== saved[key]) patch[key] = draft[key]
+  }
+  if (!sameStringArray(draft.behaviorExcludedPaths, saved.behaviorExcludedPaths ?? [])) {
+    patch.behaviorExcludedPaths = [...draft.behaviorExcludedPaths]
   }
   return patch as Partial<PolicyValues>
 }

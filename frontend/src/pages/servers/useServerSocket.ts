@@ -1,17 +1,19 @@
 // frontend/src/pages/servers/useServerSocket.ts
 // ==================================================================
-// الاستماع لحدث server:status (SocketEvents.SERVER_STATUS في الباك)
-// الـ Payload: بيانات السيرفر + السعة + previousStatus + action + updatedAt
-// action: created | updated | status_changed | verified | deleted
-//   deleted        → نشيل السيرفر من القايمة ونقفل الـ Drawer لو مفتوح عليه
-//   created        → نعيد جلب القايمة بصمت (الأعداد والصفحات)
-//   باقي الأحداث   → ندمج الحقول اللي جت بس في السيرفر الموجود (من غير Refresh)
-// الاشتراك واحد على نفس الـ socket المشترك، وبيتنضف عند الخروج (مفيش تسجيل مزدوج).
+// الاستماع لأحداث Socket.IO الخاصة بالسيرفرات:
+//   1. server:status  → created / updated / status_changed / verified / deleted
+//   2. server:metrics → Partial Update مع كل Heartbeat (ندمجه بدون استبدال الكائن بالكامل)
 // ==================================================================
 
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 
-import type { Server } from '../../services/serversService'
+import {
+  mergeServerMetricsEvent,
+  mergeServerStatusEvent,
+  type Server,
+  type ServerMetricsEvent,
+  type ServerStatusEvent,
+} from '../../services/serversService'
 import { SocketEvents, getSocket } from '../../services/socket'
 
 export function useServerSocket({
@@ -21,10 +23,8 @@ export function useServerSocket({
 }: {
   setServers: Dispatch<SetStateAction<Server[]>>
   setDetailId: Dispatch<SetStateAction<string | null>>
-  /** إعادة جلب القايمة بصمت (من غير skeleton) */
   reload: () => void
 }) {
-  // آخر reload في ref عشان المستمع مايتسجلش من جديد مع كل render
   const reloadRef = useRef(reload)
   reloadRef.current = reload
 
@@ -33,7 +33,7 @@ export function useServerSocket({
 
     const onStatus = (raw: unknown) => {
       if (typeof raw !== 'object' || raw === null) return
-      const p = raw as Partial<Server> & { id?: string; action?: string }
+      const p = raw as ServerStatusEvent
       if (typeof p.id !== 'string') return
 
       if (p.action === 'deleted') {
@@ -47,19 +47,26 @@ export function useServerSocket({
         return
       }
 
-      // updated / status_changed / verified: ندمج الحقول اللي جت فقط
-      const fields: Record<string, unknown> = { ...p }
-      delete fields.action
-      delete fields.previousStatus
-      setServers((prev) => prev.map((s) => (s.id === p.id ? ({ ...s, ...fields } as Server) : s)))
+      setServers((prev) => prev.map((s) => (s.id === p.id ? mergeServerStatusEvent(s, p) : s)))
 
-      // الأعداد (summary) بتتغير مع تغيّر الحالة
-      if (p.action === 'status_changed' || p.action === 'verified') reloadRef.current()
+      if (p.action === 'status_changed' || p.action === 'verified') {
+        reloadRef.current()
+      }
+    }
+
+    const onMetrics = (raw: unknown) => {
+      if (typeof raw !== 'object' || raw === null) return
+      const p = raw as ServerMetricsEvent
+      if (typeof p.serverId !== 'string') return
+
+      setServers((prev) => prev.map((s) => (s.id === p.serverId ? mergeServerMetricsEvent(s, p) : s)))
     }
 
     socket.on(SocketEvents.SERVER_STATUS, onStatus)
+    socket.on(SocketEvents.SERVER_METRICS, onMetrics)
     return () => {
       socket.off(SocketEvents.SERVER_STATUS, onStatus)
+      socket.off(SocketEvents.SERVER_METRICS, onMetrics)
     }
   }, [setServers, setDetailId])
 }

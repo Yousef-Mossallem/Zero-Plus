@@ -83,15 +83,67 @@ export interface Server {
   agentOs?: AgentOs | null
   agentArch?: string | null
   lastAgentAt?: string | null
+  hostname?: string | null
+  cpuModel?: string | null
+  memTotalBytes?: string | null
+  diskTotalBytes?: string | null
   tunnelUp?: boolean
   tunnelPeerIp?: string | null
+  tunnelPublicKey?: string | null
+  tunnelRegisteredAt?: string | null
+  hubLastHandshakeAt?: string | null
+  tunnelInterface?: string | null
+  lastHandshakeAgeSec?: number | null
+  tunnelRxBytes?: string | null
+  tunnelTxBytes?: string | null
   agentCpuPercent?: number | null
   agentRamPercent?: number | null
   agentDiskPercent?: number | null
   agentLoadAvg1m?: number | null
   estimatedMaxRps?: number | null
+  netRxBytesPs?: number | null
+  netTxBytesPs?: number | null
+  netInterface?: string | null
   agentOriginOk?: boolean | null
   agentOriginLatMs?: number | null
+  agentOriginStatusCode?: number | null
+  agentOriginError?: string | null
+  // ---- Behavior ----
+  trackingId?: string
+  behaviorLastSeenAt?: string | null
+}
+
+export interface ServerCapabilities {
+  DNS_INSTRUCTIONS: boolean
+  DNS_VERIFY: boolean
+  ORIGIN_PROBE: boolean
+  ORIGIN_FIELDS: boolean
+  AGENT_TUNNEL: boolean
+}
+
+export type SetupStep =
+  | 'INSTALL_AGENT'
+  | 'WAIT_FOR_HEARTBEAT'
+  | 'VERIFY_DNS_OWNERSHIP'
+  | 'CONFIGURE_DNS_ROUTING'
+  | 'COMPLETE'
+
+export interface ServerSetupResult {
+  message?: string
+  data: {
+    serverId: string
+    status: ServerStatus
+    setupMode: SetupMode
+    currentStep: SetupStep
+    dnsVerified: boolean
+    gatewayReachable: boolean
+    tunnelUp: boolean
+    lastAgentAt: string | null
+  }
+  currentStep: SetupStep
+  capabilities: ServerCapabilities
+  dns?: DnsInstructions
+  guard?: GuardInstructions
 }
 
 export interface DnsRecordInstruction {
@@ -363,6 +415,43 @@ export function mergeServerStatusEvent(server: Server, event: ServerStatusEvent)
   }
 }
 
+export interface ServerMetricsEvent {
+  serverId: string
+  domain?: string
+  status?: ServerStatus
+  tunnelUp?: boolean
+  lastAgentAt?: string | null
+  agentCpuPercent?: number | null
+  agentRamPercent?: number | null
+  agentDiskPercent?: number | null
+  agentLoadAvg1m?: number | null
+  netRxBytesPs?: number | null
+  netTxBytesPs?: number | null
+  agentOriginOk?: boolean | null
+  agentOriginLatMs?: number | null
+  estimatedMaxRps?: number | null
+}
+
+/** دمج تحديث server:metrics الجزئي بدون استبدال باقي بيانات السيرفر */
+export function mergeServerMetricsEvent(server: Server, event: ServerMetricsEvent): Server {
+  return {
+    ...server,
+    ...(event.domain !== undefined ? { domain: event.domain } : {}),
+    ...(event.status !== undefined ? { status: event.status } : {}),
+    ...(event.tunnelUp !== undefined ? { tunnelUp: event.tunnelUp } : {}),
+    ...(event.lastAgentAt !== undefined ? { lastAgentAt: event.lastAgentAt } : {}),
+    ...(event.agentCpuPercent !== undefined ? { agentCpuPercent: event.agentCpuPercent } : {}),
+    ...(event.agentRamPercent !== undefined ? { agentRamPercent: event.agentRamPercent } : {}),
+    ...(event.agentDiskPercent !== undefined ? { agentDiskPercent: event.agentDiskPercent } : {}),
+    ...(event.agentLoadAvg1m !== undefined ? { agentLoadAvg1m: event.agentLoadAvg1m } : {}),
+    ...(event.netRxBytesPs !== undefined ? { netRxBytesPs: event.netRxBytesPs } : {}),
+    ...(event.netTxBytesPs !== undefined ? { netTxBytesPs: event.netTxBytesPs } : {}),
+    ...(event.agentOriginOk !== undefined ? { agentOriginOk: event.agentOriginOk } : {}),
+    ...(event.agentOriginLatMs !== undefined ? { agentOriginLatMs: event.agentOriginLatMs } : {}),
+    ...(event.estimatedMaxRps !== undefined ? { estimatedMaxRps: event.estimatedMaxRps } : {}),
+  }
+}
+
 // ------------------------------------------------------------------
 // Calls
 // ------------------------------------------------------------------
@@ -384,12 +473,36 @@ export async function getServer(id: string): Promise<Server> {
   return data.data
 }
 
+export async function getServerDetails(
+  id: string,
+): Promise<{ server: Server; capabilities?: ServerCapabilities }> {
+  const { data } = await api.get<{
+    success: boolean
+    data: Server
+    capabilities?: ServerCapabilities
+  }>(`/servers/${id}`)
+  return { server: data.data, capabilities: data.capabilities }
+}
+
+export async function getServerSetup(id: string): Promise<ServerSetupResult> {
+  const { data } = await api.get<{ success: boolean } & ServerSetupResult>(`/servers/${id}/setup`)
+  return {
+    message: data.message,
+    data: data.data,
+    currentStep: data.currentStep ?? data.data.currentStep,
+    capabilities: data.capabilities,
+    dns: data.dns,
+    guard: data.guard,
+  }
+}
+
 export async function createServer(
   input: CreateServerInput,
 ): Promise<{
   message: string
   server: Server
   setupMode?: SetupMode
+  capabilities?: ServerCapabilities
   dns?: DnsInstructions
   guard?: GuardInstructions
 }> {
@@ -397,6 +510,7 @@ export async function createServer(
     message: string
     data: Server
     setupMode?: SetupMode
+    capabilities?: ServerCapabilities
     dns?: DnsInstructions
     guard?: GuardInstructions
   }>('/servers', input)
@@ -404,8 +518,8 @@ export async function createServer(
     message: data.message,
     server: data.data,
     setupMode: data.setupMode ?? data.data.setupMode,
-    // Strict separation: never forward DNS for GUARD servers even if present
-    dns: (data.setupMode ?? data.data.setupMode) === 'GUARD' ? undefined : data.dns,
+    capabilities: data.capabilities,
+    dns: data.dns,
     guard: data.guard,
   }
 }
@@ -494,23 +608,34 @@ export async function deleteServer(
 // Agent / Guard / Tunnel API (المسارات الجديدة تحت /servers)
 // ==================================================================
 
-export type InstallChannel = 'script' | 'docker' | 'binary'
-export type AgentOs = 'LINUX' | 'WINDOWS' | 'UNKNOWN'
+export type AgentOs = 'LINUX' | 'WINDOWS' | 'DARWIN' | 'UNKNOWN'
+export type AgentArch = 'amd64' | 'arm64' | 'x86_64' | 'aarch64'
 
 export interface EnableTunnelInput {
   rotateToken?: boolean
-  installChannel?: InstallChannel
+  tunnelEnabled?: boolean
+  originHealthUrl?: string
   preferOs?: AgentOs
-  preferArch?: string
+  preferArch?: AgentArch
 }
 
 export interface InstallCommandInfo {
-  channel: InstallChannel
   command: string
+  windowsCommand?: string
   agentToken: string
   tokenHint?: string
   serverId: string
   domain?: string
+  apiUrl?: string
+  heartbeatPath?: string
+  tunnelRegisterPath?: string
+  registrationRequired?: boolean
+  ipAllocationMode?: string
+  registrationNote?: string
+  tunnelEnabled?: boolean
+  originHealthUrl?: string | null
+  preferOs?: AgentOs
+  preferArch?: string
   docsUrl?: string
 }
 
@@ -529,6 +654,10 @@ export interface AgentStatus {
   agentVersion: string | null
   agentOs: AgentOs | null
   agentArch: string | null
+  hostname: string | null
+  cpuModel: string | null
+  memTotalBytes: string | null
+  diskTotalBytes: string | null
   agentCpuPercent: number | null
   agentRamPercent: number | null
   agentDiskPercent: number | null
@@ -536,26 +665,52 @@ export interface AgentStatus {
   estimatedMaxRps: number | null
   agentOriginOk: boolean | null
   agentOriginLatMs: number | null
+  agentOriginStatusCode: number | null
+  agentOriginError: string | null
   tunnelPeerIp: string | null
+  tunnelInterface: string | null
+  lastHandshakeAgeSec: number | null
+  tunnelRxBytes: string | null
+  tunnelTxBytes: string | null
+  netRxBytesPs: number | null
+  netTxBytesPs: number | null
+  netInterface: string | null
   isFresh: boolean
 }
 
 export interface HeartbeatItem {
-  id?: string
-  serverId?: string
-  recordedAt: string
+  id: string
+  createdAt: string
+  sentAt?: string | null
+  agentVersion?: string | null
+  agentOs?: AgentOs | null
+  agentArch?: string | null
+  hostname?: string | null
   tunnelUp: boolean
+  tunnelPeerIp?: string | null
+  tunnelInterface?: string | null
+  lastHandshakeAgeSec?: number | null
+  tunnelTxBytes?: string | null
+  tunnelRxBytes?: string | null
   cpuPercent: number | null
   ramPercent: number | null
   diskPercent: number | null
   loadAvg1m: number | null
+  loadAvg5m?: number | null
+  loadAvg15m?: number | null
+  netTxBytesPs?: number | null
+  netRxBytesPs?: number | null
+  netInterface?: string | null
   originOk: boolean | null
   originLatMs: number | null
-  rpsObserved: number | null
+  originStatusCode?: number | null
+  originError?: string | null
+  suggestedMaxRps: number | null
 }
 
 export interface HeartbeatsListResult {
   serverId: string
+  limit: number
   items: HeartbeatItem[]
 }
 
@@ -563,6 +718,7 @@ export interface DisableAgentResult {
   ok: boolean
   serverId: string
   tokenRevoked: boolean
+  status?: ServerStatus
 }
 
 /**
@@ -581,16 +737,12 @@ export async function enableTunnel(
 }
 
 /**
- * إعادة توليد التوكن
+ * إعادة توليد التوكن (الـ Backend لا يقرأ أي Body في هذا الـ Route)
  * POST /servers/:serverId/rotate-agent-token
  */
-export async function rotateAgentToken(
-  serverId: string,
-  input: { confirm?: true; installChannel?: InstallChannel } = {},
-): Promise<EnableTunnelResult> {
+export async function rotateAgentToken(serverId: string): Promise<EnableTunnelResult> {
   const { data } = await api.post<{ success: boolean; data: EnableTunnelResult }>(
     `/servers/${serverId}/rotate-agent-token`,
-    input,
   )
   return data.data
 }

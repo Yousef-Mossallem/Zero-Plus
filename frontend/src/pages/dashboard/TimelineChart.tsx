@@ -1,8 +1,9 @@
 // frontend/src/pages/dashboard/TimelineChart.tsx
 // ==================================================================
-// الرسم الزمني (Area Chart) من GET /dashboard/timeline → data.points
-//  - محور X = time (التجميع بيحدده الباك: 5 دقايق / ساعة / يوم)
-//  - السلاسل: total / blocked / challenged / rateLimited / allowed (قابلة للإخفاء)
+// الرسم الزمني (Area Chart) من summary.timeline
+//  - يحافظ على كل الـ Buckets الصفرية (zero-filled) بدون حذف
+//  - السلاسل: total / allowed / blocked / challenged / rateLimited / monitored
+//  - Tooltip يعرض تفاصيل كل سلسلة + avgRiskScore (مع التنويه لو total = 0)
 // ==================================================================
 
 import { useMemo, useState } from 'react'
@@ -11,21 +12,20 @@ import { BarChart3 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Card, EmptyState, ErrorState, Skeleton } from '../../components/ui/kit'
-import type { DashboardRange, TimelineData } from '../../services/dashboardService'
-import { cn } from '../../utils/format'
-import type { Section } from './useDashboardData'
+import type { DashboardRange, TimelinePoint } from '../../services/dashboardService'
+import { cn, formatNumber } from '../../utils/format'
 
-type SeriesKey = 'total' | 'blocked' | 'challenged' | 'rateLimited' | 'allowed'
+type SeriesKey = 'total' | 'allowed' | 'blocked' | 'challenged' | 'rateLimited' | 'monitored'
 
 const SERIES_CONFIG: Array<{ key: SeriesKey; color: string }> = [
-  { key: 'total', color: '#22d3ee' },
-  { key: 'allowed', color: '#34d399' },
+  { key: 'total', color: '#38BDF8' },
+  { key: 'allowed', color: '#00F5A0' },
   { key: 'blocked', color: '#fb7185' },
   { key: 'challenged', color: '#818cf8' },
   { key: 'rateLimited', color: '#fbbf24' },
+  { key: 'monitored', color: '#22d3ee' },
 ]
 
-/** 1h / 24h = ساعة:دقيقة • 7d / 30d = يوم وشهر */
 function formatTick(iso: string, range: DashboardRange): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
@@ -35,11 +35,15 @@ function formatTick(iso: string, range: DashboardRange): string {
 }
 
 export default function TimelineChart({
-  section,
+  points,
+  loading,
+  error,
   range,
   onRetry,
 }: {
-  section: Section<TimelineData>
+  points: TimelinePoint[] | null
+  loading: boolean
+  error: string | null
   range: DashboardRange
   onRetry: () => void
 }) {
@@ -50,6 +54,7 @@ export default function TimelineChart({
     blocked: true,
     challenged: true,
     rateLimited: false,
+    monitored: false,
   })
 
   const series = useMemo(
@@ -61,8 +66,8 @@ export default function TimelineChart({
     [t],
   )
 
-  const points = section.data?.points ?? []
-  const hasData = useMemo(() => points.some((p) => p.total > 0), [points])
+  const list = points ?? []
+  const hasData = useMemo(() => list.some((p) => p.total > 0), [list])
 
   return (
     <Card accent className="p-5 sm:p-6" delay={100}>
@@ -74,7 +79,7 @@ export default function TimelineChart({
           <div>
             <h3 className="text-sm font-semibold text-white sm:text-base">{t('timeline.title')}</h3>
             <p className="mt-0.5 text-xs text-slate-400">
-              {section.data ? `Grouped every ${section.data.interval}` : 'Requests per interval'}
+              {t('timeline.subtitle', { count: list.length })}
             </p>
           </div>
         </div>
@@ -84,6 +89,7 @@ export default function TimelineChart({
               key={s.key}
               type="button"
               onClick={() => setActive((a) => ({ ...a, [s.key]: !a[s.key] }))}
+              aria-pressed={active[s.key]}
               className={cn(
                 'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition',
                 active[s.key]
@@ -91,27 +97,30 @@ export default function TimelineChart({
                   : 'border-white/6 bg-white/2 text-slate-500 hover:border-white/12 hover:text-slate-300',
               )}
             >
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: active[s.key] ? s.color : '#475569' }} />
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: active[s.key] ? s.color : '#475569' }}
+              />
               {s.label}
             </button>
           ))}
         </div>
       </div>
 
-      {section.loading && !section.data ? (
+      {loading && !points ? (
         <Skeleton className="h-72 w-full rounded-xl" />
-      ) : section.error && !section.data ? (
-        <ErrorState message={section.error} onRetry={onRetry} />
+      ) : error && !points ? (
+        <ErrorState message={error} onRetry={onRetry} />
       ) : !hasData ? (
         <EmptyState icon={BarChart3} title={t('timeline.noData')} description="" />
       ) : (
-        <div className={cn('h-72 w-full transition-opacity', section.loading && 'opacity-60')}>
+        <div className={cn('h-72 w-full transition-opacity', loading && 'opacity-60')}>
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={points} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+            <AreaChart data={list} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
               <defs>
                 {series.map((s) => (
                   <linearGradient key={s.key} id={`zp-grad-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={s.color} stopOpacity={0.35} />
+                    <stop offset="0%" stopColor={s.color} stopOpacity={0.3} />
                     <stop offset="100%" stopColor={s.color} stopOpacity={0} />
                   </linearGradient>
                 ))}
@@ -119,31 +128,47 @@ export default function TimelineChart({
               <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
               <XAxis
                 dataKey="time"
-                tickFormatter={(v: string) => formatTick(v, range)}
-                tick={{ fill: '#64748b', fontSize: 11 }}
-                axisLine={false}
+                tickFormatter={(v) => formatTick(String(v), range)}
+                stroke="#64748b"
+                fontSize={11}
                 tickLine={false}
+                axisLine={false}
                 minTickGap={24}
               />
-              <YAxis tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
+              <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} />
               <Tooltip
-                contentStyle={{ background: '#0b1224', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, fontSize: 12 }}
-                labelStyle={{ color: '#94a3b8' }}
-                labelFormatter={(v) => new Date(String(v)).toLocaleString('en-GB')}
+                contentStyle={{
+                  backgroundColor: '#0A0F1D',
+                  borderColor: 'rgba(255,255,255,0.12)',
+                  borderRadius: '12px',
+                  fontSize: '12px',
+                }}
+                labelFormatter={(v) => {
+                  const d = new Date(String(v))
+                  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString()
+                }}
+                formatter={(value, name, item) => {
+                  const pt = item?.payload as TimelinePoint | undefined
+                  if (name === 'avgRiskScore') {
+                    return pt && pt.total === 0 ? ['—', t('overview.avgRisk')] : [Number(value).toFixed(1), t('overview.avgRisk')]
+                  }
+                  return [formatNumber(Number(value ?? 0)), String(name)]
+                }}
               />
-              {series.filter((s) => active[s.key]).map((s) => (
-                <Area
-                  key={s.key}
-                  type="monotone"
-                  dataKey={s.key}
-                  name={s.label}
-                  stroke={s.color}
-                  strokeWidth={2}
-                  fill={`url(#zp-grad-${s.key})`}
-                  isAnimationActive
-                  animationDuration={700}
-                />
-              ))}
+              {series
+                .filter((s) => active[s.key])
+                .map((s) => (
+                  <Area
+                    key={s.key}
+                    type="monotone"
+                    dataKey={s.key}
+                    name={s.label}
+                    stroke={s.color}
+                    strokeWidth={2}
+                    fill={`url(#zp-grad-${s.key})`}
+                    isAnimationActive={false}
+                  />
+                ))}
             </AreaChart>
           </ResponsiveContainer>
         </div>

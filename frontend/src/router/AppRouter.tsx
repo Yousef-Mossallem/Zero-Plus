@@ -43,6 +43,7 @@ import NotificationsPage from '../pages/NotificationsPage'
 import SimulationPage from '../pages/SimulationPage'
 import ProfilePage from '../pages/ProfilePage'
 import TeamPage from '../pages/TeamPage'
+import BehaviorAnalyticsPage from '../pages/BehaviorAnalyticsPage'
 import RequirePermission from '../components/RequirePermission'
 import DashboardLayout from '../components/DashboardLayout'
 
@@ -151,6 +152,14 @@ export default function AppRouter() {
           )}
         />
         <Route path="/policies" element={guard(<PoliciesPage />)} />
+        <Route
+          path="/behavior"
+          element={guard(
+            <RequirePermission permission="behavior:view">
+              <BehaviorAnalyticsPage />
+            </RequirePermission>,
+          )}
+        />
         <Route path="/reports" element={guard(<ReportsPage />)} />
         <Route path="/notifications" element={guard(<NotificationsPage />)} />
         <Route path="/simulation" element={guard(<SimulationPage />)} />

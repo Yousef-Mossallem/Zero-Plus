@@ -45,6 +45,45 @@
     "capacity": {
       "title": "Server capacity",
       "desc": "Used to warn you before an origin server is overwhelmed."
+    },
+    "behavior": {
+      "title": "Behavior tracking",
+      "desc": "Configure visitor behavioral data collection and install the tracking script."
+    },
+    "resetSection": "Reset section"
+  },
+  "behavior": {
+    "masterToggle": "Enable behavior tracking",
+    "masterToggleHint": "Collect visitor behavioral signals according to the settings below. Requires explicit legal acknowledgment.",
+    "snippetTitle": "Tracking Script",
+    "snippetDesc": "Install this script on your site to send behavioral telemetry.",
+    "reloadSnippet": "Reload script",
+    "noServersForSnippet": "Add a server first to view its tracking snippet.",
+    "snippetUnavailable503": "Tracking script generation is currently unavailable (BEHAVIOR_TRACKER_SCRIPT_URL is not configured).",
+    "domainLabel": "Domain",
+    "trackingIdLabel": "Tracking ID",
+    "scriptUrlLabel": "Script URL",
+    "snippetCodeLabel": "HTML Snippet",
+    "instructionsTitle": "Installation instructions",
+    "copy": "Copy",
+    "copied": "Copied",
+    "addPath": "Add path",
+    "collectMouse": "Collect mouse behavior",
+    "collectMouseHint": "Optional additional behavioral data; not required for basic tracking.",
+    "requireConsent": "Require visitor consent",
+    "requireConsentHint": "Wait for visitor consent before collecting data. Setting this to false does not exempt your site from legal consent requirements.",
+    "useBeacon": "Use sendBeacon",
+    "useBeaconHint": "Send tracking payloads reliably using navigator.sendBeacon when available.",
+    "legalModal": {
+      "title": "Legal & Privacy Notice",
+      "intro": "Before enabling Behavior Tracking, ensure your company has the proper legal basis to collect visitor data and that your website privacy policy clearly explains what data is collected and why. Applicable laws may require visitor consent or clear notice before tracking begins. Enabling this feature does not automatically make your site legally compliant.",
+      "p1": "Your company is responsible for ensuring data collection complies with applicable laws and regulations.",
+      "p2": "Your company must provide an appropriate Privacy Policy explaining the types of data collected and their purpose.",
+      "p3": "Ensure a visitor consent or notice mechanism is in place where required by law.",
+      "p4": "Review the Require Visitor Consent setting; leaving it disabled is not authorization to bypass legal consent rules.",
+      "p5": "Review Excluded Paths so sensitive pages are not tracked.",
+      "p6": "Zero Plus provides technical tracking and analytics tools and does not determine legal compliance on your behalf.",
+      "confirm": "I Understand & Enable Tracking"
     }
   },
   "fields": {
@@ -60,7 +99,10 @@
     "capacityWarnPercent": { "label": "Capacity warning at", "hint": "Notify when server load reaches this percentage." },
     "autoBanAfterFails": { "label": "Auto-ban after failures", "hint": "Failed advanced checks before a device is banned." },
     "temporaryBanMinutes": { "label": "Temporary ban length", "hint": "Duration of an automatic temporary ban." },
-    "permanentBanScore": { "label": "Permanent ban score", "hint": "Reputation score (1–10) that triggers a permanent ban." }
+    "permanentBanScore": { "label": "Permanent ban score", "hint": "Reputation score (1–10) that triggers a permanent ban." },
+    "behaviorRetentionDays": { "label": "Retention period", "hint": "Days to retain behavior data before cleanup." },
+    "behaviorSampleRate": { "label": "Sample rate", "hint": "Percentage of visits sampled (0 = none, 100 = all)." },
+    "behaviorExcludedPaths": { "label": "Excluded paths", "hint": "Paths starting with / excluded from tracking during ingestion. Changing this does not delete previously stored data." }
   },
   "defaultSuffix": "Default: {{val}}",
   "auto": "auto",
@@ -72,13 +114,19 @@
     "rps": "req/s",
     "percent": "%",
     "fails": "fails",
-    "score": "score"
+    "score": "score",
+    "days": "days"
   },
   "validation": {
     "between": "Whole number between {{min}} and {{max}}",
     "allowLeRate": "Must be ≤ the rate-limit threshold",
     "rateLeChallenge": "Must be ≤ the challenge threshold",
-    "hardGeSoft": "Hard limit rate must not be lower than the soft limit rate"
+    "hardGeSoft": "Hard limit rate must not be lower than the soft limit rate",
+    "pathLength": "Path must be between 1 and 200 characters",
+    "pathSlash": "Path must start with /",
+    "pathChars": "Path must not contain spaces, ?, or #",
+    "pathDuplicate": "Path is already in the list",
+    "pathMax": "Maximum 100 excluded paths allowed"
   },
   "bar": {
     "unsaved_one": "{{count}} unsaved change",
@@ -99,7 +147,10 @@
   "resetModal": {
     "title": "Reset all policies?",
     "description": "Every setting returns to its default value. This applies immediately to the Gateway.",
-    "confirm": "Reset everything"
+    "confirm": "Reset everything",
+    "sectionTitle": "Reset section settings?",
+    "sectionDesc": "Reset the {{count}} settings in this section to their default values.",
+    "confirmSection": "Reset section"
   },
   "lastChanges": {
     "title": "Last saved changes",

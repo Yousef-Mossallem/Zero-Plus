@@ -14,9 +14,12 @@ import {
   DecisionBadge,
   EmptyState,
   ErrorState,
+  PaginationBar,
+  SelectInput,
   Skeleton,
 } from '../../components/ui/kit'
 import type { SecurityEvent } from '../../services/eventsService'
+import type { DecisionFilter, SimulationsPagination } from '../../services/simulationsService'
 import type { Decision } from '../../services/types'
 import { cn, truncate } from '../../utils/format'
 
@@ -67,12 +70,18 @@ function personaOf(event: SecurityEvent): string | null {
   return typeof p === 'string' && p ? p : null
 }
 
+const DECISIONS: DecisionFilter[] = ['ALLOW', 'MONITOR', 'RATE_LIMIT', 'CHALLENGE', 'BLOCK']
+
 export default function RunEventsTable({
   events,
   loading,
   error,
   hasRun,
   running,
+  decisionFilter = '',
+  onDecisionFilter,
+  pagination,
+  onPageChange,
   onRetry,
   onRowClick,
 }: {
@@ -81,6 +90,10 @@ export default function RunEventsTable({
   error: string | null
   hasRun: boolean
   running: boolean
+  decisionFilter?: DecisionFilter | ''
+  onDecisionFilter?: (d: DecisionFilter | '') => void
+  pagination?: SimulationsPagination | null
+  onPageChange?: (page: number) => void
   onRetry: () => void
   onRowClick: (event: SecurityEvent) => void
 }) {
@@ -94,7 +107,25 @@ export default function RunEventsTable({
   }
 
   return (
-    <div className="overflow-x-auto">
+    <div>
+      {hasRun && onDecisionFilter && (
+        <div className="flex items-center justify-end border-b border-white/8 px-5 py-2.5">
+          <div className="w-44">
+            <SelectInput
+              value={decisionFilter}
+              onChange={(e) => onDecisionFilter(e.target.value as DecisionFilter | '')}
+            >
+              <option value="" className="bg-[#0b1224]">{t('eventsTable.allDecisions')}</option>
+              {DECISIONS.map((d) => (
+                <option key={d} value={d} className="bg-[#0b1224]">
+                  {d}
+                </option>
+              ))}
+            </SelectInput>
+          </div>
+        </div>
+      )}
+      <div className="overflow-x-auto">
       <table className="w-full min-w-225 text-left">
         <thead>
           <tr className="border-b border-white/8 bg-white/2">
@@ -245,6 +276,18 @@ export default function RunEventsTable({
                   ? t('eventsTable.waitingDesc')
                   : t('eventsTable.emptyRunDesc')
             }
+          />
+        </div>
+      )}
+      </div>
+      {pagination && pagination.totalPages > 1 && onPageChange && (
+        <div className="border-t border-white/8 px-5 py-3">
+          <PaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            total={pagination.total}
+            limit={pagination.limit}
+            onPage={onPageChange}
           />
         </div>
       )}

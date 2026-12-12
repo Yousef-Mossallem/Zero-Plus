@@ -1,29 +1,31 @@
 // frontend/src/pages/dashboard/useDashboardData.ts
 // ==================================================================
-// Hook تحميل بيانات الداشبورد (قراءة فقط) من backend/modules/dashboard
-//  - overview + timeline + servers + threat-map بالتوازي (Promise.allSettled):
-//    لو قسم فشل، الباقي يفضل شغال (كل قسم له loading/error لوحده)
-//  - /top بيتحمل لوحده حسب التاب (by)
-//  - تحديث تلقائي كل 45 ثانية (يوقف لما التاب مخفي) + refresh() يدوي
-//  - 403 (VIEWER) → forbidden=true عشان الصفحة تعرض رسالة صلاحيات واضحة
+// Hook تحميل بيانات الداشبورد من backend/modules/dashboard
+//  - يقرأ الإعدادات أولاً من GET /dashboard/config ويطبّق الافتراضيات
+//  - المصدر الأساسي: GET /dashboard/summary?range&serverId&topBy
+//  - تفاصيل السيرفرات: GET /dashboard/servers (بالتوازي مع summary)
+//  - تبديل Top Dimension: GET /dashboard/top مستقل بدون إعادة تحميل summary بالكامل
+//  - تحديث تلقائي حسب refreshIntervalSec (يوقف عند إخفاء التاب أو وجود طلب جاري)
+//  - 403 (VIEWER) → forbidden = true
 // ==================================================================
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { parseApiError } from '../../services/apiError'
 import {
-  getOverview,
+  getDashboardConfig,
   getServersSummary,
-  getThreatMap,
-  getTimeline,
+  getSummary,
   getTop,
+  resetDashboardConfig,
+  updateDashboardConfig,
+  type DashboardConfig,
   type DashboardRange,
-  type OverviewData,
+  type DashboardSummaryData,
   type ServersSummaryData,
-  type ThreatMapData,
-  type TimelineData,
   type TopBy,
   type TopData,
+  type UpdateDashboardConfigInput,
 } from '../../services/dashboardService'
 
 export interface Section<T> {
@@ -36,80 +38,188 @@ function initial<T>(): Section<T> {
   return { data: null, loading: true, error: null }
 }
 
-const AUTO_REFRESH_MS = 45_000
+const DEFAULT_REFRESH_SEC = 45
 
-export function useDashboardData(range: DashboardRange, serverId: string, topBy: TopBy) {
-  const [overview, setOverview] = useState<Section<OverviewData>>(initial)
-  const [timeline, setTimeline] = useState<Section<TimelineData>>(initial)
+export function useDashboardData() {
+  const [config, setConfig] = useState<DashboardConfig | null>(null)
+  const [configReady, setConfigReady] = useState(false)
+
+  const [range, setRange] = useState<DashboardRange>('24h')
+  const [serverId, setServerId] = useState<string>('all')
+  const [topBy, setTopBy] = useState<TopBy>('ip')
+
+  const [summary, setSummary] = useState<Section<DashboardSummaryData>>(initial)
   const [servers, setServers] = useState<Section<ServersSummaryData>>(initial)
-  const [threat, setThreat] = useState<Section<ThreatMapData>>(initial)
   const [top, setTop] = useState<Section<TopData>>(initial)
+
   const [forbidden, setForbidden] = useState(false)
   const [tick, setTick] = useState(0)
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
+
   const reqId = useRef(0)
   const topReq = useRef(0)
+  const inFlight = useRef(false)
+  const topByRef = useRef<TopBy>(topBy)
+  topByRef.current = topBy
 
-  const refresh = useCallback(() => setTick((n) => n + 1), [])
-
-  // تحديث تلقائي
-  useEffect(() => {
-    const t = setInterval(() => {
-      if (!document.hidden) setTick((n) => n + 1)
-    }, AUTO_REFRESH_MS)
-    return () => clearInterval(t)
+  const refresh = useCallback(() => {
+    if (!inFlight.current) setTick((n) => n + 1)
   }, [])
 
-  // الأقسام الأساسية
+  // 1. تحميل إعدادات الداشبورد عند الفتح
   useEffect(() => {
-    const id = ++reqId.current
-    const sid = serverId || undefined
-
-    // بنسيب البيانات القديمة معروضة أثناء التحديث (من غير وميض)
-    const busy = <T,>(s: Section<T>): Section<T> => ({ ...s, loading: true, error: null })
-    setOverview(busy)
-    setTimeline(busy)
-    setServers(busy)
-    setThreat(busy)
-
-    function settle<T>(r: PromiseSettledResult<T>, set: (s: Section<T>) => void) {
-      if (r.status === 'fulfilled') {
-        set({ data: r.value, loading: false, error: null })
-        return
-      }
-      const parsed = parseApiError(r.reason)
-      if (parsed.status === 403) setForbidden(true)
-      set({ data: null, loading: false, error: parsed.message })
-    }
-
-    void Promise.allSettled([
-      getOverview(range, sid),
-      getTimeline(range, sid),
-      getServersSummary(),
-      getThreatMap(range),
-    ]).then(([o, t, s, m]) => {
-      if (id !== reqId.current) return // رد قديم
-      setForbidden(false)
-      settle(o, setOverview)
-      settle(t, setTimeline)
-      settle(s, setServers)
-      settle(m, setThreat)
-      setUpdatedAt(new Date())
-    })
-  }, [range, serverId, tick])
-
-  // Top (حسب التاب)
-  useEffect(() => {
-    const id = ++topReq.current
-    setTop((s) => ({ ...s, loading: true, error: null }))
-    getTop(topBy, range, 10, serverId || undefined)
-      .then((data) => {
-        if (id === topReq.current) setTop({ data, loading: false, error: null })
+    let active = true
+    getDashboardConfig()
+      .then((cfg) => {
+        if (!active) return
+        setConfig(cfg)
+        setRange(cfg.defaultRange)
+        setTopBy(cfg.defaultTopBy)
+        setServerId(cfg.defaultServerId ?? 'all')
+        setConfigReady(true)
       })
       .catch((err) => {
-        if (id === topReq.current) setTop({ data: null, loading: false, error: parseApiError(err).message })
+        if (!active) return
+        const parsed = parseApiError(err)
+        if (parsed.status === 403) setForbidden(true)
+        setConfigReady(true)
       })
-  }, [topBy, range, serverId, tick])
+    return () => {
+      active = false
+    }
+  }, [])
 
-  return { overview, timeline, servers, threat, top, forbidden, updatedAt, refresh }
+  // 2. تحديث تلقائي حسب refreshIntervalSec من الإعدادات
+  const refreshIntervalMs =
+    Math.min(3600, Math.max(15, config?.refreshIntervalSec ?? DEFAULT_REFRESH_SEC)) * 1000
+
+  useEffect(() => {
+    if (!configReady || forbidden) return
+    const timer = setInterval(() => {
+      if (!document.hidden && !inFlight.current) {
+        setTick((n) => n + 1)
+      }
+    }, refreshIntervalMs)
+    return () => clearInterval(timer)
+  }, [configReady, forbidden, refreshIntervalMs])
+
+  // 3. تحميل /dashboard/summary + /dashboard/servers
+  useEffect(() => {
+    if (!configReady || forbidden) return
+
+    const id = ++reqId.current
+    inFlight.current = true
+
+    const busy = <T,>(s: Section<T>): Section<T> => ({ ...s, loading: true, error: null })
+    setSummary(busy)
+    setServers(busy)
+
+    const currentTopBy = topByRef.current
+
+    void Promise.allSettled([
+      getSummary({ range, serverId: serverId || 'all', topBy: currentTopBy }),
+      getServersSummary(),
+    ])
+      .then(([sumRes, srvRes]) => {
+        if (id !== reqId.current) return
+
+        if (sumRes.status === 'fulfilled') {
+          setForbidden(false)
+          setSummary({ data: sumRes.value, loading: false, error: null })
+          setTop({
+            data: {
+              by: sumRes.value.topBy,
+              range: sumRes.value.range,
+              limit: sumRes.value.top.length,
+              serverId: sumRes.value.serverId,
+              items: sumRes.value.top,
+              generatedAt: sumRes.value.generatedAt,
+            },
+            loading: false,
+            error: null,
+          })
+          setUpdatedAt(new Date(sumRes.value.generatedAt))
+        } else {
+          const parsed = parseApiError(sumRes.reason)
+          if (parsed.status === 403) setForbidden(true)
+          setSummary((prev) => ({
+            data: parsed.status === 404 ? null : prev.data,
+            loading: false,
+            error: parsed.message,
+          }))
+        }
+
+        if (srvRes.status === 'fulfilled') {
+          setServers({ data: srvRes.value, loading: false, error: null })
+        } else {
+          const parsed = parseApiError(srvRes.reason)
+          if (parsed.status === 403) setForbidden(true)
+          setServers((prev) => ({ ...prev, loading: false, error: parsed.message }))
+        }
+      })
+      .finally(() => {
+        if (id === reqId.current) inFlight.current = false
+      })
+  }, [configReady, forbidden, range, serverId, tick])
+
+  // 4. تبديل Top Dimension بشكل مستقل via GET /dashboard/top
+  const handleTopByChange = useCallback(
+    (nextBy: TopBy) => {
+      setTopBy(nextBy)
+      if (!configReady || forbidden) return
+      const id = ++topReq.current
+      setTop((s) => ({ ...s, loading: true, error: null }))
+      getTop(nextBy, range, 10, serverId && serverId !== 'all' ? serverId : undefined)
+        .then((data) => {
+          if (id === topReq.current) setTop({ data, loading: false, error: null })
+        })
+        .catch((err) => {
+          if (id === topReq.current) {
+            const parsed = parseApiError(err)
+            setTop((s) => ({ ...s, loading: false, error: parsed.message }))
+          }
+        })
+    },
+    [configReady, forbidden, range, serverId],
+  )
+
+  const retryTop = useCallback(() => {
+    handleTopByChange(topByRef.current)
+  }, [handleTopByChange])
+
+  // 5. حفظ / إعادة ضبط إعدادات الداشبورد (OWNER / ADMIN)
+  const saveConfig = useCallback(async (input: UpdateDashboardConfigInput) => {
+    const updated = await updateDashboardConfig(input)
+    setConfig(updated)
+    return updated
+  }, [])
+
+  const resetConfig = useCallback(async () => {
+    const defaults = await resetDashboardConfig()
+    setConfig(defaults)
+    setRange(defaults.defaultRange)
+    setTopBy(defaults.defaultTopBy)
+    setServerId(defaults.defaultServerId ?? 'all')
+    return defaults
+  }, [])
+
+  return {
+    config,
+    configReady,
+    range,
+    setRange,
+    serverId,
+    setServerId,
+    topBy,
+    setTopBy: handleTopByChange,
+    summary,
+    servers,
+    top,
+    forbidden,
+    updatedAt,
+    refresh,
+    retryTop,
+    saveConfig,
+    resetConfig,
+  }
 }
