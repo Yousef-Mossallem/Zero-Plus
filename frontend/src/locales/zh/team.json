@@ -80,7 +80,9 @@
       "toggle": "更新成员状态失败",
       "loadMember": "加载成员详情失败",
       "groups": "更新群组失败",
-      "override": "更新例外失败"
+      "override": "更新例外失败",
+      "loadGroups": "加载分组失败",
+      "loadCatalog": "加载权限目录失败"
     },
     "allRoles": "所有角色",
     "allStatuses": "所有状态",
@@ -156,7 +158,13 @@
     "removeMember": "从群组移除",
     "currentMembers": "当前成员（{{count}}）",
     "noMembers": "此群组没有成员",
-    "confirmRemoveMember": "将 {{name}} 从此群组移除？"
+    "confirmRemoveMember": "将 {{name}} 从此群组移除？",
+    "selectAll": "全选",
+    "clearAll": "取消全选",
+    "nameTooShort": "分组名称至少需要 {{min}} 个字符",
+    "permissionsTitle": "权限（{{count}}）",
+    "noPermissions": "无权限",
+    "viewDetails": "查看详情"
   },
   "invites": {
     "create": "邀请成员",
@@ -173,7 +181,8 @@
       "send": "发送邀请失败",
       "load": "加载邀请失败",
       "resend": "重新发送邀请失败",
-      "revoke": "撤销邀请失败"
+      "revoke": "撤销邀请失败",
+      "refresh": "无法刷新邀请列表"
     },
     "newTitle": "邀请新成员",
     "expiresHours": "有效期（小时）",
@@ -193,7 +202,8 @@
       "status": "状态",
       "expiresAt": "过期时间",
       "sentAt": "发送时间",
-      "actions": "操作"
+      "actions": "操作",
+      "invitedBy": "邀请人"
     },
     "empty": "无邀请",
     "range": "第 {{from}}–{{to}} 条，共 {{total}} 条",
@@ -208,7 +218,41 @@
       "revoked": "邀请已撤销",
       "created": "邀请已创建"
     },
-    "confirmRevoke": "撤销发给 {{email}} 的邀请？"
+    "confirmRevoke": "撤销发给 {{email}} 的邀请？",
+    "emptyFiltered": "没有符合此筛选条件的邀请",
+    "acceptedAt": "已于 {{date}} 接受",
+    "groupsCount": "{{count}} 个初始分组",
+    "emailTooLong": "邮箱不能超过 255 个字符",
+    "groupsLoadFailed": "无法加载分组",
+    "groupsLimit": "最多可选择 {{max}} 个分组",
+    "ttl": {
+      "default": "服务器默认值",
+      "hours": "{{count}} 小时",
+      "days": "{{count}} 天",
+      "custom": "自定义…"
+    },
+    "delivery": {
+      "sent": "邀请邮件已发送至 {{email}}",
+      "skipped": "已为 {{email}} 保存邀请，但邮件发送已被禁用",
+      "failed": "已为 {{email}} 保存邀请，但邮件发送失败",
+      "manualHint": "请手动将下方链接分享给被邀请人。",
+      "failedHint": "可使用下方链接，或稍后重新发送邀请。",
+      "reason": "原因",
+      "link": "邀请链接",
+      "linkWarning": "任何持有此链接的人都可加入组织——请仅分享给被邀请人。",
+      "copy": "复制",
+      "copied": "已复制",
+      "copyFailed": "复制失败"
+    },
+    "resendModal": {
+      "title": "重新发送邀请",
+      "body": "将为 {{email}} 生成新的邀请链接，之前的链接将失效。",
+      "expiredNote": "此邀请已过期——重新发送将使其重新生效。"
+    },
+    "revokeModal": {
+      "title": "撤销邀请",
+      "hint": "邀请链接将立即失效。"
+    }
   },
   "errors": {
     "noPermission": "您没有权限查看此页面"

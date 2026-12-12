@@ -35,6 +35,7 @@ import {
   useAuthStore,
   selectCurrentUser,
   selectCurrentOrganization,
+  selectHasPermission,
 } from '../store/authStore'
 
 // ==================================================================
@@ -86,7 +87,7 @@ export default function Navbar() {
   const user = useAuthStore(selectCurrentUser)
   const organization = useAuthStore(selectCurrentOrganization)
   const logout = useAuthStore((s) => s.logout)
-  const canViewTeam = useAuthStore((s) => s.user?.permissions?.includes('team:view') ?? false)
+  const canViewTeam = useAuthStore(selectHasPermission('team:view'))
 
   const userName = user?.fullName ?? t('user.fallback')
   const profileInitials = (user?.fullName ?? 'User')

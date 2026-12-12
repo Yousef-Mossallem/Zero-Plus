@@ -83,6 +83,7 @@ function buildStoredOptions(
         ? input.paths
         : ['/', '/login', '/api/health', '/products', '/contact'],
     seed: input?.seed ?? null,
+    behaviorPersonas: input?.behaviorPersonas ?? undefined,
   }
 }
 

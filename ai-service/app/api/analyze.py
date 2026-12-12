@@ -24,6 +24,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import time
 from datetime import datetime, timezone
@@ -34,14 +35,20 @@ from fastapi.responses import JSONResponse
 
 from app.config import Settings, get_settings
 from app.features.feature_extractor import extract_features
+from app.features.behavior_features import (
+    BEHAVIOR_FEATURE_SCHEMA_VERSION,
+    extract_behavior_vector_from_request,
+)
 from app.features.path_sensitivity import get_path_sensitivity
 from app.features.session_tracker import observe_session
+from app.models.behavior_lifecycle import BehaviorLifecycleManager
 from app.models.model_registry import OrgScoreBundle, get_registry
 from app.persistence.redis_client import get_redis
 from app.schemas.request import AnalysisPhase, AnalyzeRequest, FutureAction
 from app.schemas.response import (
     AnalyzeResponse,
     AnomalyResult,
+    BehaviorResult,
     ConfidenceLevel,
     FutureGuidance,
     LearningMeta,
@@ -106,17 +113,104 @@ def _safe_eq(a: str, b: str) -> bool:
 
 def _cache_key(req: AnalyzeRequest) -> str:
     """
-    مفتاح الكاش: org + ip + path + method + phase.
-    قصير بس كافي للطلبات المتطابقة في نفس اللحظة.
+    مفتاح الكاش: org + ip + path + method + phase + behavior payload digest.
+
+    الـ behavior payload لازم يدخل في المفتاح، وإلا ممكن نرجّع behavior_score
+    قديم لباتش مختلف تمامًا.
     """
-    raw = "|".join([
+    parts = [
         str(req.org_id or ""),
         str(req.ip or ""),
         str(req.path or ""),
         str(req.method.value if req.method else ""),
         str(req.phase.value),
-    ])
+        _behavior_digest(req),
+    ]
+    raw = "|".join(parts)
     return "zp:cache:analyze:" + hashlib.sha256(raw.encode()).hexdigest()[:24]
+
+
+def _behavior_digest(req: AnalyzeRequest) -> str:
+    """Stable digest of the behavior payload, or '' when absent."""
+    behavior = getattr(req, "behavior", None)
+    if behavior is None:
+        return ""
+    try:
+        payload = {
+            "v": getattr(behavior, "feature_version", None),
+            "b": getattr(behavior, "batch_number", None),
+            "a": sorted((behavior.attributes or {}).items()),
+        }
+        return hashlib.sha256(
+            json.dumps(payload, sort_keys=True, default=str).encode()
+        ).hexdigest()[:16]
+    except Exception:
+        return "invalid"
+
+
+def _score_behavior(req: AnalyzeRequest, org_id: str) -> BehaviorResult:
+    """
+    Produce the behavior result for one request.
+
+    Never raises. Never influences anomaly/surge scoring or the recommendation.
+    A score is returned only when the rollout mode permits scoring, the model
+    is ready, and the feature version matches.
+    """
+    try:
+        manager = BehaviorLifecycleManager(get_redis())
+        state = manager.try_get_state(org_id)
+    except Exception as exc:
+        logger.warning("Behavior state unavailable org=%s: %s", org_id, exc)
+        return BehaviorResult(status="state_unavailable", rollout_mode="disabled")
+
+    if state is None:
+        return BehaviorResult(status="state_unavailable", rollout_mode="disabled")
+
+    rollout_mode = state.rollout_mode.value
+    if not state.allows_scoring():
+        return BehaviorResult(status="disabled", rollout_mode=rollout_mode)
+
+    if req.behavior is None:
+        return BehaviorResult(status="no_payload", rollout_mode=rollout_mode)
+
+    detector = get_registry().get_behavior_model(org_id)
+    if detector is None or not detector.is_ready():
+        return BehaviorResult(status="not_ready", rollout_mode=rollout_mode)
+
+    behavior_vector = extract_behavior_vector_from_request(req, strict=True)
+    if behavior_vector is None:
+        return BehaviorResult(
+            status="version_mismatch",
+            rollout_mode=rollout_mode,
+            feature_version=getattr(req.behavior, "feature_version", None),
+            model_version=detector.model_version,
+        )
+
+    try:
+        result = detector.score_one(behavior_vector)
+    except Exception as exc:
+        logger.warning("Behavior scoring failed org=%s: %s", org_id, exc)
+        return BehaviorResult(
+            status="scoring_error",
+            rollout_mode=rollout_mode,
+            model_version=detector.model_version,
+        )
+
+    if not result.ready:
+        return BehaviorResult(
+            status="not_ready",
+            rollout_mode=rollout_mode,
+            model_version=detector.model_version,
+        )
+
+    return BehaviorResult(
+        score=result.score,
+        available=True,
+        status="ready",
+        model_version=result.model_version,
+        feature_version=BEHAVIOR_FEATURE_SCHEMA_VERSION,
+        rollout_mode=rollout_mode,
+    )
 
 
 def _cache_get(key: str) -> Optional[Dict[str, Any]]:
@@ -277,6 +371,56 @@ async def analyze(
         model_version = bundle.anomaly.model_version or "unknown"
 
         # ----------------------------------------------------------------
+        # 4b) Step 81: Behavior analysis — independent from anomaly/surge.
+        #     Runs before any early return so a behavior-only org still scores.
+        # ----------------------------------------------------------------
+        behavior_result = _score_behavior(req, org_id)
+
+        # ----------------------------------------------------------------
+        # 4c) Model not ready — return neutral response immediately
+        # ----------------------------------------------------------------
+        if not bundle.anomaly.ready and not bundle.surge.ready:
+            elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
+            return AnalyzeResponse(
+                request_id=req.request_id,
+                phase=req.phase.value,
+                org_id=req.org_id,
+                session_id=req.session_id,
+                anomaly=AnomalyResult(score=0.0, model_version=model_version),
+                session_drift=RespSessionDrift(
+                    score=drift if isinstance(drift, (int, float)) else 0.0,
+                    history_size=0,
+                ),
+                surge=RespSurge(detected=False),
+                path_sensitivity=RespPathSensitivity(level=RespPathLevel.LOW),
+                recommendation=Recommendation.ALLOW,
+                confidence=0.0,
+                confidence_level=ConfidenceLevel.LOW,
+                reasons=[ReasonItem(
+                    code="model_not_ready",
+                    message="Organization model is not yet trained — defaulting to allow",
+                    weight=0.0,
+                )],
+                future=FutureGuidance(action=None),
+                learning=LearningMeta(
+                    learned=False,
+                    model_version=model_version,
+                    org_model_exists=False,
+                    cache_hit=False,
+                    processing_ms=elapsed_ms,
+                    model_status="not_ready",
+                ),
+                model_version=model_version,
+                behavior_score=behavior_result.score,  # Step 81
+                behavior=behavior_result,
+            )
+
+        # ----------------------------------------------------------------
+        # 4d) Behavior score is observational only — never fed into decide()
+        # ----------------------------------------------------------------
+        behavior_score: Optional[float] = behavior_result.score
+
+        # ----------------------------------------------------------------
         # 5) Path sensitivity (قد تكون اتعملت جوه extractor لكن نعيدها)
         # ----------------------------------------------------------------
         path_sens = get_path_sensitivity(req.path, settings=settings)
@@ -369,12 +513,16 @@ async def analyze(
             future      = final_future,
             comparison  = comparison,
 
+            behavior_score = behavior_score,  # Step 81: Optional behavior anomaly score
+            behavior = behavior_result,
+
             learning = LearningMeta(
                 learned          = bool(bundle.anomaly_learn and bundle.anomaly_learn.learned),
                 model_version    = model_version,
                 org_model_exists = True,
                 cache_hit        = False,
                 processing_ms    = elapsed_ms,
+                model_status     = "ready",
             ),
             model_version = model_version,
         )

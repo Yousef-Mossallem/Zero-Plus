@@ -1,0 +1,20 @@
+{
+  "size": "large",
+  "feature_version": "1.0.0",
+  "created_at": 1797038096.733863,
+  "source": "synthetic_bootstrap",
+  "models": {
+    "anomaly": {
+      "kind": "anomaly",
+      "n_learned": 5272,
+      "blob_size": 1906957,
+      "hash": "26e6176f4af5e86ce89fb594b9f91309267d290d5d667bbc272f92fd5bc77e73"
+    },
+    "surge": {
+      "kind": "surge",
+      "n_learned": 5364,
+      "blob_size": 2986,
+      "hash": "559dcc583e4cee0e6e0f60ee4c999cd5a04ce2cd256167b93ee8f098bd50edb6"
+    }
+  }
+}

@@ -11,6 +11,25 @@ services:
     volumes:
       - ./ssl/fullchain.pem:/etc/nginx/ssl/fullchain.pem:ro
       - ./ssl/privkey.pem:/etc/nginx/ssl/privkey.pem:ro
-    extra_hosts:
-      - "gateway:host-gateway"
+      # Config is mounted rather than baked in. The image cannot currently be
+      # rebuilt (the nginx-ssl-fingerprint module repository returns 404), so
+      # baking config would make Nginx configuration changes undeployable.
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./conf.d:/etc/nginx/conf.d:ro
+    # The upstream `zero_plus_gateway` resolves `gateway:3000`. The Gateway
+    # runs as the `gateway` service of the root docker-compose.yml on the
+    # shared `zeroplus-network`, so Nginx must join that network for Docker
+    # DNS to resolve the service name.
+    #
+    # This replaces the previous `extra_hosts: gateway:host-gateway`, which
+    # pointed the upstream at the host machine — nothing listens on the host
+    # at :3000, so every proxied request returned 502.
+    networks:
+      - zeroplus-network
     restart: unless-stopped
+
+networks:
+  # Created by the root docker-compose.yml; this stack only joins it.
+  zeroplus-network:
+    external: true
+    name: zero-plus_zeroplus-network

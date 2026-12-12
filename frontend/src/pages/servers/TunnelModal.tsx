@@ -8,7 +8,7 @@
 //  - زر إعادة تدوير التوكن في حال فقدانه
 // ==================================================================
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   AlertTriangle,
   Check,
@@ -53,11 +53,13 @@ export function TunnelModal({
   const [copied, setCopied] = useState(false)
   const [confirmRotate, setConfirmRotate] = useState(false)
 
-  // Sync if initialData changes
-  if (initialData && (!data || data.serverId !== initialData.serverId)) {
-    setData(initialData)
-    if (initialData.install.channel) setChannel(initialData.install.channel)
-  }
+  useEffect(() => {
+    if (!open) return
+    setData(initialData ?? null)
+    setChannel(initialData?.install.channel ?? 'script')
+    setCopied(false)
+    setConfirmRotate(false)
+  }, [open, server?.id, initialData])
 
   if (!server) return null
 
@@ -77,18 +79,21 @@ export function TunnelModal({
   }
 
   const handleChangeChannel = async (newChannel: InstallChannel) => {
-    setChannel(newChannel)
-    if (!server) return
+    if (!server || newChannel === channel) return
+    if (!data) {
+      setChannel(newChannel)
+      return
+    }
     setBusy(true)
     try {
-      // Re-fetch command with different format
+      // Re-fetch command with different format (works when raw token is cached; otherwise requires rotate)
       const res = await enableTunnel(server.id, {
         installChannel: newChannel,
         rotateToken: false,
       })
       setData(res)
+      setChannel(newChannel)
     } catch (err: unknown) {
-      // التوكن اتصدر قبل كده ومينفعش يتسترجع من غير rotate
       if (getApiErrorInfo(err).code === 'AGENT_TOKEN_ALREADY_ISSUED') {
         toast.warning(t('tunnel.alreadyIssued'), t('tunnel.needRotate'))
       } else {
@@ -103,11 +108,12 @@ export function TunnelModal({
     if (!server) return
     setBusy(true)
     try {
-      const res = await rotateAgentToken(server.id, {
-        confirm: true,
-        installChannel: channel,
-      })
+      const res =
+        channel === 'script'
+          ? await rotateAgentToken(server.id, { confirm: true })
+          : await enableTunnel(server.id, { rotateToken: true, installChannel: channel })
       setData(res)
+      setChannel(res.install.channel)
       setConfirmRotate(false)
       toast.success(
         t('tunnel.rotatedTitle'),
@@ -185,9 +191,9 @@ export function TunnelModal({
           <div className="grid grid-cols-3 gap-2">
             {(
               [
-                { id: 'script', label: 'Shell Script (curl | bash)', icon: Terminal },
-                { id: 'docker', label: 'Docker Container', icon: Shield },
-                { id: 'binary', label: 'Standalone Binary', icon: Key },
+                { id: 'script', label: t('tunnel.channels.script'), icon: Terminal },
+                { id: 'docker', label: t('tunnel.channels.docker'), icon: Shield },
+                { id: 'binary', label: t('tunnel.channels.binary'), icon: Key },
               ] as const
             ).map((item) => (
               <button
@@ -234,7 +240,7 @@ export function TunnelModal({
               </button>
             </div>
 
-            <div className="relative rounded-xl border border-white/10 bg-[#04060d] p-3.5">
+            <div dir="ltr" className="relative rounded-xl border border-white/10 bg-[#04060d] p-3.5 text-start">
               <pre className="max-h-40 overflow-x-auto font-mono text-xs text-cyan-300 whitespace-pre-wrap break-all select-all">
                 {data.install.command}
               </pre>

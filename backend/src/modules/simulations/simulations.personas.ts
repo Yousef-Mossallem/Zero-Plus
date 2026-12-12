@@ -7,6 +7,7 @@
 // ==================================================================
 
 import { randomBytes, createHash } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
 import type { SimulationPersona } from './simulations.schema.js'
 import type { PersonaWeights } from './simulations.schema.js'
 
@@ -407,6 +408,1041 @@ export function personaRepeatCount(
   return 1
 }
 
+// ==================================================================
+// Step 78 — Behavior personas (deterministic, synthetic)
+// ------------------------------------------------------------------
+// The Gateway Behavior protocol is gzip + unpadded base64url of a JSON
+// envelope (gateway/src/behavior/contract.ts + decoder.ts). The wire
+// format carries NO encryption, nonce, or authentication tag; this
+// module mirrors that exact format and never invents a different one.
+// The encoder lives here on purpose — the Gateway must never import it.
+//
+// Every session is generated from a deterministic seed with a bounded
+// event count. Only synthetic data is produced; no real customer
+// session is ever copied or replayed.
+// ==================================================================
+
+/**
+ * Contract limits mirrored from gateway/src/behavior/contract.ts.
+ * Kept as a local copy so the Backend never imports Gateway source.
+ */
+export const SIM_BEHAVIOR_CONTRACT = Object.freeze({
+  cookieName: '__zp_tid',
+  protocolVersion: 1,
+  maxPayloadBytes: 64 * 1024,
+  maxEventsPerBatch: 100,
+  maxPathLength: 512,
+  maxElementLabelLength: 200,
+  maxTrackingIdLength: 64,
+  maxSessionIdLength: 128,
+  maxDwellMs: 86_400_000,
+  maxScrollDepth: 100,
+  minSeq: 1,
+  maxEventAgeMs: 5 * 60 * 1000,
+  maxFutureSkewMs: 60 * 1000,
+  maxDistinctPages: 50,
+  maxPathSegments: 20,
+})
+
+export const SIM_BEHAVIOR_EVENT_TYPES = [
+  'page_view',
+  'transition',
+  'click',
+  'scroll',
+  'session_heartbeat',
+] as const
+export type SimBehaviorEventType = (typeof SIM_BEHAVIOR_EVENT_TYPES)[number]
+
+export const SIM_BEHAVIOR_MODALITIES = [
+  'unknown',
+  'mouse',
+  'touch',
+  'keyboard',
+] as const
+export type SimBehaviorModality = (typeof SIM_BEHAVIOR_MODALITIES)[number]
+
+export const SIM_BEHAVIOR_PERSONA_IDS = [
+  'realistic_human',
+  'linear_bot',
+  'replay_bot',
+  'unscripted_bot',
+  'temporal_contradiction_bot',
+  'touch_human',
+] as const
+export type SimBehaviorPersonaId = (typeof SIM_BEHAVIOR_PERSONA_IDS)[number]
+
+export interface SimBehaviorEventData {
+  path: string
+  referrerPath?: string
+  elementLabel?: string
+  dwellMs?: number
+  scrollDepth?: number
+  rageClick?: boolean
+  isEntry?: boolean
+  isExit?: boolean
+  longPause?: boolean
+}
+
+export interface SimBehaviorEvent {
+  type: SimBehaviorEventType
+  timestamp: string
+  data: SimBehaviorEventData
+}
+
+/** Envelope accepted verbatim by the Gateway decoder. */
+export interface SimBehaviorBatch {
+  version: number
+  trackingId: string
+  sessionId: string
+  seq: number
+  modality: SimBehaviorModality
+  sentAt: string
+  events: SimBehaviorEvent[]
+}
+
+export interface SimBehaviorSession {
+  persona: SimBehaviorPersonaId
+  seed: number
+  sessionIndex: number
+  sessionId: string
+  trackingId: string
+  modality: SimBehaviorModality
+  /** Ascending gateway page-request timestamps for the whole session. */
+  pageRequestTimestampsMs: number[]
+  batches: SimBehaviorBatch[]
+  /** Human-readable description of the generated behaviour. */
+  description: string
+}
+
+export interface GenerateBehaviorSessionOptions {
+  persona: SimBehaviorPersonaId
+  /** Deterministic seed; the same seed always yields the same session. */
+  seed: number
+  /** Distinguishes sessions produced from the same seed. */
+  sessionIndex?: number
+  /** Reference instant; all events are placed at or before it. */
+  nowMs?: number
+  batchesPerSession?: number
+  batchSize?: number
+}
+
+export const SIM_BEHAVIOR_LIMITS = Object.freeze({
+  minBatchesPerSession: 1,
+  maxBatchesPerSession: 5,
+  maxBatchSize: SIM_BEHAVIOR_CONTRACT.maxEventsPerBatch,
+  maxSessionSpanMs: 4 * 60 * 1000,
+  minPageRequestsPerSession: 4,
+})
+
+// ------------------------------------------------------------------
+// Deterministic random source
+// ------------------------------------------------------------------
+
+/** mulberry32 — small, fast, fully reproducible from a 32-bit seed. */
+export function mulberry32(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let t = state
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** Stable 32-bit seed derived from arbitrary parts. */
+export function deriveBehaviorSeed(...parts: Array<string | number>): number {
+  const digest = createHash('sha256').update(parts.join('|')).digest()
+  return digest.readUInt32BE(0)
+}
+
+function intBetween(rand: () => number, min: number, max: number): number {
+  return min + Math.floor(rand() * (max - min + 1))
+}
+
+function rangeBetween(rand: () => number, min: number, max: number): number {
+  return min + rand() * (max - min)
+}
+
+function isoAt(ms: number): string {
+  return new Date(Math.round(ms)).toISOString()
+}
+
+const SIM_BEHAVIOR_PATHS = [
+  '/',
+  '/pricing',
+  '/docs',
+  '/blog',
+  '/signup',
+  '/checkout',
+  '/account',
+  '/search',
+] as const
+
+/** Plausible successor graph so human navigation stays coherent. */
+const SIM_BEHAVIOR_SUCCESSORS: Record<string, readonly string[]> = {
+  '/': ['/pricing', '/docs', '/blog', '/signup'],
+  '/pricing': ['/signup', '/checkout', '/'],
+  '/docs': ['/blog', '/pricing', '/'],
+  '/blog': ['/docs', '/signup', '/'],
+  '/signup': ['/checkout', '/account', '/'],
+  '/checkout': ['/account', '/'],
+  '/account': ['/', '/search'],
+  '/search': ['/docs', '/blog', '/pricing'],
+}
+
+/** Element labels already inside the Gateway sanitizer allowlist. */
+const SIM_BEHAVIOR_LABELS = [
+  'button',
+  'a',
+  'summary',
+  'label',
+  'input:submit',
+  'other',
+] as const
+
+interface PlannedVisit {
+  path: string
+  referrerPath?: string
+  startMs: number
+  dwellMs: number
+  isEntry: boolean
+  isExit: boolean
+  longPause: boolean
+  clicks: Array<{ offsetMs: number; label: string; rage: boolean }>
+  scrolls: Array<{ offsetMs: number; depth: number }>
+}
+
+interface PlannedBatch {
+  events: SimBehaviorEvent[]
+  pageStartsMs: number[]
+}
+
+function nextHumanPath(rand: () => number, current: string): string {
+  const successors = SIM_BEHAVIOR_SUCCESSORS[current]
+  if (!successors || successors.length === 0) {
+    return SIM_BEHAVIOR_PATHS[intBetween(rand, 0, SIM_BEHAVIOR_PATHS.length - 1)] ?? '/'
+  }
+  return successors[intBetween(rand, 0, successors.length - 1)] ?? '/'
+}
+
+function emitVisitEvents(visit: PlannedVisit): SimBehaviorEvent[] {
+  const events: SimBehaviorEvent[] = []
+
+  if (visit.referrerPath) {
+    events.push({
+      type: 'transition',
+      timestamp: isoAt(visit.startMs),
+      data: { path: visit.path, referrerPath: visit.referrerPath },
+    })
+  }
+
+  const pageViewData: SimBehaviorEventData = { path: visit.path }
+  if (visit.isEntry) pageViewData.isEntry = true
+  events.push({
+    type: 'page_view',
+    timestamp: isoAt(visit.startMs),
+    data: pageViewData,
+  })
+
+  for (const click of visit.clicks) {
+    const data: SimBehaviorEventData = {
+      path: visit.path,
+      elementLabel: click.label,
+    }
+    if (click.rage) data.rageClick = true
+    events.push({
+      type: 'click',
+      timestamp: isoAt(visit.startMs + click.offsetMs),
+      data,
+    })
+  }
+
+  for (const scroll of visit.scrolls) {
+    events.push({
+      type: 'scroll',
+      timestamp: isoAt(visit.startMs + scroll.offsetMs),
+      data: { path: visit.path, scrollDepth: scroll.depth },
+    })
+  }
+
+  const heartbeatData: SimBehaviorEventData = {
+    path: visit.path,
+    dwellMs: visit.dwellMs,
+  }
+  if (visit.isExit) heartbeatData.isExit = true
+  if (visit.longPause) heartbeatData.longPause = true
+  events.push({
+    type: 'session_heartbeat',
+    timestamp: isoAt(visit.startMs + visit.dwellMs),
+    data: heartbeatData,
+  })
+
+  return events
+}
+
+function sortEventsByTimestamp(events: SimBehaviorEvent[]): SimBehaviorEvent[] {
+  return events
+    .map((event, index) => ({ event, index }))
+    .sort((a, b) => {
+      const delta =
+        Date.parse(a.event.timestamp) - Date.parse(b.event.timestamp)
+      return delta !== 0 ? delta : a.index - b.index
+    })
+    .map((entry) => entry.event)
+}
+
+function toPlannedBatch(visits: PlannedVisit[]): PlannedBatch {
+  const events: SimBehaviorEvent[] = []
+  const pageStartsMs: number[] = []
+  for (const visit of visits) {
+    pageStartsMs.push(visit.startMs)
+    events.push(...emitVisitEvents(visit))
+  }
+  return { events, pageStartsMs }
+}
+
+/**
+ * The real tracker emits `scrollDepth` as a monotonic maximum per path.
+ * Generated batches follow the same rule so the Gateway never sees a
+ * depth that goes backwards.
+ */
+function enforceMonotonicScrollDepth(
+  events: SimBehaviorEvent[],
+): SimBehaviorEvent[] {
+  const maxByPath = new Map<string, number>()
+  return events.map((event) => {
+    if (event.type !== 'scroll' || event.data.scrollDepth === undefined) {
+      return event
+    }
+    const previous = maxByPath.get(event.data.path) ?? 0
+    const depth = Math.max(previous, event.data.scrollDepth)
+    maxByPath.set(event.data.path, depth)
+    return { ...event, data: { ...event.data, scrollDepth: depth } }
+  })
+}
+
+// ------------------------------------------------------------------
+// Persona 1 & 6 — human-shaped navigation (mouse / touch)
+// ------------------------------------------------------------------
+
+interface HumanProfile {
+  modality: SimBehaviorModality
+  minGapMs: number
+  maxGapMs: number
+  readingGapMinMs: number
+  readingGapMaxMs: number
+  maxClicksPerVisit: number
+  clickGapMinMs: number
+  clickGapMaxMs: number
+  minScrollDepth: number
+  maxScrollDepth: number
+  maxEventsPerBatch: number
+  readingVisitsPerSession: number
+}
+
+const REALISTIC_HUMAN_PROFILE: HumanProfile = {
+  modality: 'mouse',
+  minGapMs: 5_000,
+  maxGapMs: 22_000,
+  readingGapMinMs: 31_000,
+  readingGapMaxMs: 45_000,
+  maxClicksPerVisit: 3,
+  clickGapMinMs: 900,
+  clickGapMaxMs: 3_200,
+  minScrollDepth: 25,
+  maxScrollDepth: 90,
+  maxEventsPerBatch: 40,
+  readingVisitsPerSession: 2,
+}
+
+const TOUCH_HUMAN_PROFILE: HumanProfile = {
+  modality: 'touch',
+  minGapMs: 4_000,
+  maxGapMs: 20_000,
+  readingGapMinMs: 31_000,
+  readingGapMaxMs: 42_000,
+  maxClicksPerVisit: 2,
+  clickGapMinMs: 700,
+  clickGapMaxMs: 2_800,
+  minScrollDepth: 35,
+  maxScrollDepth: 100,
+  maxEventsPerBatch: 40,
+  readingVisitsPerSession: 2,
+}
+
+const HUMAN_VISITS_PER_BATCH = 3
+
+function buildHumanSession(
+  rand: () => number,
+  profile: HumanProfile,
+  batchesPerSession: number,
+): PlannedBatch[] {
+  const visits: PlannedVisit[] = []
+  let cursorMs = 0
+  let currentPath = rand() < 0.3 ? '/search' : '/'
+  let readingBudget = profile.readingVisitsPerSession
+  const spanCapMs = SIM_BEHAVIOR_LIMITS.maxSessionSpanMs - 45_000
+  const maxVisits = batchesPerSession * HUMAN_VISITS_PER_BATCH
+
+  while (visits.length < maxVisits && cursorMs < spanCapMs) {
+    const isReading = readingBudget > 0 && visits.length > 0 && rand() < 0.45
+    if (isReading) readingBudget -= 1
+
+    const gapMs = isReading
+      ? intBetween(rand, profile.readingGapMinMs, profile.readingGapMaxMs)
+      : intBetween(rand, profile.minGapMs, profile.maxGapMs)
+
+    if (visits.length > 0 && cursorMs + gapMs > spanCapMs) break
+
+    // Dwell always stays below the inter-page gap so no timeline
+    // contradiction is produced by human-shaped traffic.
+    const dwellCeiling = Math.max(2_200, Math.min(28_000, gapMs - 400))
+    const dwellMs = Math.max(
+      2_200,
+      Math.min(gapMs - 400, intBetween(rand, 2_200, dwellCeiling)),
+    )
+
+    const clickCount = intBetween(rand, 0, profile.maxClicksPerVisit)
+    const clicks: PlannedVisit['clicks'] = []
+    let clickOffset = Math.round(rangeBetween(rand, 0.15, 0.35) * dwellMs)
+    for (let i = 0; i < clickCount; i += 1) {
+      if (clickOffset >= dwellMs - 200) break
+      clicks.push({
+        offsetMs: clickOffset,
+        label:
+          SIM_BEHAVIOR_LABELS[
+            intBetween(rand, 0, SIM_BEHAVIOR_LABELS.length - 1)
+          ] ?? 'other',
+        rage: false,
+      })
+      clickOffset += intBetween(rand, profile.clickGapMinMs, profile.clickGapMaxMs)
+    }
+
+    const finalDepth = intBetween(
+      rand,
+      profile.minScrollDepth,
+      profile.maxScrollDepth,
+    )
+    const scrollSamples = intBetween(rand, 1, 4)
+    const scrolls: PlannedVisit['scrolls'] = []
+    for (let i = 0; i < scrollSamples; i += 1) {
+      const ratio = (i + 1) / scrollSamples
+      scrolls.push({
+        offsetMs: Math.round(rangeBetween(rand, 0.05, 0.9) * dwellMs),
+        depth: Math.max(
+          1,
+          Math.min(
+            SIM_BEHAVIOR_CONTRACT.maxScrollDepth,
+            Math.round(finalDepth * ratio),
+          ),
+        ),
+      })
+    }
+    scrolls.sort((a, b) => a.depth - b.depth)
+
+    const previous = visits[visits.length - 1]
+    const visit: PlannedVisit = {
+      path: currentPath,
+      referrerPath:
+        previous && previous.path !== currentPath ? previous.path : undefined,
+      startMs: cursorMs,
+      dwellMs,
+      isEntry: false,
+      isExit: false,
+      longPause: isReading,
+      clicks,
+      scrolls,
+    }
+
+    visits.push(visit)
+    cursorMs += gapMs
+    currentPath = nextHumanPath(rand, currentPath)
+  }
+
+  // Guarantee the minimum number of page requests for evaluation.
+  while (visits.length < SIM_BEHAVIOR_LIMITS.minPageRequestsPerSession) {
+    const previous = visits[visits.length - 1]
+    const path = previous ? nextHumanPath(rand, previous.path) : '/'
+    visits.push({
+      path,
+      referrerPath: previous?.path,
+      startMs: cursorMs,
+      dwellMs: 2_200,
+      isEntry: false,
+      isExit: false,
+      longPause: false,
+      clicks: [],
+      scrolls: [{ offsetMs: 400, depth: 30 }],
+    })
+    cursorMs += 5_000
+  }
+
+  if (visits.length > 0) {
+    visits[0]!.isEntry = true
+    visits[visits.length - 1]!.isExit = true
+  }
+
+  const perBatch = Math.max(1, Math.ceil(visits.length / batchesPerSession))
+  const batches: PlannedBatch[] = []
+  for (let b = 0; b < batchesPerSession; b += 1) {
+    const slice = visits.slice(b * perBatch, (b + 1) * perBatch)
+    if (slice.length === 0) break
+    const batch = toPlannedBatch(slice)
+    batch.events = sortEventsByTimestamp(batch.events)
+    if (batch.events.length > profile.maxEventsPerBatch) {
+      batch.events = batch.events.slice(0, profile.maxEventsPerBatch)
+    }
+    batches.push(batch)
+  }
+
+  return batches
+}
+
+// ------------------------------------------------------------------
+// Persona 2 — Linear Bot: fixed cadence, mechanical navigation
+// ------------------------------------------------------------------
+
+const BOT_LOOP_PATHS = ['/', '/pricing', '/signup', '/checkout', '/account'] as const
+
+interface BotProfile {
+  visitsPerBatch: number
+  pageGapMs: number
+  dwellMs: number
+  clickCadenceMs: number
+  scrollDepth: number
+  /** Number of heartbeats claiming an impossible dwell. */
+  impossibleDwellCount: number
+  /** Number of adjacent event pairs deliberately emitted out of order. */
+  reorderPairs: number
+}
+
+function buildBotBatch(
+  rand: () => number,
+  profile: BotProfile,
+  batchSize: number,
+  startMs: number,
+  pathOffset: number,
+  isFirstBatch: boolean,
+  isLastBatch: boolean,
+): PlannedBatch {
+  const events: SimBehaviorEvent[] = []
+  const pageStartsMs: number[] = []
+
+  // A visit emits at most four events, so the visit count must shrink
+  // when a smaller batch size is requested.
+  const maxVisits = Math.max(1, Math.floor((batchSize - 1) / 4))
+  const visitsPerBatch = Math.min(profile.visitsPerBatch, maxVisits)
+
+  for (let i = 0; i < visitsPerBatch; i += 1) {
+    const path = BOT_LOOP_PATHS[(i + pathOffset) % BOT_LOOP_PATHS.length] ?? '/'
+    const visitStart = startMs + i * profile.pageGapMs
+    pageStartsMs.push(visitStart)
+
+    if (i === 0 && isFirstBatch) {
+      events.push({
+        type: 'page_view',
+        timestamp: isoAt(visitStart),
+        data: { path, isEntry: true },
+      })
+    } else {
+      const previousPath =
+        BOT_LOOP_PATHS[(i + pathOffset - 1 + BOT_LOOP_PATHS.length) % BOT_LOOP_PATHS.length] ?? '/'
+      events.push({
+        type: 'transition',
+        timestamp: isoAt(visitStart),
+        data: { path, referrerPath: previousPath },
+      })
+      events.push({
+        type: 'page_view',
+        timestamp: isoAt(visitStart),
+        data: { path },
+      })
+    }
+
+    events.push({
+      type: 'scroll',
+      timestamp: isoAt(visitStart + 20),
+      data: { path, scrollDepth: profile.scrollDepth },
+    })
+
+    const dwellMs =
+      i < profile.impossibleDwellCount
+        ? Math.round(profile.dwellMs * 4.4)
+        : profile.dwellMs
+
+    const heartbeatData: SimBehaviorEventData = { path, dwellMs }
+    if (isLastBatch && i === visitsPerBatch - 1) {
+      heartbeatData.isExit = true
+    }
+    events.push({
+      type: 'session_heartbeat',
+      timestamp: isoAt(visitStart + Math.min(dwellMs, profile.pageGapMs * 2)),
+      data: heartbeatData,
+    })
+  }
+
+  // Fill the remainder of the batch with machine-cadence clicks.
+  const clickCount = Math.max(0, batchSize - events.length)
+  for (let k = 0; k < clickCount; k += 1) {
+    const ts = startMs + k * profile.clickCadenceMs
+    let activePath: string = BOT_LOOP_PATHS[pathOffset % BOT_LOOP_PATHS.length] ?? '/'
+    for (let i = 0; i < pageStartsMs.length; i += 1) {
+      const visitStart = pageStartsMs[i]!
+      if (visitStart <= ts) {
+        activePath = BOT_LOOP_PATHS[(i + pathOffset) % BOT_LOOP_PATHS.length] ?? '/'
+      } else {
+        break
+      }
+    }
+    events.push({
+      type: 'click',
+      timestamp: isoAt(ts),
+      data: {
+        path: activePath,
+        elementLabel: SIM_BEHAVIOR_LABELS[k % SIM_BEHAVIOR_LABELS.length] ?? 'other',
+      },
+    })
+  }
+
+  // Machine cadence, but the contradictory persona keeps its disorder.
+  const ordered = sortEventsByTimestamp(events)
+  if (profile.reorderPairs > 0) {
+    for (let p = 0; p < profile.reorderPairs; p += 1) {
+      const at = intBetween(rand, 1, Math.max(1, ordered.length - 3))
+      const a = ordered[at]
+      const b = ordered[at + 1]
+      if (a && b) {
+        ordered[at] = b
+        ordered[at + 1] = a
+      }
+    }
+  }
+
+  return { events: ordered, pageStartsMs }
+}
+
+const LINEAR_BOT_PROFILE: BotProfile = {
+  visitsPerBatch: 14,
+  pageGapMs: 150,
+  dwellMs: 300,
+  clickCadenceMs: 60,
+  scrollDepth: 1,
+  impossibleDwellCount: 0,
+  reorderPairs: 0,
+}
+
+const REPLAY_BOT_PROFILE: BotProfile = {
+  visitsPerBatch: 14,
+  pageGapMs: 160,
+  dwellMs: 380,
+  clickCadenceMs: 60,
+  scrollDepth: 1,
+  impossibleDwellCount: 0,
+  reorderPairs: 0,
+}
+
+const TEMPORAL_CONTRADICTION_PROFILE: BotProfile = {
+  visitsPerBatch: 14,
+  pageGapMs: 160,
+  dwellMs: 300,
+  clickCadenceMs: 60,
+  scrollDepth: 1,
+  impossibleDwellCount: 2,
+  reorderPairs: 3,
+}
+
+// ------------------------------------------------------------------
+// Persona 4 — Unscripted Bot: variable but machine-generated
+// ------------------------------------------------------------------
+
+function buildUnscriptedSession(
+  rand: () => number,
+  batchesPerSession: number,
+): PlannedBatch[] {
+  const batches: PlannedBatch[] = []
+  let cursorMs = 0
+
+  for (let b = 0; b < batchesPerSession; b += 1) {
+    const events: SimBehaviorEvent[] = []
+    const pageStartsMs: number[] = []
+    const visitCount = intBetween(rand, 5, 9)
+    let currentPath: string =
+      BOT_LOOP_PATHS[intBetween(rand, 0, BOT_LOOP_PATHS.length - 1)] ?? '/'
+
+    for (let i = 0; i < visitCount; i += 1) {
+      const gapMs = intBetween(rand, 250, 2_200)
+      const visitStart = cursorMs + gapMs
+      const dwellMs = intBetween(rand, 400, 2_600)
+      pageStartsMs.push(visitStart)
+
+      const previousPath = currentPath
+      currentPath =
+        SIM_BEHAVIOR_PATHS[intBetween(rand, 0, SIM_BEHAVIOR_PATHS.length - 1)] ?? '/'
+
+      const pageViewData: SimBehaviorEventData = { path: currentPath }
+      if (b === 0 && i === 0) pageViewData.isEntry = true
+      events.push({
+        type: 'transition',
+        timestamp: isoAt(visitStart),
+        data: { path: currentPath, referrerPath: previousPath },
+      })
+      events.push({
+        type: 'page_view',
+        timestamp: isoAt(visitStart),
+        data: pageViewData,
+      })
+
+      const clickCount = intBetween(rand, 0, 3)
+      let clickOffset = intBetween(rand, 60, 400)
+      for (let c = 0; c < clickCount; c += 1) {
+        if (clickOffset >= dwellMs) break
+        events.push({
+          type: 'click',
+          timestamp: isoAt(visitStart + clickOffset),
+          data: {
+            path: currentPath,
+            elementLabel:
+              SIM_BEHAVIOR_LABELS[
+                intBetween(rand, 0, SIM_BEHAVIOR_LABELS.length - 1)
+              ] ?? 'other',
+          },
+        })
+        clickOffset += intBetween(rand, 120, 900)
+      }
+
+      const scrollSamples = intBetween(rand, 1, 3)
+      const finalDepth = intBetween(rand, 0, 35)
+      for (let s = 0; s < scrollSamples; s += 1) {
+        const ratio = (s + 1) / scrollSamples
+        events.push({
+          type: 'scroll',
+          timestamp: isoAt(visitStart + intBetween(rand, 40, Math.max(60, dwellMs))),
+          data: {
+            path: currentPath,
+            scrollDepth: Math.max(0, Math.round(finalDepth * ratio)),
+          },
+        })
+      }
+
+      const heartbeatData: SimBehaviorEventData = {
+        path: currentPath,
+        dwellMs,
+      }
+      if (b === batchesPerSession - 1 && i === visitCount - 1) {
+        heartbeatData.isExit = true
+      }
+      events.push({
+        type: 'session_heartbeat',
+        timestamp: isoAt(visitStart + dwellMs),
+        data: heartbeatData,
+      })
+
+      cursorMs = visitStart + dwellMs + intBetween(rand, 50, 600)
+    }
+
+    batches.push({ events: sortEventsByTimestamp(events), pageStartsMs })
+  }
+
+  return batches
+}
+
+// ------------------------------------------------------------------
+// Public generator
+// ------------------------------------------------------------------
+
+const PERSONA_DESCRIPTIONS: Record<SimBehaviorPersonaId, string> = {
+  realistic_human:
+    'Plausible navigation, natural timing variation, coherent progression, single consistent mouse device.',
+  linear_bot:
+    'Highly repetitive sequence with a fixed cadence and mechanical navigation.',
+  replay_bot:
+    'One recorded synthetic batch replayed verbatim for every batch of the session.',
+  unscripted_bot:
+    'Variable but machine-generated interactions with no fixed script.',
+  temporal_contradiction_bot:
+    'Machine cadence plus deliberately contradictory event timing and progression.',
+  touch_human:
+    'Touch-oriented human navigation with coherent mobile device characteristics.',
+}
+
+function clampBatchesPerSession(value: number | undefined): number {
+  const raw = value ?? 3
+  if (!Number.isFinite(raw)) return 3
+  return Math.min(
+    SIM_BEHAVIOR_LIMITS.maxBatchesPerSession,
+    Math.max(SIM_BEHAVIOR_LIMITS.minBatchesPerSession, Math.floor(raw)),
+  )
+}
+
+function clampBatchSize(value: number | undefined): number {
+  const raw = value ?? SIM_BEHAVIOR_CONTRACT.maxEventsPerBatch
+  if (!Number.isFinite(raw)) return SIM_BEHAVIOR_CONTRACT.maxEventsPerBatch
+  return Math.min(
+    SIM_BEHAVIOR_LIMITS.maxBatchSize,
+    Math.max(10, Math.floor(raw)),
+  )
+}
+
+/**
+ * Generates one complete synthetic behavior session for a persona.
+ * The result is fully deterministic for a given (persona, seed,
+ * sessionIndex, batchesPerSession, batchSize) tuple.
+ */
+export function generateBehaviorSession(
+  options: GenerateBehaviorSessionOptions,
+): SimBehaviorSession {
+  const persona = options.persona
+  if (!SIM_BEHAVIOR_PERSONA_IDS.includes(persona)) {
+    throw new Error(`Unsupported behavior persona: ${String(persona)}`)
+  }
+
+  const sessionIndex = Math.max(0, Math.floor(options.sessionIndex ?? 0))
+  const batchesPerSession = clampBatchesPerSession(options.batchesPerSession)
+  const batchSize = clampBatchSize(options.batchSize)
+  const sessionSeed = deriveBehaviorSeed(
+    persona,
+    options.seed,
+    sessionIndex,
+    batchesPerSession,
+    batchSize,
+  )
+  const rand = mulberry32(sessionSeed)
+
+  let planned: PlannedBatch[]
+  let modality: SimBehaviorModality = 'unknown'
+
+  switch (persona) {
+    case 'realistic_human':
+      modality = REALISTIC_HUMAN_PROFILE.modality
+      planned = buildHumanSession(rand, REALISTIC_HUMAN_PROFILE, batchesPerSession)
+      break
+    case 'touch_human':
+      modality = TOUCH_HUMAN_PROFILE.modality
+      planned = buildHumanSession(rand, TOUCH_HUMAN_PROFILE, batchesPerSession)
+      break
+    case 'linear_bot':
+      planned = Array.from({ length: batchesPerSession }, (_, b) =>
+        buildBotBatch(
+          rand,
+          LINEAR_BOT_PROFILE,
+          batchSize,
+          b * LINEAR_BOT_PROFILE.visitsPerBatch * LINEAR_BOT_PROFILE.pageGapMs,
+          0,
+          b === 0,
+          b === batchesPerSession - 1,
+        ),
+      )
+      break
+    case 'replay_bot': {
+      // A single recording replayed verbatim — never a real session.
+      const recording = buildBotBatch(
+        rand,
+        REPLAY_BOT_PROFILE,
+        batchSize,
+        0,
+        0,
+        true,
+        true,
+      )
+      planned = Array.from({ length: batchesPerSession }, () => ({
+        events: recording.events.map((event) => ({
+          type: event.type,
+          timestamp: event.timestamp,
+          data: { ...event.data },
+        })),
+        pageStartsMs: [...recording.pageStartsMs],
+      }))
+      break
+    }
+    case 'temporal_contradiction_bot':
+      planned = Array.from({ length: batchesPerSession }, (_, b) =>
+        buildBotBatch(
+          rand,
+          TEMPORAL_CONTRADICTION_PROFILE,
+          batchSize,
+          b *
+            TEMPORAL_CONTRADICTION_PROFILE.visitsPerBatch *
+            TEMPORAL_CONTRADICTION_PROFILE.pageGapMs,
+          0,
+          b === 0,
+          b === batchesPerSession - 1,
+        ),
+      )
+      break
+    case 'unscripted_bot':
+      planned = buildUnscriptedSession(rand, batchesPerSession)
+      break
+    default:
+      throw new Error(`Unsupported behavior persona: ${String(persona)}`)
+  }
+
+  // Anchor the session so every event sits inside the accepted window.
+  const nowMs = Number.isFinite(options.nowMs) ? Number(options.nowMs) : Date.now()
+  let maxTs = 0
+  for (const batch of planned) {
+    for (const event of batch.events) {
+      const ts = Date.parse(event.timestamp)
+      if (Number.isFinite(ts) && ts > maxTs) maxTs = ts
+    }
+  }
+  const offsetMs = Math.max(0, nowMs - 1_000 - maxTs)
+
+  const sessionId = `sims_${createHash('sha256')
+    .update(`${sessionSeed}|session`)
+    .digest('hex')
+    .slice(0, 24)}`
+  const trackingId = `simt_${createHash('sha256')
+    .update(`${sessionSeed}|tracking`)
+    .digest('hex')
+    .slice(0, 24)}`
+
+  const batches: SimBehaviorBatch[] = planned.map((batch, index) => {
+    const shifted = enforceMonotonicScrollDepth(
+      batch.events.map((event) => ({
+        type: event.type,
+        timestamp: isoAt(Date.parse(event.timestamp) + offsetMs),
+        data: { ...event.data },
+      })),
+    )
+    const sentAtMs =
+      shifted.length > 0
+        ? Date.parse(shifted[shifted.length - 1]!.timestamp)
+        : nowMs - 1_000
+    return {
+      version: SIM_BEHAVIOR_CONTRACT.protocolVersion,
+      trackingId,
+      sessionId,
+      seq: index + SIM_BEHAVIOR_CONTRACT.minSeq,
+      modality,
+      sentAt: isoAt(Math.max(sentAtMs, nowMs - SIM_BEHAVIOR_CONTRACT.maxEventAgeMs + 1_000)),
+      events: shifted,
+    }
+  })
+
+  const pageRequestTimestampsMs = planned
+    .flatMap((batch) => batch.pageStartsMs)
+    .map((ts) => ts + offsetMs)
+    .sort((a, b) => a - b)
+
+  return {
+    persona,
+    seed: options.seed,
+    sessionIndex,
+    sessionId,
+    trackingId,
+    modality,
+    pageRequestTimestampsMs,
+    batches,
+    description: PERSONA_DESCRIPTIONS[persona],
+  }
+}
+
+// ------------------------------------------------------------------
+// Wire encoder — mirrors gateway/src/behavior/decoder.ts exactly
+// ------------------------------------------------------------------
+
+/**
+ * Encodes one batch with the exact wire format the Gateway decoder
+ * accepts: gzip-compressed JSON, unpadded base64url.
+ */
+export function encodeBehaviorBatch(batch: SimBehaviorBatch): string {
+  const json = JSON.stringify(batch)
+  return gzipSync(Buffer.from(json, 'utf8')).toString('base64url')
+}
+
+/** Builds the Cookie header the Gateway reads the batch from. */
+export function buildBehaviorCookieHeader(encoded: string): string {
+  return `${SIM_BEHAVIOR_CONTRACT.cookieName}=${encoded}`
+}
+
+/**
+ * Validates a generated batch against the mirrored contract rules.
+ * Returns the list of violations (empty when the batch is valid).
+ */
+export function validateBehaviorBatch(
+  batch: SimBehaviorBatch,
+  nowMs: number = Date.now(),
+): string[] {
+  const issues: string[] = []
+  const c = SIM_BEHAVIOR_CONTRACT
+
+  if (batch.version !== c.protocolVersion) issues.push('unsupported version')
+  if (batch.trackingId.length === 0 || batch.trackingId.length > c.maxTrackingIdLength) {
+    issues.push('invalid trackingId length')
+  }
+  if (!/^[A-Za-z0-9_-]+$/.test(batch.trackingId)) issues.push('invalid trackingId charset')
+  if (batch.sessionId.length === 0 || batch.sessionId.length > c.maxSessionIdLength) {
+    issues.push('invalid sessionId length')
+  }
+  if (!Number.isInteger(batch.seq) || batch.seq < c.minSeq) issues.push('invalid seq')
+  if (!SIM_BEHAVIOR_MODALITIES.includes(batch.modality)) issues.push('invalid modality')
+
+  const sentAt = Date.parse(batch.sentAt)
+  if (!Number.isFinite(sentAt)) issues.push('invalid sentAt')
+  else if (sentAt > nowMs + c.maxFutureSkewMs) issues.push('sentAt in the future')
+
+  if (batch.events.length === 0) issues.push('empty batch')
+  if (batch.events.length > c.maxEventsPerBatch) issues.push('too many events')
+
+  const distinctPages = new Set<string>()
+  for (const event of batch.events) {
+    if (!SIM_BEHAVIOR_EVENT_TYPES.includes(event.type)) {
+      issues.push(`invalid event type ${event.type}`)
+      continue
+    }
+    const ts = Date.parse(event.timestamp)
+    if (!Number.isFinite(ts)) {
+      issues.push('invalid event timestamp')
+      continue
+    }
+    if (ts > nowMs + c.maxFutureSkewMs) issues.push('event timestamp in the future')
+    if (ts < nowMs - c.maxEventAgeMs) issues.push('event too old')
+
+    const { path } = event.data
+    if (typeof path !== 'string' || !path.startsWith('/')) {
+      issues.push('invalid path')
+      continue
+    }
+    if (path.length > c.maxPathLength) issues.push('path too long')
+    if (path.split('/').length - 1 > c.maxPathSegments) issues.push('too many path segments')
+    distinctPages.add(path)
+
+    if (event.data.elementLabel !== undefined) {
+      if (event.data.elementLabel.length > c.maxElementLabelLength) {
+        issues.push('elementLabel too long')
+      }
+    }
+    if (event.data.dwellMs !== undefined) {
+      if (
+        !Number.isFinite(event.data.dwellMs) ||
+        event.data.dwellMs < 0 ||
+        event.data.dwellMs > c.maxDwellMs
+      ) {
+        issues.push('invalid dwellMs')
+      }
+    }
+    if (event.data.scrollDepth !== undefined) {
+      if (
+        !Number.isFinite(event.data.scrollDepth) ||
+        event.data.scrollDepth < 0 ||
+        event.data.scrollDepth > c.maxScrollDepth
+      ) {
+        issues.push('invalid scrollDepth')
+      }
+    }
+  }
+
+  if (distinctPages.size > c.maxDistinctPages) issues.push('too many distinct pages')
+
+  const encoded = encodeBehaviorBatch(batch)
+  if (Buffer.byteLength(encoded, 'utf8') > c.maxPayloadBytes) {
+    issues.push('encoded payload too large')
+  }
+
+  return issues
+}
+
 export default {
   LEGIT_IP_POOL,
   ATTACK_IP_POOL,
@@ -414,4 +1450,15 @@ export default {
   selectPersonaByWeight,
   buildPersonaRequest,
   personaRepeatCount,
+  SIM_BEHAVIOR_CONTRACT,
+  SIM_BEHAVIOR_EVENT_TYPES,
+  SIM_BEHAVIOR_MODALITIES,
+  SIM_BEHAVIOR_PERSONA_IDS,
+  SIM_BEHAVIOR_LIMITS,
+  mulberry32,
+  deriveBehaviorSeed,
+  generateBehaviorSession,
+  encodeBehaviorBatch,
+  buildBehaviorCookieHeader,
+  validateBehaviorBatch,
 }

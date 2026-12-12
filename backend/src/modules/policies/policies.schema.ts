@@ -56,6 +56,15 @@ export const POLICY_EDITABLE_FIELDS = [
 
   // ميزات
   'enableAiAnomaly',
+
+  // Behavior Tracking
+  'enableBehaviorTracking',
+  'behaviorRetentionDays',
+  'behaviorSampleRate',
+  'behaviorExcludedPaths',
+  'behaviorCollectMouse',
+  'behaviorRequireConsent',
+  'behaviorUseBeacon',
 ] as const
 
 export type PolicyFieldKey = (typeof POLICY_EDITABLE_FIELDS)[number]
@@ -90,7 +99,15 @@ export const POLICY_DEFAULTS = {
   permanentBanScore: 9,
 
   enableAiAnomaly: true,
-} as const satisfies Record<PolicyFieldKey, number | boolean | null>
+
+  enableBehaviorTracking: false,
+  behaviorRetentionDays: 30,
+  behaviorSampleRate: 1,
+  behaviorExcludedPaths: [] as string[],
+  behaviorCollectMouse: false,
+  behaviorRequireConsent: false,
+  behaviorUseBeacon: true,
+} as const satisfies Record<PolicyFieldKey, number | boolean | string[] | null>
 
 // ==================================================================
 // 3) تعريف كل حقل مرة واحدة (المدى + رسالة الخطأ)
@@ -191,6 +208,44 @@ const policyFieldsShape = {
 
   // ---- ميزات ----
   enableAiAnomaly: z.boolean(),
+
+  // ---- Behavior Tracking ----
+  enableBehaviorTracking: z.boolean(),
+
+  behaviorRetentionDays: z
+    .number()
+    .int('behaviorRetentionDays يجب أن يكون رقمًا صحيحًا')
+    .min(1, 'behaviorRetentionDays لا يقل عن يوم')
+    .max(365, 'behaviorRetentionDays لا يزيد عن 365 (سنة)'),
+
+  behaviorSampleRate: z
+    .number()
+    .int('behaviorSampleRate يجب أن يكون رقمًا صحيحًا')
+    .min(0, 'behaviorSampleRate لا يقل عن 0')
+    .max(100, 'behaviorSampleRate لا يزيد عن 100'),
+
+  // مسارات حرفية فقط (مفيش wildcards): تبدأ بـ / ومن غير مسافات أو query أو fragment
+  behaviorExcludedPaths: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, 'behaviorExcludedPaths: المسار فاضي')
+        .max(200, 'behaviorExcludedPaths: المسار أطول من 200 حرف')
+        .regex(
+          /^\/[^?#\s]*$/,
+          'behaviorExcludedPaths: لازم مسار يبدأ بـ / من غير مسافات أو query أو fragment',
+        ),
+    )
+    .max(100, 'behaviorExcludedPaths لا يزيد عن 100 مسار')
+    .refine(
+      (paths) => new Set(paths).size === paths.length,
+      'behaviorExcludedPaths: فيه مسارات مكررة',
+    ),
+
+  behaviorCollectMouse: z.boolean(),
+  behaviorRequireConsent: z.boolean(),
+  behaviorUseBeacon: z.boolean(),
 } satisfies Record<PolicyFieldKey, z.ZodTypeAny>
 
 const fullPolicyObject = z.object(policyFieldsShape)
@@ -397,6 +452,7 @@ export interface GatewayResolveResult {
   server: {
     id: string
     domain: string
+    trackingId: string
     /** null في وضع GUARD — الـ Gateway لازم يتحمل غياب الأصل */
     originIp: string | null
     originPort: number

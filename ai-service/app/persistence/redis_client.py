@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import json
 import logging
+import secrets
+import time
 from contextlib import contextmanager
+from enum import Enum
 from typing import Any, Dict, Generator, List, Optional, Union
 
-from numpy import exp
 import redis
 from redis.exceptions import RedisError
 
@@ -22,6 +24,26 @@ logger = logging.getLogger("zero-plus-ai.redis")
 
 # Type alias for values we store
 RedisValue = Union[str, bytes, int, float]
+
+# Key prefix for provisioning-related Redis keys
+_PROV_PREFIX = "zp:prov:"
+
+# Lua script for atomic lock release with ownership verification
+_RELEASE_LOCK_SCRIPT = """
+if redis.call("GET", KEYS[1]) == ARGV[1] then
+    return redis.call("DEL", KEYS[1])
+else
+    return 0
+end
+"""
+
+
+class ProvisioningStatus(str, Enum):
+    NONE = "none"
+    REQUESTED = "requested"
+    TRAINING = "training"
+    READY = "ready"
+    FAILED = "failed"
 
 
 class RedisClient:
@@ -39,6 +61,7 @@ class RedisClient:
         self.settings = settings or get_settings()
         self._client: Optional[redis.Redis] = None
         self._connected: bool = False
+        self._release_lock_script = None
 
     # ------------------------------------------------------------------
     # Connection lifecycle
@@ -68,6 +91,7 @@ class RedisClient:
             # Force a round-trip to verify
             self._client.ping()
             self._connected = True
+            self._release_lock_script = self._client.register_script(_RELEASE_LOCK_SCRIPT)
             logger.info(
                 "Redis connected (%s:%s/%s)",
                 self.settings.redis_host,
@@ -355,8 +379,276 @@ class RedisClient:
         try:
             return dict(client.hgetall(key))
         except RedisError as exc:
-            logger.warning("Redis HGETALL %s failed: %s", key, exp)
+            logger.warning("Redis HGETALL %s failed: %s", key, exc)
             return {}
+
+    # ------------------------------------------------------------------
+    # Provisioning state
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _prov_state_key(org_id: str) -> str:
+        return f"{_PROV_PREFIX}state:{org_id}"
+
+    @staticmethod
+    def _prov_lock_key(org_id: str) -> str:
+        return f"{_PROV_PREFIX}lock:{org_id}"
+
+    _PROV_QUEUE_KEY = f"{_PROV_PREFIX}queue"
+
+    def get_provisioning_state(self, org_id: str) -> Optional[Dict[str, Any]]:
+        """
+        Read the provisioning state for an org.
+        Returns None if no state exists or data is malformed.
+        """
+        data = self.get_json(self._prov_state_key(org_id))
+        if data is None:
+            return None
+        if not isinstance(data, dict):
+            logger.warning("Malformed provisioning state for org=%s", org_id)
+            return None
+        try:
+            attempts = int(data.get("attempts", 0))
+        except (TypeError, ValueError):
+            attempts = 0
+        return {
+            "status": data.get("status", ProvisioningStatus.NONE.value),
+            "updated_at": data.get("updated_at", 0),
+            "attempts": attempts,
+            "stage": data.get("stage"),
+            "error": data.get("error"),
+        }
+
+    def set_provisioning_state(
+        self,
+        org_id: str,
+        status: Union[ProvisioningStatus, str],
+        *,
+        stage: Optional[str] = None,
+        error: Optional[str] = None,
+    ) -> bool:
+        """
+        Set the provisioning state for an org.
+        Preserves the existing attempt count; clears any previous error unless
+        the new status is FAILED.
+        """
+        status_val = status.value if isinstance(status, ProvisioningStatus) else str(status)
+        existing = self.get_provisioning_state(org_id) or {}
+        state = {
+            "status": status_val,
+            "updated_at": time.time(),
+            "attempts": existing.get("attempts", 0),
+            "stage": stage if stage is not None else existing.get("stage"),
+        }
+        if status_val == ProvisioningStatus.FAILED.value:
+            state["error"] = error if error is not None else existing.get("error")
+        else:
+            state["error"] = error
+        return self.set_json(self._prov_state_key(org_id), state)
+
+    def increment_provisioning_attempts(self, org_id: str) -> Optional[int]:
+        """
+        Increment the attempt counter.
+        Only increments if state exists and is not already in a terminal-active state.
+        Returns the new count, or None on failure.
+        """
+        existing = self.get_provisioning_state(org_id)
+        if existing is None:
+            state = {
+                "status": ProvisioningStatus.NONE.value,
+                "updated_at": time.time(),
+                "attempts": 1,
+            }
+            ok = self.set_json(self._prov_state_key(org_id), state)
+            return 1 if ok else None
+
+        current = existing["attempts"]
+        existing["attempts"] = current + 1
+        existing["updated_at"] = time.time()
+        ok = self.set_json(self._prov_state_key(org_id), existing)
+        return existing["attempts"] if ok else None
+
+    # ------------------------------------------------------------------
+    # Per-org provisioning lock
+    # ------------------------------------------------------------------
+
+    def acquire_provisioning_lock(
+        self,
+        org_id: str,
+        *,
+        ttl_sec: int = 30,
+    ) -> Optional[str]:
+        """
+        Acquire an exclusive provisioning lock for an org.
+        Returns a token on success, None if the lock is already held.
+        """
+        client = self._ensure()
+        if client is None:
+            return None
+        token = secrets.token_hex(16)
+        key = self._prov_lock_key(org_id)
+        try:
+            acquired = client.set(key, token, ex=ttl_sec, nx=True)
+            if acquired:
+                return token
+            return None
+        except RedisError as exc:
+            logger.warning("Redis lock acquire org=%s failed: %s", org_id, exc)
+            return None
+
+    def release_provisioning_lock(
+        self,
+        org_id: str,
+        token: str,
+    ) -> bool:
+        """
+        Release a provisioning lock, verifying ownership via Lua script.
+        Only deletes the key if the stored token matches.
+        """
+        client = self._ensure()
+        if client is None:
+            return False
+        key = self._prov_lock_key(org_id)
+        try:
+            if self._release_lock_script is None:
+                return False
+            result = self._release_lock_script(keys=[key], args=[token])
+            return bool(result)
+        except RedisError as exc:
+            logger.warning("Redis lock release org=%s failed: %s", org_id, exc)
+            return False
+
+    def provisioning_lock_held(self, org_id: str) -> bool:
+        """True while a provisioning lock exists for the org (any owner)."""
+        return self.exists(self._prov_lock_key(org_id))
+
+    def owns_provisioning_lock(self, org_id: str, token: str) -> bool:
+        """
+        True only if the org's lock is still held by this token.
+        Used by workers to avoid clobbering a newer provisioning attempt.
+        """
+        current = self.get(self._prov_lock_key(org_id))
+        return bool(current) and current == token
+
+    # ------------------------------------------------------------------
+    # Per-org behavior training lock (independent from provisioning)
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _behavior_lock_key(org_id: str) -> str:
+        return f"zp:behavior:lock:{org_id}"
+
+    def acquire_behavior_training_lock(
+        self,
+        org_id: str,
+        *,
+        ttl_sec: int = 600,
+    ) -> Optional[str]:
+        """
+        Acquire an exclusive behavior-training lock for one org.
+        Returns a token on success, None if the lock is already held or
+        Redis is unavailable.
+        """
+        client = self._ensure()
+        if client is None:
+            return None
+        token = secrets.token_hex(16)
+        try:
+            acquired = client.set(
+                self._behavior_lock_key(org_id), token, ex=ttl_sec, nx=True
+            )
+            return token if acquired else None
+        except RedisError as exc:
+            logger.warning("Behavior lock acquire org=%s failed: %s", org_id, exc)
+            return None
+
+    def release_behavior_training_lock(self, org_id: str, token: str) -> bool:
+        """Release the behavior-training lock only if this token owns it."""
+        client = self._ensure()
+        if client is None:
+            return False
+        try:
+            if self._release_lock_script is None:
+                return False
+            result = self._release_lock_script(
+                keys=[self._behavior_lock_key(org_id)], args=[token]
+            )
+            return bool(result)
+        except RedisError as exc:
+            logger.warning("Behavior lock release org=%s failed: %s", org_id, exc)
+            return False
+
+    def owns_behavior_training_lock(self, org_id: str, token: str) -> bool:
+        current = self.get(self._behavior_lock_key(org_id))
+        return bool(current) and current == token
+
+    # ------------------------------------------------------------------
+    # Provisioning queue
+    # ------------------------------------------------------------------
+
+    def queue_provisioning(self, org_id: str) -> bool:
+        """
+        Add an org to the provisioning queue (FIFO).
+        Prevents duplicates via Lua script.
+        """
+        client = self._ensure()
+        if client is None:
+            return False
+        key = self._PROV_QUEUE_KEY
+        try:
+            script = client.register_script(
+                """
+                local exists = redis.call("LPOS", KEYS[1], ARGV[1])
+                if exists then
+                    return 0
+                end
+                return redis.call("RPUSH", KEYS[1], ARGV[1])
+                """
+            )
+            result = script(keys=[key], args=[org_id])
+            return bool(result)
+        except RedisError as exc:
+            logger.warning("Redis queue_provisioning org=%s failed: %s", org_id, exc)
+            return False
+
+    def dequeue_provisioning(self) -> Optional[str]:
+        """
+        Remove and return the next org from the provisioning queue.
+        Returns None if the queue is empty.
+        """
+        client = self._ensure()
+        if client is None:
+            return None
+        key = self._PROV_QUEUE_KEY
+        try:
+            result = client.lpop(key)
+            return result
+        except RedisError as exc:
+            logger.warning("Redis dequeue_provisioning failed: %s", exc)
+            return None
+
+    def provisioning_queue_length(self) -> int:
+        """Return the current number of orgs in the provisioning queue."""
+        client = self._ensure()
+        if client is None:
+            return 0
+        try:
+            return int(client.llen(self._PROV_QUEUE_KEY))
+        except RedisError as exc:
+            logger.warning("Redis provisioning_queue_length failed: %s", exc)
+            return 0
+
+    def is_in_provisioning_queue(self, org_id: str) -> bool:
+        """Check whether an org is currently in the provisioning queue."""
+        client = self._ensure()
+        if client is None:
+            return False
+        try:
+            result = client.lpos(self._PROV_QUEUE_KEY, org_id)
+            return result is not None
+        except RedisError as exc:
+            logger.warning("Redis is_in_provisioning_queue org=%s failed: %s", org_id, exc)
+            return False
 
     # ------------------------------------------------------------------
     # Health / diagnostics
@@ -435,6 +727,7 @@ def redis_connection(settings: Optional[Settings] = None) -> Generator[RedisClie
 
 __all__ = [
     "RedisClient",
+    "ProvisioningStatus",
     "get_redis",
     "init_redis",
     "close_redis",

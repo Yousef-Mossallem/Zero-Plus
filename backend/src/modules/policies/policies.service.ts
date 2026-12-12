@@ -50,7 +50,7 @@ export interface PolicyActor {
   email?: string
 }
 
-export type PolicyFieldValue = number | boolean | null
+export type PolicyFieldValue = number | boolean | string[] | null
 
 /** تغيير واحد (قبل → بعد) */
 export interface PolicyChange {
@@ -117,6 +117,14 @@ function toPolicyValues(policy: Policy): PolicyValues {
     permanentBanScore: policy.permanentBanScore,
 
     enableAiAnomaly: policy.enableAiAnomaly,
+
+    enableBehaviorTracking: policy.enableBehaviorTracking,
+    behaviorRetentionDays: policy.behaviorRetentionDays,
+    behaviorSampleRate: policy.behaviorSampleRate,
+    behaviorExcludedPaths: policy.behaviorExcludedPaths,
+    behaviorCollectMouse: policy.behaviorCollectMouse,
+    behaviorRequireConsent: policy.behaviorRequireConsent,
+    behaviorUseBeacon: policy.behaviorUseBeacon,
   }
 }
 
@@ -132,8 +140,17 @@ function diffPolicy(current: PolicyValues, next: PolicyValues): PolicyChange[] {
   const changes: PolicyChange[] = []
 
   for (const field of POLICY_EDITABLE_FIELDS) {
-    if (current[field] !== next[field]) {
-      changes.push({ field, from: current[field], to: next[field] })
+    const from = current[field]
+    const to = next[field]
+
+    // المصفوفات تتقارن بالمحتوى مش بالمرجع — عشان ما يتسجلش تغيير وهمي
+    const changed =
+      Array.isArray(from) && Array.isArray(to)
+        ? from.length !== to.length || from.some((v, i) => v !== to[i])
+        : from !== to
+
+    if (changed) {
+      changes.push({ field, from, to })
     }
   }
 
@@ -154,6 +171,7 @@ function isPrismaError(
 const SERVER_RESOLVE_SELECT = {
   id: true,
   domain: true,
+  trackingId: true,
   originIp: true,
   originPort: true,
   status: true,
@@ -526,6 +544,7 @@ export class PoliciesService {
       server: {
         id: server.id,
         domain: server.domain,
+        trackingId: server.trackingId,
         // GUARD: غالبًا null — الـ Gateway لازم يتحمل ذلك
         originIp: server.originIp,
         originPort: server.originPort,

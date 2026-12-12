@@ -320,7 +320,8 @@
       "addedDesc": "اتبع خطوات DNS لتفعيل الحماية.",
       "updateFailed": "تعذّر تحديث السيرفر",
       "addFailed": "تعذّر إضافة السيرفر",
-      "tunnelFailed": "تم إنشاء السيرفر لكن فشل تفعيل النفق"
+      "tunnelFailed": "تم إنشاء السيرفر لكن فشل تفعيل النفق",
+      "addedGuardDesc": "تم إنشاء خادم Guard. قم بتهيئة نفق الوكيل لتفعيل الحماية."
     },
     "connectionType": {
       "origin": "Origin عادي",
@@ -329,7 +330,9 @@
       "guardDesc": "نفق آمن مشفر وتثبيت Agent على سيرفرك.",
       "guardNotice": "في وضع Guard، لا تحتاج لإدخال عنوان IP الأصل. سيتم إنشاء نفق آمن وتوليد أمر التثبيت لتشغيله على خادمك مباشرة.",
       "label": "نوع الإعداد"
-    }
+    },
+    "addedGuardDesc": "تم إنشاء خادم Guard. قم بتهيئة نفق الوكيل لتفعيل الحماية.",
+    "editGuardDesc": "تعديل إعدادات خادم Guard."
   },
   "validation": {
     "domain": {
@@ -379,7 +382,12 @@
     "step3": "ستتحول حالة النفق تلقائيًا على الكارت إلى «متصل Online».",
     "docsLink": "دليل التثبيت واستكشاف الأخطاء",
     "copyFailed": "فشل النسخ إلى الحافظة",
-    "enableFailed": "فشل تفعيل الـ Agent"
+    "enableFailed": "فشل تفعيل الـ Agent",
+    "channels": {
+      "script": "نص التثبيت",
+      "docker": "Docker",
+      "binary": "ملف تنفيذي"
+    }
   },
   "errors": {
     "probeNotAvailableForGuard": "القياس (Probe) غير متاح لسيرفرات Guard.",

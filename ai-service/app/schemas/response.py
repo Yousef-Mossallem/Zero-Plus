@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Dict, List, Optional
@@ -139,6 +140,10 @@ class LearningMeta(BaseModel):
     org_model_exists: bool = Field(default=False)
     cache_hit: bool = Field(default=False)
     processing_ms: Optional[float] = None
+    model_status: Optional[str] = Field(
+        default=None,
+        description="Model readiness status: ready | not_ready | provisioning | unknown",
+    )
 
 
 class Phase2Comparison(BaseModel):
@@ -158,6 +163,40 @@ class Phase2Comparison(BaseModel):
     )
     drift_from_prediction: Optional[float] = None
     notes: Optional[str] = None
+
+
+class BehaviorResult(BaseModel):
+    """
+    Explicit behavior analysis outcome.
+
+    `score` is null whenever no trustworthy score could be produced. Callers
+    must never treat null as a clean score.
+    """
+    model_config = ConfigDict(extra="allow")
+
+    score: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description="Behavior anomaly score 0..1, or null when unavailable",
+    )
+    available: bool = Field(
+        default=False,
+        description="True only when a valid behavior score was produced",
+    )
+    status: str = Field(
+        default="unavailable",
+        description=(
+            "ready | not_ready | disabled | no_payload | version_mismatch | "
+            "scoring_error | state_unavailable | unavailable"
+        ),
+    )
+    model_version: Optional[str] = None
+    feature_version: Optional[int] = None
+    rollout_mode: str = Field(
+        default="disabled",
+        description="disabled | shadow | active",
+    )
 
 
 # =============================================================================
@@ -237,6 +276,20 @@ class AnalyzeResponse(BaseModel):
     )
 
     # ------------------------------------------------------------------
+    # Step 52 — Behavior score (optional, from behavior analytics)
+    # ------------------------------------------------------------------
+    behavior_score: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description="Optional behavior suspicion score 0..1 from the behavior pipeline",
+    )
+    behavior: Optional[BehaviorResult] = Field(
+        default=None,
+        description="Behavior analysis outcome with availability and status metadata",
+    )
+
+    # ------------------------------------------------------------------
     # Meta
     # ------------------------------------------------------------------
     learning: LearningMeta = Field(default_factory=LearningMeta)
@@ -249,6 +302,19 @@ class AnalyzeResponse(BaseModel):
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
+    @field_validator("behavior_score", mode="before")
+    @classmethod
+    def validate_behavior_score(cls, v: Any) -> Any:
+        if v is None:
+            return v
+        if isinstance(v, bool):
+            raise ValueError("behavior_score must be a number, not boolean")
+        if not isinstance(v, (int, float)):
+            raise ValueError("behavior_score must be a numeric value")
+        if math.isnan(v) or math.isinf(v):
+            raise ValueError("behavior_score must be finite")
+        return v
+
     @model_validator(mode="after")
     def derive_flags_and_levels(self) -> "AnalyzeResponse":
         # Derive is_high / is_medium on anomaly if caller only set score

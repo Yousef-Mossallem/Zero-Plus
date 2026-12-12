@@ -4,13 +4,13 @@
 // ------------------------------------------------------------------
 // prefix: /servers  (متسجل في app.ts)
 //
-//   POST   /                         إنشاء سيرفر (ORIGIN: + DNS | GUARD: + خطوات النفق)  (OWNER, ADMIN)
+//   POST   /                         إنشاء سيرفر (ORIGIN: + DNS | GUARD: + خطوات النفق والـ DNS) (OWNER, ADMIN)
 //   GET    /                         قائمة + فلاتر (setupMode / tunnelUp) + pagination    (أي مستخدم)
 //   GET    /:id                      تفاصيل سيرفر                                         (أي مستخدم)
-//   GET    /:id/dns                  تعليمات الـ DNS (ORIGIN فقط)                         (أي مستخدم)
-//   GET    /:id/setup                خطوات الإعداد حسب الوضع (DNS | نفق)                  (أي مستخدم)
+//   GET    /:id/dns                  تعليمات الـ DNS (ORIGIN و GUARD)                     (أي مستخدم)
+//   GET    /:id/setup                خطوات الإعداد حسب الوضع (DNS | نفق + DNS)            (أي مستخدم)
 //   PATCH  /:id                      تعديل (بقواعد حسب وضع الربط)                         (OWNER, ADMIN)
-//   POST   /:id/verify               فحص الـ DNS (ORIGIN فقط)                             (OWNER, ADMIN)
+//   POST   /:id/verify               فحص الـ DNS (ORIGIN و GUARD)                         (OWNER, ADMIN)
 //   POST   /:id/probe                إعادة قياس السعة (ORIGIN فقط)                        (OWNER, ADMIN)
 //   POST   /:id/maintenance          تشغيل/إيقاف الصيانة                                  (OWNER, ADMIN)
 //   DELETE /:id?confirmDomain=       حذف بتأكيد الدومين                                   (OWNER, ADMIN)
@@ -18,7 +18,7 @@
 // وضع الربط (setupMode: ORIGIN | GUARD):
 //   - بيتحدد في body الإنشاء فقط (الافتراضي ORIGIN لو مش مبعوت)
 //   - createServerSchema هي اللي بتتحقق منه وبتمرره للـ service
-//   - verify / probe / dns لسيرفر GUARD بيرجعوا 409 من الـ service
+//   - probe لسيرفر GUARD بيرجع 409 من الـ service، بينما dns و verify متاحين لـ ORIGIN و GUARD
 //     (الـ route مفيهوش منطق خاص بالوضع، بيحوّل خطأ الـ service لـ HTTP بس)
 //
 // مسارات الـ Agent (enable-tunnel / rotate / disable / heartbeat) مش هنا،
@@ -38,11 +38,13 @@ import { ServerServiceError, ServersService } from './servers.service.js'
 
 import {
   SETUP_MODE_ERRORS,
+  buildSetupInstructions,
   createServerSchema,
   deleteServerQuerySchema,
   getServerCapabilities,
   listServersQuerySchema,
   maintenanceSchema,
+  readDnsConfig,
   serverIdParamsSchema,
   updateServerSchema,
   verifyServerSchema,
@@ -78,7 +80,7 @@ function sendValidationError(
 /** رسالة نجاح الإنشاء (201) حسب وضع الربط */
 function createdMessage(setupMode: ServerSetupMode): string {
   return setupMode === 'GUARD'
-    ? 'تم إضافة السيرفر. الخطوة التالية: فعّل الـ Guard (النفق) لتوليد توكن الـ Agent وأمر التثبيت'
+    ? 'تم إضافة السيرفر. لإكمال إعداد الـ Guard: 1) ثبّت الـ Agent عبر تفعيل النفق، 2) انتظر أول نبضة ناجحة (Heartbeat)، 3) اضبط سجلات الـ DNS، 4) تحقّق من الدومين.'
     : 'تم إضافة السيرفر. اتبع تعليمات الـ DNS لتفعيل الحماية'
 }
 
@@ -169,7 +171,7 @@ export async function serverRoutes(fastify: FastifyInstance) {
         data: result.server,
         setupMode: result.setupMode,
         capabilities: result.capabilities,
-        // ORIGIN: تعليمات DNS (غير موجودة لـ GUARD)
+        // تعليمات DNS (متاحة لـ ORIGIN و GUARD)
         ...(result.dns && { dns: result.dns }),
         // GUARD: خطوات تفعيل النفق (غير موجودة لـ ORIGIN)
         ...(result.guard && { guard: result.guard }),
@@ -234,7 +236,7 @@ export async function serverRoutes(fastify: FastifyInstance) {
 
   // ================================================================
   // GET /servers/:id/dns
-  // ORIGIN فقط — لسيرفر GUARD الـ service يرد 409
+  // تعليمات الـ DNS — متاحة لـ ORIGIN و GUARD حسب قدرات السيرفر (DNS_INSTRUCTIONS)
   // ================================================================
   fastify.get('/:id/dns', read, async (request, reply) => {
     const params = serverIdParamsSchema.safeParse(request.params)
@@ -270,7 +272,7 @@ export async function serverRoutes(fastify: FastifyInstance) {
   // ================================================================
   // GET /servers/:id/setup
   // خطوات الإعداد حسب وضع السيرفر:
-  //   ORIGIN → dns | GUARD → guard (خطوات النفق)
+  //   ORIGIN → dns | GUARD → guard (خطوات النفق) + dns
   // (مسار إضافي: بيسمح للواجهة تعيد عرض الخطوات بعد refresh)
   // ================================================================
   fastify.get('/:id/setup', read, async (request, reply) => {
@@ -287,18 +289,25 @@ export async function serverRoutes(fastify: FastifyInstance) {
         organizationId,
         params.data.id,
       )
+      const { currentStep } = buildSetupInstructions(
+        result.server,
+        readDnsConfig(),
+      )
 
       return reply.status(200).send({
         success: true,
+        message: result.message,
         data: {
           serverId: result.server.id,
           status: result.server.status,
           setupMode: result.setupMode,
+          currentStep,
           dnsVerified: result.server.dnsVerified,
           gatewayReachable: result.server.gatewayReachable,
           tunnelUp: result.server.tunnelUp,
           lastAgentAt: result.server.lastAgentAt,
         },
+        currentStep,
         capabilities: result.capabilities,
         ...(result.dns && { dns: result.dns }),
         ...(result.guard && { guard: result.guard }),
@@ -357,7 +366,7 @@ export async function serverRoutes(fastify: FastifyInstance) {
   // ================================================================
   // POST /servers/:id/verify
   // Body (اختياري): { "step": "ownership" | "routing" | "all" }  (الافتراضي all)
-  // ORIGIN فقط — لسيرفر GUARD الـ service يرد 409
+  // متاح لـ ORIGIN و GUARD حسب قدرات السيرفر (DNS_VERIFY)
   // ================================================================
   fastify.post('/:id/verify', manage, async (request, reply) => {
     const params = serverIdParamsSchema.safeParse(request.params)

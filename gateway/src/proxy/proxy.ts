@@ -97,10 +97,31 @@ export async function proxyToOrigin(
     }
   }
 
-  // ---- 2) التمرير للـ Origin ----
-  const result = await forwardToOrigin(request, reply, ctx);
-
-  return { forwarded: true, result };
+  // ---- 2) التمرير للوجهة (ORIGIN أو GUARD tunnel عبر forwardToOrigin) ----
+  try {
+    const result = await forwardToOrigin(request, reply, ctx);
+    return { forwarded: true, result };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    request.log.error({ err, requestId: ctx.id }, 'Forwarding failed unexpectedly');
+    if (!reply.sent) {
+      reply.status(502).send({
+        error: 'Bad Gateway',
+        message: 'فشل تمرير الطلب للوجهة',
+        requestId: request.id,
+      });
+    }
+    return {
+      forwarded: true,
+      result: {
+        statusCode: 502,
+        originHealthy: false,
+        responseTimeMs: 0,
+        responseSizeBytes: 0,
+        error: message,
+      },
+    };
+  }
 }
 
 export default proxyToOrigin;

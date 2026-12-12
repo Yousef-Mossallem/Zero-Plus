@@ -10,6 +10,7 @@
 import fp from 'fastify-plugin'
 import { Server as SocketIOServer, type Socket } from 'socket.io'
 import type { FastifyPluginAsync, FastifyInstance } from 'fastify'
+import { loadUserAuthState } from '../lib/authState.js'
 
 // ------------------------------------------------------------------
 // Types
@@ -177,9 +178,34 @@ const socketPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
         return next(new Error('UNAUTHORIZED'))
       }
 
-      const payload = fastify.jwt.verify<SocketAuthUser>(token)
+      const payload = fastify.jwt.verify<
+        SocketAuthUser & { tokenVersion?: number }
+      >(token)
 
       if (!payload?.id || !payload?.organizationId) {
+        return next(new Error('UNAUTHORIZED'))
+      }
+
+      // نفس فحص authenticate: التوقيع لوحده مش كفاية. الحساب المعطّل،
+      // المنظمة المعطّلة، أو التوكن الملغي (tokenVersion قديم/مفقود)
+      // ما يفتحش اتصال realtime.
+      if (
+        typeof payload.tokenVersion !== 'number' ||
+        !Number.isInteger(payload.tokenVersion) ||
+        payload.tokenVersion < 0
+      ) {
+        return next(new Error('UNAUTHORIZED'))
+      }
+
+      const state = await loadUserAuthState(fastify, payload.id)
+      if (
+        !state ||
+        !state.isActive ||
+        !state.organizationActive ||
+        state.organizationId !== payload.organizationId ||
+        state.tokenVersion !== payload.tokenVersion ||
+        state.role !== payload.role
+      ) {
         return next(new Error('UNAUTHORIZED'))
       }
 

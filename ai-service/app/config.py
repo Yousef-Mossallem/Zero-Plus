@@ -6,6 +6,7 @@
 # ============================================================
 
 from functools import lru_cache
+from pathlib import Path
 from typing import List
 
 from pydantic import Field, field_validator
@@ -53,6 +54,30 @@ class Settings(BaseSettings):
     # ---------- Model persistence ----------
     model_store_path: str = Field(default="./models_store")
     model_save_every_n: int = Field(default=50, ge=1, description="Persist model every N learn_one calls")
+
+    # ---------- Provisioning ----------
+    base_models_dir: str = Field(
+        default="",
+        description="Directory containing pre-trained base model templates (small/medium/large). Empty = auto under model_store_path.",
+    )
+    max_concurrent_training: int = Field(
+        default=1, ge=1, le=8,
+        description="Maximum concurrent training operations allowed on this instance.",
+    )
+    max_training_duration_sec: int = Field(
+        default=1800, ge=60, le=7200,
+        description="Maximum seconds a single training operation may run before being timed out.",
+    )
+    provisioning_feature_version: str = Field(
+        default="1.0.0",
+        description="Feature version stamp stored in model metadata on provision/save.",
+    )
+
+    # ---------- Administrative API ----------
+    admin_api_key: str = Field(
+        default="",
+        description="Shared secret for admin API endpoints. Empty = admin API disabled.",
+    )
 
     # ---------- Decision thresholds ----------
     anomaly_high_threshold: float = Field(default=0.75, ge=0.0, le=1.0)
@@ -105,6 +130,13 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env.lower() == "production"
+
+    @property
+    def base_models_dir_resolved(self) -> str:
+        """Return the configured base models dir, defaulting to {model_store_path}/_base_models."""
+        if self.base_models_dir and self.base_models_dir.strip():
+            return self.base_models_dir.strip()
+        return str(Path(self.model_store_path).resolve() / "_base_models")
 
     @field_validator("default_org_size")
     @classmethod

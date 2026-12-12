@@ -34,9 +34,17 @@ import {
 const keyIp = (orgId: string, ip: string) =>
   `zp:ban:ip:${orgId}:${ip}`
 
-/** حظر على بصمة جهاز داخل شركة */
+/** حظر على بصمة جهاز داخل شركة (legacy — بصمة المتصفح، مش هوية ثابتة) */
 const keyDev = (orgId: string, fp: string) =>
   `zp:ban:dev:${orgId}:${fp}`
+
+/** Layer 1 — هوية الجهاز الثابتة (digest التوكن العشوائي) */
+const keyDeviceId = (orgId: string, digest: string) =>
+  `zp:ban:device:${orgId}:${digest}`
+
+/** Layer 2 — هوية الجلسة (digest توكن الجلسة) */
+const keySession = (orgId: string, digest: string) =>
+  `zp:ban:session:${orgId}:${digest}`
 
 /** فهرس بسيط لكل مفاتيح حظر شركة (للمسح/الإحصاء — اختياري) */
 const keyOrgIndex = (orgId: string) => `zp:ban:index:${orgId}`
@@ -47,12 +55,19 @@ const KEY_SYNC_CURSOR = 'zp:ban:sync:serverTime'
 const MAX_REASON_LEN = 200
 const MAX_FP_LEN = 128
 const MAX_IP_LEN = 64
+const DIGEST_LEN = 64
 
 // ------------------------------------------------------
 // أنواع
 // ------------------------------------------------------
 
 export type BanKind = 'TEMPORARY' | 'PERMANENT'
+
+/**
+ * أي طبقة كُتب عليها الحظر.
+ * السجلات القديمة بدون `scope` تُقرأ كـ legacy (IP + بصمة) بدون إعادة تفسير.
+ */
+export type BanScope = 'device_id' | 'session' | 'fingerprint' | 'ip'
 
 export interface BanRecord {
   orgId: string
@@ -66,18 +81,28 @@ export interface BanRecord {
   source: 'gateway' | 'backend_sync' | 'manual'
   createdAt: number
   updatedAt: number
+  /** الطبقة المستهدفة — غائبة في السجلات القديمة */
+  scope?: BanScope
+  /** digest هوية الجهاز الثابتة — للمفاتيح الجديدة فقط */
+  deviceDigest?: string | null
+  /** digest هوية الجلسة — للمفاتيح الجديدة فقط */
+  sessionDigest?: string | null
 }
 
 export interface BanCheckInput {
   organizationId: string
   ip: string
   deviceFingerprint?: string | null
+  /** Layer 1 — SHA-256 hex digest of the first-party device token */
+  deviceId?: string | null
+  /** Layer 2 — SHA-256 hex digest of the first-party session token */
+  sessionId?: string | null
 }
 
 export interface BanCheckResult {
   banned: boolean
-  /** طابق IP ولا الجهاز؟ */
-  matchedBy: 'ip' | 'device' | null
+  /** طابق أي طبقة؟ (الأدق أولًا: device_id → session → fingerprint → ip) */
+  matchedBy: BanScope | null
   record: BanRecord | null
   /** دقايق متبقية (مؤقت) */
   minutesLeft: number | null
@@ -87,6 +112,15 @@ export interface ApplyBanInput {
   organizationId: string
   ip?: string | null
   deviceFingerprint?: string | null
+  /** Layer 1 — SHA-256 hex digest of the first-party device token */
+  deviceId?: string | null
+  /** Layer 2 — SHA-256 hex digest of the first-party session token */
+  sessionId?: string | null
+  /**
+   * الطبقات المطلوب الكتابة عليها.
+   * لو مش متحدد → السلوك القديم (IP + بصمة) للتوافق مع أي مستهلك حالي.
+   */
+  scope?: readonly BanScope[]
   /** مؤقت بالدقائق — يُتجاهل لو permanent */
   banMinutes?: number
   permanent?: boolean
@@ -98,6 +132,10 @@ export interface LiftBanInput {
   organizationId: string
   ip?: string | null
   deviceFingerprint?: string | null
+  deviceId?: string | null
+  sessionId?: string | null
+  /** الطبقات المطلوب رفعها — لو مش متحدد → كل الطبقات المتاحة */
+  scope?: readonly BanScope[]
 }
 
 // ------------------------------------------------------
@@ -122,6 +160,15 @@ function sanitizeFp(fp: string | null | undefined): string | null {
   const t = fp.trim()
   if (t.length < 8 || t.length > MAX_FP_LEN) return null
   if (!/^[a-zA-Z0-9_\-:.=]+$/.test(t)) return null
+  return t
+}
+
+/** SHA-256 hex digest — يمنع أي قيمة عشوائية من دخول مفتاح Redis */
+function sanitizeDigest(digest: string | null | undefined): string | null {
+  if (!digest || typeof digest !== 'string') return null
+  const t = digest.trim()
+  if (t.length !== DIGEST_LEN) return null
+  if (!/^[0-9a-f]{64}$/.test(t)) return null
   return t
 }
 
@@ -184,51 +231,59 @@ function ttlSeconds(bannedUntil: number | null, permanent: boolean): number | nu
 
 /**
  * فحص سريع قبل باقي الـ pipeline.
- * الجهاز له أولوية في matchedBy لو الاتنين محظورين.
+ *
+ * الأولوية للأدق: هوية الجهاز الثابتة → الجلسة → بصمة المتصفح → IP.
+ * IP آخر طبقة لأنه عنوان شبكة وليس هوية زائر.
  */
 export async function checkBan(input: BanCheckInput): Promise<BanCheckResult> {
   const orgId = sanitizeOrgId(input.organizationId)
   const ip = sanitizeIp(input.ip)
   const fp = sanitizeFp(input.deviceFingerprint)
+  const deviceDigest = sanitizeDigest(input.deviceId)
+  const sessionDigest = sanitizeDigest(input.sessionId)
 
-  if (!ip && !fp) {
+  if (!ip && !fp && !deviceDigest && !sessionDigest) {
     return { banned: false, matchedBy: null, record: null, minutesLeft: null }
   }
 
   const r = redis()
   const now = nowMs()
 
-  // جهاز أولاً (أدق من IP مع CGNAT)
-  if (fp) {
-    const raw = await r.get(keyDev(orgId, fp))
-    const rec = parseRecord(raw)
-    if (rec && isRecordActive(rec, now)) {
+  // ترتيب الطبقات من الأدق للأعم
+  const layers: Array<{ scope: BanScope; key: string }> = []
+  if (deviceDigest) layers.push({ scope: 'device_id', key: keyDeviceId(orgId, deviceDigest) })
+  if (sessionDigest) layers.push({ scope: 'session', key: keySession(orgId, sessionDigest) })
+  if (fp) layers.push({ scope: 'fingerprint', key: keyDev(orgId, fp) })
+  if (ip) layers.push({ scope: 'ip', key: keyIp(orgId, ip) })
+
+  // قراءة واحدة لكل الطبقات بدل round-trip لكل مفتاح
+  const raws = await r.mget(...layers.map((l) => l.key))
+
+  const expiredKeys: string[] = []
+
+  for (let i = 0; i < layers.length; i++) {
+    const layer = layers[i] as { scope: BanScope; key: string }
+    const rec = parseRecord(raws[i] ?? null)
+    if (!rec) continue
+
+    if (isRecordActive(rec, now)) {
       return {
         banned: true,
-        matchedBy: 'device',
+        matchedBy: layer.scope,
         record: rec,
         minutesLeft: minutesLeft(rec, now),
       }
     }
+
     // منتهي → نظّف
-    if (rec && !isRecordActive(rec, now)) {
-      await r.del(keyDev(orgId, fp))
-    }
+    expiredKeys.push(layer.key)
   }
 
-  if (ip) {
-    const raw = await r.get(keyIp(orgId, ip))
-    const rec = parseRecord(raw)
-    if (rec && isRecordActive(rec, now)) {
-      return {
-        banned: true,
-        matchedBy: 'ip',
-        record: rec,
-        minutesLeft: minutesLeft(rec, now),
-      }
-    }
-    if (rec && !isRecordActive(rec, now)) {
-      await r.del(keyIp(orgId, ip))
+  if (expiredKeys.length > 0) {
+    try {
+      await r.del(...expiredKeys)
+    } catch {
+      /* تنظيف اختياري — لا يجب أن يكسر الطلب */
     }
   }
 
@@ -248,16 +303,42 @@ export async function isBlacklisted(input: BanCheckInput): Promise<boolean> {
 // ------------------------------------------------------
 
 /**
- * يطبّق حظر على IP و/أو الجهاز.
- * لازم واحد على الأقل من ip أو deviceFingerprint.
+ * يطبّق حظر على طبقة أو أكثر.
+ *
+ * `scope` يحدد الطبقات المكتوب عليها بالضبط. بدون `scope` يبقى السلوك القديم
+ * (IP + بصمة) من أجل أي مستهلك حالي لم يُحدَّث بعد.
+ *
+ * لا تُكتب أي طبقة لا تتوفر لها هوية — لا يتم تحويل حادث جهاز إلى حظر IP.
+ * يرجع `null` لو لم يُكتب أي شيء.
  */
-export async function applyBan(input: ApplyBanInput): Promise<BanRecord> {
+export async function applyBan(input: ApplyBanInput): Promise<BanRecord | null> {
   const orgId = sanitizeOrgId(input.organizationId)
   const ip = sanitizeIp(input.ip)
   const fp = sanitizeFp(input.deviceFingerprint)
+  const deviceDigest = sanitizeDigest(input.deviceId)
+  const sessionDigest = sanitizeDigest(input.sessionId)
 
-  if (!ip && !fp) {
-    throw new Error('[ban.manager] applyBan requires ip or deviceFingerprint')
+  const legacyScope: readonly BanScope[] = ['ip', 'fingerprint']
+  const requested = input.scope ?? legacyScope
+
+  const targets: Array<{ scope: BanScope; key: string }> = []
+  for (const scope of requested) {
+    if (scope === 'device_id' && deviceDigest) {
+      targets.push({ scope, key: keyDeviceId(orgId, deviceDigest) })
+    } else if (scope === 'session' && sessionDigest) {
+      targets.push({ scope, key: keySession(orgId, sessionDigest) })
+    } else if (scope === 'fingerprint' && fp) {
+      targets.push({ scope, key: keyDev(orgId, fp) })
+    } else if (scope === 'ip' && ip) {
+      targets.push({ scope, key: keyIp(orgId, ip) })
+    }
+  }
+
+  if (targets.length === 0) {
+    if (input.scope === undefined && !ip && !fp) {
+      throw new Error('[ban.manager] applyBan requires ip or deviceFingerprint')
+    }
+    return null
   }
 
   const permanent = Boolean(input.permanent)
@@ -271,11 +352,11 @@ export async function applyBan(input: ApplyBanInput): Promise<BanRecord> {
   const until =
     permanent || minutes == null ? null : nowMs() + minutes * 60 * 1000
 
-  const record: BanRecord = {
+  const base = {
     orgId,
     ip,
     deviceFingerprint: fp,
-    kind: permanent ? 'PERMANENT' : 'TEMPORARY',
+    kind: permanent ? ('PERMANENT' as BanKind) : ('TEMPORARY' as BanKind),
     bannedUntil: until,
     reason: sanitizeReason(input.reason),
     source: input.source ?? 'gateway',
@@ -283,45 +364,54 @@ export async function applyBan(input: ApplyBanInput): Promise<BanRecord> {
     updatedAt: nowMs(),
   }
 
-  const payload = JSON.stringify(record)
   const r = redis()
   const ttl = ttlSeconds(until, permanent)
   const pipe = r.pipeline()
+  let primary: BanRecord | null = null
 
-  if (ip) {
-    const k = keyIp(orgId, ip)
-    if (ttl == null) pipe.set(k, payload)
-    else pipe.set(k, payload, 'EX', ttl)
-    pipe.sadd(keyOrgIndex(orgId), k)
-  }
-  if (fp) {
-    const k = keyDev(orgId, fp)
-    if (ttl == null) pipe.set(k, payload)
-    else pipe.set(k, payload, 'EX', ttl)
-    pipe.sadd(keyOrgIndex(orgId), k)
+  for (const target of targets) {
+    const record: BanRecord = {
+      ...base,
+      scope: target.scope,
+      deviceDigest: target.scope === 'device_id' ? deviceDigest : null,
+      sessionDigest: target.scope === 'session' ? sessionDigest : null,
+    }
+    if (!primary) primary = record
+
+    const payload = JSON.stringify(record)
+    if (ttl == null) pipe.set(target.key, payload)
+    else pipe.set(target.key, payload, 'EX', ttl)
+    pipe.sadd(keyOrgIndex(orgId), target.key)
   }
 
   await pipe.exec()
-  return record
+  return primary
 }
 
 /**
- * رفع حظر عن IP و/أو جهاز
+ * رفع حظر عن طبقة أو أكثر.
+ * بدون `scope` يُرفع عن كل الطبقات المتاحة (سلوك قديم).
  */
 export async function liftBan(input: LiftBanInput): Promise<{ removed: number }> {
   const orgId = sanitizeOrgId(input.organizationId)
   const ip = sanitizeIp(input.ip)
   const fp = sanitizeFp(input.deviceFingerprint)
+  const deviceDigest = sanitizeDigest(input.deviceId)
+  const sessionDigest = sanitizeDigest(input.sessionId)
   const r = redis()
   let removed = 0
 
-  if (ip) {
-    const k = keyIp(orgId, ip)
-    removed += await r.del(k)
-    await r.srem(keyOrgIndex(orgId), k)
-  }
-  if (fp) {
-    const k = keyDev(orgId, fp)
+  const all: readonly BanScope[] = ['device_id', 'session', 'fingerprint', 'ip']
+  const requested = input.scope ?? all
+
+  for (const scope of requested) {
+    let k: string | null = null
+    if (scope === 'device_id' && deviceDigest) k = keyDeviceId(orgId, deviceDigest)
+    else if (scope === 'session' && sessionDigest) k = keySession(orgId, sessionDigest)
+    else if (scope === 'fingerprint' && fp) k = keyDev(orgId, fp)
+    else if (scope === 'ip' && ip) k = keyIp(orgId, ip)
+    if (!k) continue
+
     removed += await r.del(k)
     await r.srem(keyOrgIndex(orgId), k)
   }
@@ -359,23 +449,26 @@ function mapSyncItemToRecord(item: BanSyncItem): BanRecord | null {
   }
 }
 
+/**
+ * سجلات الباك = سياسة صريحة (أدمن/منظمة) وليست قرارًا آليًا،
+ * لذلك تحتفظ بسلوكها القديم: مفتاح IP + مفتاح البصمة معًا.
+ * كل مفتاح يحمل `scope` الخاص به حتى يستطيع القارئ التمييز.
+ */
 async function writeRecordToRedis(rec: BanRecord): Promise<void> {
   const r = redis()
-  const payload = JSON.stringify(rec)
   const ttl = ttlSeconds(rec.bannedUntil, rec.kind === 'PERMANENT')
   const pipe = r.pipeline()
 
-  if (rec.ip) {
-    const k = keyIp(rec.orgId, rec.ip)
-    if (ttl == null) pipe.set(k, payload)
-    else pipe.set(k, payload, 'EX', ttl)
-    pipe.sadd(keyOrgIndex(rec.orgId), k)
+  const write = (scope: BanScope, key: string) => {
+    const payload = JSON.stringify({ ...rec, scope })
+    if (ttl == null) pipe.set(key, payload)
+    else pipe.set(key, payload, 'EX', ttl)
+    pipe.sadd(keyOrgIndex(rec.orgId), key)
   }
+
+  if (rec.ip) write('ip', keyIp(rec.orgId, rec.ip))
   if (rec.deviceFingerprint) {
-    const k = keyDev(rec.orgId, rec.deviceFingerprint)
-    if (ttl == null) pipe.set(k, payload)
-    else pipe.set(k, payload, 'EX', ttl)
-    pipe.sadd(keyOrgIndex(rec.orgId), k)
+    write('fingerprint', keyDev(rec.orgId, rec.deviceFingerprint))
   }
   await pipe.exec()
 }
@@ -468,6 +561,9 @@ export async function applyBanFromDecision(params: {
   organizationId: string
   ip: string
   deviceFingerprint?: string | null
+  deviceId?: string | null
+  sessionId?: string | null
+  scope?: readonly BanScope[]
   decision: {
     action: string
     banMinutes?: number
@@ -487,6 +583,9 @@ export async function applyBanFromDecision(params: {
     organizationId: params.organizationId,
     ip: params.ip,
     deviceFingerprint: params.deviceFingerprint,
+    deviceId: params.deviceId,
+    sessionId: params.sessionId,
+    scope: params.scope,
     permanent: decision.action === 'permanent_ban',
     banMinutes: decision.banMinutes ?? 15,
     reason: decision.reason ?? decision.action,
@@ -504,4 +603,8 @@ export default {
   syncAllBansFromBackend,
   getLastSyncServerTime,
   applyBanFromDecision,
+  keyIp,
+  keyDev,
+  keyDeviceId,
+  keySession,
 }

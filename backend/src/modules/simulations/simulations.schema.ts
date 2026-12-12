@@ -145,6 +145,13 @@ export const simulationOptionsSchema = z
 
     /** لإعادة نفس التوزيع العشوائي */
     seed: z.number().int().min(0).max(2_147_483_647).nullable().optional(),
+
+    /** Optional behavior personas selection (subset of simulationPersonaSchema) */
+    behaviorPersonas: z
+      .array(simulationPersonaSchema)
+      .min(1, 'At least one behavior persona is required when specified')
+      .max(8, 'Maximum 8 behavior personas allowed')
+      .optional(),
   })
   .strict()
   .superRefine((opts, ctx) => {
@@ -154,6 +161,18 @@ export const simulationOptionsSchema = z
         message: 'aiFixedScore is required when aiMode is fixed',
         path: ['aiFixedScore'],
       })
+    }
+
+    // Validate behavior personas if provided
+    if (opts.behaviorPersonas && opts.behaviorPersonas.length > 0) {
+      const unique = new Set(opts.behaviorPersonas)
+      if (unique.size !== opts.behaviorPersonas.length) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Duplicate behavior personas are not allowed',
+          path: ['behaviorPersonas'],
+        })
+      }
     }
   })
 

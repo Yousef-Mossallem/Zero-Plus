@@ -33,11 +33,11 @@ import {
   Button,
   Card,
   Field,
-  PageShell,
   Skeleton,
   TextInput,
 } from '../components/ui/kit'
 import DynamicText from '../components/DynamicText'
+import LanguageSwitcher from '../components/LanguageSwitcher'
 
 import {
   previewTeamInvite,
@@ -48,9 +48,8 @@ import {
 import useAuthStore from '../store/authStore'
 import { HOME_PATH } from '../router/paths'
 
-// ==================================================================
-// Helpers
-// ==================================================================
+import i18n from '../i18n'
+import { formatRole } from './team/shared'
 
 function guessDeviceName(): string {
   const ua = navigator.userAgent
@@ -64,56 +63,46 @@ function guessDeviceName(): string {
 }
 
 function mapInviteError(err: unknown): string {
+  const tr = i18n.t.bind(i18n) as unknown as (key: string, opts?: Record<string, unknown>) => string
+  const isAr = (i18n.resolvedLanguage ?? i18n.language ?? 'en').startsWith('ar')
+
   if (typeof err === 'object' && err !== null) {
     const webAuthnName = (err as { name?: string }).name
-    if (webAuthnName === 'NotAllowedError')
-      return 'تم إلغاء التحقق بالبصمة أو انتهت المهلة'
-    if (webAuthnName === 'InvalidStateError')
-      return 'هذا الجهاز مسجّل بالفعل'
-    if (webAuthnName === 'NotSupportedError')
-      return 'جهازك لا يدعم Passkeys'
-    if (webAuthnName === 'SecurityError')
-      return 'تعارض في النطاق. تواصل مع المسؤول.'
-    if (webAuthnName === 'AbortError')
-      return 'تم إلغاء العملية'
+    if (webAuthnName === 'NotAllowedError') return tr('team:invite.errors.webauthnCancelled')
+    if (webAuthnName === 'InvalidStateError') return tr('team:invite.errors.webauthnAlreadyRegistered')
+    if (webAuthnName === 'NotSupportedError') return tr('team:invite.errors.webauthnUnsupported')
+    if (webAuthnName === 'SecurityError') return tr('team:invite.errors.webauthnSecurity')
+    if (webAuthnName === 'AbortError') return tr('team:invite.errors.webauthnAborted')
 
     const e = err as {
       response?: { data?: { message?: string; error?: { messageAr?: string; message?: string } } }
       message?: string
     }
-    const msgAr = e.response?.data?.error?.messageAr
-    if (msgAr) return msgAr
-    const msg = e.response?.data?.error?.message ?? e.response?.data?.message ?? e.message
-    if (msg) {
-      if (msg.includes('INVITE_EXPIRED') || msg.includes('expired'))
-        return 'انتهت صلاحية الدعوة. اطلب دعوة جديدة.'
-      if (msg.includes('INVITE_ALREADY_USED') || msg.includes('already used'))
-        return 'تم استخدام هذه الدعوة من قبل.'
-      if (msg.includes('INVITE_REVOKED') || msg.includes('revoked'))
-        return 'تم إلغاء هذه الدعوة.'
-      if (msg.includes('INVITE_NOT_FOUND') || msg.includes('not found'))
-        return 'الدعوة غير موجودة أو انتهت صلاحيتها.'
-      if (msg.includes('EMAIL_ALREADY_EXISTS'))
-        return 'هذا البريد الإلكتروني مسجّل بالفعل.'
-      if (msg.includes('ORGANIZATION_DISABLED'))
-        return 'المنظمة معطّلة. تواصل مع مسؤول النظام.'
-      if (msg.includes('CHALLENGE_EXPIRED'))
-        return 'انتهت مهلة التحقق. أعد المحاولة من البداية.'
-      if (msg.includes('WEBAUTHN_VERIFICATION_FAILED'))
-        return 'فشل التحقق من البصمة. حاول مرة أخرى.'
-      return msg
+    const be = e.response?.data?.error
+    const picked = isAr ? (be?.messageAr ?? be?.message) : (be?.message ?? be?.messageAr)
+    if (picked) {
+      if (picked.includes('INVITE_EXPIRED') || picked.includes('expired'))
+        return tr('team:invite.errors.expired')
+      if (picked.includes('INVITE_ALREADY_USED') || picked.includes('already used'))
+        return tr('team:invite.errors.alreadyUsed')
+      if (picked.includes('INVITE_REVOKED') || picked.includes('revoked'))
+        return tr('team:invite.errors.revoked')
+      if (picked.includes('INVITE_NOT_FOUND') || picked.includes('not found'))
+        return tr('team:invite.errors.notFound')
+      if (picked.includes('EMAIL_ALREADY_EXISTS'))
+        return tr('team:invite.errors.emailExists')
+      if (picked.includes('ORGANIZATION_DISABLED'))
+        return tr('team:invite.errors.orgDisabled')
+      if (picked.includes('CHALLENGE_EXPIRED'))
+        return tr('team:invite.errors.challengeExpired')
+      if (picked.includes('WEBAUTHN_VERIFICATION_FAILED'))
+        return tr('team:invite.errors.webauthnFailed')
+      return picked
     }
+    const msg = e.response?.data?.message ?? e.message
+    if (msg) return msg
   }
-  return 'حدث خطأ غير متوقع. حاول مرة أخرى.'
-}
-
-function formatRole(role: string): string {
-  const map: Record<string, string> = {
-    ADMIN: 'مسؤول',
-    ANALYST: 'محلل',
-    VIEWER: 'مشاهد',
-  }
-  return map[role] ?? role
+  return tr('team:invite.errors.unexpected')
 }
 
 // ==================================================================
@@ -239,9 +228,10 @@ export default function AcceptInvitePage() {
   // ----------------------------------------------------------------
 
   return (
-    <PageShell>
-      <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#05070f] px-4 py-12">
-        {/* Background glows */}
+    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#05070f] px-4 py-12 text-white">
+      <LanguageSwitcher className="absolute inset-e-4 top-4 z-20" />
+
+      {/* Background glows */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-[#0b1224] via-[#05070f] to-[#02040a]" />
         <div className="pointer-events-none absolute -left-40 top-1/4 h-80 w-80 rounded-full bg-cyan-500/10 blur-[100px]" />
         <div className="pointer-events-none absolute -right-40 bottom-1/4 h-72 w-72 rounded-full bg-indigo-600/10 blur-[90px]" />
@@ -433,7 +423,6 @@ export default function AcceptInvitePage() {
             {t('invite.trustNote', 'محمي بمصادقة Zero Plus بدون كلمة مرور')}
           </p>
         </div>
-      </div>
-    </PageShell>
+    </div>
   )
 }

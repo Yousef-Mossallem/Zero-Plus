@@ -24,10 +24,12 @@ enum UserRole {
   ANALYST
   VIEWER
 }
+
 enum ServerSetupMode {
-  ORIGIN  // DNS + CNAME/TXT + Origin Probe
-  GUARD   // Agent / نفق — من غير مسار الأورجن التقليدي
+  ORIGIN // DNS + CNAME/TXT + Origin Probe
+  GUARD // Agent / نفق — من غير مسار الأورجن التقليدي
 }
+
 enum ServerStatus {
   PENDING
   ONLINE
@@ -152,12 +154,35 @@ enum SimulationIntensity {
 }
 
 // ==================================================================
+// ✅ DASHBOARD
+// ==================================================================
+
+// الفترات الزمنية المدعومة في لوحة التحكم (تطابق ?range= في الـ API)
+enum DashboardRange {
+  LAST_1H
+  LAST_24H
+  LAST_7D
+  LAST_30D
+}
+
+// أبعاد التجميع المدعومة في قسم Top (تطابق ?by= في الـ API)
+enum DashboardTopBy {
+  IP
+  PATH
+  COUNTRY
+  ASN
+  IP_TYPE
+  STAGE
+}
+
+// ==================================================================
 // ✅ جديد — ENUMS للـ Agent
 // ==================================================================
 
 enum AgentOs {
   LINUX
   WINDOWS
+  DARWIN
   UNKNOWN
 }
 
@@ -167,10 +192,23 @@ enum AgentOs {
 
 // حالة دعوة العضو
 enum TeamInviteStatus {
-  PENDING   // اتبعت، لسه ما اتقبلتش
-  ACCEPTED  // اتقبلت وفعّل الـ Passkey
-  EXPIRED   // انتهت مدتها
-  REVOKED   // المالك ألغاها
+  PENDING // اتبعت، لسه ما اتقبلتش
+  ACCEPTED // اتقبلت وفعّل الـ Passkey
+  EXPIRED // انتهت مدتها
+  REVOKED // المالك ألغاها
+}
+
+// ==================================================================
+// ✅ جديد — AI Model Provisioning (Step 71)
+// ==================================================================
+
+// دورة حياة تجهيز موديل الـ AI الخاص بالمؤسسة
+enum AIModelStatus {
+  NONE // لم يُطلب تجهيز أي موديل
+  PENDING // تم الطلب بس لسه ما بدأش التدريب
+  TRAINING // الـ AI service بيدرب/يجهز الموديل
+  READY // الموديل جاهز ومتاح
+  FAILED // فشل التجهيز
 }
 
 // ==================================================================
@@ -185,41 +223,60 @@ model Organization {
   isActive    Boolean @default(true)
   sizeProfile String  @default("medium")
 
+  // حالة تجهيز موديل الـ AI (Step 71 - anomaly + surge)
+  aiModelStatus      AIModelStatus @default(NONE)
+  aiModelRequestedAt DateTime?
+  aiModelReadyAt     DateTime?
+  aiModelLastError   String?
+  aiModelAttempts    Int           @default(0)
+
+  // حالة تجهيز موديل السلوك (Step 80 - independent behavior model)
+  behaviorModelStatus      AIModelStatus @default(NONE)
+  behaviorModelRequestedAt DateTime?
+  behaviorModelReadyAt     DateTime?
+  behaviorModelLastError   String?
+  behaviorModelAttempts    Int           @default(0)
+
   users             User[]
   servers           Server[]
   securityEvents    SecurityEvent[]
   reputationEntries ReputationEntry[]
   challengeLogs     ChallengeLog[]
   policy            Policy?
+  dashboard         Dashboard?
   notifications     Notification[]
   reports           Report[]
   simulationRuns    SimulationRun[]
 
   // ✅ جديد — Team
-  permissionGroups    PermissionGroup[]
-  teamInvites         TeamInvite[]
+  permissionGroups PermissionGroup[]
+  teamInvites      TeamInvite[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([slug])
   @@index([isActive])
+  @@index([behaviorModelStatus])
 }
 
 model User {
-  id          String    @id @default(uuid())
-  email       String    @unique
-  fullName    String
-  role        UserRole  @default(OWNER)
-  isActive    Boolean   @default(true)
-  lastLoginAt DateTime?
-  passwordHash String?
-  uiPreferences Json?
-acceptedTeamInvites TeamInvite[]
+  id                  String       @id @default(uuid())
+  email               String       @unique
+  fullName            String
+  role                UserRole     @default(OWNER)
+  isActive            Boolean      @default(true)
+  // مصدر الحقيقة لإبطال JWT عبر كل الـ instances: أي تغيير تفويض يرفعه
+  // بنفس الـ transaction. التوكن اللي نسخته أقل من القيمة دي يترفض.
+  tokenVersion        Int          @default(0)
+  lastLoginAt         DateTime?
+  passwordHash        String?
+  uiPreferences       Json?
+  acceptedTeamInvites TeamInvite[]
   // ✅ جديد — من دعاه (null = مؤسس الحساب)
-  invitedById String?
-  invitedBy   User?   @relation("UserInvites", fields: [invitedById], references: [id], onDelete: SetNull)
-  invitedUsers User[] @relation("UserInvites")
+  invitedById         String?
+  invitedBy           User?        @relation("UserInvites", fields: [invitedById], references: [id], onDelete: SetNull)
+  invitedUsers        User[]       @relation("UserInvites")
 
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -230,7 +287,7 @@ acceptedTeamInvites TeamInvite[]
   simulationRunsStarted SimulationRun[] @relation("SimulationStartedBy")
 
   // ✅ جديد — عضويات المجموعات
-  groupMemberships    GroupMembership[]
+  groupMemberships GroupMembership[]
 
   // ✅ جديد — استثناءات صلاحيات فردية
   permissionOverrides UserPermissionOverride[]
@@ -314,13 +371,19 @@ model PasskeyInvite {
 // مجموعة صلاحيات (مثل "Support Team" أو "Read Only")
 model PermissionGroup {
   id          String  @id @default(uuid())
-  name        String                        // اسم المجموعة
+  name        String // اسم المجموعة
   description String?
-  isSystem    Boolean @default(false)       // مجموعات النظام ما تتحذفش
+  isSystem    Boolean @default(false) // مجموعات النظام ما تتحذفش
 
   // قايمة الصلاحيات الممنوحة لهذه المجموعة
   // مخزّنة كـ String[] — مثل ["servers:view", "events:view"]
   permissions String[]
+
+  // true = الأدمن عدّل صلاحيات مجموعة نظام بنفسه → المزامنة التلقائية ممنوعة
+  permissionsCustomized Boolean @default(false)
+  // آخر نسخة قالب نظام مطبّقة على المجموعة.
+  // null = مجموعة مخصصة، أو مجموعة نظام قديمة حالتها غير معروفة (مراجعة يدوية)
+  systemTemplateVersion Int?
 
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -339,8 +402,8 @@ model PermissionGroup {
 model GroupMembership {
   id String @id @default(uuid())
 
-  userId  String
-  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   groupId String
   group   PermissionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
@@ -356,7 +419,7 @@ model GroupMembership {
 // grant = صلاحية زيادة على المجموعة
 // deny  = صلاحية مسحوبة حتى لو المجموعة عندها
 model UserPermissionOverride {
-  id         String @id @default(uuid())
+  id         String  @id @default(uuid())
   permission String // مثل "reports:create"
   isDeny     Boolean @default(false) // false = منح | true = سحب
 
@@ -373,14 +436,14 @@ model UserPermissionOverride {
 // مختلفة عن PasskeyInvite (دي لإضافة جهاز لمستخدم موجود)
 model TeamInvite {
   id        String           @id @default(uuid())
-  email     String                                 // الإيميل المدعو
-  token     String           @unique               // في الرابط
+  email     String // الإيميل المدعو
+  token     String           @unique // في الرابط
   status    TeamInviteStatus @default(PENDING)
-  expiresAt DateTime                               // عادةً 48–72 ساعة
+  expiresAt DateTime // عادةً 48–72 ساعة
   usedAt    DateTime?
 
   // الدور الأساسي للعضو الجديد (يتحوّل لصلاحيات بعدين)
-  role      UserRole @default(VIEWER)
+  role UserRole @default(VIEWER)
 
   // مجموعات مخصصة للعضو الجديد (اختياري)
   // بيتخزن كـ groupIds يتطبقوا بعد القبول
@@ -394,7 +457,7 @@ model TeamInvite {
 
   // المستخدم اللي اتعمل من الدعوة دي (بعد القبول)
   acceptedByUserId String? @unique
- // أزل الـ @relation المخصص من هنا أيضاً ليطابق الطرف الأول:
+  // أزل الـ @relation المخصص من هنا أيضاً ليطابق الطرف الأول:
   acceptedBy       User?   @relation(fields: [acceptedByUserId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
@@ -413,19 +476,19 @@ model TeamInvite {
 // ==================================================================
 
 model Server {
-  id         String          @id @default(uuid())
-  domain     String          @unique
+  id     String @id @default(uuid())
+  domain String @unique
 
   // ORIGIN = مسار تقليدي | GUARD = Agent/نفق فقط
   // الافتراضي ORIGIN حتى لا تنكسر السيرفرات القديمة
-  setupMode  ServerSetupMode @default(ORIGIN)
+  setupMode ServerSetupMode @default(ORIGIN)
 
   // في وضع GUARD يكون null (مش مطلوب)
   // في وضع ORIGIN مطلوب من طبقة الـ service/validation
   originIp   String?
-  originPort Int             @default(443)
-  status     ServerStatus    @default(PENDING)
-  mode       ServerMode      @default(PROTECT)
+  originPort Int          @default(443)
+  status     ServerStatus @default(PENDING)
+  mode       ServerMode   @default(PROTECT)
 
   // Origin Probe
   maxRequestsPerSecond  Int?
@@ -451,31 +514,55 @@ model Server {
   sslEnabled        Boolean   @default(true)
 
   // Agent fields
-  agentToken        String?   @unique
-  agentTokenHash    String?   @unique
-  agentVersion      String?
-  agentOs           AgentOs?
-  agentArch         String?
-  lastAgentAt       DateTime?
-  tunnelUp          Boolean   @default(false)
-  tunnelPeerIp      String?
-  agentCpuPercent   Float?
-  agentRamPercent   Float?
-  agentDiskPercent  Float?
-  agentLoadAvg1m    Float?
-  estimatedMaxRps   Int?
-  agentOriginOk     Boolean?
-  agentOriginLatMs  Int?
+  agentToken            String?   @unique
+  agentTokenHash        String?   @unique
+  agentVersion          String?
+  agentOs               AgentOs?
+  agentArch             String?
+  lastAgentAt           DateTime?
+  tunnelUp              Boolean   @default(false)
+  tunnelPeerIp          String?   @unique
+  tunnelPublicKey       String?   @unique
+  tunnelRegisteredAt    DateTime?
+  hubLastHandshakeAt    DateTime?
+  trackingId            String    @unique @default(uuid())
+  behaviorLastSeenAt    DateTime?
+  agentCpuPercent       Float?
+  agentRamPercent       Float?
+  agentDiskPercent      Float?
+  agentLoadAvg1m        Float?
+  estimatedMaxRps       Int?
+  agentOriginOk         Boolean?
+  agentOriginLatMs      Int?
+  hostname              String?
+  cpuModel              String?
+  memTotalBytes         BigInt?
+  diskTotalBytes        BigInt?
+  tunnelInterface       String?
+  lastHandshakeAgeSec   Int?
+  tunnelRxBytes         BigInt?
+  tunnelTxBytes         BigInt?
+  netRxBytesPs          Float?
+  netTxBytesPs          Float?
+  netInterface          String?
+  agentOriginStatusCode Int?
+  agentOriginError      String?
 
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
-  securityEvents  SecurityEvent[]
-  simulationRuns  SimulationRun[]
-  challengeLogs   ChallengeLog[]
-  probeRuns       ServerProbeRun[]
-  reports         Report[]
-  agentHeartbeats AgentHeartbeat[]
+  securityEvents          SecurityEvent[]
+  simulationRuns          SimulationRun[]
+  challengeLogs           ChallengeLog[]
+  probeRuns               ServerProbeRun[]
+  reports                 Report[]
+  agentHeartbeats         AgentHeartbeat[]
+  behaviorDailyStats      BehaviorDailyStat[]
+  behaviorPageStats       BehaviorPageStat[]
+  behaviorTransitionStats BehaviorTransitionStat[]
+  behaviorClickStats      BehaviorClickStat[]
+  behaviorIngestBatches   BehaviorIngestBatch[]
+  dashboardDefaults       Dashboard[] @relation("DashboardDefaultServer")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -506,22 +593,22 @@ model AgentHeartbeat {
   hostname     String?
 
   // نفق
-  tunnelUp          Boolean @default(false)
-  lastHandshakeAgeSec Int?   // ثواني منذ آخر WG handshake
-  tunnelTxBytes     BigInt? // تراكمي
-  tunnelRxBytes     BigInt? // تراكمي
+  tunnelUp            Boolean @default(false)
+  lastHandshakeAgeSec Int? // ثواني منذ آخر WG handshake
+  tunnelTxBytes       BigInt? // تراكمي
+  tunnelRxBytes       BigInt? // تراكمي
 
   // مقاييس
-  cpuPercent    Float?
-  ramPercent    Float?
-  diskPercent   Float?
-  loadAvg1m     Float?
-  netTxBytesPs  Float? // بايت/ث منذ آخر نبضة
-  netRxBytesPs  Float?
+  cpuPercent   Float?
+  ramPercent   Float?
+  diskPercent  Float?
+  loadAvg1m    Float?
+  netTxBytesPs Float? // بايت/ث منذ آخر نبضة
+  netRxBytesPs Float?
 
   // صحة الأصل
-  originOk      Boolean?
-  originLatMs   Int?
+  originOk    Boolean?
+  originLatMs Int?
 
   // تقدير السعة (من الـ Agent نفسه — اختياري)
   suggestedMaxRps Int?
@@ -529,9 +616,19 @@ model AgentHeartbeat {
   serverId String
   server   Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
 
+  sentAt           DateTime?
+  tunnelPeerIp     String?
+  tunnelInterface  String?
+  netInterface     String?
+  originStatusCode Int?
+  originError      String?
+  loadAvg5m        Float?
+  loadAvg15m       Float?
+
   createdAt DateTime @default(now())
 
   @@index([serverId, createdAt])
+  @@index([serverId, sentAt])
   @@index([serverId, tunnelUp])
   // للتسعير: نطاق زمني لسيرفر معين
   @@index([serverId, createdAt, cpuPercent])
@@ -565,7 +662,7 @@ model ServerProbeRun {
 // ==================================================================
 
 model ReputationEntry {
-  id                String    @id @default(uuid())
+  id                String  @id @default(uuid())
   ipAddress         String
   deviceFingerprint String?
   ja3Fingerprint    String?
@@ -573,15 +670,15 @@ model ReputationEntry {
   countryCode       String?
   asn               Int?
   asOrg             String?
-  ipType            IpType    @default(UNKNOWN)
+  ipType            IpType  @default(UNKNOWN)
 
-  score              Int       @default(1)
-  banStatus          BanStatus @default(NONE)
-  bannedUntil        DateTime?
-  bannedAt           DateTime?
-  banReason          String?
-  isManualBan        Boolean   @default(false)
-  isAllowlisted      Boolean   @default(false)
+  score         Int       @default(1)
+  banStatus     BanStatus @default(NONE)
+  bannedUntil   DateTime?
+  bannedAt      DateTime?
+  banReason     String?
+  isManualBan   Boolean   @default(false)
+  isAllowlisted Boolean   @default(false)
 
   failedChecksCount  Int @default(0)
   jsFailCount        Int @default(0)
@@ -594,7 +691,7 @@ model ReputationEntry {
   lastPath       String?
   lastUserAgent  String?
   avgRequestRate Float?
-  isKnownBotnet  Boolean @default(false)
+  isKnownBotnet  Boolean   @default(false)
 
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -608,7 +705,6 @@ model ReputationEntry {
   updatedAt   DateTime @updatedAt
 
   @@unique([organizationId, ipAddress])
-
   @@index([organizationId])
   @@index([banStatus])
   @@index([bannedUntil])
@@ -636,6 +732,8 @@ model ReputationEntry {
   @@index([organizationId, isManualBan])
   @@index([organizationId, ipType])
   @@index([organizationId, countryCode])
+  // Dashboard: جلب asOrg label لأعلى ASN في قسم Top
+  @@index([organizationId, asn])
   @@index([organizationId, deviceFingerprint])
 }
 
@@ -644,13 +742,13 @@ model ReputationEntry {
 // ==================================================================
 
 model SecurityEvent {
-  id               String         @id @default(uuid())
-  ipAddress        String
-  path             String
-  method           String
-  userAgent        String?
-  referer          String?
-  requestId        String?
+  id        String  @id @default(uuid())
+  ipAddress String
+  path      String
+  method    String
+  userAgent String?
+  referer   String?
+  requestId String?
 
   riskScore        Int
   anomalyScore     Float?
@@ -661,15 +759,15 @@ model SecurityEvent {
   reasonDetails    Json?
   processingTimeMs Int?
 
-  surgeDetected Boolean @default(false)
-  pathSensitive Boolean @default(false)
+  surgeDetected  Boolean @default(false)
+  pathSensitive  Boolean @default(false)
   recommendation String?
 
   countryCode String?
   asn         Int?
   ipType      IpType?
 
-  isChallenged    Boolean       @default(false)
+  isChallenged    Boolean        @default(false)
   challengeType   ChallengeType?
   challengePassed Boolean?
 
@@ -769,11 +867,59 @@ model Policy {
   enableAiAnomaly      Boolean @default(true)
   enableSurgeDetection Boolean @default(true)
 
+  // Behavior Tracking
+  enableBehaviorTracking Boolean  @default(false)
+  behaviorRetentionDays  Int      @default(30)
+  behaviorSampleRate     Float    @default(1.0)
+  behaviorExcludedPaths  String[] @default([])
+  behaviorCollectMouse   Boolean  @default(false)
+  behaviorRequireConsent Boolean  @default(false)
+  behaviorUseBeacon      Boolean  @default(true)
+
   organizationId String       @unique
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// ==================================================================
+// DASHBOARD CONFIGURATION
+//
+// إعدادات لوحة التحكم على مستوى المؤسسة فقط.
+// ممنوع تخزين أي أرقام أو إحصائيات هنا — كلها تُحسب لحظيًا من
+// SecurityEvent / ReputationEntry / Policy / Notification / Server.
+// ==================================================================
+
+model Dashboard {
+  id String @id @default(uuid())
+
+  // الفترة الافتراضية (تطابق ?range= في GET /dashboard/*)
+  defaultRange DashboardRange @default(LAST_24H)
+
+  // بُعد التجميع الافتراضي (تطابق ?by= في GET /dashboard/top)
+  defaultTopBy DashboardTopBy @default(IP)
+
+  // فترة التحديث التلقائي بالثواني (الواجهة الحالية تستخدم 45 ثانية)
+  refreshIntervalSec Int @default(45)
+
+  // ترتيب/إظهار الـ widgets وإعداداتها. null = الترتيب الافتراضي.
+  // يُتحقق من شكله في dashboard.schema.ts (حد أقصى 50 widget، مفاتيح فريدة).
+  // مثال: [{ "key": "overview", "visible": true, "order": 1 }, ...]
+  layout Json?
+
+  // فلتر سيرفر افتراضي اختياري — حذف السيرفر لا يحذف إعدادات اللوحة
+  defaultServerId String?
+  defaultServer   Server? @relation("DashboardDefaultServer", fields: [defaultServerId], references: [id], onDelete: SetNull)
+
+  // لوحة واحدة لكل مؤسسة
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([defaultServerId])
 }
 
 // ==================================================================
@@ -795,7 +941,9 @@ model Notification {
   createdAt DateTime @default(now())
 
   @@index([organizationId])
-  @@index([organizationId, isRead])
+  // Dashboard: عدّ الإشعارات غير المقروءة + أحدثها مرتبة بالوقت.
+  // البادئة [organizationId, isRead] تخدم نفس استعلامات العدّ السابقة.
+  @@index([organizationId, isRead, createdAt])
   @@index([createdAt])
   @@index([organizationId, createdAt])
 }
@@ -815,8 +963,8 @@ model Report {
   summary      String?
   errorMessage String?
 
-  eventCount   Int    @default(0)
-  blockedCount Int    @default(0)
+  eventCount   Int     @default(0)
+  blockedCount Int     @default(0)
   tokensUsed   Int?
   modelUsed    String?
   metadata     Json?
@@ -893,4 +1041,112 @@ model SimulationRun {
   @@index([organizationId, startedAt])
   @@index([organizationId, status])
   @@index([startedByUserId])
+}
+
+// ==================================================================
+// BEHAVIOR TRACKING (AGGREGATED STATS ONLY — NO RAW EVENTS)
+// ==================================================================
+
+model BehaviorDailyStat {
+  id String @id @default(uuid())
+
+  serverId String
+  server   Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  day                    DateTime @db.Date
+  visitCount             Int      @default(0)
+  pageViewCount          Int      @default(0)
+  uniqueVisitorCount     Int      @default(0)
+  avgSessionDurationMs   Int      @default(0)
+  totalSessionDurationMs BigInt   @default(0)
+  sessionDurationCount   Int      @default(0)
+  bounceCount            Int      @default(0)
+  returningVisitCount    Int      @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([serverId, day])
+  @@index([serverId, day])
+  @@index([day])
+}
+
+model BehaviorPageStat {
+  id String @id @default(uuid())
+
+  serverId String
+  server   Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  day               DateTime @db.Date
+  path              String
+  pageViews         Int      @default(0)
+  totalDwellMs      BigInt   @default(0)
+  maxDwellMs        Int      @default(0)
+  entryCount        Int      @default(0)
+  exitCount         Int      @default(0)
+  avgScrollDepth    Float    @default(0)
+  totalScrollDepth  Float    @default(0)
+  scrollSampleCount Int      @default(0)
+  longPauseCount    Int      @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([serverId, day, path])
+  @@index([serverId, day])
+  @@index([serverId, day, path])
+  @@index([day])
+}
+
+model BehaviorTransitionStat {
+  id String @id @default(uuid())
+
+  serverId String
+  server   Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  day             DateTime @db.Date
+  sourcePath      String
+  destinationPath String
+  transitionCount Int      @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([serverId, day, sourcePath, destinationPath])
+  @@index([serverId, day])
+  @@index([day])
+}
+
+model BehaviorClickStat {
+  id String @id @default(uuid())
+
+  serverId String
+  server   Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  day            DateTime @db.Date
+  path           String
+  elementLabel   String
+  clickCount     Int      @default(0)
+  rageClickCount Int      @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([serverId, day, path, elementLabel])
+  @@index([serverId, day])
+  @@index([day])
+}
+
+model BehaviorIngestBatch {
+  id             String   @id @default(uuid())
+  serverId       String
+  server         Server   @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  idempotencyKey String
+  day            DateTime @db.Date
+
+  createdAt DateTime @default(now())
+
+  @@unique([serverId, idempotencyKey])
+  @@index([serverId, day])
+  @@index([createdAt])
 }

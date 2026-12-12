@@ -27,6 +27,7 @@
  * ==================================================================
  */
 
+import { createHash } from 'node:crypto'
 import type {
   FastifyInstance,
   FastifyPluginAsync,
@@ -42,6 +43,7 @@ import {
   listHeartbeats,
   rotateAgentToken,
   disableAgent,
+  registerTunnelPeer,
 } from './agents.service.js'
 
 import {
@@ -50,6 +52,7 @@ import {
   agentHeartbeatBodySchema,
   listHeartbeatsQuerySchema,
   disableAgentBodySchema,
+  tunnelRegisterBodySchema,
 } from './agents.schema.js'
 
 // ------------------------------------------------------------------
@@ -91,6 +94,18 @@ const ERROR_MAP: Record<
     code: 'FORBIDDEN_ORG',
     message: 'Access denied to this organization',
     messageAr: 'غير مسموح بالوصول إلى هذه المنظمة',
+  },
+  AGENT_SERVER_MISMATCH: {
+    status: 403,
+    code: 'AGENT_SERVER_MISMATCH',
+    message: 'Agent token does not match the specified server',
+    messageAr: 'توكن الـ Agent لا يطابق السيرفر المحدد',
+  },
+  ORGANIZATION_INACTIVE: {
+    status: 403,
+    code: 'ORGANIZATION_INACTIVE',
+    message: 'Organization is inactive',
+    messageAr: 'المنظمة غير نشطة',
   },
 }
 
@@ -261,7 +276,6 @@ export const agentsServerRoutes: FastifyPluginAsync = async (
           fastify,
           actorId,
           serverId,
-          'script',
         )
 
         return reply.status(200).send({
@@ -381,9 +395,109 @@ export const agentsServerRoutes: FastifyPluginAsync = async (
 // يُسجَّل: app.register(agentsInternalRoutes, { prefix: '/internal/agent' })
 // ==================================================================
 
+// ------------------------------------------------------------------
+// Strict rate limiter for internal tunnel registration
+// ------------------------------------------------------------------
+
+const TUNNEL_REGISTER_WINDOW_MS = 60_000
+const TUNNEL_REGISTER_MAX_REQUESTS = 10
+const tunnelRegisterHits = new Map<string, { count: number; resetAt: number }>()
+
+function checkTunnelRegisterRateLimit(key: string): {
+  allowed: boolean
+  retryAfterSec: number
+} {
+  const now = Date.now()
+
+  if (tunnelRegisterHits.size > 5000) {
+    for (const [k, v] of tunnelRegisterHits.entries()) {
+      if (v.resetAt <= now) tunnelRegisterHits.delete(k)
+    }
+    if (tunnelRegisterHits.size > 5000) {
+      const first = tunnelRegisterHits.keys().next()
+      if (!first.done) tunnelRegisterHits.delete(first.value)
+    }
+  }
+
+  const entry = tunnelRegisterHits.get(key)
+  if (!entry || entry.resetAt <= now) {
+    tunnelRegisterHits.set(key, {
+      count: 1,
+      resetAt: now + TUNNEL_REGISTER_WINDOW_MS,
+    })
+    return { allowed: true, retryAfterSec: 0 }
+  }
+
+  if (entry.count >= TUNNEL_REGISTER_MAX_REQUESTS) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)),
+    }
+  }
+
+  entry.count += 1
+  return { allowed: true, retryAfterSec: 0 }
+}
+
 export const agentsInternalRoutes: FastifyPluginAsync = async (
   fastify: FastifyInstance,
 ) => {
+  /**
+   * POST /internal/agent/tunnel/register
+   *
+   * مصادقة: AGENT_TOKEN فقط
+   *   Authorization: Bearer <token>
+   *   أو X-Agent-Token: <token>
+   *
+   * لا يستخدم JWT المستخدم ولا requirePermission
+   * محمي بـ rate limit صارم (10 طلبات / دقيقة لكل IP + توكن)
+   */
+  fastify.post('/tunnel/register', async (request, reply) => {
+    try {
+      const headers = request.headers as Record<
+        string,
+        string | string[] | undefined
+      >
+      const token = extractAgentToken(headers)
+
+      if (!token) {
+        return reply.status(401).send({
+          success: false,
+          error: {
+            code: 'INVALID_AGENT_TOKEN',
+            message: 'Missing agent token',
+            messageAr: 'توكن الـ Agent مفقود',
+          },
+        })
+      }
+
+      const tokenKey = createHash('sha256').update(token).digest('hex').slice(0, 16)
+      const rateKey = `${request.ip}:${tokenKey}`
+      const rate = checkTunnelRegisterRateLimit(rateKey)
+      if (!rate.allowed) {
+        reply.header('Retry-After', String(rate.retryAfterSec))
+        return reply.status(429).send({
+          success: false,
+          error: {
+            code: 'RATE_LIMITED',
+            message: 'Too many tunnel registration attempts. Try again later.',
+            messageAr: 'تم تجاوز الحد المسموح لتسجيل النفق. حاول لاحقًا.',
+          },
+        })
+      }
+
+      const body = tunnelRegisterBodySchema.parse(request.body ?? {})
+      const result = await registerTunnelPeer(fastify, token, body)
+
+      return reply.status(200).send({
+        success: true,
+        data: result,
+      })
+    } catch (err) {
+      return handleError(err, reply)
+    }
+  })
+
   /**
    * POST /internal/agent/heartbeat
    *
@@ -417,6 +531,8 @@ export const agentsInternalRoutes: FastifyPluginAsync = async (
 
       return reply.status(200).send({
         success: true,
+        ok: result.ok,
+        nextHeartbeatSec: result.nextHeartbeatSec,
         data: result,
       })
     } catch (err) {

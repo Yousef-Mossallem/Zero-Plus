@@ -152,7 +152,8 @@ function generateInviteToken(): string {
 }
 
 /**
- * يجلب الدور + المجموعات + الاستثناءات ويحسب permissions[]
+ * يجلب الدور + المجموعات + الاستثناءات + نسخة التوكن ويحسب permissions[]
+ * كل مسارات إصدار التوكن لازم تمرّ من هنا عشان tokenVersion يكون الحالي.
  */
 export async function loadUserPermissionContext(
   fastify: FastifyInstance,
@@ -164,6 +165,8 @@ export async function loadUserPermissionContext(
   email: string
   fullName: string
   isActive: boolean
+  organizationActive: boolean
+  tokenVersion: number
 }> {
   const user = await fastify.prisma.user.findUnique({
     where: { id: userId },
@@ -174,6 +177,8 @@ export async function loadUserPermissionContext(
       role: true,
       organizationId: true,
       isActive: true,
+      tokenVersion: true,
+      organization: { select: { isActive: true } },
       groupMemberships: {
         select: {
           group: {
@@ -209,11 +214,14 @@ export async function loadUserPermissionContext(
     email: user.email,
     fullName: user.fullName,
     isActive: user.isActive,
+    organizationActive: user.organization.isActive,
+    tokenVersion: user.tokenVersion,
   }
 }
 
 /**
  * يوقّع JWT بالصلاحيات (يستخدم signAccessToken من الـ plugin إن وُجد)
+ * tokenVersion إلزامي — مفيش إصدار توكن من غير نسخة الـ DB الحالية.
  */
 export function issueAccessToken(
   fastify: FastifyInstance,
@@ -224,7 +232,7 @@ export function issueAccessToken(
     organizationId: string
     permissions: string[]
     passkeyId?: string
-    tokenVersion?: number
+    tokenVersion: number
   },
 ): string {
   if (typeof fastify.signAccessToken === 'function') {
@@ -246,10 +254,8 @@ export function issueAccessToken(
     role: payload.role,
     organizationId: payload.organizationId,
     permissions: payload.permissions,
+    tokenVersion: payload.tokenVersion,
     ...(payload.passkeyId ? { passkeyId: payload.passkeyId } : {}),
-    ...(typeof payload.tokenVersion === 'number'
-      ? { tokenVersion: payload.tokenVersion }
-      : {}),
   })
 }
 
@@ -401,6 +407,7 @@ export async function registerFinish(
         fullName: true,
         role: true,
         organizationId: true,
+        tokenVersion: true,
         createdAt: true,
       },
     })
@@ -445,6 +452,7 @@ export async function registerFinish(
     organizationId: result.user.organizationId,
     permissions,
     passkeyId: result.passkey.id,
+    tokenVersion: result.user.tokenVersion,
   })
 
   return {
@@ -621,6 +629,7 @@ export async function loginFinish(
     organizationId: user.organizationId,
     permissions: ctx.permissions,
     passkeyId: passkey.id,
+    tokenVersion: ctx.tokenVersion,
   })
 
   return {
@@ -872,6 +881,7 @@ export async function teamInviteRegisterFinish(
     organizationId: result.user.organizationId,
     permissions: ctx.permissions,
     passkeyId: result.passkey.id,
+    tokenVersion: ctx.tokenVersion,
   })
 
   return {
@@ -1251,6 +1261,7 @@ export async function getMe(fastify: FastifyInstance, userId: string) {
 
 /**
  * إعادة إصدار توكن بعد تغيير صلاحيات المستخدم (من team.service)
+ * بيرفض الحساب المعطّل والمنظمة المعطّلة، وبيحمل نسخة الـ DB الحالية.
  */
 export async function refreshTokenForUser(
   fastify: FastifyInstance,
@@ -1259,6 +1270,7 @@ export async function refreshTokenForUser(
 ) {
   const ctx = await loadUserPermissionContext(fastify, userId)
   if (!ctx.isActive) throw new Error('ACCOUNT_DISABLED')
+  if (!ctx.organizationActive) throw new Error('ORGANIZATION_DISABLED')
 
   return issueAccessToken(fastify, {
     id: userId,
@@ -1267,6 +1279,7 @@ export async function refreshTokenForUser(
     organizationId: ctx.organizationId,
     permissions: ctx.permissions,
     passkeyId,
+    tokenVersion: ctx.tokenVersion,
   })
 }
 

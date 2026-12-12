@@ -27,7 +27,7 @@
 //   ونفس الكلام على مسار policies/resolve (بيرجّع server جواه originIp).
 // ==================================================================
 
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { Resolver } from "node:dns/promises";
 import {
   Prisma,
@@ -37,7 +37,12 @@ import {
 } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 
+import { GatewayClientError } from "../../lib/gateway.client.js";
 import { SocketEvents } from "../../plugins/socket.plugin.js";
+import {
+  AgentServiceError,
+  removeTunnelPeer,
+} from "../agents/agents.service.js";
 import {
   SETUP_MODE_ERRORS,
   buildDnsInstructions,
@@ -53,6 +58,7 @@ import {
   supportsFeature,
 } from "./servers.schema.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
+import { ensureOrganizationAIModel } from "../organizations/organizations.ai.js";
 import type {
   CreateServerInput,
   DnsCheckResult,
@@ -139,7 +145,7 @@ export interface ServerChange {
 
 /** (للتوافق) سيرفر + تعليمات DNS — لمسار ORIGIN فقط */
 export interface ServerWithDns {
-  server: Server;
+  server: SerializedServer;
   dns: DnsInstructions;
 }
 
@@ -150,7 +156,7 @@ export interface ServerWithDns {
  * (dns بيفضل مفتاح في الرد للتوافق، بس قيمته null لـ Guard)
  */
 export interface ServerWithSetup {
-  server: Server;
+  server: SerializedServer;
   setupMode: ServerSetupMode;
   dns: DnsInstructions | null;
   guard: GuardInstructions | null;
@@ -159,14 +165,14 @@ export interface ServerWithSetup {
 }
 
 export interface UpdateServerResult {
-  server: Server;
+  server: SerializedServer;
   changes: ServerChange[];
   resets: Array<"dnsVerification" | "originReachability">;
   dns?: DnsInstructions;
 }
 
 export interface ListServersResult {
-  servers: Server[];
+  servers: SerializedServer[];
   pagination: {
     total: number;
     page: number;
@@ -206,6 +212,9 @@ export interface ServerRealtimePayload {
   /** GUARD: حالة النفق وآخر نبضة (ORIGIN: false / null) */
   tunnelUp: boolean;
   lastAgentAt: string | null;
+  hostname: string | null;
+  agentVersion: string | null;
+  agentOs: Server["agentOs"];
   avgResponseTimeMs: number | null;
   currentLoadPercent: number | null;
   maxRequestsPerSecond: number | null;
@@ -229,6 +238,13 @@ type Broadcaster = (
 // Helpers
 // ==================================================================
 
+export const TRACKING_ID_BYTES = 16; // 16 bytes = 22 URL-safe base64url characters
+export const MAX_TRACKING_ID_ATTEMPTS = 5;
+
+export function generateTrackingId(): string {
+  return randomBytes(TRACKING_ID_BYTES).toString("base64url");
+}
+
 function isPrismaError(
   error: unknown,
   code: string,
@@ -236,6 +252,54 @@ function isPrismaError(
   return (
     error instanceof Prisma.PrismaClientKnownRequestError && error.code === code
   );
+}
+
+export function isTrackingIdUniqueViolation(error: unknown): boolean {
+  if (!isPrismaError(error, "P2002")) return false;
+  const target = error.meta?.target;
+  if (Array.isArray(target)) {
+    return target.includes("trackingId");
+  }
+  if (typeof target === "string") {
+    return target.includes("trackingId");
+  }
+  return false;
+}
+
+const GATEWAY_UNAVAILABLE_AGENT_CODES = new Set([
+  "GATEWAY_PEER_REMOVE_FAILED",
+  "GATEWAY_TUNNEL_CLIENT_NOT_CONFIGURED",
+]);
+
+const GATEWAY_UNAVAILABLE_CLIENT_CODES = new Set([
+  "GATEWAY_CONNECTION_ERROR",
+  "GATEWAY_TIMEOUT",
+  "GATEWAY_SERVER_ERROR",
+  "GATEWAY_CONFIG_ERROR",
+]);
+
+function isPeerAlreadyAbsentError(error: unknown): boolean {
+  return (
+    error instanceof GatewayClientError &&
+    error.code === "GATEWAY_CLIENT_ERROR" &&
+    error.statusCode === 404
+  );
+}
+
+function isGatewayUnavailableForCleanup(error: unknown): boolean {
+  if (
+    error instanceof AgentServiceError &&
+    GATEWAY_UNAVAILABLE_AGENT_CODES.has(error.code)
+  ) {
+    return true;
+  }
+  if (
+    error instanceof GatewayClientError &&
+    GATEWAY_UNAVAILABLE_CLIENT_CODES.has(error.code)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function domainExistsError(sameOrganization: boolean) {
@@ -358,6 +422,7 @@ function toGatewayPayload(s: Server): GatewayServerPayload {
     id: s.id,
     domain: s.domain,
     organizationId: s.organizationId,
+    trackingId: s.trackingId,
 
     // ORIGIN = توجيه مباشر للأصل | GUARD = توجيه عبر النفق
     setupMode: s.setupMode,
@@ -384,6 +449,30 @@ function toGatewayPayload(s: Server): GatewayServerPayload {
   };
 }
 
+export type SerializedServer = Omit<
+  Server,
+  "memTotalBytes" | "diskTotalBytes" | "tunnelRxBytes" | "tunnelTxBytes"
+> & {
+  memTotalBytes: string | null;
+  diskTotalBytes: string | null;
+  tunnelRxBytes: string | null;
+  tunnelTxBytes: string | null;
+};
+
+export function serializeServer(server: Server): SerializedServer {
+  return {
+    ...server,
+    memTotalBytes:
+      server.memTotalBytes !== null ? server.memTotalBytes.toString() : null,
+    diskTotalBytes:
+      server.diskTotalBytes !== null ? server.diskTotalBytes.toString() : null,
+    tunnelRxBytes:
+      server.tunnelRxBytes !== null ? server.tunnelRxBytes.toString() : null,
+    tunnelTxBytes:
+      server.tunnelTxBytes !== null ? server.tunnelTxBytes.toString() : null,
+  };
+}
+
 type RealtimeSource = Pick<
   Server,
   | "id"
@@ -397,6 +486,9 @@ type RealtimeSource = Pick<
   | "originReachable"
   | "tunnelUp"
   | "lastAgentAt"
+  | "hostname"
+  | "agentVersion"
+  | "agentOs"
   | "avgResponseTimeMs"
   | "currentLoadPercent"
   | "maxRequestsPerSecond"
@@ -408,7 +500,7 @@ type RealtimeSource = Pick<
   | "updatedAt"
 >;
 
-function toRealtimePayload(
+export function toRealtimePayload(
   s: RealtimeSource,
   action: ServerRealtimePayload["action"],
   previousStatus?: ServerStatus,
@@ -425,6 +517,9 @@ function toRealtimePayload(
     originReachable: s.originReachable,
     tunnelUp: s.tunnelUp,
     lastAgentAt: s.lastAgentAt ? s.lastAgentAt.toISOString() : null,
+    hostname: s.hostname ?? null,
+    agentVersion: s.agentVersion ?? null,
+    agentOs: s.agentOs ?? null,
     avgResponseTimeMs: s.avgResponseTimeMs,
     currentLoadPercent: s.currentLoadPercent,
     maxRequestsPerSecond: s.maxRequestsPerSecond,
@@ -532,6 +627,25 @@ export class ServersService {
     } catch (err) {
       this.fastify.log.warn({ err }, "Failed to create notification");
     }
+  }
+
+  /**
+   * يضمن طلب تجهيز موديل الـ AI للشركة بدون ما يعطّل دورة حياة السيرفر.
+   *
+   * ما بنستناش الطلب (fire-and-forget): الدالة المركزية ذرّية على مستوى
+   * قاعدة البيانات، فالتكرار آمن، وأي فشل في الـ AI service ما بيأثرش على
+   * الإنشاء ولا على معالجة تقارير الصحة.
+   */
+  private requestOrganizationAIModel(
+    organizationId: string,
+    trigger: string,
+  ): void {
+    void ensureOrganizationAIModel({
+      organizationId,
+      prisma: this.fastify.prisma,
+      log: this.fastify.log,
+      trigger,
+    });
   }
 
   // ================================================================
@@ -660,7 +774,7 @@ export class ServersService {
     const setup = buildSetupInstructions(server, readDnsConfig());
 
     return {
-      server,
+      server: serializeServer(server),
       setupMode: setup.setupMode,
       dns: setup.dns,
       guard: setup.guard,
@@ -714,43 +828,73 @@ export class ServersService {
       throw domainExistsError(existing.organizationId === organizationId);
     }
 
-    try {
-      const server = await prisma.server.create({
-        data: {
-          organizationId,
-          domain: input.domain,
-          setupMode: input.setupMode,
-          // GUARD: originIp = null دايمًا (الـ schema بتضمن ده)
-          originIp: input.originIp,
-          originPort: input.originPort,
-          sslEnabled: input.sslEnabled,
-          ...(input.mode !== undefined && { mode: input.mode }),
-        },
-      });
+    let server: Server | undefined;
 
-      if (server.setupMode === "ORIGIN") {
-        // قياس الأصل تلقائي (مش بينتظر نتيجته)
-        this.probeGateway(server, this.probeModeFor(server)).catch((err) => {
-          this.fastify.log.warn(
-            { err, serverId: server.id },
-            "Gateway probe failed to start",
-          );
+    for (let attempt = 1; attempt <= MAX_TRACKING_ID_ATTEMPTS; attempt++) {
+      try {
+        server = await prisma.server.create({
+          data: {
+            organizationId,
+            domain: input.domain,
+            setupMode: input.setupMode,
+            trackingId: generateTrackingId(),
+            // GUARD: originIp = null دايمًا (الـ schema بتضمن ده)
+            originIp: input.originIp,
+            originPort: input.originPort,
+            sslEnabled: input.sslEnabled,
+            ...(input.mode !== undefined && { mode: input.mode }),
+          },
         });
+        break;
+      } catch (error) {
+        if (isTrackingIdUniqueViolation(error)) {
+          if (attempt < MAX_TRACKING_ID_ATTEMPTS) {
+            continue;
+          }
+          throw new ServerServiceError(
+            "تعذر إنشاء معرف تتبع فريد للسيرفر، حاول مرة أخرى",
+            500,
+            "TRACKING_ID_GENERATION_FAILED",
+          );
+        }
+        if (isPrismaError(error, "P2002")) throw domainExistsError(false);
+        throw error;
       }
-      // GUARD: لا probeGateway هنا إطلاقًا — التفعيل بعدين عن طريق enable-tunnel
-
-      this.emitServerStatus(toRealtimePayload(server, "created"));
-
-      return this.buildSetupPayload(
-        server,
-        server.setupMode === "GUARD"
-          ? "تم إضافة السيرفر. الخطوة التالية: فعّل الـ Guard (النفق) لتوليد توكن الـ Agent وأمر التثبيت."
-          : "تم إضافة السيرفر. اتبع تعليمات الـ DNS لتفعيل الحماية.",
-      );
-    } catch (error) {
-      if (isPrismaError(error, "P2002")) throw domainExistsError(false);
-      throw error;
     }
+
+    if (!server) {
+      throw new ServerServiceError(
+        "تعذر إنشاء معرف تتبع فريد للسيرفر، حاول مرة أخرى",
+        500,
+        "TRACKING_ID_GENERATION_FAILED",
+      );
+    }
+
+    if (server.setupMode === "ORIGIN") {
+      // قياس الأصل تلقائي (مش بينتظر نتيجته)
+      this.probeGateway(server, this.probeModeFor(server)).catch((err) => {
+        this.fastify.log.warn(
+          { err, serverId: server.id },
+          "Gateway probe failed to start",
+        );
+      });
+    }
+    // GUARD: لا probeGateway هنا إطلاقًا — التفعيل بعدين عن طريق enable-tunnel
+
+    this.emitServerStatus(toRealtimePayload(server, "created"));
+
+    // تجهيز موديل الـ AI بعد ما صف السيرفر يتسجّل (مفيش transaction هنا).
+    // الـ AI service شاحن base templates لكل الأحجام (small/medium/large)
+    // والـ worker بينسخ القالب وبيتخطّى التدريب لو الموديل دافي (n_learned >= 50)،
+    // فالتجهيز المبكر هنا رخيص وبيوفّر وقت. الطلب fire-and-forget وما بيعطّلش الإنشاء.
+    this.requestOrganizationAIModel(server.organizationId, "server.created");
+
+    return this.buildSetupPayload(
+      server,
+      server.setupMode === "GUARD"
+        ? "تم إضافة السيرفر. الخطوة التالية: ثبّت الـ Agent وفعّل النفق، ثم أكمل إعداد الـ DNS للتحقق والتوجيه."
+        : "تم إضافة السيرفر. اتبع تعليمات الـ DNS لتفعيل الحماية.",
+    );
   }
 
   async listServers(
@@ -815,7 +959,7 @@ export class ServersService {
     const totalPages = Math.ceil(total / query.limit);
 
     return {
-      servers,
+      servers: servers.map(serializeServer),
       pagination: {
         total,
         page: query.page,
@@ -832,8 +976,8 @@ export class ServersService {
   async getServerById(
     organizationId: string,
     serverId: string,
-  ): Promise<Server> {
-    return this.findOwned(organizationId, serverId);
+  ): Promise<SerializedServer> {
+    return serializeServer(await this.findOwned(organizationId, serverId));
   }
 
   /**
@@ -847,12 +991,15 @@ export class ServersService {
     const server = await this.findOwned(organizationId, serverId);
     this.requireFeature(server, "DNS_INSTRUCTIONS");
 
-    return { server, dns: buildDnsInstructions(server, readDnsConfig()) };
+    return {
+      server: serializeServer(server),
+      dns: buildDnsInstructions(server, readDnsConfig()),
+    };
   }
 
   /**
    * خطوات الإعداد حسب وضع السيرفر (GET /servers/:id/setup):
-   *   ORIGIN → dns | GUARD → guard (خطوات النفق)
+   *   ORIGIN → dns | GUARD → guard (تثبيت الـ Agent + تعليمات الـ DNS)
    */
   async getSetupInstructions(
     organizationId: string,
@@ -863,7 +1010,7 @@ export class ServersService {
     return this.buildSetupPayload(
       server,
       server.setupMode === "GUARD"
-        ? "خطوات تفعيل الـ Guard (النفق)."
+        ? "خطوات تفعيل الـ Guard (تثبيت الـ Agent وإعداد الـ DNS)."
         : "تعليمات الـ DNS.",
     );
   }
@@ -908,7 +1055,7 @@ export class ServersService {
     track("mode", current.mode, fields.mode);
 
     if (changes.length === 0) {
-      return { server: current, changes, resets: [] };
+      return { server: serializeServer(current), changes, resets: [] };
     }
 
     const changed = new Set(changes.map((c) => c.field));
@@ -939,8 +1086,8 @@ export class ServersService {
       (data as Record<string, unknown>)[change.field] = change.to;
     }
 
-    // تغيير الدومين: DNS بيتصفّر لـ ORIGIN بس (Guard مالوش DNS/توجيه)
-    if (domainChanged && isOrigin) {
+    // تغيير الدومين: تصفير التحقق من DNS للـ ORIGIN والـ GUARD (حالة Guard بتتحدد من صحة الـ Agent فقط)
+    if (domainChanged) {
       data.verificationToken = randomUUID();
       data.dnsVerified = false;
       data.dnsVerifiedAt = null;
@@ -991,13 +1138,12 @@ export class ServersService {
       }
 
       return {
-        server,
+        server: serializeServer(server),
         changes,
         resets,
-        ...(domainChanged &&
-          isOrigin && {
-            dns: buildDnsInstructions(server, readDnsConfig()),
-          }),
+        ...(domainChanged && {
+          dns: buildDnsInstructions(server, readDnsConfig()),
+        }),
       };
     } catch (error) {
       if (isPrismaError(error, "P2002")) throw domainExistsError(false);
@@ -1026,6 +1172,38 @@ export class ServersService {
     }
 
     const deletedEvents = server._count.securityEvents;
+
+    // GUARD servers with a registered tunnel peer: best-effort cleanup on Gateway
+    // before deleting the DB record (outside any DB transaction).
+    if (server.setupMode === "GUARD" && server.tunnelPublicKey) {
+      try {
+        await removeTunnelPeer(this.fastify, serverId, {
+          strictGatewaySync: true,
+        });
+      } catch (error) {
+        if (isPeerAlreadyAbsentError(error)) {
+          this.fastify.log.info(
+            { serverId, domain: server.domain, organizationId },
+            "GUARD tunnel peer already absent on Gateway during server deletion",
+          );
+        } else if (isGatewayUnavailableForCleanup(error)) {
+          this.fastify.log.warn(
+            {
+              serverId,
+              domain: server.domain,
+              organizationId,
+              code:
+                error instanceof Error && "code" in error
+                  ? error.code
+                  : undefined,
+            },
+            "Gateway unavailable during GUARD tunnel peer cleanup; continuing server deletion (reconciliation will remove orphaned peer)",
+          );
+        } else {
+          throw error;
+        }
+      }
+    }
 
     try {
       await this.fastify.prisma.server.delete({ where: { id: serverId } });
@@ -1063,11 +1241,15 @@ export class ServersService {
     organizationId: string,
     serverId: string,
     enabled: boolean,
-  ): Promise<Server> {
+  ): Promise<SerializedServer> {
     const server = await this.findOwned(organizationId, serverId);
 
-    if (enabled && server.status === "MAINTENANCE") return server;
-    if (!enabled && server.status !== "MAINTENANCE") return server;
+    if (enabled && server.status === "MAINTENANCE") {
+      return serializeServer(server);
+    }
+    if (!enabled && server.status !== "MAINTENANCE") {
+      return serializeServer(server);
+    }
 
     const updated = await this.fastify.prisma.server.update({
       where: { id: serverId },
@@ -1079,7 +1261,14 @@ export class ServersService {
       toRealtimePayload(updated, "status_changed", server.status),
     );
 
-    return updated;
+    if (server.status !== "ONLINE" && updated.status === "ONLINE") {
+      this.requestOrganizationAIModel(
+        organizationId,
+        "server.maintenance_disabled",
+      );
+    }
+
+    return serializeServer(updated);
   }
 
   // ================================================================
@@ -1167,11 +1356,13 @@ export class ServersService {
     let status = server.status;
     if (Object.keys(patch).length > 0) {
       if (server.status !== "MAINTENANCE") {
-        // ORIGIN فقط هنا (الـ Guard مرفوض فوق) → طبقة الأورجن صريحة
-        status = computeOriginStatus({
+        status = computeServerStatus({
+          setupMode: server.setupMode,
           gatewayReachable,
           originReachable: server.originReachable,
           avgResponseTimeMs: server.avgResponseTimeMs,
+          tunnelUp: server.tunnelUp,
+          lastAgentAt: server.lastAgentAt,
         });
         if (status !== server.status) patch.status = status;
       }
@@ -1185,12 +1376,22 @@ export class ServersService {
         toRealtimePayload(updated, "verified", server.status),
       );
 
-      // أول ما الملكية تتثبت → full probe
-      if (patch.dnsVerified === true) {
+      // أول ما الملكية تتثبت → full probe (ORIGIN فقط)
+      if (
+        patch.dnsVerified === true &&
+        supportsFeature(updated.setupMode, "ORIGIN_PROBE")
+      ) {
         this.probeGateway(updated, "full").catch((err) =>
           this.fastify.log.warn({ err, serverId }, "Full probe failed to start"),
         );
       }
+    }
+
+    if (server.status !== "ONLINE" && status === "ONLINE") {
+      this.requestOrganizationAIModel(
+        server.organizationId,
+        "server.dns_verified",
+      );
     }
 
     return {
@@ -1564,6 +1765,11 @@ export class ServersService {
           warnAt: result.capacityWarning.warnAt,
         },
       });
+    }
+
+    // بعد ما الـ transaction يـ commit: الانتقال لـ ONLINE يضمن تجهيز موديل الشركة
+    if (result.previousStatus !== "ONLINE" && result.status === "ONLINE") {
+      this.requestOrganizationAIModel(organizationId, "server.health_report");
     }
 
     return {

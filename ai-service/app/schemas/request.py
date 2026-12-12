@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
@@ -236,6 +237,131 @@ class GatewayOutcomePayload(BaseModel):
 
 
 # =============================================================================
+# Step 52 — Behavior attribute contract (mirrors gateway Step 44)
+# =============================================================================
+
+BEHAVIOR_FEATURE_SCHEMA_VERSION = 1
+
+BEHAVIOR_ALLOWED_ATTRIBUTES: frozenset[str] = frozenset({
+    "pointerSpeedMeanPxPerSec",
+    "pointerSpeedVariance",
+    "pointerStraightLineRatio",
+    "pointerDirectionChangeRate",
+    "pointerStopCount",
+    "pointerStopDurationVariance",
+    "pointerSampleIntervalVariability",
+    "clickIntervalMs",
+    "clickIntervalVariabilityMs",
+    "clicksPerPage",
+    "rageClickCountPerPage",
+    "movementBeforeClickRatio",
+    "scrollDepthPercent",
+    "scrollSpeedPercentPerSec",
+    "scrollSpeedVariability",
+    "scrollMechanicalPatternScore",
+    "dwellMs",
+    "dwellMinMs",
+    "dwellMaxMs",
+    "dwellVarianceMs",
+    "shortDwellRatio",
+    "identicalDwellCount",
+    "pageNavigationsPerMinute",
+    "pageViewIntervalMs",
+    "eventsPerBatch",
+    "longPauseCountPerSession",
+    "distinctPageCount",
+    "batchDurationMs",
+    "timestampOrderViolations",
+    "observationsPerSecond",
+    "summaryIntegrity",
+})
+
+BEHAVIOR_MAX_ATTRIBUTE_COUNT = len(BEHAVIOR_ALLOWED_ATTRIBUTES)
+
+BEHAVIOR_ALLOWED_DEVICE_TYPES: frozenset[str] = frozenset({
+    "unknown", "mouse", "touch", "keyboard",
+})
+
+
+class BehaviorPayload(BaseModel):
+    """
+    Step 52 — Optional behavior analytics data from the Gateway pipeline.
+    Strict validation: allowlist attributes, finite numerics only.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    attributes: Dict[str, float] = Field(
+        default_factory=dict,
+        description="Behavior feature values keyed by allowed attribute name",
+    )
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    batch_number: int = Field(..., ge=0)
+    feature_version: int = Field(..., ge=1)
+    device_type: str = Field(...)
+
+    @field_validator("attributes", mode="before")
+    @classmethod
+    def validate_attributes(cls, v: Any) -> Any:
+        if not isinstance(v, dict):
+            raise ValueError("attributes must be a dictionary")
+        if len(v) > BEHAVIOR_MAX_ATTRIBUTE_COUNT:
+            raise ValueError(
+                f"attributes count {len(v)} exceeds maximum {BEHAVIOR_MAX_ATTRIBUTE_COUNT}"
+            )
+        for key, val in v.items():
+            if key not in BEHAVIOR_ALLOWED_ATTRIBUTES:
+                raise ValueError(f"unknown behavior attribute: {key}")
+            if isinstance(val, bool):
+                raise ValueError(f"boolean is not accepted as numeric value for {key}")
+            if not isinstance(val, (int, float)):
+                raise ValueError(f"attribute {key} must be a numeric value, got {type(val).__name__}")
+            if math.isnan(val) or math.isinf(val):
+                raise ValueError(f"attribute {key} must be finite")
+        return v
+
+    @field_validator("device_type", mode="before")
+    @classmethod
+    def validate_device_type(cls, v: Any) -> Any:
+        if not isinstance(v, str):
+            raise ValueError("device_type must be a string")
+        v = v.strip()
+        if v not in BEHAVIOR_ALLOWED_DEVICE_TYPES:
+            raise ValueError(
+                f"device_type must be one of {sorted(BEHAVIOR_ALLOWED_DEVICE_TYPES)}, got '{v}'"
+            )
+        return v
+
+    @field_validator("feature_version", mode="before")
+    @classmethod
+    def validate_feature_version(cls, v: Any) -> Any:
+        if isinstance(v, bool):
+            raise ValueError("feature_version must be an integer, not boolean")
+        if not isinstance(v, int):
+            raise ValueError("feature_version must be an integer")
+        return v
+
+    @field_validator("batch_number", mode="before")
+    @classmethod
+    def validate_batch_number(cls, v: Any) -> Any:
+        if isinstance(v, bool):
+            raise ValueError("batch_number must be an integer, not boolean")
+        if not isinstance(v, int):
+            raise ValueError("batch_number must be an integer")
+        return v
+
+    @field_validator("confidence", mode="before")
+    @classmethod
+    def validate_confidence(cls, v: Any) -> Any:
+        if isinstance(v, bool):
+            raise ValueError("confidence must be a number, not boolean")
+        if not isinstance(v, (int, float)):
+            raise ValueError("confidence must be a numeric value")
+        if math.isnan(v) or math.isinf(v):
+            raise ValueError("confidence must be finite")
+        return v
+
+
+# =============================================================================
 # Top-level request — one schema for both phases
 # =============================================================================
 
@@ -314,6 +440,14 @@ class AnalyzeRequest(BaseModel):
     js_challenge: Optional[JsChallengeTelemetry] = None
     advanced_fingerprint: Optional[AdvancedFingerprintTelemetry] = None
     clearance: Optional[ClearancePayload] = None
+
+    # ------------------------------------------------------------------
+    # Step 52 — Behavior analytics (optional, from Gateway pipeline)
+    # ------------------------------------------------------------------
+    behavior: Optional[BehaviorPayload] = Field(
+        default=None,
+        description="Optional behavior feature data from the Gateway behavior pipeline",
+    )
 
     # ------------------------------------------------------------------
     # Continuity

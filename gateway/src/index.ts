@@ -4,7 +4,26 @@
 // ======================================================
 
 import { config } from './config'
-import { startServer } from './server'
+import { startServer, shutdownServer } from './server'
+
+let signalHandled = false
+
+function handleShutdownSignal(signal: NodeJS.Signals): void {
+  if (signalHandled) return
+  signalHandled = true
+
+  void shutdownServer(signal)
+    .then(() => {
+      process.exit(0)
+    })
+    .catch((err) => {
+      console.error('[Gateway] Error during shutdown:', (err as Error).message)
+      process.exit(1)
+    })
+}
+
+process.once('SIGINT', () => handleShutdownSignal('SIGINT'))
+process.once('SIGTERM', () => handleShutdownSignal('SIGTERM'))
 
 process.on('uncaughtException', (err) => {
   console.error('[FATAL] Uncaught Exception:')

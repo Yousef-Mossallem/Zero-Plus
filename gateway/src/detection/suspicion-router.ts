@@ -24,6 +24,7 @@
 
 import { resolveBan } from '../core/policy.engine';
 import type { CompanyPolicy, PolicyDecision } from '../core/policy.engine';
+import { BEHAVIOR_CONFIDENCE_THRESHOLDS } from '../behavior/thresholds';
 
 // ------------------------------------------------------------------
 // الحدود — مصدر واحد داخل الملف (مطابقة risk.engine: 30 / 60 / 80)
@@ -57,7 +58,8 @@ export type RouteReason =
   | 'high_risk'
   | 'critical_risk'
   | 'invalid_score'
-  | 'forced_route';
+  | 'forced_route'
+  | 'behavior_strong_evidence';
 
 // ------------------------------------------------------------------
 // المدخلات / المخرجات
@@ -79,6 +81,17 @@ export interface RouteInput {
    */
   forceRoute?: InspectionRoute | null;
   forceIgnoreBlacklist?: boolean;
+
+  /**
+   * Step 56 — Behavior-triggered challenge fields.
+   * When all behavior eligibility conditions are satisfied,
+   * the router forces advanced_fingerprint_check.
+   */
+  behaviorTrackingEnabled?: boolean;
+  isAllowlisted?: boolean;
+  behaviorStrongEvidence?: boolean;
+  behaviorConfidence?: number | null;
+  behaviorRecentSuccessfulChallenge?: boolean;
 }
 
 export interface RouteDecision {
@@ -178,12 +191,31 @@ function decision(
 // ------------------------------------------------------------------
 
 /**
+ * Step 56 — Check whether behavior strong evidence qualifies for
+ * a forced advanced challenge.
+ */
+export function isBehaviorChallengeEligible(input: RouteInput): boolean {
+  if (input.behaviorTrackingEnabled !== true) return false;
+  if (input.isAllowlisted === true) return false;
+  if (input.isBlacklisted) return false;
+  if (input.behaviorRecentSuccessfulChallenge === true) return false;
+  if (input.behaviorStrongEvidence !== true) return false;
+
+  const confidence = input.behaviorConfidence;
+  if (typeof confidence !== 'number' || !Number.isFinite(confidence)) return false;
+  if (confidence < BEHAVIOR_CONFIDENCE_THRESHOLDS.minimumToEscalate) return false;
+
+  return true;
+}
+
+/**
  * ترتيب جوهري:
  *   1) قائمة سوداء (إلا إذا force مع ignore)
- *   2) forceRoute اختياري (اختبار / طبقة app بعد دمج AI)
- *   3) درجة غير صالحة → advanced (لا حظر بسبب خلل داخلي)
- *   4) نطاقات من الأدنى للأعلى
- *   5) critical → ban عبر resolveBan(degree)
+ *   2) Step 56: سلوك قوي → تحدي متقدم (شروط محددة)
+ *   3) forceRoute اختياري (اختبار / طبقة app بعد دمج AI)
+ *   4) درجة غير صالحة → advanced (لا حظر بسبب خلل داخلي)
+ *   5) نطاقات من الأدنى للأعلى
+ *   6) critical → ban عبر resolveBan(degree)
  */
 export function routeSuspicion(input: RouteInput): RouteDecision {
   const {
@@ -205,7 +237,17 @@ export function routeSuspicion(input: RouteInput): RouteDecision {
     });
   }
 
-  // (2) إجبار مسار (بعد ما app يطبّق future/AI إن لزم)
+  // (2) Step 56 — Behavior strong evidence → forced advanced challenge
+  if (isBehaviorChallengeEligible(input)) {
+    return decision({
+      route: 'advanced_fingerprint_check',
+      reason: 'behavior_strong_evidence',
+      normalizedScore: clampScore(riskScore),
+      band: bandForRouteScore(clampScore(riskScore)),
+    });
+  }
+
+  // (3) إجبار مسار (بعد ما app يطبّق future/AI إن لزم)
   if (
     forceRoute === 'silent_js_challenge' ||
     forceRoute === 'rate_limit_with_challenge' ||
@@ -233,7 +275,7 @@ export function routeSuspicion(input: RouteInput): RouteDecision {
     });
   }
 
-  // (3) درجة تالفة
+  // (4) درجة تالفة
   const normalizedScore = clampScore(riskScore);
   if (normalizedScore === null) {
     return decision({
@@ -244,7 +286,7 @@ export function routeSuspicion(input: RouteInput): RouteDecision {
     });
   }
 
-  // (4) نطاقات — الحدود شاملة
+  // (5) نطاقات — الحدود شاملة
   if (normalizedScore <= ROUTE_BOUNDARIES.silentMax) {
     return decision({
       route: 'silent_js_challenge',
@@ -272,7 +314,7 @@ export function routeSuspicion(input: RouteInput): RouteDecision {
     });
   }
 
-  // (5) 81+
+  // (6) 81+
   return decision({
     route: 'ban',
     reason: 'critical_risk',
@@ -321,4 +363,5 @@ export default {
   routeToActionHint,
   summarizeRoute,
   assertDefaultBoundaries,
+  isBehaviorChallengeEligible,
 };

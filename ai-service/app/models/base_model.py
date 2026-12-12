@@ -32,6 +32,7 @@ PathLike = Union[str, Path]
 class ModelKind(str, Enum):
     ANOMALY = "anomaly"
     SURGE = "surge"
+    BEHAVIOR = "behavior"  # Step 80
     GENERIC = "generic"
 
 

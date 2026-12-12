@@ -39,6 +39,35 @@ const FILTER_ROLES: TeamRole[] = ['OWNER', 'ADMIN', 'ANALYST', 'VIEWER']
 
 type Notify = (type: 'success' | 'error', text: string) => void
 
+// ------------------------------------------------------------------
+// Contract guards — الـ Backend بيرجّع { id, groups[], overrides[], permissions[] }
+// في كل من GET /team/members و GET /team/members/:id (راجع team.service.ts).
+// بنتحقق من الشكل مرة واحدة عند الحدود بدل ما نخمّن جوه الـ Components.
+// ------------------------------------------------------------------
+
+/** عضو مكتمل (تفاصيل): لازم id + المصفوفات التلاتة */
+function isFullMember(x: unknown): x is TeamMember {
+  const m = x as Partial<TeamMember> | null
+  return (
+    !!m &&
+    typeof m.id === 'string' &&
+    Array.isArray(m.groups) &&
+    Array.isArray(m.overrides) &&
+    Array.isArray(m.permissions)
+  )
+}
+
+/** صف في القائمة: لازم id + groups */
+function isListMember(x: unknown): x is TeamMember {
+  const m = x as Partial<TeamMember> | null
+  return !!m && typeof m.id === 'string' && Array.isArray(m.groups)
+}
+
+function isGroup(x: unknown): x is TeamGroup {
+  const g = x as Partial<TeamGroup> | null
+  return !!g && typeof g.id === 'string' && typeof g.name === 'string'
+}
+
 const selectCls =
   'rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-cyan-500/50 disabled:opacity-50 [&>option]:bg-[#0b1224]'
 
@@ -64,7 +93,7 @@ function MemberRow({
   const { t } = useTranslation('team')
   const isSelf = member.id === currentUserId
   const canToggle = canManage && member.role !== 'OWNER' && !isSelf
-  const groups = Array.isArray(member.groups) ? member.groups : []
+  const { groups } = member
 
   return (
     <tr
@@ -141,7 +170,7 @@ function MemberCard({
   const { t } = useTranslation('team')
   const isSelf = member.id === currentUserId
   const canToggle = canManage && member.role !== 'OWNER' && !isSelf
-  const groups = Array.isArray(member.groups) ? member.groups : []
+  const { groups } = member
   return (
     <div
       role="button"
@@ -209,7 +238,7 @@ function MemberDrawer({
 }) {
   const { t, i18n } = useTranslation('team')
   const isAr = i18n.language?.startsWith('ar')
-  // Defensive defaults so .length / .map never crash if a partial payload slips through
+  // member اتحقق منه بـ isFullMember قبل ما الـ Drawer يتفتح، لكن نحافظ على قيم افتراضية آمنة
   const groups = Array.isArray(member.groups) ? member.groups : []
   const overrides = Array.isArray(member.overrides) ? member.overrides : []
   const permissions = Array.isArray(member.permissions) ? member.permissions : []
@@ -223,28 +252,52 @@ function MemberDrawer({
   const [groupIds, setGroupIds] = useState<string[]>(() => groups.map((g) => g.id))
   const [ovPerm, setOvPerm] = useState('')
   const [ovDeny, setOvDeny] = useState(false)
+  const [showAllPerms, setShowAllPerms] = useState(false)
   const [busy, setBusy] = useState<'role' | 'groups' | 'override' | 'toggle' | null>(null)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    setRoleValue(
+      EDITABLE_ROLES.includes(member.role as EditableRole) ? (member.role as EditableRole) : 'VIEWER',
+    )
+    setGroupIds((Array.isArray(member.groups) ? member.groups : []).map((g) => g.id))
+  }, [member.id, member.role, member.groups])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prev
+    }
+  }, [onClose])
 
   const initialGroups = groups.map((g) => g.id).sort().join(',')
   const groupsDirty = [...groupIds].sort().join(',') !== initialGroups
 
   const run = async (
     key: 'role' | 'groups' | 'override' | 'toggle',
-    fn: () => Promise<TeamMember | void>,
+    fn: () => Promise<unknown>,
     okMsg: string,
     failMsg: string,
-  ) => {
+  ): Promise<boolean> => {
     setBusy(key)
     setError('')
     try {
-      const updated = await fn()
+      const result = await fn()
       notify('success', okMsg)
-      onMemberChanged(updated ?? null)
+      // activate/deactivate بيرجّعوا { ok: true } مش عضو → null = أعد التحميل من GET /members/:id
+      onMemberChanged(isFullMember(result) ? result : null)
+      return true
     } catch (err) {
       const msg = getTeamErrorMessage(err, failMsg)
       setError(msg)
       notify('error', msg)
+      return false
     } finally {
       setBusy(null)
     }
@@ -267,14 +320,18 @@ function MemberDrawer({
     void run('role', () => updateMemberRole(member.id, roleValue), t('members.notice.roleChanged'), t('members.errors.changeRole'))
   }
 
-  const addOverride = () => {
+  const addOverride = async () => {
     if (!ovPerm) return
-    void run(
+    const ok = await run(
       'override',
       () => patchMemberOverride(member.id, { permission: ovPerm, isDeny: ovDeny }),
       t('members.notice.overrideSaved'),
       t('members.errors.override'),
-    ).then(() => setOvPerm(''))
+    )
+    if (ok) {
+      setOvPerm('')
+      setOvDeny(false)
+    }
   }
 
   const removeOverride = (permission: string) => {
@@ -379,13 +436,30 @@ function MemberDrawer({
 
           {/* Effective permissions */}
           <div className="space-y-2">
-            <p className={label}>{t('members.effectivePermissions', { count: permissions.length })}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className={label}>{t('members.effectivePermissions', { count: permissions.length })}</p>
+              {permissions.length > 20 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllPerms((v) => !v)}
+                  className="text-xs text-cyan-400 hover:text-cyan-300"
+                >
+                  {showAllPerms ? t('members.showLessPermissions') : t('members.showAllPermissions')}
+                </button>
+              )}
+            </div>
             <div className="flex flex-wrap gap-1" dir="ltr">
-              {permissions.slice(0, 20).map((p) => (
+              {(showAllPerms ? permissions : permissions.slice(0, 20)).map((p) => (
                 <span key={p} className="rounded-md bg-indigo-500/8 px-1.5 py-0.5 font-mono text-[10px] text-indigo-300">{p}</span>
               ))}
-              {permissions.length > 20 && (
-                <span className="text-xs text-slate-500">{t('members.morePermissions', { count: permissions.length - 20 })}</span>
+              {!showAllPerms && permissions.length > 20 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllPerms(true)}
+                  className="text-xs text-slate-400 hover:text-cyan-300"
+                >
+                  {t('members.morePermissions', { count: permissions.length - 20 })}
+                </button>
               )}
             </div>
           </div>
@@ -426,7 +500,7 @@ function MemberDrawer({
                   <option value="grant">{t('members.grant')}</option>
                   <option value="deny">{t('members.deny')}</option>
                 </select>
-                <Button size="sm" variant="outline" icon={Plus} loading={busy === 'override'} disabled={busy !== null || !ovPerm} onClick={addOverride}>
+                <Button size="sm" variant="outline" icon={Plus} loading={busy === 'override'} disabled={busy !== null || !ovPerm} onClick={() => void addOverride()}>
                   {t('members.addOverride')}
                 </Button>
               </div>
@@ -486,7 +560,10 @@ export default function MembersTab() {
   const [togglingId, setTogglingId] = useState<string | null>(null)
   const openReq = useRef(0)
 
+  const listReq = useRef(0)
+
   const fetchMembers = useCallback(async () => {
+    const reqId = ++listReq.current
     setLoading(true)
     setError('')
     try {
@@ -498,12 +575,17 @@ export default function MembersTab() {
         groupId: groupFilter || undefined,
         isActive: statusFilter === '' ? undefined : statusFilter === 'active',
       })
+      if (reqId !== listReq.current) return
+      if (!Array.isArray(res?.items) || !res.items.every(isListMember)) {
+        console.error('[team] listMembers: unexpected payload shape', res)
+        throw new Error('INVALID_MEMBERS_PAYLOAD')
+      }
       setMembers(res.items)
-      setTotal(res.total)
+      setTotal(typeof res.total === 'number' ? res.total : res.items.length)
     } catch (err) {
-      setError(getTeamErrorMessage(err, t('members.errors.load')))
+      if (reqId === listReq.current) setError(getTeamErrorMessage(err, t('members.errors.load')))
     } finally {
-      setLoading(false)
+      if (reqId === listReq.current) setLoading(false)
     }
   }, [page, dq, roleFilter, groupFilter, statusFilter, t])
 
@@ -517,8 +599,30 @@ export default function MembersTab() {
 
   // مجموعات + كتالوج مرة واحدة (للفلتر والـ Drawer)
   useEffect(() => {
-    listGroups({ limit: 100 }).then((r) => setAllGroups(r.items)).catch(() => undefined)
-    if (canManage) getPermissionsCatalog().then(setCatalog).catch(() => undefined)
+    let cancelled = false
+    listGroups({ limit: 100 })
+      .then((r) => {
+        if (cancelled) return
+        if (!Array.isArray(r?.items)) {
+          // العقد: GET /team/groups → { items: Group[], page, limit, total }
+          console.error('[team] listGroups: unexpected payload shape', r)
+          show('error', t('members.errors.loadGroups'))
+          return
+        }
+        setAllGroups(r.items.filter(isGroup))
+      })
+      .catch((err) => {
+        if (!cancelled) show('error', getTeamErrorMessage(err, t('members.errors.loadGroups')))
+      })
+    if (canManage) {
+      getPermissionsCatalog()
+        .then((c) => { if (!cancelled) setCatalog(c) })
+        .catch((err) => {
+          if (!cancelled) show('error', getTeamErrorMessage(err, t('members.errors.loadCatalog')))
+        })
+    }
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canManage])
 
   // الـ Drawer مش بيتفتح غير بعد ما بيانات العضو الكاملة توصل
@@ -527,7 +631,12 @@ export default function MembersTab() {
     setOpeningId(m.id)
     try {
       const full = await getMember(m.id)
-      if (id === openReq.current) setSelected(full)
+      if (id !== openReq.current) return
+      if (!isFullMember(full)) {
+        console.error('[team] getMember: unexpected payload shape', full)
+        throw new Error('INVALID_MEMBER_PAYLOAD')
+      }
+      setSelected(full)
     } catch (err) {
       if (id === openReq.current) show('error', getTeamErrorMessage(err, t('members.errors.loadMember')))
     } finally {
@@ -555,7 +664,9 @@ export default function MembersTab() {
   const handleMemberChanged = async (updated: TeamMember | null) => {
     if (!selected) return
     try {
-      setSelected(updated ?? (await getMember(selected.id)))
+      const next = updated ?? (await getMember(selected.id))
+      if (!isFullMember(next)) throw new Error('INVALID_MEMBER_PAYLOAD')
+      setSelected(next)
     } catch {
       setSelected(null)
     }

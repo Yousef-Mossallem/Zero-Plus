@@ -1,0 +1,55 @@
+# /etc/systemd/system/zpagent.service
+#
+# Installed by webinstall/install.sh alongside:
+#   - Binary / launcher : /usr/local/bin/zpagent
+#   - Environment config: /etc/zeroplus/agent.env (chmod 600)
+#
+# To customize locally without editing this unit directly, create a drop-in:
+#   systemctl edit zpagent
+# (e.g. to set EnvironmentFile=-/etc/zeroplus/agent.env or override limits)
+
+[Unit]
+Description=Zero Plus Agent (zpagent)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=10
+
+[Service]
+Type=simple
+Environment=NODE_ENV=production
+Environment=ZP_ENV_FILE=/etc/zeroplus/agent.env
+EnvironmentFile=/etc/zeroplus/agent.env
+ExecStart=/usr/local/bin/zpagent
+
+Restart=always
+RestartSec=5
+
+# Graceful shutdown: give zpagent enough time to stop the heartbeat loop
+# and bring down the WireGuard tunnel (8s internal guard) before SIGKILL.
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=15
+
+# Journald logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=zpagent
+
+# Runtime directories & resource limits
+StateDirectory=zeroplus
+StateDirectoryMode=0750
+LimitNOFILE=65536
+
+# Safe isolation directives that do NOT interfere with WireGuard (wg/wg-quick),
+# /etc/wireguard, /proc & /sys metrics collection, firewall management, or networking.
+# (PrivateNetwork, ProtectSystem=strict, ProtectKernelTunables, and capability
+# drops are intentionally omitted because the agent manages network tunnels/rules.)
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelLogs=true
+RestrictRealtime=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

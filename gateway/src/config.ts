@@ -268,6 +268,53 @@ const security = {
 };
 
 // ======================================================
+// WireGuard Hub Configuration
+// ======================================================
+
+const wireguard = {
+  enabled: envBoolean('WG_ENABLED', false),
+  interfaceName: envString('WG_INTERFACE', 'wg0'),
+  listenPort: envNumber('WG_LISTEN_PORT', 51820),
+  subnetCidr: envString('WG_TUNNEL_SUBNET', ''),
+  hubTunnelIp: envString('WG_HUB_TUNNEL_IP', ''),
+  privateKeyPath: envString('WG_PRIVATE_KEY_PATH', '/etc/wireguard/wg0.key'),
+  hubEndpoint: envString('WG_HUB_ENDPOINT', ''),
+  internalApiKey: envString('WG_INTERNAL_API_KEY', backend.internalSecret),
+};
+
+// ======================================================
+// Behavioral Tracking Configuration
+// ======================================================
+
+const BEHAVIOR_SECRET_MIN_LENGTH = 32
+
+const tracking = {
+  enabled: envBoolean('BEHAVIOR_TRACKING_ENABLED', true),
+  secret: envString('BEHAVIOR_TRACKING_SECRET', ''),
+  maxBatchSize: envNumber('BEHAVIOR_MAX_BATCH_SIZE', 100),
+  reportIntervalMs: envNumber('BEHAVIOR_REPORT_INTERVAL_MS', 10_000),
+  redisRetentionSeconds: envNumber('BEHAVIOR_REDIS_TTL_SECONDS', 86_400),
+  cookieName: envString('BEHAVIOR_TRACKING_COOKIE_NAME', '__zp_tid'),
+  headerName: envString('BEHAVIOR_TRACKING_HEADER_NAME', 'x-zp-tracking-id'),
+};
+
+/**
+ * الموديول شغّال فقط لو مفتاح الإيقاف العام مفتوح والسر موجود وقوي.
+ * مفتاح الإيقاف العام لا يمس WAF / IP / هوية الجهاز والجلسة / الحظر / rate limit.
+ */
+const trackingOperational =
+  tracking.enabled && tracking.secret.length >= BEHAVIOR_SECRET_MIN_LENGTH;
+
+/** سبب تعطيل الموديول — يُسجَّل بدون أي مادة سرية */
+const trackingDisabledReason: string | null = trackingOperational
+  ? null
+  : !tracking.enabled
+    ? 'BEHAVIOR_TRACKING_ENABLED=false'
+    : tracking.secret.length === 0
+      ? 'BEHAVIOR_TRACKING_SECRET is not set'
+      : `BEHAVIOR_TRACKING_SECRET is shorter than ${BEHAVIOR_SECRET_MIN_LENGTH} characters`;
+
+// ======================================================
 // Validation عند التشغيل
 // ======================================================
 
@@ -277,6 +324,10 @@ function validateConfig(): void {
 
   if (simulation.enabled) {
     assertStrongSecret('SIMULATION_TOKEN_SECRET (or GATEWAY_SECRET)', simulation.secret, 16);
+  }
+
+  if (trackingOperational) {
+    assertStrongSecret('BEHAVIOR_TRACKING_SECRET', tracking.secret, BEHAVIOR_SECRET_MIN_LENGTH);
   }
 
   if (server.port < 1 || server.port > 65535) {
@@ -291,13 +342,57 @@ function validateConfig(): void {
     throw new Error(`[CONFIG ERROR] AI_URL لازم يبدأ بـ http أو https`);
   }
 
+  if (
+    !Number.isInteger(wireguard.listenPort) ||
+    wireguard.listenPort < 1 ||
+    wireguard.listenPort > 65535
+  ) {
+    throw new Error(`[CONFIG ERROR] WG_LISTEN_PORT غير صالح: ${wireguard.listenPort}`);
+  }
+
+  if (wireguard.enabled) {
+    if (!wireguard.subnetCidr || !wireguard.hubTunnelIp || !wireguard.hubEndpoint) {
+      throw new Error(
+        '[CONFIG ERROR] WG_ENABLED=true requires WG_TUNNEL_SUBNET, WG_HUB_TUNNEL_IP, and WG_HUB_ENDPOINT',
+      );
+    }
+    assertStrongSecret('WG_INTERNAL_API_KEY', wireguard.internalApiKey, 32);
+  }
+
+  if (!Number.isInteger(tracking.maxBatchSize) || tracking.maxBatchSize < 1) {
+    throw new Error(
+      `[CONFIG ERROR] BEHAVIOR_MAX_BATCH_SIZE غير صالح: ${tracking.maxBatchSize}`,
+    );
+  }
+
+  if (!Number.isInteger(tracking.reportIntervalMs) || tracking.reportIntervalMs < 100) {
+    throw new Error(
+      `[CONFIG ERROR] BEHAVIOR_REPORT_INTERVAL_MS غير صالح: ${tracking.reportIntervalMs}`,
+    );
+  }
+
+  if (
+    !Number.isInteger(tracking.redisRetentionSeconds) ||
+    tracking.redisRetentionSeconds < 1
+  ) {
+    throw new Error(
+      `[CONFIG ERROR] BEHAVIOR_REDIS_TTL_SECONDS غير صالح: ${tracking.redisRetentionSeconds}`,
+    );
+  }
+
   console.log('[CONFIG] Configuration loaded successfully');
-  console.log(`[CONFIG] Environment : ${server.nodeEnv}`);
-  console.log(`[CONFIG] Gateway Port: ${server.port}`);
-  console.log(`[CONFIG] Redis URL   : ${redis.url}`);
-  console.log(`[CONFIG] Backend URL : ${backend.url}`);
-  console.log(`[CONFIG] AI URL      : ${ai.url}`);
-  console.log(`[CONFIG] Simulation  : ${simulation.enabled ? 'enabled' : 'disabled'}`);
+  console.log(`[CONFIG] Environment   : ${server.nodeEnv}`);
+  console.log(`[CONFIG] Gateway Port  : ${server.port}`);
+  console.log(`[CONFIG] Redis URL     : ${redis.url}`);
+  console.log(`[CONFIG] Backend URL   : ${backend.url}`);
+  console.log(`[CONFIG] AI URL        : ${ai.url}`);
+  console.log(`[CONFIG] Simulation    : ${simulation.enabled ? 'enabled' : 'disabled'}`);
+  console.log(`[CONFIG] WireGuard     : ${wireguard.enabled ? 'enabled' : 'disabled'}`);
+  console.log(`[CONFIG] Behavior Track: ${trackingOperational ? 'enabled' : 'disabled'}`);
+  if (trackingDisabledReason) {
+    // السبب فقط — لا تُطبع أي مادة سرية
+    console.warn(`[CONFIG] Behavior module disabled — ${trackingDisabledReason}`);
+  }
 }
 
 validateConfig();
@@ -320,6 +415,14 @@ export const config = {
   simulation,
   logging,
   security,
+  wireguard,
+  tracking: {
+    ...tracking,
+    /** الموديول شغّال فعليًا (kill switch + سر صالح) */
+    operational: trackingOperational,
+    /** سبب التعطيل — آمن للطباعة، لا يحتوي على سر */
+    disabledReason: trackingDisabledReason,
+  },
 } as const;
 
 export type Config = typeof config;

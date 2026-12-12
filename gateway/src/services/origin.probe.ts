@@ -20,6 +20,7 @@
 import axios, { AxiosError } from 'axios';
 import autocannon from 'autocannon';
 import { config } from '../config';
+import type { ServerSetupMode } from '../types';
 import { sendOriginProbeResult } from './backend.client';
 
 // ======================================================
@@ -30,6 +31,7 @@ export interface OriginTarget {
   url: string;
   orgId: string;
   serverId?: string;
+  setupMode?: ServerSetupMode;
   timeoutMs?: number;
   /** مسارات إضافية للقياس (بخلاف الجذر) */
   paths?: string[];
@@ -103,6 +105,8 @@ export interface OriginProbeResult {
   serverId?: string;
   originUrl: string;
   probedAt: string;
+  skipped?: boolean;
+  skipReason?: string;
 
   health: HealthCheckResult;
   latency: LatencyTestResult | null;
@@ -485,6 +489,43 @@ export async function stepLoadTest(targetUrl: string): Promise<LoadTestResult> {
 // ======================================================
 
 export async function probeOrigin(target: OriginTarget): Promise<OriginProbeResult> {
+  if (target.setupMode === 'GUARD') {
+    const skipReason =
+      'GUARD servers use WireGuard tunnel and Agent telemetry instead of Origin Probe';
+    console.log(
+      `[OriginProbe] تخطي الفحص لسيرفر GUARD (serverId=${target.serverId ?? 'unknown'}, org=${target.orgId})`,
+    );
+    return {
+      orgId: target.orgId,
+      serverId: target.serverId,
+      originUrl: target.url || '',
+      probedAt: new Date().toISOString(),
+      skipped: true,
+      skipReason,
+      health: {
+        alive: true,
+        statusCode: null,
+        responseTimeMs: null,
+        error: null,
+        redirected: false,
+        finalUrl: null,
+        redirectWarning: null,
+      },
+      latency: null,
+      load: null,
+      summary: {
+        isHealthy: true,
+        avgLatencyMs: null,
+        estimatedMaxRps: null,
+        safeRps: null,
+        recommendation: 'good',
+        confidence: 'low',
+        variancePercent: null,
+        notes: [skipReason],
+      },
+    };
+  }
+
   const timeoutMs = target.timeoutMs ?? config.originProbe.healthTimeoutMs;
   let url = target.url.replace(/\/$/, '');
 
@@ -713,7 +754,8 @@ function sleep(ms: number): Promise<void> {
 export async function probeOriginByUrl(
   url: string,
   orgId: string,
-  serverId?: string
+  serverId?: string,
+  setupMode?: ServerSetupMode
 ): Promise<OriginProbeResult> {
-  return probeOrigin({ url, orgId, serverId });
+  return probeOrigin({ url, orgId, serverId, setupMode });
 }

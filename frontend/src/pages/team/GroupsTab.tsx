@@ -1,7 +1,16 @@
 // frontend/src/pages/team/GroupsTab.tsx
 // ==================================================================
-// تبويب مجموعات الصلاحيات — عرض / إنشاء / تعديل / حذف / إدارة الأعضاء
-// كل الإجراءات مربوطة بـ teamService (API حقيقي)
+// تبويب مجموعات الصلاحيات — عرض / تفاصيل / إنشاء / تعديل / حذف / إدارة الأعضاء
+// كل الإجراءات مربوطة بـ teamService (API حقيقي)، والتحقق من شكل الردود بيتم هناك.
+//
+// عقد الـ Backend (راجع team.service.ts):
+//   GET    /team/groups            → { items: [{ …group, membersCount }], page, limit, total }
+//   GET    /team/groups/:id        → { …group, members: [{ id, email, fullName, role, isActive }] }  (بدون membersCount)
+//   POST   /team/groups            → صف المجموعة (membersCount = 0)
+//   PATCH  /team/groups/:id        → المجموعة بعد التحديث (الـ Service بيعيد قراءتها)
+//   DELETE /team/groups/:id        → { ok: true }
+//   POST   /team/groups/:id/members   { userIds } → { ok, added }
+//   DELETE /team/groups/:id/members   { userIds } → { ok }
 // ==================================================================
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -34,15 +43,24 @@ import {
   listMembers,
   removeGroupMembers,
   updateGroup,
+  type GroupMemberUser,
   type PermissionsCatalog,
   type TeamGroup,
+  type TeamGroupDetail,
   type TeamMember,
 } from '../../services/teamService'
 import useAuthStore, { selectHasPermission } from '../../store/authStore'
 import { useNotice } from './Notice'
 import Pager from './Pager'
+import { formatRole, roleColor } from './shared'
 
 const LIMIT = 20
+// الـ Backend (createGroupSchema): الاسم 2–80 حرف، الوصف حتى 500
+const NAME_MIN = 2
+const NAME_MAX = 80
+const DESC_MAX = 500
+
+type Notify = (type: 'success' | 'error', text: string) => void
 
 // ==================================================================
 // Permission multi-select (label حسب لغة الواجهة)
@@ -59,34 +77,50 @@ function PermissionSelector({
   onChange: (perms: string[]) => void
   disabled?: boolean
 }) {
-  const { i18n } = useTranslation('team')
+  const { t, i18n } = useTranslation('team')
   const isAr = i18n.language?.startsWith('ar')
+  const selectedSet = new Set(selected)
 
   const toggle = (perm: string) =>
-    onChange(selected.includes(perm) ? selected.filter((p) => p !== perm) : [...selected, perm])
+    onChange(selectedSet.has(perm) ? selected.filter((p) => p !== perm) : [...selected, perm])
+
+  const allIds = catalog.permissions.map((p) => p.id)
+  const allSelected = allIds.length > 0 && allIds.every((id) => selectedSet.has(id))
 
   return (
-    <div className="max-h-56 space-y-1 overflow-y-auto rounded-xl border border-white/8 bg-white/2 p-2">
-      {catalog.permissions.map((p) => (
-        <label
-          key={p.id}
-          className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 transition-colors ${
-            disabled ? 'opacity-50' : 'hover:bg-white/5'
-          } ${selected.includes(p.id) ? 'bg-cyan-500/8' : ''}`}
+    <div className="space-y-1.5">
+      <div className="flex justify-end">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => onChange(allSelected ? [] : allIds)}
+          className="text-xs text-cyan-400 hover:text-cyan-300 disabled:opacity-50"
         >
-          <input
-            type="checkbox"
-            checked={selected.includes(p.id)}
-            onChange={() => toggle(p.id)}
-            disabled={disabled}
-            className="h-3.5 w-3.5 rounded border-white/20 accent-cyan-400"
-          />
-          <div className="min-w-0">
-            <p className="font-mono text-xs text-slate-300" dir="ltr">{p.id}</p>
-            <p className="text-[11px] text-slate-500">{isAr ? p.ar : p.en}</p>
-          </div>
-        </label>
-      ))}
+          {allSelected ? t('groups.clearAll') : t('groups.selectAll')}
+        </button>
+      </div>
+      <div className="max-h-56 space-y-1 overflow-y-auto rounded-xl border border-white/8 bg-white/2 p-2">
+        {catalog.permissions.map((p) => (
+          <label
+            key={p.id}
+            className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 transition-colors ${
+              disabled ? 'opacity-50' : 'hover:bg-white/5'
+            } ${selectedSet.has(p.id) ? 'bg-cyan-500/8' : ''}`}
+          >
+            <input
+              type="checkbox"
+              checked={selectedSet.has(p.id)}
+              onChange={() => toggle(p.id)}
+              disabled={disabled}
+              className="h-3.5 w-3.5 rounded border-white/20 accent-cyan-400"
+            />
+            <div className="min-w-0">
+              <p className="font-mono text-xs text-slate-300" dir="ltr">{p.id}</p>
+              <p className="text-[11px] text-slate-500">{isAr ? p.ar : p.en}</p>
+            </div>
+          </label>
+        ))}
+      </div>
     </div>
   )
 }
@@ -98,11 +132,15 @@ function PermissionSelector({
 function GroupForm({
   group,
   catalog,
+  catalogFailed,
+  onRetryCatalog,
   onClose,
   onSaved,
 }: {
   group: TeamGroup | null
   catalog: PermissionsCatalog | null
+  catalogFailed: boolean
+  onRetryCatalog: () => void
   onClose: () => void
   onSaved: (isEdit: boolean) => void
 }) {
@@ -117,23 +155,31 @@ function GroupForm({
   const [error, setError] = useState('')
 
   const handleSave = async () => {
-    if (!isSystem && !name.trim()) return setError(t('groups.nameRequired'))
-    if (permissions.length === 0) return setError(t('groups.permsRequired'))
+    if (!catalog) return
+    const trimmed = name.trim()
+    if (!isSystem) {
+      if (!trimmed) return setError(t('groups.nameRequired'))
+      if (trimmed.length < NAME_MIN) return setError(t('groups.nameTooShort', { min: NAME_MIN }))
+    }
+    // الـ Backend بيرفض أي صلاحية خارج الكتالوج → نبعت المعروف بس
+    const known = new Set(catalog.permissions.map((p) => p.id))
+    const perms = permissions.filter((p) => known.has(p))
+    if (perms.length === 0) return setError(t('groups.permsRequired'))
 
     setSaving(true)
     setError('')
     try {
-      if (isEdit && group) {
+      if (group) {
         await updateGroup(group.id, {
-          ...(isSystem ? {} : { name: name.trim() }),
+          ...(isSystem ? {} : { name: trimmed }),
           description: description.trim() || null,
-          permissions,
+          permissions: perms,
         })
       } else {
         await createGroup({
-          name: name.trim(),
+          name: trimmed,
           description: description.trim() || null,
-          permissions,
+          permissions: perms,
         })
       }
       onSaved(isEdit)
@@ -174,7 +220,7 @@ function GroupForm({
               onChange={(e) => setName(e.target.value)}
               disabled={saving}
               placeholder={t('groups.namePlaceholder')}
-              maxLength={80}
+              maxLength={NAME_MAX}
             />
           </Field>
         )}
@@ -185,7 +231,7 @@ function GroupForm({
             onChange={(e) => setDescription(e.target.value)}
             disabled={saving}
             rows={2}
-            maxLength={500}
+            maxLength={DESC_MAX}
             placeholder={t('groups.descriptionPlaceholder')}
             className="w-full rounded-xl border border-white/10 bg-white/3 px-4 py-2.5 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-500/50 disabled:opacity-50"
           />
@@ -193,12 +239,9 @@ function GroupForm({
 
         <Field label={t('groups.permissionsSelected', { count: permissions.length })}>
           {catalog ? (
-            <PermissionSelector
-              catalog={catalog}
-              selected={permissions}
-              onChange={setPermissions}
-              disabled={saving}
-            />
+            <PermissionSelector catalog={catalog} selected={permissions} onChange={setPermissions} disabled={saving} />
+          ) : catalogFailed ? (
+            <ErrorState message={t('groups.errors.catalog')} onRetry={onRetryCatalog} />
           ) : (
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <Loader2 className="h-4 w-4 animate-spin" /> {t('loading')}
@@ -213,24 +256,30 @@ function GroupForm({
 }
 
 // ==================================================================
-// Group Members modal (إضافة / إزالة أعضاء)
+// Group Details modal — الوصف + كل الصلاحيات + الأعضاء (إضافة / إزالة)
 // ==================================================================
 
-function GroupMembersModal({
+function GroupDetailsModal({
   group,
+  catalog,
   canManage,
   onClose,
   onChanged,
   notify,
 }: {
   group: TeamGroup
+  catalog: PermissionsCatalog | null
   canManage: boolean
   onClose: () => void
   onChanged: () => void
-  notify: (type: 'success' | 'error', text: string) => void
+  notify: Notify
 }) {
-  const { t } = useTranslation('team')
-  const [members, setMembers] = useState<TeamMember[]>([])
+  const { t, i18n } = useTranslation('team')
+  const isAr = i18n.language?.startsWith('ar')
+  const tRef = useRef(t)
+  tRef.current = t
+
+  const [detail, setDetail] = useState<TeamGroupDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -238,47 +287,49 @@ function GroupMembersModal({
   const dq = useDebounce(q.trim(), 350)
   const [results, setResults] = useState<TeamMember[]>([])
   const [searching, setSearching] = useState(false)
-  const reqId = useRef(0)
+  const loadReq = useRef(0)
 
   const load = useCallback(async () => {
+    const id = ++loadReq.current
     setLoading(true)
     setError('')
     try {
       const g = await getGroup(group.id)
-      setMembers(g.members)
+      if (id === loadReq.current) setDetail(g)
     } catch (err) {
-      setError(getTeamErrorMessage(err, t('groups.errors.members')))
+      if (id === loadReq.current) setError(getTeamErrorMessage(err, tRef.current('groups.errors.members')))
     } finally {
-      setLoading(false)
+      if (id === loadReq.current) setLoading(false)
     }
-  }, [group.id, t])
+  }, [group.id])
 
   useEffect(() => {
     void load()
+    return () => { loadReq.current++ }
   }, [load])
 
   // بحث عن مستخدمين للإضافة
   useEffect(() => {
     if (!canManage || dq.length < 2) {
       setResults([])
+      setSearching(false)
       return
     }
-    const id = ++reqId.current
+    let cancelled = false
     setSearching(true)
     listMembers({ q: dq, limit: 8, isActive: true })
-      .then((res) => {
-        if (id === reqId.current) setResults(res.items)
-      })
-      .catch(() => {
-        if (id === reqId.current) setResults([])
-      })
-      .finally(() => {
-        if (id === reqId.current) setSearching(false)
-      })
+      .then((res) => { if (!cancelled) setResults(res.items) })
+      .catch(() => { if (!cancelled) setResults([]) })
+      .finally(() => { if (!cancelled) setSearching(false) })
+    return () => { cancelled = true }
   }, [dq, canManage])
 
+  const members: GroupMemberUser[] = detail?.members ?? []
+  const permissions = detail?.permissions ?? group.permissions
+  const description = detail ? detail.description : group.description
   const memberIds = new Set(members.map((m) => m.id))
   const addable = results.filter((r) => !memberIds.has(r.id))
+  const labelById = new Map((catalog?.permissions ?? []).map((p) => [p.id, isAr ? p.ar : p.en]))
 
   const add = async (m: TeamMember) => {
     setBusyId(m.id)
@@ -295,7 +346,7 @@ function GroupMembersModal({
     }
   }
 
-  const remove = async (m: TeamMember) => {
+  const remove = async (m: GroupMemberUser) => {
     if (!window.confirm(t('groups.confirmRemoveMember', { name: m.fullName || m.email }))) return
     setBusyId(m.id)
     try {
@@ -314,7 +365,7 @@ function GroupMembersModal({
     <Modal
       open
       onClose={onClose}
-      title={t('groups.membersTitle', { name: group.name })}
+      title={group.name}
       icon={Users}
       footer={
         <div className="flex justify-end">
@@ -322,7 +373,34 @@ function GroupMembersModal({
         </div>
       }
     >
-      <div className="space-y-4">
+      <div className="space-y-5">
+        {group.isSystem && (
+          <span className="inline-flex rounded-md border border-amber-400/20 bg-amber-500/8 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+            {t('groups.systemBadge')}
+          </span>
+        )}
+        {description && <p dir="auto" className="text-sm text-slate-400">{description}</p>}
+
+        {/* Permissions */}
+        <div className="space-y-1.5">
+          <p className="text-xs font-medium text-slate-400">
+            {t('groups.permissionsTitle', { count: permissions.length })}
+          </p>
+          {permissions.length === 0 ? (
+            <p className="text-xs text-slate-600">{t('groups.noPermissions')}</p>
+          ) : (
+            <div className="max-h-44 space-y-0.5 overflow-y-auto rounded-xl border border-white/8 bg-white/2 p-1.5">
+              {permissions.map((p) => (
+                <div key={p} className="flex items-center justify-between gap-3 rounded-lg px-2.5 py-1.5">
+                  <span className="font-mono text-xs text-indigo-300" dir="ltr">{p}</span>
+                  {labelById.get(p) && <span className="truncate text-[11px] text-slate-500">{labelById.get(p)}</span>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Add members */}
         {canManage && (
           <div className="space-y-2">
             <div className="relative">
@@ -365,22 +443,33 @@ function GroupMembersModal({
           </div>
         )}
 
+        {/* Current members */}
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-slate-400">
             {t('groups.currentMembers', { count: members.length })}
           </p>
-          {loading ? (
-            <div className="h-16 animate-pulse rounded-xl bg-white/3" />
-          ) : error ? (
+          {error ? (
             <ErrorState message={error} onRetry={() => void load()} />
+          ) : loading && !detail ? (
+            <div className="h-16 animate-pulse rounded-xl bg-white/3" />
           ) : members.length === 0 ? (
             <p className="py-6 text-center text-xs text-slate-500">{t('groups.noMembers')}</p>
           ) : (
-            <div className="divide-y divide-white/5 rounded-xl border border-white/8">
+            <div className={`divide-y divide-white/5 rounded-xl border border-white/8 ${loading ? 'opacity-60' : ''}`}>
               {members.map((m) => (
                 <div key={m.id} className="flex items-center justify-between gap-2 px-3 py-2">
                   <div className="min-w-0">
-                    <p className="truncate text-sm text-white">{m.fullName || '—'}</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="truncate text-sm text-white">{m.fullName || '—'}</p>
+                      <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${roleColor(m.role)}`}>
+                        {formatRole(m.role)}
+                      </span>
+                      {!m.isActive && (
+                        <span className="rounded-full bg-slate-500/10 px-1.5 py-0.5 text-[10px] text-slate-400">
+                          {t('status.inactive')}
+                        </span>
+                      )}
+                    </div>
                     <p className="truncate font-mono text-xs text-slate-500" dir="ltr">{m.email}</p>
                   </div>
                   {canManage && (
@@ -392,11 +481,7 @@ function GroupMembersModal({
                       onClick={() => void remove(m)}
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-40"
                     >
-                      {busyId === m.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <UserMinus className="h-4 w-4" />
-                      )}
+                      {busyId === m.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserMinus className="h-4 w-4" />}
                     </button>
                   )}
                 </div>
@@ -419,17 +504,17 @@ function GroupCard({
   deleting,
   onEdit,
   onDelete,
-  onMembers,
+  onDetails,
 }: {
   group: TeamGroup
   canManage: boolean
   deleting: boolean
   onEdit: () => void
   onDelete: () => void
-  onMembers: () => void
+  onDetails: () => void
 }) {
   const { t } = useTranslation('team')
-  const perms = Array.isArray(group.permissions) ? group.permissions : []
+  const perms = group.permissions
   const iconBtn =
     'flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-white/8 hover:text-white'
 
@@ -438,7 +523,14 @@ function GroupCard({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate font-medium text-white">{group.name}</p>
+            <button
+              type="button"
+              onClick={onDetails}
+              title={t('groups.viewDetails')}
+              className="truncate text-start font-medium text-white hover:text-cyan-300"
+            >
+              {group.name}
+            </button>
             {group.isSystem && (
               <span className="rounded-md border border-amber-400/20 bg-amber-500/8 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
                 {t('groups.systemBadge')}
@@ -450,7 +542,7 @@ function GroupCard({
           )}
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          <button type="button" onClick={onMembers} className={iconBtn} title={t('groups.manageMembers')} aria-label={t('groups.manageMembers')}>
+          <button type="button" onClick={onDetails} className={iconBtn} title={canManage ? t('groups.manageMembers') : t('groups.viewDetails')} aria-label={canManage ? t('groups.manageMembers') : t('groups.viewDetails')}>
             <Users className="h-3.5 w-3.5" />
           </button>
           {canManage && (
@@ -481,9 +573,7 @@ function GroupCard({
             {p}
           </span>
         ))}
-        {perms.length > 5 && (
-          <span className="text-[10px] text-slate-500">+{perms.length - 5}</span>
-        )}
+        {perms.length > 5 && <span className="text-[10px] text-slate-500">+{perms.length - 5}</span>}
       </div>
 
       <div className="flex items-center justify-between text-xs text-slate-500">
@@ -500,34 +590,45 @@ function GroupCard({
 
 export default function GroupsTab() {
   const { t } = useTranslation('team')
+  const tRef = useRef(t)
+  tRef.current = t
   const canManage = useAuthStore(selectHasPermission('team:manage'))
   const { show, node } = useNotice()
 
   const [groups, setGroups] = useState<TeamGroup[]>([])
   const [catalog, setCatalog] = useState<PermissionsCatalog | null>(null)
+  const [catalogFailed, setCatalogFailed] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [q, setQ] = useState('')
   const dq = useDebounce(q.trim(), 350)
-  const [formGroup, setFormGroup] = useState<TeamGroup | null | undefined>(undefined) // undefined = مقفول
-  const [membersGroup, setMembersGroup] = useState<TeamGroup | null>(null)
+  const [formGroup, setFormGroup] = useState<TeamGroup | null | undefined>(undefined) // undefined = مقفول، null = إنشاء
+  const [detailsGroup, setDetailsGroup] = useState<TeamGroup | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const listReq = useRef(0)
 
   const fetchGroups = useCallback(async () => {
+    const id = ++listReq.current
     setLoading(true)
     setError('')
     try {
       const res = await listGroups({ page, limit: LIMIT, q: dq || undefined })
+      if (id !== listReq.current) return
+      // الصفحة الحالية بقت فاضية (بعد حذف آخر عنصر مثلاً) → ارجع لآخر صفحة موجودة
+      if (res.items.length === 0 && res.total > 0 && page > 1) {
+        setPage(Math.max(1, Math.ceil(res.total / LIMIT)))
+        return
+      }
       setGroups(res.items)
       setTotal(res.total)
     } catch (err) {
-      setError(getTeamErrorMessage(err, t('groups.errors.load')))
+      if (id === listReq.current) setError(getTeamErrorMessage(err, tRef.current('groups.errors.load')))
     } finally {
-      setLoading(false)
+      if (id === listReq.current) setLoading(false)
     }
-  }, [page, dq, t])
+  }, [page, dq])
 
   useEffect(() => {
     void fetchGroups()
@@ -537,13 +638,21 @@ export default function GroupsTab() {
     setPage(1)
   }, [dq])
 
-  // الكتالوج بيتحمل مرة واحدة (مش مع كل بحث)
-  useEffect(() => {
+  // الكتالوج بيتحمل مرة واحدة (مش مع كل بحث) — مع إمكانية إعادة المحاولة
+  const loadCatalog = useCallback(() => {
+    setCatalogFailed(false)
     getPermissionsCatalog()
       .then(setCatalog)
-      .catch((err) => show('error', getTeamErrorMessage(err, t('groups.errors.catalog'))))
+      .catch((err) => {
+        setCatalogFailed(true)
+        show('error', getTeamErrorMessage(err, tRef.current('groups.errors.catalog')))
+      })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    loadCatalog()
+  }, [loadCatalog])
 
   const handleDelete = async (g: TeamGroup) => {
     if (!window.confirm(t('groups.confirmDeleteNamed', { name: g.name }))) return
@@ -551,9 +660,7 @@ export default function GroupsTab() {
     try {
       await deleteGroup(g.id)
       show('success', t('groups.notice.deleted'))
-      // لو كانت آخر عنصر في الصفحة ارجع صفحة
-      if (groups.length === 1 && page > 1) setPage(page - 1)
-      else await fetchGroups()
+      await fetchGroups()
     } catch (err) {
       show('error', getTeamErrorMessage(err, t('groups.errors.delete')))
     } finally {
@@ -616,7 +723,7 @@ export default function GroupsTab() {
           ))}
         </div>
       ) : groups.length === 0 ? (
-        <EmptyState icon={Layers} title={q ? t('groups.noResults') : t('groups.noGroups')} />
+        <EmptyState icon={Layers} title={dq ? t('groups.noResults') : t('groups.noGroups')} />
       ) : (
         <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 ${loading ? 'opacity-60' : ''}`}>
           {groups.map((g) => (
@@ -627,7 +734,7 @@ export default function GroupsTab() {
               deleting={deletingId === g.id}
               onEdit={() => setFormGroup(g)}
               onDelete={() => void handleDelete(g)}
-              onMembers={() => setMembersGroup(g)}
+              onDetails={() => setDetailsGroup(g)}
             />
           ))}
         </div>
@@ -641,8 +748,11 @@ export default function GroupsTab() {
 
       {formGroup !== undefined && (
         <GroupForm
+          key={formGroup?.id ?? 'new'}
           group={formGroup}
           catalog={catalog}
+          catalogFailed={catalogFailed}
+          onRetryCatalog={loadCatalog}
           onClose={() => setFormGroup(undefined)}
           onSaved={(isEdit) => {
             setFormGroup(undefined)
@@ -652,11 +762,13 @@ export default function GroupsTab() {
         />
       )}
 
-      {membersGroup && (
-        <GroupMembersModal
-          group={membersGroup}
+      {detailsGroup && (
+        <GroupDetailsModal
+          key={detailsGroup.id}
+          group={detailsGroup}
+          catalog={catalog}
           canManage={canManage}
-          onClose={() => setMembersGroup(null)}
+          onClose={() => setDetailsGroup(null)}
           onChanged={() => void fetchGroups()}
           notify={show}
         />

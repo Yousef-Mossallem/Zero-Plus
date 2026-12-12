@@ -80,7 +80,9 @@
       "toggle": "Status des Mitglieds konnte nicht aktualisiert werden",
       "loadMember": "Mitgliedsdetails konnten nicht geladen werden",
       "groups": "Gruppen konnten nicht aktualisiert werden",
-      "override": "Ausnahme konnte nicht aktualisiert werden"
+      "override": "Ausnahme konnte nicht aktualisiert werden",
+      "loadGroups": "Gruppen konnten nicht geladen werden",
+      "loadCatalog": "Berechtigungskatalog konnte nicht geladen werden"
     },
     "allRoles": "Alle Rollen",
     "allStatuses": "Alle Status",
@@ -156,7 +158,13 @@
     "removeMember": "Aus Gruppe entfernen",
     "currentMembers": "Aktuelle Mitglieder ({{count}})",
     "noMembers": "Diese Gruppe hat keine Mitglieder",
-    "confirmRemoveMember": "{{name}} aus dieser Gruppe entfernen?"
+    "confirmRemoveMember": "{{name}} aus dieser Gruppe entfernen?",
+    "selectAll": "Alle auswählen",
+    "clearAll": "Alle abwählen",
+    "nameTooShort": "Der Gruppenname muss mindestens {{min}} Zeichen lang sein",
+    "permissionsTitle": "Berechtigungen ({{count}})",
+    "noPermissions": "Keine Berechtigungen",
+    "viewDetails": "Details anzeigen"
   },
   "invites": {
     "create": "Mitglied einladen",
@@ -173,7 +181,8 @@
       "send": "Einladung konnte nicht gesendet werden",
       "load": "Einladungen konnten nicht geladen werden",
       "resend": "Einladung konnte nicht erneut gesendet werden",
-      "revoke": "Einladung konnte nicht widerrufen werden"
+      "revoke": "Einladung konnte nicht widerrufen werden",
+      "refresh": "Einladungsliste konnte nicht aktualisiert werden"
     },
     "newTitle": "Neues Mitglied einladen",
     "expiresHours": "Läuft ab in (Stunden)",
@@ -193,7 +202,8 @@
       "status": "Status",
       "expiresAt": "Läuft ab",
       "sentAt": "Gesendet",
-      "actions": "Aktionen"
+      "actions": "Aktionen",
+      "invitedBy": "Eingeladen von"
     },
     "empty": "Keine Einladungen",
     "range": "{{from}}–{{to}} von {{total}}",
@@ -208,7 +218,41 @@
       "revoked": "Einladung widerrufen",
       "created": "Einladung erstellt"
     },
-    "confirmRevoke": "Einladung für {{email}} widerrufen?"
+    "confirmRevoke": "Einladung für {{email}} widerrufen?",
+    "emptyFiltered": "Keine Einladungen für diesen Filter",
+    "acceptedAt": "Angenommen {{date}}",
+    "groupsCount": "{{count}} Anfangsgruppen",
+    "emailTooLong": "Die E-Mail darf höchstens 255 Zeichen lang sein",
+    "groupsLoadFailed": "Gruppen konnten nicht geladen werden",
+    "groupsLimit": "Sie können bis zu {{max}} Gruppen auswählen",
+    "ttl": {
+      "default": "Server-Standard",
+      "hours": "{{count}} Stunden",
+      "days": "{{count}} Tage",
+      "custom": "Benutzerdefiniert…"
+    },
+    "delivery": {
+      "sent": "Einladung per E-Mail an {{email}} gesendet",
+      "skipped": "Einladung für {{email}} gespeichert, aber der E-Mail-Versand ist deaktiviert",
+      "failed": "Einladung für {{email}} gespeichert, aber die E-Mail konnte nicht gesendet werden",
+      "manualHint": "Teilen Sie den Link unten manuell mit der eingeladenen Person.",
+      "failedHint": "Nutzen Sie den Link unten oder senden Sie die Einladung später erneut.",
+      "reason": "Grund",
+      "link": "Einladungslink",
+      "linkWarning": "Jeder mit diesem Link kann der Organisation beitreten – teilen Sie ihn nur mit der eingeladenen Person.",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "copyFailed": "Kopieren fehlgeschlagen"
+    },
+    "resendModal": {
+      "title": "Einladung erneut senden",
+      "body": "Für {{email}} wird ein neuer Einladungslink erstellt. Der vorherige Link funktioniert dann nicht mehr.",
+      "expiredNote": "Diese Einladung ist abgelaufen – erneutes Senden aktiviert sie wieder."
+    },
+    "revokeModal": {
+      "title": "Einladung widerrufen",
+      "hint": "Der Einladungslink funktioniert sofort nicht mehr."
+    }
   },
   "errors": {
     "noPermission": "Sie haben keine Berechtigung, diese Seite anzuzeigen"

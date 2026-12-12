@@ -83,6 +83,237 @@ services:
     networks:
       - zeroplus-network
 
+  # ----------------------------------------------------------------
+  # Gateway - Zero Plus Edge / WireGuard Hub (Single Instance)
+  # ----------------------------------------------------------------
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: zeroplus-gateway
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      # AI must be healthy before the FIRST Gateway start only. `depends_on`
+      # never restarts a running Gateway, and the AI client is fail-open, so a
+      # later AI outage cannot crash-loop the Gateway.
+      ai-service:
+        condition: service_healthy
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - "${GATEWAY_PORT:-3000}:3000"
+      - "${WG_LISTEN_PORT:-51820}:${WG_LISTEN_PORT:-51820}/udp"
+    volumes:
+      - gateway_wg_keys:/etc/wireguard
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOST: 0.0.0.0
+      REDIS_URL: redis://redis:6379
+      BACKEND_URL: ${BACKEND_URL:-http://backend:4000}
+      AI_URL: ${AI_URL:-http://ai-service:8001}
+      # Gateway -> AI shared secret. The Gateway reads AI_INTERNAL_SECRET
+      # (gateway/src/services/ai.client.ts) and sends it as X-AI-Token; the AI
+      # Service validates that header against AI_INTERNAL_TOKEN. Both sides
+      # must carry the SAME root value, so both read ${AI_INTERNAL_TOKEN}.
+      AI_INTERNAL_SECRET: ${AI_INTERNAL_TOKEN:-}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-12000}
+      CLEARANCE_SECRET: ${CLEARANCE_SECRET:?CLEARANCE_SECRET is required}
+      # Gateway -> Backend directional secret (must match Backend GATEWAY_SECRET)
+      GATEWAY_INTERNAL_SECRET: ${GATEWAY_SECRET:?GATEWAY_SECRET is required}
+      # Backend -> Gateway directional secret (must match Backend GATEWAY_INTERNAL_KEY)
+      WG_INTERNAL_API_KEY: ${GATEWAY_INTERNAL_KEY:?GATEWAY_INTERNAL_KEY is required}
+      WG_ENABLED: ${WG_ENABLED:-false}
+      WG_INTERFACE: ${WG_INTERFACE:-wg0}
+      WG_LISTEN_PORT: ${WG_LISTEN_PORT:-51820}
+      WG_TUNNEL_SUBNET: ${WG_TUNNEL_SUBNET:-}
+      WG_HUB_TUNNEL_IP: ${WG_HUB_TUNNEL_IP:-}
+      WG_PRIVATE_KEY_PATH: /etc/wireguard/wg0.key
+      WG_HUB_ENDPOINT: ${WG_HUB_ENDPOINT:-}
+      WG_RECONCILE_INTERVAL_MS: ${WG_RECONCILE_INTERVAL_MS:-60000}
+      WG_MONITOR_INTERVAL_MS: ${WG_MONITOR_INTERVAL_MS:-30000}
+      # Behavior tracking. These were previously never forwarded, so the
+      # Gateway always reported "BEHAVIOR_TRACKING_SECRET is not set" and the
+      # Behavior module could never be enabled in Docker.
+      #
+      # An unset secret still disables the module safely (Gateway keeps
+      # running); set BEHAVIOR_TRACKING_SECRET (32+ chars) to enable it.
+      BEHAVIOR_TRACKING_ENABLED: ${BEHAVIOR_TRACKING_ENABLED:-true}
+      BEHAVIOR_TRACKING_SECRET: ${BEHAVIOR_TRACKING_SECRET:-}
+      BEHAVIOR_MAX_BATCH_SIZE: ${BEHAVIOR_MAX_BATCH_SIZE:-100}
+      BEHAVIOR_REDIS_MAX_KEYS_PER_SERVER: ${BEHAVIOR_REDIS_MAX_KEYS_PER_SERVER:-10000}
+    healthcheck:
+      # node is present in the runner image; no curl/wget dependency.
+      test: ["CMD", "node", "-e", "require('net').connect(3000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - zeroplus-network
+
+  # ----------------------------------------------------------------
+  # AI bootstrap — one-shot, idempotent base-template generation.
+  #
+  # scripts/bootstrap_training.py is the ONLY place that also produces the
+  # behavior base templates (main.py's startup check only covers anomaly+surge).
+  # The script is idempotent: it keeps every valid existing template and never
+  # touches organization models, so it never retrains org models on restart.
+  # It runs once, to completion, before the AI Service is started.
+  # ----------------------------------------------------------------
+  ai-bootstrap:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: zeroplus-ai-bootstrap
+    restart: "no"
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      LOG_LEVEL: ${AI_LOG_LEVEL:-INFO}
+      MODEL_STORE_PATH: /app/models_store
+    volumes:
+      # Same named volume as ai-service — templates are written straight into
+      # the persisted model store, never into a temporary directory.
+      - ai_models_store:/app/models_store
+    command: ["python", "scripts/bootstrap_training.py"]
+    networks:
+      - zeroplus-network
+
+  # ----------------------------------------------------------------
+  # AI Service — Zero Plus online-learning anomaly detection
+  # ----------------------------------------------------------------
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: zeroplus-ai
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      ai-bootstrap:
+        condition: service_completed_successfully
+    ports:
+      - "${AI_PORT:-8001}:8001"
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      LOG_LEVEL: ${AI_LOG_LEVEL:-INFO}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_DB: ${REDIS_DB:-0}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      MODEL_STORE_PATH: /app/models_store
+      # Admin API key must match Backend's AI_ADMIN_API_KEY
+      ADMIN_API_KEY: ${AI_ADMIN_API_KEY:-}
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:-}
+      # Clearance monitor: must be the same secret the Gateway signs/verifies
+      # clearance cookies with (Gateway reads CLEARANCE_SECRET).
+      CLEARANCE_SECRET: ${CLEARANCE_SECRET:-}
+      MAX_CONCURRENT_TRAINING: ${MAX_CONCURRENT_TRAINING:-1}
+      MAX_TRAINING_DURATION_SEC: ${MAX_TRAINING_DURATION_SEC:-1800}
+      BACKEND_BASE_URL: ${BACKEND_URL:-http://backend:4000}
+      BACKEND_INTERNAL_TOKEN: ${BACKEND_INTERNAL_TOKEN:-}
+    volumes:
+      - ai_models_store:/app/models_store
+    healthcheck:
+      # /ready is a real route (ai-service/app/api/health.py): 200 only after
+      # the lifespan startup finished, 503 while starting. python ships in the
+      # image, so no curl/wget is required.
+      test: ["CMD", "python", "-c", "import sys,urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8001/ready', timeout=4); sys.exit(0 if r.status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+        reservations:
+          memory: 512M
+    networks:
+      - zeroplus-network
+
+  # ----------------------------------------------------------------
+  # DB sync — one-shot Prisma schema synchronization.
+  #
+  # The Backend image carries no migrations directory, so the schema is applied
+  # with `npm run db:push` (backend/package.json) from the SAME image and the
+  # SAME database. `restart: "no"` + `service_completed_successfully` means the
+  # schema is synchronized once per stack start, never on every Backend restart.
+  # No `--accept-data-loss`: a destructive change makes this service fail loudly
+  # instead of dropping data.
+  # ----------------------------------------------------------------
+  db-sync:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: zeroplus-db-sync
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+    command: ["npm", "run", "db:push"]
+    networks:
+      - zeroplus-network
+
+  # ----------------------------------------------------------------
+  # Backend — Zero Plus API
+  # ----------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: zeroplus-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      db-sync:
+        condition: service_completed_successfully
+    ports:
+      - "${BACKEND_PORT:-4000}:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-}
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+      FRONTEND_URL: ${FRONTEND_URL:-}
+      APP_URL: ${APP_URL:-}
+      # Gateway -> Backend shared secret (matches Gateway GATEWAY_INTERNAL_SECRET)
+      GATEWAY_SECRET: ${GATEWAY_SECRET:?GATEWAY_SECRET is required}
+      # Backend -> Gateway shared secret (matches Gateway WG_INTERNAL_API_KEY)
+      GATEWAY_INTERNAL_KEY: ${GATEWAY_INTERNAL_KEY:-}
+      GATEWAY_INTERNAL_URL: http://gateway:3000
+      # Backend -> AI admin client (must match ai-service ADMIN_API_KEY)
+      AI_SERVICE_URL: http://ai-service:8001
+      AI_ADMIN_API_KEY: ${AI_ADMIN_API_KEY:-}
+      SIMULATION_TOKEN_SECRET: ${SIMULATION_TOKEN_SECRET:-}
+      ZP_EDGE_TOKEN: ${ZP_EDGE_TOKEN:-}
+    healthcheck:
+      # node ships in the image; no curl/wget dependency.
+      test: ["CMD", "node", "-e", "require('net').connect(4000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - zeroplus-network
+
 # ==================================================================
 # تعريف الـ Volumes (المساحات الدائمة للحفظ)
 # لازم تتعرف هنا في الآخر عشان Docker يعرف يديرها
@@ -90,6 +321,8 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  gateway_wg_keys:
+  ai_models_store:
 
 # ==================================================================
 # تعريف الشبكة الداخلية المشتركة بين كل الخدمات

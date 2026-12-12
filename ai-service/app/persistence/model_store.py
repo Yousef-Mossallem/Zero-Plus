@@ -10,6 +10,7 @@ import hashlib
 import json
 import logging
 import os
+import shutil
 import tempfile
 import threading
 import time
@@ -69,6 +70,45 @@ class StoreEntry:
     size_bytes: int = 0
     mtime: float = 0.0
     meta: Optional[Dict[str, Any]] = None
+
+
+@dataclass
+class ProvisionResult:
+    """Outcome of a template provisioning operation."""
+
+    success: bool
+    org_id: str
+    size_profile: str
+    skipped: bool = False
+    reason: Optional[str] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "success": self.success,
+            "org_id": self.org_id,
+            "size_profile": self.size_profile,
+            "skipped": self.skipped,
+            "reason": self.reason,
+        }
+
+
+# Model kinds required for a complete org model
+_REQUIRED_MODEL_KINDS = [ModelKind.ANOMALY, ModelKind.SURGE]
+
+
+def _compute_file_hash(path: Path) -> str:
+    """SHA-256 hex digest of a file's contents."""
+    h = hashlib.sha256()
+    try:
+        with open(path, "rb") as f:
+            while True:
+                chunk = f.read(65536)
+                if not chunk:
+                    break
+                h.update(chunk)
+    except OSError:
+        return ""
+    return h.hexdigest()
 
 
 class ModelStore:
@@ -157,12 +197,20 @@ class ModelStore:
                 if not ok:
                     return False
 
+                blob_hash = _compute_file_hash(blob_path)
+
                 meta = model.meta.to_dict() if hasattr(model, "meta") else {}
                 meta["_store"] = payload["_store"]
                 meta["blob_path"] = str(blob_path)
                 meta["blob_size"] = blob_path.stat().st_size if blob_path.exists() else 0
+                if blob_hash:
+                    meta["blob_hash"] = blob_hash
                 self._atomic_json_dump(meta, self.meta_path(org_id, kind))
-                self._touch_index(org_id, kind, meta)
+                self._touch_index(
+                    org_id, kind, meta,
+                    blob_hash=blob_hash,
+                    feature_version=getattr(self.settings, "provisioning_feature_version", "1.0.0"),
+                )
 
                 if hasattr(model, "meta") and hasattr(model.meta, "touch_save"):
                     model.meta.touch_save()
@@ -326,6 +374,248 @@ class ModelStore:
         return name[4:] if name.startswith("org_") else name
 
     # ------------------------------------------------------------------
+    # Model validation
+    # ------------------------------------------------------------------
+
+    def validate_model_kind(
+        self,
+        org_id: str,
+        kind: Union[ModelKind, str],
+    ) -> Tuple[bool, str]:
+        """
+        Check whether a single model kind's artifacts are valid.
+        Returns (is_valid, reason).
+        """
+        stem = _kind_stem(kind)
+        blob = self.model_path(org_id, kind)
+        meta = self.meta_path(org_id, kind)
+
+        if not blob.exists():
+            return False, f"missing blob: {stem}.joblib"
+        if blob.stat().st_size == 0:
+            return False, f"empty blob: {stem}.joblib"
+
+        if not meta.exists():
+            return False, f"missing meta: {stem}.meta.json"
+        if meta.stat().st_size == 0:
+            return False, f"empty meta: {stem}.meta.json"
+
+        try:
+            meta_data = json.loads(meta.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            return False, f"corrupt meta: {stem}.meta.json"
+
+        if not isinstance(meta_data, dict):
+            return False, f"meta not a dict: {stem}.meta.json"
+
+        stored_hash = meta_data.get("blob_hash", "")
+        if stored_hash:
+            actual = _compute_file_hash(blob)
+            if actual and actual != stored_hash:
+                return False, f"hash mismatch for {stem}.joblib"
+
+        return True, "ok"
+
+    def validate_model(self, org_id: str) -> Tuple[bool, str]:
+        """
+        Check whether a complete org model (all required kinds) is valid.
+        Returns (is_valid, reason).
+        """
+        odir = self.org_dir(org_id)
+        if not odir.exists():
+            return False, "org directory does not exist"
+
+        for kind in _REQUIRED_MODEL_KINDS:
+            ok, reason = self.validate_model_kind(org_id, kind)
+            if not ok:
+                return False, reason
+
+        return True, "ok"
+
+    # ------------------------------------------------------------------
+    # Template provisioning
+    # ------------------------------------------------------------------
+
+    def provision_from_template(
+        self,
+        org_id: str,
+        size_profile: str,
+    ) -> ProvisionResult:
+        """
+        Copy a pre-trained base model template into an org's directory.
+
+        Idempotent: skips if a valid model already exists for the org.
+        """
+        size_profile = (size_profile or "").strip().lower()
+        if size_profile not in {"small", "medium", "large"}:
+            return ProvisionResult(
+                success=False, org_id=org_id, size_profile=size_profile,
+                reason=f"unsupported size profile: {size_profile}",
+            )
+
+        template_dir = Path(self.settings.base_models_dir_resolved) / size_profile
+        if not template_dir.exists():
+            return ProvisionResult(
+                success=False, org_id=org_id, size_profile=size_profile,
+                reason=f"template directory not found: {template_dir}",
+            )
+
+        if self._is_valid_org_model(org_id):
+            return ProvisionResult(
+                success=True, org_id=org_id, size_profile=size_profile,
+                skipped=True, reason="valid model already exists",
+            )
+
+        odir = self.org_dir(org_id)
+        if not self._is_path_within_root(odir, self.root):
+            return ProvisionResult(
+                success=False, org_id=org_id, size_profile=size_profile,
+                reason="unsafe org directory path",
+            )
+
+        with self._lock:
+            try:
+                odir.mkdir(parents=True, exist_ok=True)
+
+                kinds_to_copy = list(_REQUIRED_MODEL_KINDS)
+                files_to_copy: List[Tuple[Path, Path]] = []
+
+                for kind in kinds_to_copy:
+                    src_blob = template_dir / f"{_kind_stem(kind)}.joblib"
+                    src_meta = template_dir / f"{_kind_stem(kind)}.meta.json"
+                    if not src_blob.exists():
+                        return ProvisionResult(
+                            success=False, org_id=org_id, size_profile=size_profile,
+                            reason=f"template missing blob: {_kind_stem(kind)}.joblib",
+                        )
+                    files_to_copy.append((src_blob, self.model_path(org_id, kind)))
+                    if src_meta.exists():
+                        files_to_copy.append((src_meta, self.meta_path(org_id, kind)))
+
+                staging: List[Path] = []
+                try:
+                    for src, dest in files_to_copy:
+                        fd, tmp_name = tempfile.mkstemp(
+                            dir=str(dest.parent),
+                            prefix=f".{dest.stem}.",
+                            suffix=".staging",
+                        )
+                        os.close(fd)
+                        tmp_path = Path(tmp_name)
+                        shutil.copy2(str(src), str(tmp_path))
+                        os.replace(str(tmp_path), str(dest))
+                        staging.append(dest)
+
+                    index = self._build_provisioned_index(
+                        org_id, size_profile, template_dir, staging,
+                    )
+                    idx_path = self.index_path(org_id)
+                    if not self._atomic_json_dump(index, idx_path):
+                        raise RuntimeError("failed to write org index")
+
+                    valid, reason = self.validate_model(org_id)
+                    if not valid:
+                        self._cleanup_org_files(odir)
+                        return ProvisionResult(
+                            success=False, org_id=org_id, size_profile=size_profile,
+                            reason=f"post-provision validation failed: {reason}",
+                        )
+
+                except Exception:
+                    self._cleanup_org_files(odir)
+                    raise
+
+                logger.info(
+                    "Provisioned org=%s from template size=%s", org_id, size_profile,
+                )
+                return ProvisionResult(
+                    success=True, org_id=org_id, size_profile=size_profile,
+                )
+
+            except Exception as exc:
+                logger.exception(
+                    "provision_from_template failed org=%s: %s", org_id, exc,
+                )
+                return ProvisionResult(
+                    success=False, org_id=org_id, size_profile=size_profile,
+                    reason=str(exc),
+                )
+
+    def _is_valid_org_model(self, org_id: str) -> bool:
+        ok, _ = self.validate_model(org_id)
+        return ok
+
+    @staticmethod
+    def _is_path_within_root(path: Path, root: Path) -> bool:
+        try:
+            path.resolve().relative_to(root.resolve())
+            return True
+        except ValueError:
+            return False
+
+    def _build_provisioned_index(
+        self,
+        org_id: str,
+        size_profile: str,
+        template_dir: Path,
+        copied_files: List[Path],
+    ) -> Dict[str, Any]:
+        template_index_path = template_dir / "_index.json"
+        index: Dict[str, Any] = {"org_id": org_id, "models": {}, "updated_at": time.time()}
+        if template_index_path.exists():
+            try:
+                loaded = json.loads(template_index_path.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict):
+                    index = loaded
+            except Exception:
+                pass
+
+        index["org_id"] = org_id
+        index["updated_at"] = time.time()
+
+        models = index.setdefault("models", {})
+        for kind in _REQUIRED_MODEL_KINDS:
+            stem = _kind_stem(kind)
+            blob_path = self.root / self.org_dir(org_id).name / f"{stem}.joblib"
+            if not blob_path.exists():
+                for f in copied_files:
+                    if f.name == f"{stem}.joblib":
+                        blob_path = f
+                        break
+
+            if blob_path.exists():
+                models[stem] = {
+                    "kind": stem,
+                    "blob_size": blob_path.stat().st_size,
+                    "hash": _compute_file_hash(blob_path),
+                    "saved_at": time.time(),
+                }
+
+        fv = getattr(self.settings, "provisioning_feature_version", "1.0.0")
+        index["feature_version"] = fv
+        index["source"] = "template"
+        index["size_profile"] = size_profile
+        index["provisioned_at"] = time.time()
+
+        return index
+
+    @staticmethod
+    def _cleanup_org_files(odir: Path) -> None:
+        if not odir.exists():
+            return
+        for f in odir.iterdir():
+            try:
+                if f.is_file():
+                    f.unlink()
+            except OSError:
+                pass
+        try:
+            if odir.exists() and not any(odir.iterdir()):
+                odir.rmdir()
+        except OSError:
+            pass
+
+    # ------------------------------------------------------------------
     # Delete / maintenance
     # ------------------------------------------------------------------
 
@@ -430,7 +720,16 @@ class ModelStore:
                 pass
             return False
 
-    def _touch_index(self, org_id: str, kind: Union[ModelKind, str], meta: Dict[str, Any]) -> None:
+    def _touch_index(
+        self,
+        org_id: str,
+        kind: Union[ModelKind, str],
+        meta: Dict[str, Any],
+        *,
+        blob_hash: str = "",
+        feature_version: str = "",
+        source: str = "",
+    ) -> None:
         path = self.index_path(org_id)
         index: Dict[str, Any] = {"org_id": org_id, "models": {}, "updated_at": time.time()}
         if path.exists():
@@ -441,7 +740,7 @@ class ModelStore:
             except Exception:
                 pass
         models = index.setdefault("models", {})
-        models[_kind_stem(kind)] = {
+        kind_entry: Dict[str, Any] = {
             "kind": _kind_stem(kind),
             "n_learned": meta.get("n_learned"),
             "state": meta.get("state"),
@@ -449,8 +748,17 @@ class ModelStore:
             "saved_at": (meta.get("_store") or {}).get("saved_at"),
             "blob_size": meta.get("blob_size"),
         }
+        if blob_hash:
+            kind_entry["hash"] = blob_hash
+        models[_kind_stem(kind)] = kind_entry
         index["org_id"] = org_id
         index["updated_at"] = time.time()
+        if feature_version:
+            index["feature_version"] = feature_version
+        if source:
+            index["source"] = source
+            if source == "template":
+                index.setdefault("provisioned_at", time.time())
         self._atomic_json_dump(index, path)
 
 
@@ -480,6 +788,7 @@ def init_model_store(settings: Optional[Settings] = None) -> ModelStore:
 __all__ = [
     "ModelStore",
     "StoreEntry",
+    "ProvisionResult",
     "get_model_store",
     "init_model_store",
 ]

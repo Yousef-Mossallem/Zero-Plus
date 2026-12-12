@@ -4,13 +4,13 @@
 # Model Registry — per-org model manager (anomaly + surge)
 # Create · load · score · learn · save · shutdown
 #
-# التعديلات عن النسخة الأصلية:
-#   1) _spawn_org بيشغّل bootstrap تلقائي لأي org جديد
-#   2) Bootstrap بيتشغّل في background thread (مش blocking)
-#   3) bootstrap_pending flag للطلبات اللي جت قبل ما البوتستراب يخلص
-#   4) إصلاح typo: exp → exc في evict_org و score_and_learn
-#   5) list_orgs() دالة جديدة لقائمة كل الـ orgs المدرّبة
-#   6) score_and_learn بيرجع ScoreResult صح لو حصل error
+# Step 66 Refactoring:
+#   - Removed inline training from retrieval path
+#   - Organization-aware bounded LRU cache
+#   - Strict tenant isolation (org_id + kind cache keys)
+#   - Never train inside the registry
+#   - Missing models simply report not-ready; provisioning is owned by the
+#     Admin API (app/api/admin.py), which is the only authenticated dispatcher
 # ============================================================
 
 from __future__ import annotations
@@ -18,11 +18,13 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Mapping, Optional, Set, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from app.config import Settings, get_settings
 from app.models.anomaly_detector import AnomalyDetector, build_anomaly_detector
+from app.models.behavior_detector import BehaviorDetector, build_behavior_detector  # Step 80
 from app.models.base_model import FeatureDict, ModelKind, ModelState, ScoreResult, LearnResult
 from app.models.traffic_surge_detector import TrafficSurgeDetector, build_traffic_surge_detector
 from app.persistence.model_store import ModelStore, get_model_store
@@ -41,16 +43,20 @@ class OrgModels:
     org_id:         str
     anomaly:        AnomalyDetector
     surge:          TrafficSurgeDetector
+    behavior:       Optional[BehaviorDetector]  # Step 80 - optional independent behavior model
     created_at:     float = field(default_factory=time.time)
     last_access_at: float = field(default_factory=time.time)
     last_save_at:   float = 0.0
     hits:           int   = 0
     from_disk:      bool  = False
-    bootstrap_done: bool  = False   # True بعد ما الـ bootstrap يخلص
 
     def touch(self) -> None:
         self.last_access_at = time.time()
         self.hits += 1
+
+    def cache_key(self) -> str:
+        """Unique cache key for this org's models."""
+        return self.org_id
 
     def info(self) -> Dict[str, Any]:
         return {
@@ -60,9 +66,9 @@ class OrgModels:
             "last_access_at": self.last_access_at,
             "last_save_at":   self.last_save_at,
             "from_disk":      self.from_disk,
-            "bootstrap_done": self.bootstrap_done,
             "anomaly":        self.anomaly.info(),
             "surge":          self.surge.info(),
+            "behavior":       self.behavior.info() if self.behavior else None,
         }
 
 
@@ -73,18 +79,22 @@ class OrgScoreBundle:
     org_id:         str
     anomaly:        ScoreResult
     surge:          ScoreResult
+    behavior:       Optional[Any] = None  # Step 80 - BehaviorScoreResult or None
     anomaly_learn:  Optional[LearnResult] = None
     surge_learn:    Optional[LearnResult] = None
+    behavior_learn: Optional[Any] = None  # Step 80 - BehaviorLearnResult or None
     processing_ms:  float = 0.0
 
     def to_dict(self) -> Dict[str, Any]:
         return {
-            "org_id":        self.org_id,
-            "anomaly":       self.anomaly.to_dict(),
-            "surge":         self.surge.to_dict(),
-            "anomaly_learn": self.anomaly_learn.to_dict() if self.anomaly_learn else None,
-            "surge_learn":   self.surge_learn.to_dict()   if self.surge_learn   else None,
-            "processing_ms": self.processing_ms,
+            "org_id":         self.org_id,
+            "anomaly":        self.anomaly.to_dict(),
+            "surge":          self.surge.to_dict(),
+            "behavior":       self.behavior.to_dict() if self.behavior else None,
+            "anomaly_learn":  self.anomaly_learn.to_dict() if self.anomaly_learn else None,
+            "surge_learn":    self.surge_learn.to_dict()   if self.surge_learn   else None,
+            "behavior_learn": self.behavior_learn.to_dict() if self.behavior_learn else None,
+            "processing_ms":  self.processing_ms,
         }
 
 
@@ -96,12 +106,12 @@ class ModelRegistry:
     """
     Central manager for Zero Plus online models.
 
-    Responsibilities:
+    Step 66 Responsibilities:
       • One anomaly + one surge model per org_id
-      • Lazy create on first access
-      • Load from disk when available (ModelStore)
-      • Auto bootstrap new orgs in a background thread
-      • score / learn / score_and_learn for an org
+      • Lazy load from disk on first access
+      • Bounded LRU cache (tenant-aware: org_id is the cache key)
+      • NEVER trains inline - returns not-ready if model unavailable
+      • score / learn / score_and_learn for ready orgs
       • Periodic + forced save
       • Evict idle orgs from memory while keeping disk copy
       • Clean shutdown: flush all dirty models
@@ -114,25 +124,23 @@ class ModelRegistry:
         *,
         store:               Optional[ModelStore] = None,
         settings:            Optional[Settings]   = None,
-        max_orgs_in_memory:  int   = 256,
+        max_orgs_in_memory:  int   = 128,
         idle_evict_sec:      float = 3600.0,
         auto_save:           bool  = True,
-        auto_bootstrap:      bool  = True,
     ) -> None:
         self.settings            = settings or get_settings()
         self.store               = store or get_model_store(self.settings)
         self.max_orgs_in_memory  = max(8, int(max_orgs_in_memory))
         self.idle_evict_sec      = float(idle_evict_sec)
         self.auto_save           = bool(auto_save)
-        self.auto_bootstrap      = bool(auto_bootstrap)
 
-        self._orgs:       Dict[str, OrgModels]       = {}
+        # LRU cache: OrderedDict maintains insertion order
+        self._orgs: OrderedDict[str, OrgModels] = OrderedDict()
+        # Behavior models held independently of an anomaly/surge bundle
+        self._behavior_only: Dict[str, BehaviorDetector] = {}
         self._org_locks:  Dict[str, threading.RLock] = {}
         self._global      = threading.RLock()
         self._closed      = False
-
-        # background bootstrap tracking
-        self._bootstrapping: Set[str] = set()   # orgs currently being bootstrapped
 
         self._stats = {
             "created":     0,
@@ -141,14 +149,14 @@ class ModelRegistry:
             "evictions":   0,
             "score_calls": 0,
             "errors":      0,
-            "bootstrapped":0,
+            "cache_hits":  0,
+            "cache_misses": 0,
         }
 
         logger.info(
-            "ModelRegistry ready (store=%s max_orgs=%s auto_bootstrap=%s)",
+            "ModelRegistry ready (store=%s max_orgs=%s)",
             self.store.root,
             self.max_orgs_in_memory,
-            self.auto_bootstrap,
         )
 
     # ------------------------------------------------------------------
@@ -172,49 +180,70 @@ class ModelRegistry:
             return lock
 
     # ------------------------------------------------------------------
-    # get_or_create
+    # get_or_create (Step 66: no inline training)
     # ------------------------------------------------------------------
 
-    def get_or_create(self, org_id: str, *, force_new: bool = False) -> OrgModels:
-        """Return the OrgModels bundle for org_id, creating/loading if needed."""
+    def get_or_create(self, org_id: str, *, force_new: bool = False) -> Optional[OrgModels]:
+        """
+        Return the OrgModels bundle for org_id, loading from disk if needed.
+
+        Step 66: NEVER trains inline. Returns None if model is not ready.
+        Provisioning is not triggered here — it is owned by the Admin API.
+        """
         self._ensure_open()
         oid = (org_id or "unknown").strip() or "unknown"
 
+        # Check cache first (LRU)
         with self._global:
             if not force_new and oid in self._orgs:
                 bundle = self._orgs[oid]
+                # Move to end (LRU)
+                self._orgs.move_to_end(oid)
                 bundle.touch()
+                self._stats["cache_hits"] += 1
                 return bundle
+            self._stats["cache_misses"] += 1
 
+        # Cache miss - try loading or creating
         with self._org_lock(oid):
+            # Double-check after acquiring lock
             with self._global:
                 if not force_new and oid in self._orgs:
                     bundle = self._orgs[oid]
+                    self._orgs.move_to_end(oid)
                     bundle.touch()
                     return bundle
 
-            bundle = self._spawn_org(oid)
+            bundle = self._load_or_create_org(oid)
+
+            if bundle is None:
+                return None
+            
             with self._global:
                 self._orgs[oid] = bundle
-                self._maybe_evict_unlocked()
+                self._orgs.move_to_end(oid)
+                self._maybe_evict_lru()
+            
             bundle.touch()
             return bundle
 
     # ------------------------------------------------------------------
-    # _spawn_org  — قلب التعديل
+    # _load_or_create_org  — Step 66 refactored
     # ------------------------------------------------------------------
 
-    def _spawn_org(self, org_id: str) -> OrgModels:
+    def _load_or_create_org(self, org_id: str) -> Optional[OrgModels]:
         """
-        1) بيبني موديلات جديدة.
-        2) لو في ملف على الديسك → بيحمّله.
-        3) لو مفيش → org جديد → بيشغّل bootstrap في background.
+        Load from disk or return None if not ready.
+        
+        Step 66: NEVER trains. Only loads existing valid models.
+        Step 80: Behavior model is optional and independent.
         """
-        anomaly   = build_anomaly_detector(org_id)
-        surge     = build_traffic_surge_detector(org_id)
+        anomaly = build_anomaly_detector(org_id)
+        surge = build_traffic_surge_detector(org_id)
+        behavior: Optional[BehaviorDetector] = None  # Step 80 - optional
         from_disk = False
 
-        # ── حاول تحمّل من الديسك ──────────────────────────────────
+        # Try loading anomaly and surge from disk (required)
         if self.store.exists(org_id, ModelKind.ANOMALY):
             if self.store.load_into(anomaly):
                 from_disk = True
@@ -222,11 +251,6 @@ class ModelRegistry:
                 logger.info(
                     "Loaded anomaly from disk org=%s n=%s",
                     org_id, anomaly.n_learned,
-                )
-            else:
-                logger.warning(
-                    "Anomaly blob exists but load failed org=%s — using fresh",
-                    org_id,
                 )
 
         if self.store.exists(org_id, ModelKind.SURGE):
@@ -237,99 +261,31 @@ class ModelRegistry:
                     "Loaded surge from disk org=%s n=%s",
                     org_id, surge.n_learned,
                 )
-            else:
-                logger.warning(
-                    "Surge blob exists but load failed org=%s — using fresh",
-                    org_id,
-                )
+
+        # Only return bundle if we loaded valid models
+        if not from_disk:
+            logger.info("No valid models found on disk org=%s", org_id)
+            return None
+        
+        # Validate models are actually ready
+        if anomaly.n_learned < 20 or surge.n_learned < 20:
+            logger.warning("Models exist but not ready org=%s anomaly_n=%s surge_n=%s",
+                         org_id, anomaly.n_learned, surge.n_learned)
+            return None
+
+        # Step 80: Try loading behavior model (optional)
+        if self.store.exists(org_id, ModelKind.BEHAVIOR):
+            behavior = self._load_behavior_from_disk(org_id)
 
         bundle = OrgModels(
-            org_id        = org_id,
-            anomaly       = anomaly,
-            surge         = surge,
-            from_disk     = from_disk,
-            bootstrap_done= from_disk,  # لو من الديسك = سبق اتدرّب
+            org_id=org_id,
+            anomaly=anomaly,
+            surge=surge,
+            behavior=behavior,  # Step 80 - optional
+            from_disk=from_disk,
         )
-
-        if not from_disk:
-            self._stats["created"] += 1
-            logger.info("Created fresh models org=%s", org_id)
-
-            # ── bootstrap في background thread ────────────────────
-            if self.auto_bootstrap:
-                self._launch_bootstrap(org_id, bundle)
-            else:
-                bundle.bootstrap_done = True   # مفيش bootstrap، اعتبره خلص
 
         return bundle
-
-    # ------------------------------------------------------------------
-    # Bootstrap (background)
-    # ------------------------------------------------------------------
-
-    def _launch_bootstrap(self, org_id: str, bundle: OrgModels) -> None:
-        """
-        بيشغّل bootstrap_org_models في thread منفصل.
-        الطلبات الحقيقية بتكمل أثناء التدريب.
-        لما يخلص بيحفظ على الديسك.
-        """
-        with self._global:
-            if org_id in self._bootstrapping:
-                return          # في حد تاني بيعمله
-            self._bootstrapping.add(org_id)
-
-        def _run() -> None:
-            try:
-                from app.training.initial_training import bootstrap_org_models
-                result = bootstrap_org_models(
-                    bundle.anomaly,
-                    bundle.surge,
-                    org_id        = org_id,
-                    size          = self.settings.default_org_size,
-                    settings      = self.settings,
-                    skip_if_ready = False,
-                )
-                bundle.bootstrap_done = True
-                self._stats["bootstrapped"] += 1
-                logger.info(
-                    "Bootstrap done org=%s samples=%s anomaly_n=%s ms=%.0f",
-                    org_id,
-                    result.samples_fed,
-                    bundle.anomaly.n_learned,
-                    result.duration_ms,
-                )
-
-                # حفظ على الديسك بعد البوتستراب
-                try:
-                    self.store.save(bundle.anomaly, force=True)
-                    self.store.save(bundle.surge,   force=True)
-                    bundle.last_save_at = time.time()
-                    self._stats["saves"] += 2
-                except Exception as exc:
-                    logger.warning(
-                        "Bootstrap save failed org=%s: %s", org_id, exc
-                    )
-
-            except Exception as exc:
-                bundle.bootstrap_done = True   # خلّي الطلبات تكمل حتى لو فشل
-                logger.warning(
-                    "Bootstrap failed org=%s (non-fatal): %s", org_id, exc
-                )
-            finally:
-                with self._global:
-                    self._bootstrapping.discard(org_id)
-
-        t = threading.Thread(
-            target  = _run,
-            name    = f"bootstrap-{org_id[:8]}",
-            daemon  = True,
-        )
-        t.start()
-        logger.info(
-            "Bootstrap started in background org=%s size=%s",
-            org_id,
-            self.settings.default_org_size,
-        )
 
     # ------------------------------------------------------------------
     # Scoring API
@@ -346,10 +302,8 @@ class ModelRegistry:
         """
         Run anomaly + surge for one request.
 
-        learn=True  → online update both models
-        save=None   → follow auto_save + store.should_save policy
-        save=True   → force save after
-        save=False  → never save on this call
+        Step 66: Returns not-ready result if model unavailable.
+        Does NOT block waiting for training.
         """
         self._ensure_open()
         t0  = time.perf_counter()
@@ -357,9 +311,30 @@ class ModelRegistry:
         feats: FeatureDict = dict(features) if not isinstance(features, dict) else features  # type: ignore[assignment]
 
         with self._org_lock(oid):
-            bundle  = self.get_or_create(oid)
+            bundle = self.get_or_create(oid)
+            
+            # Model not ready
+            if bundle is None:
+                a_score = ScoreResult(
+                    score=0.0, confidence=0.0, ready=False,
+                    org_id=oid, kind=ModelKind.ANOMALY.value,
+                    details={"reason": "model_not_ready"},
+                )
+                s_score = ScoreResult(
+                    score=0.0, confidence=0.0, ready=False,
+                    org_id=oid, kind=ModelKind.SURGE.value,
+                    details={"reason": "model_not_ready"},
+                )
+                elapsed = (time.perf_counter() - t0) * 1000.0
+                return OrgScoreBundle(
+                    org_id=oid,
+                    anomaly=a_score,
+                    surge=s_score,
+                    processing_ms=round(elapsed, 3),
+                )
+            
             anomaly = bundle.anomaly
-            surge   = bundle.surge
+            surge = bundle.surge
 
             a_learn: Optional[LearnResult] = None
             s_learn: Optional[LearnResult] = None
@@ -405,6 +380,38 @@ class ModelRegistry:
     def score_only(self, org_id: str, features: Mapping[str, Any]) -> OrgScoreBundle:
         return self.score_and_learn(org_id, features, learn=False, save=False)
 
+    def _load_behavior_from_disk(self, org_id: str) -> Optional[BehaviorDetector]:
+        """
+        Load one organization's behavior artifact.
+
+        Returns None when the artifact is missing, corrupt, incompatible, or
+        owned by another organization. A bad behavior artifact never affects
+        the anomaly/surge models.
+        """
+        try:
+            import joblib
+
+            behavior_path = self.store.model_path(org_id, ModelKind.BEHAVIOR)
+            if not behavior_path.exists():
+                return None
+
+            behavior = BehaviorDetector.from_dict(
+                joblib.load(behavior_path),
+                expected_org_id=org_id,
+            )
+            self._stats["loaded"] += 1
+            logger.info(
+                "Loaded behavior model from disk org=%s n=%s ready=%s",
+                org_id, behavior.n_learned, behavior.is_ready(),
+            )
+            return behavior
+        except Exception as exc:
+            logger.warning(
+                "Failed to load behavior model org=%s: %s — continuing without it",
+                org_id, exc,
+            )
+            return None
+
     # ------------------------------------------------------------------
     # Save / flush
     # ------------------------------------------------------------------
@@ -413,6 +420,7 @@ class ModelRegistry:
         self, bundle: OrgModels, *, force: bool = False
     ) -> None:
         saved_any = False
+        # Save anomaly and surge
         for model in (bundle.anomaly, bundle.surge):
             try:
                 if force or self.store.should_save(model, force=force):
@@ -425,6 +433,11 @@ class ModelRegistry:
                     "save failed org=%s model=%s: %s",
                     bundle.org_id, model.kind, exc,
                 )
+        
+        # Step 80: Behavior artifacts are owned by the training/publish flow
+        # (app.training.behavior_training). The registry never learns behavior
+        # online, so it must never write behavior artifacts — doing so could
+        # overwrite a validated model with an untrained in-memory detector.
         if saved_any:
             bundle.last_save_at = time.time()
 
@@ -453,24 +466,21 @@ class ModelRegistry:
         return n
 
     # ------------------------------------------------------------------
-    # Eviction
+    # Eviction (Step 66: LRU with bounded cache)
     # ------------------------------------------------------------------
 
-    def _maybe_evict_unlocked(self) -> None:
-        """Caller must hold _global."""
-        if len(self._orgs) <= self.max_orgs_in_memory:
-            now  = time.time()
-            idle = [
-                oid for oid, b in self._orgs.items()
-                if (now - b.last_access_at) >= self.idle_evict_sec
-            ]
-            for oid in idle[:8]:
-                self._evict_one_unlocked(oid)
-            return
-
-        ordered  = sorted(self._orgs.items(), key=lambda kv: kv[1].last_access_at)
-        overflow = len(self._orgs) - self.max_orgs_in_memory
-        for oid, _ in ordered[: max(1, overflow)]:
+    def _maybe_evict_lru(self) -> None:
+        """
+        Evict least recently used orgs if cache exceeds max size.
+        Caller must hold _global lock.
+        
+        Step 66: LRU eviction using OrderedDict.
+        """
+        while len(self._orgs) > self.max_orgs_in_memory:
+            # Evict least recently used (first in OrderedDict)
+            if not self._orgs:
+                break
+            oid = next(iter(self._orgs))
             self._evict_one_unlocked(oid)
 
     def _evict_one_unlocked(self, org_id: str) -> None:
@@ -498,34 +508,91 @@ class ModelRegistry:
                     try:
                         self.store.save(b.anomaly, force=True)
                         self.store.save(b.surge,   force=True)
+                        # Behavior artifacts are persisted by the training flow only.
                     except Exception as exc:
-                        logger.warning("evict_org save: %s", exc)   # إصلاح: كان exp
+                        logger.warning("evict_org save: %s", exc)
                 self._orgs.pop(oid, None)
                 self._stats["evictions"] += 1
                 return True
+    
+    # ------------------------------------------------------------------
+    # Step 80: Behavior model access
+    # ------------------------------------------------------------------
+    
+    def get_behavior_model(self, org_id: str) -> Optional[BehaviorDetector]:
+        """
+        Get the behavior model for an organization if available.
+
+        Step 80: Returns None if not trained yet.
+        Does NOT create or provision the model.
+
+        The behavior lifecycle is independent from anomaly/surge: an org may
+        have a behavior artifact even when its anomaly/surge models are
+        missing or not ready.
+
+        Args:
+            org_id: Organization identifier
+
+        Returns:
+            BehaviorDetector if available and ready, None otherwise
+        """
+        oid = (org_id or "unknown").strip() or "unknown"
+
+        bundle = self.get_or_create(oid)
+        if bundle is not None and bundle.behavior is not None:
+            return bundle.behavior
+
+        with self._org_lock(oid):
+            with self._global:
+                cached = self._behavior_only.get(oid)
+            if cached is not None:
+                return cached
+
+            behavior = self._load_behavior_from_disk(oid)
+            if behavior is not None:
+                with self._global:
+                    self._behavior_only[oid] = behavior
+            return behavior
+
+    def ensure_behavior_model(self, org_id: str) -> Optional[BehaviorDetector]:
+        """
+        Ensure a behavior model exists for an organization.
+
+        Creates a new empty behavior model if one doesn't exist yet.
+        Does NOT train it, and never persists it.
+
+        Args:
+            org_id: Organization identifier
+
+        Returns:
+            BehaviorDetector instance (may be untrained)
+        """
+        oid = (org_id or "unknown").strip() or "unknown"
+        existing = self.get_behavior_model(oid)
+        if existing is not None:
+            return existing
+
+        with self._org_lock(oid):
+            behavior = build_behavior_detector(oid)
+            with self._global:
+                self._behavior_only[oid] = behavior
+            logger.info("Created new behavior detector org=%s", oid)
+            return behavior
 
     # ------------------------------------------------------------------
     # Introspection / admin
     # ------------------------------------------------------------------
 
     def list_loaded_orgs(self) -> List[str]:
-        """الـ orgs اللي في الذاكرة دلوقتي."""
+        """Orgs currently in memory cache."""
         with self._global:
             return list(self._orgs.keys())
 
     def list_orgs(self) -> List[str]:
-        """
-        كل الـ orgs المدرّبة: في الذاكرة + على الديسك.
-        بيستخدمها scripts/bootstrap_training.py --list-orgs
-        """
+        """All trained orgs: in memory + on disk."""
         in_memory = set(self.list_loaded_orgs())
         on_disk   = set(self.store.list_orgs()) if hasattr(self.store, "list_orgs") else set()
         return sorted(in_memory | on_disk)
-
-    def is_bootstrapping(self, org_id: str) -> bool:
-        """True لو الـ org لسه في مرحلة التدريب الأولي."""
-        with self._global:
-            return org_id in self._bootstrapping
 
     def get_info(self, org_id: str) -> Optional[Dict[str, Any]]:
         oid = (org_id or "unknown").strip() or "unknown"
@@ -540,7 +607,6 @@ class ModelRegistry:
             return {
                 **self._stats,
                 "loaded_orgs":    len(self._orgs),
-                "bootstrapping":  list(self._bootstrapping),
                 "closed":         self._closed,
                 "store":          str(self.store.root),
             }
@@ -551,6 +617,7 @@ class ModelRegistry:
         with self._org_lock(oid):
             with self._global:
                 self._orgs.pop(oid, None)
+                self._behavior_only.pop(oid, None)
             if delete_disk:
                 self.store.delete(oid)
             return True
@@ -571,6 +638,7 @@ class ModelRegistry:
         finally:
             with self._global:
                 self._orgs.clear()
+                self._behavior_only.clear()
                 self._closed = True
         logger.info("ModelRegistry closed stats=%s", self._stats)
 

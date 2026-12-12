@@ -16,6 +16,17 @@ import { randomBytes } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
 import { SimulationsService } from './simulations.service.js'
 import type { SimulationPersona } from './simulations.schema.js'
+import {
+  SIM_BEHAVIOR_CONTRACT,
+  SIM_BEHAVIOR_PERSONA_IDS,
+  buildBehaviorCookieHeader,
+  deriveBehaviorSeed,
+  encodeBehaviorBatch,
+  generateBehaviorSession,
+  mulberry32,
+  type SimBehaviorPersonaId,
+  type SimBehaviorSession,
+} from './simulations.personas.js'
 
 // ------------------------------------------------------------------
 // أنواع الحمولة من الـ Service
@@ -56,21 +67,14 @@ interface WorkerOptions {
   aiFixedScore: number
   paths: string[]
   seed: number | null
+  behaviorPersonas: SimBehaviorPersonaId[]
+  behaviorBatchSize: number
+  behaviorBatchesPerSession: number
 }
 
 // ------------------------------------------------------------------
 // RNG بذرة اختيارية (إعادة تشغيل نفس التوزيع)
 // ------------------------------------------------------------------
-
-function mulberry32(seed: number) {
-  let t = seed >>> 0
-  return function rand() {
-    t += 0x6d2b79f5
-    let r = Math.imul(t ^ (t >>> 15), 1 | t)
-    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r)
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296
-  }
-}
 
 function createRng(seed: number | null) {
   if (seed == null || !Number.isFinite(seed)) {
@@ -392,8 +396,22 @@ async function sendOne(
 // parse options
 // ------------------------------------------------------------------
 
-function parseOptions(raw: Record<string, unknown>): WorkerOptions {
+export function parseOptions(raw: Record<string, unknown>): WorkerOptions {
   const w = (raw.personaWeights ?? {}) as Partial<PersonaWeights>
+
+  // Step 78 — behavior personas are read defensively: the public
+  // simulation options schema is strict and is not part of this step's
+  // authorized surface, so the option is only present when a caller
+  // supplies it directly to the worker.
+  const rawPersonas = Array.isArray(raw.behaviorPersonas)
+    ? (raw.behaviorPersonas as unknown[])
+    : []
+  const behaviorPersonas = rawPersonas.filter(
+    (value): value is SimBehaviorPersonaId =>
+      typeof value === 'string' &&
+      (SIM_BEHAVIOR_PERSONA_IDS as readonly string[]).includes(value),
+  )
+
   return {
     personaWeights: {
       legit_ok: Number(w.legit_ok) || 0,
@@ -415,6 +433,73 @@ function parseOptions(raw: Record<string, unknown>): WorkerOptions {
       ? (raw.paths as string[]).filter((p) => typeof p === 'string')
       : ['/', '/login'],
     seed: typeof raw.seed === 'number' ? raw.seed : null,
+    behaviorPersonas,
+    behaviorBatchSize: Math.min(
+      SIM_BEHAVIOR_CONTRACT.maxEventsPerBatch,
+      Math.max(10, Number(raw.behaviorBatchSize) || SIM_BEHAVIOR_CONTRACT.maxEventsPerBatch),
+    ),
+    behaviorBatchesPerSession: Math.min(
+      5,
+      Math.max(1, Number(raw.behaviorBatchesPerSession) || 3),
+    ),
+  }
+}
+
+// ------------------------------------------------------------------
+// Step 78 — سلوك اصطناعي مرافق للطلب
+// ------------------------------------------------------------------
+
+/**
+ * Emits one encoded behavior batch per request, consuming sessions
+ * sequentially. Only one session per persona is held at a time, so the
+ * memory footprint stays bounded, and a session is discarded once its
+ * batches are exhausted or its events would age out of the accepted
+ * window.
+ */
+export class BehaviorSessionCursor {
+  private readonly sessions = new Map<
+    SimBehaviorPersonaId,
+    { session: SimBehaviorSession; nextBatch: number; createdAtMs: number }
+  >()
+
+  constructor(
+    private readonly baseSeed: number,
+    private readonly batchSize: number,
+    private readonly batchesPerSession: number,
+  ) {}
+
+  private static readonly MAX_SESSION_AGE_MS = 60_000
+
+  nextCookieHeader(persona: SimBehaviorPersonaId): string | null {
+    const now = Date.now()
+    let entry = this.sessions.get(persona)
+
+    if (
+      !entry ||
+      entry.nextBatch >= entry.session.batches.length ||
+      now - entry.createdAtMs > BehaviorSessionCursor.MAX_SESSION_AGE_MS
+    ) {
+      const sessionIndex = entry ? entry.session.sessionIndex + 1 : 0
+      entry = {
+        session: generateBehaviorSession({
+          persona,
+          seed: this.baseSeed,
+          sessionIndex,
+          nowMs: now,
+          batchesPerSession: this.batchesPerSession,
+          batchSize: this.batchSize,
+        }),
+        nextBatch: 0,
+        createdAtMs: now,
+      }
+      this.sessions.set(persona, entry)
+    }
+
+    const batch = entry.session.batches[entry.nextBatch]
+    if (!batch) return null
+    entry.nextBatch += 1
+
+    return buildBehaviorCookieHeader(encodeBehaviorBatch(batch))
   }
 }
 
@@ -440,6 +525,15 @@ export async function startSimulationWorker(
   // جلسات شرعية ثابتة
   const sessionCount = Math.min(20, Math.max(5, Math.floor(legitIps.length / 2)))
 
+  const behaviorCursor =
+    opt.behaviorPersonas.length > 0
+      ? new BehaviorSessionCursor(
+          opt.seed ?? deriveBehaviorSeed('simulation-run', payload.runId),
+          opt.behaviorBatchSize,
+          opt.behaviorBatchesPerSession,
+        )
+      : null
+
   fastify.log.info(
     {
       runId: payload.runId,
@@ -449,6 +543,7 @@ export async function startSimulationWorker(
       durationSec: payload.durationSec,
       legitIps: legitIps.length,
       attackIps: attackIps.length,
+      behaviorPersonas: opt.behaviorPersonas,
     },
     'simulation worker started',
   )
@@ -514,6 +609,12 @@ export async function startSimulationWorker(
           rand,
           sessionSlot: Math.floor(rand() * sessionCount),
         })
+
+        if (behaviorCursor) {
+          const behaviorPersona = pick(opt.behaviorPersonas, rand)
+          const cookie = behaviorCursor.nextCookieHeader(behaviorPersona)
+          if (cookie) req.headers.Cookie = cookie
+        }
 
         tasks.push(
           (async () => {

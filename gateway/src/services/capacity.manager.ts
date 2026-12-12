@@ -9,7 +9,7 @@
 //   3) يحسب currentRps + loadPercent في كل لحظة
 //   4) يقرر: هل الـ server تحت ضغط؟ → priority queue؟
 //   5) يبعت تقرير صحة للـ Backend كل دقيقة
-//   6) جاهز للـ Agent: لو بعت metrics → يستخدمها بدل التقدير
+//   6) بيستقبل metrics من الـ Agent للتقارير — السعة من policy/probe (effectiveMaxServerRps)
 //   7) جاهز لـ multi-server load balancing
 //   8) جاهز للـ priority queue (يقلص الطلبات العادية لصالح /checkout)
 //
@@ -26,6 +26,7 @@
 // ======================================================
 
 import { getRedis } from './redis.client'
+import type { ServerSetupMode } from '../types'
 import {
   reportServerHealth,
   type OrgPolicyFromBackend,
@@ -72,7 +73,7 @@ export interface AgentMetrics {
   cpuCores:     number
   ramTotalMb:   number
   connections:  number
-  agentRps:     number    // الـ Agent بيعدّه من جانبه
+  agentRps:     number    // معدل الطلبات الحالي اللي الـ Agent عدّه (load) — مش سعة قصوى
   latencyMs:    number
   tunnelUp:     boolean
   reportedAt:   number    // unix ms
@@ -81,6 +82,7 @@ export interface AgentMetrics {
 export interface ServerCapacityState {
   serverId:         string
   orgId:            string
+  setupMode?:       ServerSetupMode
   maxRps:           number         // الـ capacity المعروف
   safeRps:          number         // 85% من maxRps
   warnPercent:      number         // من السياسة
@@ -130,6 +132,7 @@ function safeRps(maxRps: number): number {
 interface ServerMeta {
   serverId:     string
   orgId:        string
+  setupMode:    ServerSetupMode
   maxRps:       number
   warnPercent:  number
   source:       CapacitySource
@@ -182,6 +185,7 @@ export class CapacityManager {
   registerServer(data: PolicyResolveData): void {
     const serverId = data.server.id
     const existing = this.servers.get(serverId)
+    const setupMode: ServerSetupMode = data.server.setupMode ?? 'ORIGIN'
 
     // maxRps من أفضل مصدر متاح
     const maxRps =
@@ -194,13 +198,20 @@ export class CapacityManager {
 
     // تحديد المصدر
     let source: CapacitySource = 'default'
-    if (data.effectiveMaxServerRps)        source = 'probe'
-    else if (data.server.maxRequestsPerSecond) source = 'policy'
-    else if (data.policy.maxServerRps)     source = 'policy'
+    if (data.effectiveMaxServerRps) {
+      source = data.policy.maxServerRps
+        ? 'policy'
+        : setupMode === 'GUARD'
+          ? 'agent'
+          : 'probe'
+    } else if (data.server.maxRequestsPerSecond || data.policy.maxServerRps) {
+      source = 'policy'
+    }
 
     this.servers.set(serverId, {
       serverId,
       orgId:        data.organizationId,
+      setupMode,
       maxRps,
       warnPercent,
       source,
@@ -258,12 +269,9 @@ export class CapacityManager {
       this._readAgentMetrics(serverId),
     ])
 
-    // لو عندنا Agent metrics، نستخدم maxRps منه لو أدق
-    let { maxRps, source } = meta
-    if (agent && agent.agentRps > 0) {
-      // الـ Agent عنده قياس حقيقي من السيرفر نفسه → أدق
-      source = 'agent'
-    }
+    // السعة من meta فقط (effectiveMaxServerRps → server → policy → default)
+    // agentRps حمل حالي مقاس من الـ Agent — مش سعة قصوى، فما نستخدمهوش كـ maxRps
+    const { maxRps, source } = meta
 
     const loadPercent = maxRps > 0
       ? Math.min(100, Math.round((currentRps / maxRps) * 100))
@@ -275,6 +283,7 @@ export class CapacityManager {
     return {
       serverId,
       orgId:        meta.orgId,
+      setupMode:    meta.setupMode,
       maxRps,
       safeRps:      safeRps(maxRps),
       warnPercent:  meta.warnPercent,
@@ -321,19 +330,15 @@ export class CapacityManager {
     // لو الـ Agent وقع، الـ Gateway يرجع لـ probe/policy بعد 90 ثانية
     await r.set(key, JSON.stringify(data), 'EX', AGENT_TTL_SEC)
 
-    // لو الـ Agent بعت maxRps جديد → نحدّث الـ metadata
-    if (metrics.agentRps > 0 && this.servers.has(serverId)) {
-      this.updateCapacity(serverId, metrics.agentRps, 'agent')
-    }
-
-    // تأكد إن السيرفر مسجّل
+    // تأكد إن السيرفر مسجّل — السعة الحقيقية تيجي من registerServer (السياسة/الـ Backend)
     if (!this.servers.has(serverId)) {
       this.servers.set(serverId, {
         serverId,
         orgId,
-        maxRps:       metrics.agentRps || DEFAULT_SAFE_RPS,
+        setupMode:    'GUARD',
+        maxRps:       DEFAULT_SAFE_RPS,
         warnPercent:  WARN_PERCENT_DEFAULT,
-        source:       'agent',
+        source:       'default',
         lastReportAt: 0,
       })
     }
@@ -413,11 +418,16 @@ export class CapacityManager {
     const meta = this.servers.get(serverId)
     if (!meta) return
 
-    const payload: ServerHealthPayload = {
-      currentLoadPercent:   state.loadPercent,
-      maxRequestsPerSecond: state.maxRps,
-      safeRequestsPerSecond: state.safeRps,
-    }
+    const payload: ServerHealthPayload =
+      meta.setupMode === 'GUARD'
+        ? {
+            currentLoadPercent: state.loadPercent,
+          }
+        : {
+            currentLoadPercent:    state.loadPercent,
+            maxRequestsPerSecond:  state.maxRps,
+            safeRequestsPerSecond: state.safeRps,
+          }
 
     // لو عندنا Agent metrics، أضفها
     if (state.agent) {

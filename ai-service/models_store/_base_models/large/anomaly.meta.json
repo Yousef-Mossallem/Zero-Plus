@@ -1,0 +1,41 @@
+{
+  "org_id": "_template_large",
+  "kind": "anomaly",
+  "name": "anomaly_hst",
+  "version": "1",
+  "algorithm": "river.anomaly.HalfSpaceTrees",
+  "created_at": 1797038083.4508476,
+  "updated_at": 1797038090.725159,
+  "last_score_at": 1797038090.7247887,
+  "last_learn_at": 1797038090.725159,
+  "n_learned": 5272,
+  "n_scored": 5364,
+  "n_saved": 0,
+  "n_loaded": 0,
+  "min_samples_ready": 25,
+  "feature_dim": 77,
+  "feature_keys_hash": "4fa4cb24098addc1",
+  "state": "ready",
+  "extra": {
+    "hst": {
+      "n_trees": 30,
+      "height": 12,
+      "window_size": 250,
+      "seed": 42
+    },
+    "learn_skip_above": 0.92,
+    "learn_always_below": 0.55,
+    "applied_learns": 5272,
+    "last_learn_skip_reason": "dampened_borderline",
+    "skipped_learns": 92
+  },
+  "model_id": "daaf7fe13e61ffec",
+  "is_ready": true,
+  "_store": {
+    "saved_at": 1797038090.7263625,
+    "org_id": "_template_large",
+    "kind": "anomaly",
+    "format": "zero-plus-model-v1",
+    "is_template": true
+  }
+}
