@@ -2,17 +2,22 @@
 // ==================================================================
 // Zero Plus - Dashboard Validation Schemas
 // ------------------------------------------------------------------
-// موديول قراءة فقط — كل الـ endpoints = GET
-// مفيش body؛ التحقق على Query فقط
+// التحليلات GET فقط. الاستثناء الوحيد: إعدادات اللوحة (PATCH/DELETE).
 //
 // Routes (prefix: /dashboard):
-//   GET /overview      ?range=&serverId=
-//   GET /timeline      ?range=&serverId=
-//   GET /top           ?by=&range=&limit=&serverId=
-//   GET /servers
-//   GET /threat-map    ?range=
+//   GET   /overview      ?range=&serverId=
+//   GET   /summary       ?range=&serverId=&topBy=
+//   GET   /timeline      ?range=&serverId=
+//   GET   /top           ?by=&range=&limit=&serverId=
+//   GET   /servers
+//   GET   /threat-map    ?range=&serverId=
+//   GET   /config
+//   PATCH /config        body: DashboardConfigUpdate
+//   DELETE /config
 //
-// الأدوار (في الـ routes): OWNER | ADMIN | ANALYST  (مش VIEWER)
+// الأدوار (في الـ routes):
+//   قراءة: OWNER | ADMIN | ANALYST  (مش VIEWER)
+//   كتابة الإعدادات: OWNER | ADMIN
 // organizationId من JWT فقط
 // ==================================================================
 
@@ -91,6 +96,27 @@ export type TopBy = (typeof TOP_BY_OPTIONS)[number]
 export const TOP_LIMIT_DEFAULT = 10
 export const TOP_LIMIT_MAX = 50
 
+// ------------------------------------------------------------------
+// حدود استجابة الملخص الموحّد (Single-page Dashboard)
+// ------------------------------------------------------------------
+
+/** أعلى عدد عناصر في Top Sources داخل الملخص */
+export const SUMMARY_TOP_LIMIT = 5
+/** أعلى عدد أحداث حديثة داخل الملخص */
+export const SUMMARY_RECENT_LIMIT = 8
+/** أعلى عدد دول في خريطة التهديد المختصرة داخل الملخص */
+export const SUMMARY_THREAT_COUNTRIES_LIMIT = 8
+/** أعلى عدد إشعارات غير مقروءة داخل الملخص */
+export const SUMMARY_NOTIFICATIONS_LIMIT = 3
+
+// ------------------------------------------------------------------
+// حدود إعدادات اللوحة
+// ------------------------------------------------------------------
+
+export const REFRESH_INTERVAL_MIN_SEC = 15
+export const REFRESH_INTERVAL_MAX_SEC = 3600
+export const LAYOUT_MAX_WIDGETS = 50
+
 // ==================================================================
 // 2) Helpers للـ Query
 // ==================================================================
@@ -114,11 +140,25 @@ const optionalUuid = z
   .uuid('serverId غير صالح')
   .optional()
 
-const rangeField = z
-  .enum(DASHBOARD_RANGES, {
-    message: `range يجب أن يكون واحدًا من: ${DASHBOARD_RANGES.join(', ')}`,
-  })
-  .default('24h')
+const rangeEnum = z.enum(DASHBOARD_RANGES, {
+  message: `range يجب أن يكون واحدًا من: ${DASHBOARD_RANGES.join(', ')}`,
+})
+
+const topByEnum = z.enum(TOP_BY_OPTIONS, {
+  message: `by يجب أن يكون واحدًا من: ${TOP_BY_OPTIONS.join(', ')}`,
+})
+
+const rangeField = rangeEnum.default('24h')
+
+/**
+ * فلتر سيرفر موحّد:
+ * - UUID = سيرفر محدد (يُتحقق من ملكيته للمؤسسة في الـ service)
+ * - all  = بدون فلتر سيرفر (يتخطى defaultServerId في إعدادات اللوحة)
+ * - غير مُرسل = يستخدم defaultServerId إن وُجد
+ */
+const serverFilterField = z
+  .union([z.string().uuid('serverId غير صالح'), z.literal('all')])
+  .optional()
 
 // ==================================================================
 // 3) Query Schemas
@@ -143,9 +183,7 @@ export const timelineQuerySchema = z
 /** GET /dashboard/top */
 export const topQuerySchema = z
   .object({
-    by: z.enum(TOP_BY_OPTIONS, {
-      message: `by يجب أن يكون واحدًا من: ${TOP_BY_OPTIONS.join(', ')}`,
-    }),
+    by: topByEnum,
     range: rangeField,
     limit: queryInt(TOP_LIMIT_DEFAULT, 1, TOP_LIMIT_MAX),
     serverId: optionalUuid,
@@ -159,8 +197,70 @@ export const serversSummaryQuerySchema = z.object({}).strict()
 export const threatMapQuerySchema = z
   .object({
     range: rangeField,
+    serverId: optionalUuid,
   })
   .strict()
+
+// ==================================================================
+// 3.1) Query Schemas — الملخص الموحّد والإعدادات
+// ==================================================================
+
+/**
+ * GET /dashboard/summary
+ *
+ * كل الحقول اختيارية لأن الـ service يطبّق قيم إعدادات اللوحة
+ * (Dashboard.defaultRange / defaultTopBy / defaultServerId) عند غيابها.
+ */
+export const summaryQuerySchema = z
+  .object({
+    range: rangeEnum.optional(),
+    serverId: serverFilterField,
+    topBy: topByEnum.optional(),
+  })
+  .strict()
+
+// ==================================================================
+// 3.2) إعدادات اللوحة (Dashboard config)
+// ==================================================================
+
+/**
+ * عنصر واحد في layout الـ widgets.
+ * الـ key حر (تحدده الواجهة) لكنه محدود الطول وفريد داخل المصفوفة.
+ */
+export const dashboardLayoutEntrySchema = z
+  .object({
+    key: z.string().trim().min(1).max(64),
+    visible: z.boolean(),
+    order: z.number().int().min(0).max(1000).optional(),
+  })
+  .strict()
+
+export const dashboardLayoutSchema = z
+  .array(dashboardLayoutEntrySchema)
+  .max(LAYOUT_MAX_WIDGETS)
+  .refine(
+    (entries) => new Set(entries.map((entry) => entry.key)).size === entries.length,
+    { message: 'مفاتيح الـ widgets يجب ألا تتكرر' },
+  )
+
+/** PATCH /dashboard/config */
+export const dashboardConfigUpdateSchema = z
+  .object({
+    defaultRange: rangeEnum.optional(),
+    defaultTopBy: topByEnum.optional(),
+    refreshIntervalSec: z
+      .number({ message: 'القيمة يجب أن تكون رقمًا' })
+      .int('القيمة يجب أن تكون رقمًا صحيحًا')
+      .min(REFRESH_INTERVAL_MIN_SEC, `الحد الأدنى ${REFRESH_INTERVAL_MIN_SEC}`)
+      .max(REFRESH_INTERVAL_MAX_SEC, `الحد الأقصى ${REFRESH_INTERVAL_MAX_SEC}`)
+      .optional(),
+    layout: dashboardLayoutSchema.nullable().optional(),
+    defaultServerId: z.string().uuid('serverId غير صالح').nullable().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: 'يجب إرسال حقل واحد على الأقل',
+  })
 
 // ==================================================================
 // 4) أنواع الردود (Contract للفرونت + الـ Service)
@@ -251,6 +351,7 @@ export interface TopItem {
   challenged: number
   rateLimited?: number
   allowed?: number
+  monitored?: number
   avgRiskScore: number
   maxRiskScore?: number
 }
@@ -318,6 +419,97 @@ export interface ThreatMapResult {
   generatedAt: string
 }
 
+// ------------------------------------------------------------------
+// 4.1) الملخص الموحّد (Single-page Dashboard)
+// ------------------------------------------------------------------
+
+export interface RecentActivityItem {
+  id: string
+  at: string
+  serverId: string
+  serverDomain: string
+  ip: string
+  path: string
+  method: string
+  decision: string
+  riskScore: number
+  countryCode: string | null
+  challenged: boolean
+  challengePassed: boolean | null
+  reason: string | null
+}
+
+export interface NotificationSummaryItem {
+  id: string
+  type: string
+  title: string
+  severity: number
+  createdAt: string
+}
+
+export type AttentionSeverity = 'critical' | 'warning' | 'info'
+
+export interface AttentionItem {
+  code: string
+  severity: AttentionSeverity
+  title: string
+  message: string
+  count?: number
+}
+
+export interface DashboardSummaryResult {
+  range: DashboardRange
+  rangeLabel: string
+  periodStart: string
+  periodEnd: string
+  /** السيرفر المطبّق فعليًا (null = كل السيرفرات) */
+  serverId: string | null
+  /** بُعد Top المطبّق فعليًا */
+  topBy: TopBy
+  traffic: DashboardTrafficStats
+  risk: DashboardRiskStats
+  challenges: DashboardChallengeStats
+  servers: DashboardServersStatusCount
+  reputation: DashboardReputationStats
+  protection: {
+    policyConfigured: boolean
+    aiAnomalyEnabled: boolean | null
+    surgeDetectionEnabled: boolean | null
+  }
+  timeline: TimelinePoint[]
+  top: TopItem[]
+  threatMap: {
+    countries: ThreatMapCountry[]
+    unknownCountryTotal: number
+    otherCountryTotal: number
+  }
+  recentActivity: RecentActivityItem[]
+  notifications: {
+    unread: number
+    latest: NotificationSummaryItem[]
+  }
+  attention: AttentionItem[]
+  generatedAt: string
+}
+
+// ------------------------------------------------------------------
+// 4.2) إعدادات اللوحة
+// ------------------------------------------------------------------
+
+export interface DashboardConfigResult {
+  defaultRange: DashboardRange
+  defaultTopBy: TopBy
+  refreshIntervalSec: number
+  layout: DashboardLayoutEntry[] | null
+  defaultServerId: string | null
+  /** true = يوجد صف إعدادات مخصص لهذه المؤسسة */
+  isCustomized: boolean
+  updatedAt: string | null
+}
+
+export type DashboardLayoutEntry = z.infer<typeof dashboardLayoutEntrySchema>
+export type DashboardConfigUpdate = z.infer<typeof dashboardConfigUpdateSchema>
+
 // ==================================================================
 // 5) Helpers تُستخدم من الـ Service
 // ==================================================================
@@ -353,3 +545,4 @@ export type OverviewQuery = z.infer<typeof overviewQuerySchema>
 export type TimelineQuery = z.infer<typeof timelineQuerySchema>
 export type TopQuery = z.infer<typeof topQuerySchema>
 export type ThreatMapQuery = z.infer<typeof threatMapQuerySchema>
+export type SummaryQuery = z.infer<typeof summaryQuerySchema>

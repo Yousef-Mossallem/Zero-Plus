@@ -73,6 +73,11 @@ export const PERMISSION_CATALOG = [
   // Agents (داخلي / تشغيلي)
   'agents:view',
   'agents:manage',
+
+  // Behavior Tracking
+  'behavior:view',
+  'behavior:snippet',
+  'behavior:manage',
 ] as const
 
 export type Permission = (typeof PERMISSION_CATALOG)[number]
@@ -128,6 +133,10 @@ export const PERMISSION_LABELS: Record<
 
   'agents:view': { en: 'View Agents', ar: 'عرض الوكلاء' },
   'agents:manage': { en: 'Manage Agents', ar: 'إدارة الوكلاء' },
+
+  'behavior:view': { en: 'View Behavior Analytics', ar: 'عرض تحليلات السلوك' },
+  'behavior:snippet': { en: 'View Tracking Snippet', ar: 'عرض كود التتبع' },
+  'behavior:manage': { en: 'Manage Behavior Tracking', ar: 'إدارة تتبع السلوك' },
 }
 
 // ------------------------------------------------------------------
@@ -168,6 +177,9 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<UserRole, Permission[]> = {
     'settings:edit',
     'agents:view',
     'agents:manage',
+    'behavior:view',
+    'behavior:snippet',
+    'behavior:manage',
   ],
 
   // محلل = قراءة + محاكاة + تقارير
@@ -185,6 +197,8 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<UserRole, Permission[]> = {
     'simulation:stop',
     'team:view',
     'agents:view',
+    'behavior:view',
+    'behavior:snippet',
   ],
 
   // مشاهد = قراءة فقط
@@ -198,6 +212,8 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<UserRole, Permission[]> = {
     'simulation:view',
     'team:view',
     'agents:view',
+    'behavior:view',
+    'behavior:snippet',
   ],
 }
 
@@ -260,6 +276,227 @@ export const SYSTEM_GROUP_TEMPLATES: {
     ],
   },
 ]
+
+// ------------------------------------------------------------------
+// 3.1) نسخ قوالب مجموعات النظام + اللقطات التاريخية
+//
+// كل تغيير على القوالب الافتراضية لازم يرفع SYSTEM_GROUP_TEMPLATE_VERSION
+// ويضيف لقطة النسخة القديمة هنا. اللقطات مجمّدة ولا تتعدّل أبدًا —
+// هي الدليل الوحيد اللي بيسمح نعرف هل مجموعة نظام قديمة لسه على
+// الافتراضي بتاعها ولا الأدمن عدّلها.
+// ------------------------------------------------------------------
+
+/** نسخة القوالب الافتراضية الحالية */
+export const SYSTEM_GROUP_TEMPLATE_VERSION = 2
+
+/** القوالب الحالية مفهرسة بالاسم */
+export const CURRENT_SYSTEM_GROUP_PERMISSIONS: Record<string, Permission[]> =
+  Object.fromEntries(
+    SYSTEM_GROUP_TEMPLATES.map((t) => [t.name, [...t.permissions]]),
+  )
+
+/**
+ * لقطة نسخة 1 — الافتراضيات قبل إضافة behavior:view / behavior:snippet /
+ * behavior:manage. المصدر: permissions.ts عند commit 04eb597 (آخر نسخة
+ * قبل الـ behavior tracking). القيم دي تاريخية ومجمّدة عمدًا.
+ */
+export const SYSTEM_GROUP_SNAPSHOT_V1: Record<string, Permission[]> = {
+  'Full Access': [
+    'dashboard:view',
+    'servers:view',
+    'servers:create',
+    'servers:edit',
+    'servers:delete',
+    'servers:probe',
+    'servers:enable-agent',
+    'events:view',
+    'events:export',
+    'policies:view',
+    'policies:edit',
+    'reports:view',
+    'reports:create',
+    'reports:delete',
+    'reputation:view',
+    'reputation:ban',
+    'reputation:allowlist',
+    'reputation:edit',
+    'simulation:view',
+    'simulation:run',
+    'simulation:stop',
+    'team:view',
+    'team:manage',
+    'settings:view',
+    'settings:edit',
+    'agents:view',
+    'agents:manage',
+  ],
+  Admin: [
+    'dashboard:view',
+    'servers:view',
+    'servers:create',
+    'servers:edit',
+    'servers:delete',
+    'servers:probe',
+    'servers:enable-agent',
+    'events:view',
+    'events:export',
+    'policies:view',
+    'policies:edit',
+    'reports:view',
+    'reports:create',
+    'reports:delete',
+    'reputation:view',
+    'reputation:ban',
+    'reputation:allowlist',
+    'reputation:edit',
+    'simulation:view',
+    'simulation:run',
+    'simulation:stop',
+    'team:view',
+    'team:manage',
+    'settings:view',
+    'settings:edit',
+    'agents:view',
+    'agents:manage',
+  ],
+  Analyst: [
+    'dashboard:view',
+    'servers:view',
+    'events:view',
+    'events:export',
+    'policies:view',
+    'reports:view',
+    'reports:create',
+    'reputation:view',
+    'simulation:view',
+    'simulation:run',
+    'simulation:stop',
+    'team:view',
+    'agents:view',
+  ],
+  'Read Only': [
+    'dashboard:view',
+    'servers:view',
+    'events:view',
+    'policies:view',
+    'reports:view',
+    'reputation:view',
+    'simulation:view',
+    'team:view',
+    'agents:view',
+  ],
+  'Servers Only': [
+    'dashboard:view',
+    'servers:view',
+    'servers:create',
+    'servers:edit',
+    'servers:delete',
+    'servers:probe',
+    'servers:enable-agent',
+    'agents:view',
+    'agents:manage',
+  ],
+  'Security Ops': [
+    'dashboard:view',
+    'events:view',
+    'events:export',
+    'reputation:view',
+    'reputation:ban',
+    'reputation:allowlist',
+    'reputation:edit',
+    'policies:view',
+    'policies:edit',
+    'reports:view',
+    'reports:create',
+  ],
+}
+
+/** كل اللقطات المعروفة — تُستخدم لتصنيف مجموعات النظام القديمة */
+export const SYSTEM_GROUP_TEMPLATE_SNAPSHOTS: Record<
+  number,
+  Record<string, Permission[]>
+> = {
+  1: SYSTEM_GROUP_SNAPSHOT_V1,
+  [SYSTEM_GROUP_TEMPLATE_VERSION]: CURRENT_SYSTEM_GROUP_PERMISSIONS,
+}
+
+/** مقارنة قائمتي صلاحيات كـ مجموعات (الترتيب والتكرار مش مهمين) */
+export function samePermissions(
+  a: readonly string[],
+  b: readonly string[],
+): boolean {
+  const setA = new Set(a)
+  const setB = new Set(b)
+  if (setA.size !== setB.size) return false
+  for (const p of setA) if (!setB.has(p)) return false
+  return true
+}
+
+// ------------------------------------------------------------------
+// 3.2) تصنيف مجموعة نظام قبل المزامنة
+//
+// القاعدة: ما نلمسش أي مجموعة إلا لو عندنا دليل إيجابي إنها لسه على
+// افتراضي معروف. أي حالة غير مؤكدة → needs-review (تتحفظ كما هي).
+// ------------------------------------------------------------------
+
+export interface SystemGroupClassificationInput {
+  name: string
+  permissions: readonly string[]
+  isSystem: boolean
+  permissionsCustomized: boolean
+  systemTemplateVersion: number | null
+}
+
+export type SystemGroupClassification =
+  | { action: 'skip'; reason: 'custom-group' }
+  | { action: 'skip'; reason: 'admin-customized' }
+  | { action: 'skip'; reason: 'up-to-date' }
+  | { action: 'skip'; reason: 'needs-review' }
+  | { action: 'upgrade'; fromVersion: number }
+
+export function classifySystemGroup(
+  group: SystemGroupClassificationInput,
+): SystemGroupClassification {
+  if (!group.isSystem) return { action: 'skip', reason: 'custom-group' }
+  if (group.permissionsCustomized) {
+    return { action: 'skip', reason: 'admin-customized' }
+  }
+
+  const current = CURRENT_SYSTEM_GROUP_PERMISSIONS[group.name]
+  // اسم مش موجود في القوالب الحالية → مجموعة نظام قديمة/معدّلة يدويًا
+  if (!current) return { action: 'skip', reason: 'needs-review' }
+
+  const version = group.systemTemplateVersion
+
+  if (version === SYSTEM_GROUP_TEMPLATE_VERSION) {
+    // النسخة الحالية مسجّلة — نتأكد إن الصلاحيات مطابقة فعلًا
+    return samePermissions(group.permissions, current)
+      ? { action: 'skip', reason: 'up-to-date' }
+      : { action: 'skip', reason: 'needs-review' }
+  }
+
+  if (version !== null) {
+    const snapshot = SYSTEM_GROUP_TEMPLATE_SNAPSHOTS[version]?.[group.name]
+    // نسخة معروفة + الصلاحيات مطابقة للقطة → ترقية آمنة
+    if (snapshot && samePermissions(group.permissions, snapshot)) {
+      return { action: 'upgrade', fromVersion: version }
+    }
+    // النسخة مسجّلة لكن الصلاحيات اتغيّرت من غير العلم → تحفّظ
+    return { action: 'skip', reason: 'needs-review' }
+  }
+
+  // نسخة غير معروفة (بيانات قديمة): ندوّر على لقطة مطابقة بالظبط
+  for (const [key, snapshot] of Object.entries(
+    SYSTEM_GROUP_TEMPLATE_SNAPSHOTS,
+  )) {
+    const candidate = snapshot[group.name]
+    if (candidate && samePermissions(group.permissions, candidate)) {
+      return { action: 'upgrade', fromVersion: Number(key) }
+    }
+  }
+
+  return { action: 'skip', reason: 'needs-review' }
+}
 
 // ------------------------------------------------------------------
 // 4) أنواع مساعدة للحساب
@@ -384,7 +621,7 @@ export function hasAnyPermission(
  */
 export type RoutePermissionRule = {
   method: string | string[]
-  /** يبدأ بـ /api/ عادة */
+  /** يطابق المسارات المسجلة فعليًا (من غير /api — الفرونت بيناديها مباشرة) */
   path: RegExp
   permissions: Permission[]
   /** true = يكفي صلاحية واحدة من القائمة */
@@ -395,155 +632,155 @@ export const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   // Dashboard
   {
     method: 'GET',
-    path: /^\/api\/dashboard(\/|$)/i,
+    path: /^\/dashboard(\/|$)/i,
     permissions: ['dashboard:view'],
   },
 
   // Servers
   {
     method: 'GET',
-    path: /^\/api\/servers(\/|$)/i,
+    path: /^\/servers(\/|$)/i,
     permissions: ['servers:view'],
   },
   {
     method: 'POST',
-    path: /^\/api\/servers\/?$/i,
+    path: /^\/servers\/?$/i,
     permissions: ['servers:create'],
   },
   {
     method: ['PUT', 'PATCH'],
-    path: /^\/api\/servers\/[^/]+$/i,
+    path: /^\/servers\/[^/]+$/i,
     permissions: ['servers:edit'],
   },
   {
     method: 'DELETE',
-    path: /^\/api\/servers\/[^/]+$/i,
+    path: /^\/servers\/[^/]+$/i,
     permissions: ['servers:delete'],
   },
   {
     method: 'POST',
-    path: /^\/api\/servers\/[^/]+\/probe/i,
+    path: /^\/servers\/[^/]+\/probe/i,
     permissions: ['servers:probe'],
   },
   {
     method: 'POST',
-    path: /^\/api\/servers\/[^/]+\/enable-agent/i,
+    path: /^\/servers\/[^/]+\/enable-agent/i,
     permissions: ['servers:enable-agent'],
   },
 
   // Events
   {
     method: 'GET',
-    path: /^\/api\/events(\/|$)/i,
+    path: /^\/events(\/|$)/i,
     permissions: ['events:view'],
   },
   {
     method: 'GET',
-    path: /^\/api\/events\/export/i,
+    path: /^\/events\/export/i,
     permissions: ['events:export'],
   },
 
   // Policies
   {
     method: 'GET',
-    path: /^\/api\/policies(\/|$)/i,
+    path: /^\/policies(\/|$)/i,
     permissions: ['policies:view'],
   },
   {
     method: ['PUT', 'PATCH'],
-    path: /^\/api\/policies(\/|$)/i,
+    path: /^\/policies(\/|$)/i,
     permissions: ['policies:edit'],
   },
 
   // Reports
   {
     method: 'GET',
-    path: /^\/api\/reports(\/|$)/i,
+    path: /^\/reports(\/|$)/i,
     permissions: ['reports:view'],
   },
   {
     method: 'POST',
-    path: /^\/api\/reports(\/|$)/i,
+    path: /^\/reports(\/|$)/i,
     permissions: ['reports:create'],
   },
   {
     method: 'DELETE',
-    path: /^\/api\/reports\/[^/]+$/i,
+    path: /^\/reports\/[^/]+$/i,
     permissions: ['reports:delete'],
   },
 
   // Reputation
   {
     method: 'GET',
-    path: /^\/api\/reputation(\/|$)/i,
+    path: /^\/reputation(\/|$)/i,
     permissions: ['reputation:view'],
   },
   {
     method: 'POST',
-    path: /^\/api\/reputation\/.*ban/i,
+    path: /^\/reputation\/.*ban/i,
     permissions: ['reputation:ban'],
   },
   {
     method: ['POST', 'PUT', 'PATCH'],
-    path: /^\/api\/reputation\/.*allowlist/i,
+    path: /^\/reputation\/.*allowlist/i,
     permissions: ['reputation:allowlist'],
   },
   {
     method: ['PUT', 'PATCH'],
-    path: /^\/api\/reputation\/[^/]+$/i,
+    path: /^\/reputation\/[^/]+$/i,
     permissions: ['reputation:edit'],
   },
 
   // Simulation
   {
     method: 'GET',
-    path: /^\/api\/simulations?(\/|$)/i,
+    path: /^\/simulations?(\/|$)/i,
     permissions: ['simulation:view'],
   },
   {
     method: 'POST',
-    path: /^\/api\/simulations?(\/|$)/i,
+    path: /^\/simulations?(\/|$)/i,
     permissions: ['simulation:run'],
   },
   {
     method: ['POST', 'PUT'],
-    path: /^\/api\/simulations?\/[^/]+\/stop/i,
+    path: /^\/simulations?\/[^/]+\/stop/i,
     permissions: ['simulation:stop'],
   },
 
   // Team
   {
     method: 'GET',
-    path: /^\/api\/team(\/|$)/i,
+    path: /^\/team(\/|$)/i,
     permissions: ['team:view'],
   },
   {
     method: ['POST', 'PUT', 'PATCH', 'DELETE'],
-    path: /^\/api\/team(\/|$)/i,
+    path: /^\/team(\/|$)/i,
     permissions: ['team:manage'],
   },
 
   // Settings
   {
     method: 'GET',
-    path: /^\/api\/settings(\/|$)/i,
+    path: /^\/settings(\/|$)/i,
     permissions: ['settings:view'],
   },
   {
     method: ['PUT', 'PATCH'],
-    path: /^\/api\/settings(\/|$)/i,
+    path: /^\/settings(\/|$)/i,
     permissions: ['settings:edit'],
   },
 
   // Agents (إدارة من الداشبورد)
   {
     method: 'GET',
-    path: /^\/api\/agents(\/|$)/i,
+    path: /^\/agents(\/|$)/i,
     permissions: ['agents:view'],
   },
   {
     method: ['POST', 'PUT', 'PATCH', 'DELETE'],
-    path: /^\/api\/agents(\/|$)/i,
+    path: /^\/agents(\/|$)/i,
     permissions: ['agents:manage'],
   },
 ]
@@ -584,10 +821,15 @@ export default {
   PERMISSION_LABELS,
   ROLE_DEFAULT_PERMISSIONS,
   SYSTEM_GROUP_TEMPLATES,
+  SYSTEM_GROUP_TEMPLATE_VERSION,
+  SYSTEM_GROUP_TEMPLATE_SNAPSHOTS,
+  CURRENT_SYSTEM_GROUP_PERMISSIONS,
   ROUTE_PERMISSION_RULES,
   isValidPermission,
   computeUserPermissions,
   hasPermission,
   hasAnyPermission,
   matchRoutePermissions,
+  samePermissions,
+  classifySystemGroup,
 }

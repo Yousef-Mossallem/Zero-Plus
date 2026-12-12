@@ -141,6 +141,29 @@ export interface EventLoggerInput {
   simulationPersona?: string | null
   /** true لو الطلب جاء من Worker محاكاة موثوق */
   isSimulation?: boolean
+
+  // ----- Step 57: Behavior Event Logging -----
+  /** Whether behavior tracking is enabled for this server */
+  behaviorTrackingEnabled?: boolean
+  /**
+   * Behavior state:
+   * - 'disabled': tracking not enabled or visitor ineligible
+   * - 'no_data': enabled but no usable pipeline data
+   * - 'valid': valid behavior data available
+   */
+  behaviorState?: 'disabled' | 'no_data' | 'valid'
+  /** Behavior automation suspicion score 0..1 */
+  behaviorScore?: number | null
+  /** Behavior assessment confidence 0..1 */
+  behaviorConfidence?: number | null
+  /** Batch sequence number from the pipeline */
+  behaviorBatchNumber?: number | null
+  /** Evidence codes from the pipeline (bounded) */
+  behaviorEvidenceCodes?: readonly string[] | null
+  /** Risk contribution points from behavior component */
+  behaviorContribution?: number | null
+  /** Group breakdown: groupId → score (bounded) */
+  behaviorGroupBreakdown?: Readonly<Record<string, number>> | null
 }
 
 export interface EventLoggerResult {
@@ -418,6 +441,27 @@ function buildAiDetails(
       }
     : null
 
+  // Behavior result from the AI Service (observation only — it never feeds a
+  // decision). An unavailable score is recorded as unavailable, never as 0.
+  const aiBehavior = ai.behavior
+    ? {
+        available: ai.behavior.available,
+        status: safeString(ai.behavior.status, 64) ?? 'unavailable',
+        score:
+          ai.behavior.available && typeof ai.behavior.score === 'number'
+            ? clamp01Safe(ai.behavior.score)
+            : null,
+        modelVersion: safeString(ai.behavior.modelVersion, 64) ?? null,
+        featureVersion:
+          typeof ai.behavior.featureVersion === 'number' &&
+          Number.isInteger(ai.behavior.featureVersion)
+            ? ai.behavior.featureVersion
+            : null,
+        rolloutMode: safeString(ai.behavior.rolloutMode, 32) ?? 'unknown',
+        invalid: ai.behavior.invalid === true,
+      }
+    : null
+
   return {
     ok: ai.ok,
     failed: ai.failed,
@@ -444,6 +488,7 @@ function buildAiDetails(
     // مقارنة Phase 2 (لو متاحة) أفضل من اللي جاي مع Phase 1
     comparison: post?.comparison ?? ai.comparison ?? null,
     learning,
+    behavior: aiBehavior,
     phases: {
       pre: input.ai
         ? {
@@ -702,6 +747,98 @@ function buildReasonSummary(
   return parts.join(' | ').slice(0, 500)
 }
 
+// ------------------------------------------------------
+// Step 57 — Behavior logging (bounded, privacy-safe)
+// ------------------------------------------------------
+
+const BEHAVIOR_LOG_MAX_EVIDENCE_CODES = 8
+const BEHAVIOR_LOG_MAX_GROUP_ENTRIES = 4
+const BEHAVIOR_LOG_MAX_STRING_LENGTH = 64
+
+function safeFiniteNumber(v: unknown): number | null {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return null
+  return v
+}
+
+function clamp01Safe(v: unknown): number | null {
+  const n = safeFiniteNumber(v)
+  if (n === null) return null
+  return Math.min(1, Math.max(0, n))
+}
+
+function safeString(v: unknown, max: number): string | null {
+  if (typeof v !== 'string' || v.length === 0) return null
+  return v.slice(0, max)
+}
+
+/**
+ * Step 57 — Build a bounded behavior object for reasonDetails.
+ *
+ * Returns null when behavior tracking is disabled or no behavior data
+ * is available, so the existing logging output is preserved.
+ *
+ * NEVER logs raw behavior data (mouse movements, keyboard events,
+ * interaction sequences, browser event payloads, raw attributes).
+ */
+function buildBehaviorDetails(
+  input: EventLoggerInput,
+): Record<string, unknown> | null {
+  if (input.behaviorTrackingEnabled !== true) return null
+  if (!input.behaviorState || input.behaviorState === 'disabled') return null
+
+  const obj: Record<string, unknown> = {
+    state: input.behaviorState,
+  }
+
+  if (input.behaviorState === 'no_data') {
+    return obj
+  }
+
+  const score = clamp01Safe(input.behaviorScore)
+  if (score !== null) obj.score = score
+
+  const confidence = clamp01Safe(input.behaviorConfidence)
+  if (confidence !== null) obj.confidence = confidence
+
+  if (typeof input.behaviorBatchNumber === 'number' && Number.isFinite(input.behaviorBatchNumber) && input.behaviorBatchNumber >= 0) {
+    obj.batchNumber = Math.floor(input.behaviorBatchNumber)
+  }
+
+  if (typeof input.behaviorContribution === 'number' && Number.isFinite(input.behaviorContribution)) {
+    obj.contribution = Math.max(0, Math.round(input.behaviorContribution))
+  }
+
+  if (Array.isArray(input.behaviorEvidenceCodes) && input.behaviorEvidenceCodes.length > 0) {
+    const codes: string[] = []
+    const limit = Math.min(input.behaviorEvidenceCodes.length, BEHAVIOR_LOG_MAX_EVIDENCE_CODES)
+    for (let i = 0; i < limit; i++) {
+      const code = safeString(input.behaviorEvidenceCodes[i], BEHAVIOR_LOG_MAX_STRING_LENGTH)
+      if (code) codes.push(code)
+    }
+    if (codes.length > 0) obj.evidenceCodes = codes
+  }
+
+  if (input.behaviorGroupBreakdown && typeof input.behaviorGroupBreakdown === 'object') {
+    const entries = Object.entries(input.behaviorGroupBreakdown)
+    if (entries.length > 0) {
+      const groups: Record<string, number> = {}
+      let count = 0
+      for (const [key, val] of entries) {
+        if (count >= BEHAVIOR_LOG_MAX_GROUP_ENTRIES) break
+        const safeKey = safeString(key, BEHAVIOR_LOG_MAX_STRING_LENGTH)
+        const safeVal = safeFiniteNumber(val)
+        if (safeKey && safeVal !== null) {
+          groups[safeKey] = Math.min(1, Math.max(0, safeVal))
+          count++
+        }
+      }
+      if (count > 0) obj.groupBreakdown = groups
+    }
+  }
+
+  return obj
+}
+
 function buildReasonDetails(
   input: EventLoggerInput,
   geo: ReturnType<typeof resolveGeoNetwork>,
@@ -866,6 +1003,16 @@ function buildReasonDetails(
     }
   }
 
+  // Step 57 — Behavior metadata (bounded, privacy-safe)
+  try {
+    const behaviorDetails = buildBehaviorDetails(input)
+    if (behaviorDetails) {
+      base.behavior = behaviorDetails
+    }
+  } catch {
+    // Invalid behavior metadata must not break event logging
+  }
+
   return base
 }
 
@@ -963,6 +1110,8 @@ function cut(v: string | null | undefined, max: number): string | undefined {
 
 async function maybeMirrorReputation(input: EventLoggerInput): Promise<void> {
   if (input.mirrorReputation === false) return
+  // Simulation traffic must never affect real reputation data.
+  if (input.isSimulation === true) return
 
   const decision = mapDecision(String(input.decision))
   const jsFail = isRealJsFailure(input.jsChallenge)

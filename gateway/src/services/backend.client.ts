@@ -1,24 +1,34 @@
-// ======================================================
-// ZERO PLUS GATEWAY — Backend Client
-// العميل الرسمي للتواصل مع الـ Backend (Internal API)
-// ======================================================
-//
-// المسؤوليات:
-// 1. كل الطلبات اللي بتروح للـ Backend تحت /internal/gateway
-// 2. إضافة الهيدر X-Gateway-Key تلقائيًا
-// 3. التعامل مع الأخطاء الموحدة
-// 4. دعم الـ Pagination (cursor)
-// 5. مزامنة السيرفرات + السياسات + السمعة + الحظر
-// 6. إرسال نتائج Origin Probe الكاملة + Security Events
-//
-// ملاحظات:
-// - الهيدر: X-Gateway-Key = config.backend.internalSecret
-// - لازم يطابق GATEWAY_SECRET في .env بتاع الـ Backend
-// ======================================================
-
+// gateway/src/services/backend.client.ts
 import axios, { AxiosInstance, AxiosError } from 'axios';
 import { config } from '../config';
 import type { OriginProbeResult } from './origin.probe';
+import type {
+  ActiveWireGuardPeer,
+  BehaviorBatch,
+  BehaviorBatchResult,
+  GatewayServer,
+  HubPeerStatusPayload,
+  HubPeerStatusResult,
+  PolicyResolveServer,
+  ServerMode,
+  ServerSetupMode,
+  ServerStatus,
+  WireGuardPeersData,
+} from '../types';
+
+export type {
+  ActiveWireGuardPeer,
+  BehaviorBatch,
+  BehaviorBatchResult,
+  GatewayServer,
+  HubPeerStatusPayload,
+  HubPeerStatusResult,
+  PolicyResolveServer,
+  ServerMode,
+  ServerSetupMode,
+  ServerStatus,
+  WireGuardPeersData,
+};
 
 // ======================================================
 // الأنواع المشتركة
@@ -40,31 +50,6 @@ export interface BackendError {
 export type BackendResponse<T> = BackendSuccess<T> | BackendError;
 
 // -------------------- Servers --------------------
-
-export type ServerStatus =
-  | 'PENDING'
-  | 'ONLINE'
-  | 'DEGRADED'
-  | 'OFFLINE'
-  | 'MAINTENANCE';
-
-export type ServerMode = 'PROTECT' | 'MONITOR_ONLY';
-
-export interface GatewayServer {
-  id: string;
-  domain: string;
-  organizationId: string;
-  originIp: string;
-  originPort: number;
-  sslEnabled: boolean;
-  status: ServerStatus;
-  mode: ServerMode;
-  dnsVerified: boolean;
-  gatewayReachable: boolean;
-  originReachable: boolean;
-  maxRequestsPerSecond: number | null;
-  updatedAt: string;
-}
 
 export interface ServersListData {
   servers: GatewayServer[];
@@ -134,15 +119,7 @@ export interface OrgPolicyFromBackend {
 
 export interface PolicyResolveData {
   organizationId: string;
-  server: {
-    id: string;
-    domain: string;
-    originIp: string;
-    originPort: number;
-    status: ServerStatus;
-    mode: ServerMode;
-    maxRequestsPerSecond: number | null;
-  };
+  server: PolicyResolveServer;
   policy: OrgPolicyFromBackend;
   effectiveMaxServerRps: number | null;
   policyVersion: string;
@@ -409,6 +386,21 @@ const api = createClient();
 // Servers API
 // ======================================================
 
+function isValidGatewayServer(server: unknown): server is GatewayServer {
+  if (!server || typeof server !== 'object') return false;
+  const s = server as Record<string, unknown>;
+  return (
+    typeof s.id === 'string' &&
+    s.id.length > 0 &&
+    typeof s.domain === 'string' &&
+    s.domain.length > 0 &&
+    typeof s.organizationId === 'string' &&
+    s.organizationId.length > 0 &&
+    typeof s.originPort === 'number' &&
+    (s.setupMode === undefined || s.setupMode === 'ORIGIN' || s.setupMode === 'GUARD')
+  );
+}
+
 export async function fetchServers(params?: {
   limit?: number;
   cursor?: string;
@@ -418,7 +410,14 @@ export async function fetchServers(params?: {
     '/internal/gateway/servers',
     { params }
   );
-  return response.data.data;
+  const data = response.data.data;
+  if (!data || !Array.isArray(data.servers)) {
+    throw new Error('[Backend] Invalid servers list response');
+  }
+  return {
+    ...data,
+    servers: data.servers.filter(isValidGatewayServer),
+  };
 }
 
 export async function fetchAllServers(
@@ -449,7 +448,11 @@ export async function resolveServerByHost(
     '/internal/gateway/servers/resolve',
     { params: { host } }
   );
-  return response.data.data;
+  const server = response.data.data;
+  if (!isValidGatewayServer(server)) {
+    throw new Error('[Backend] Invalid server resolve response');
+  }
+  return server;
 }
 
 /**
@@ -683,6 +686,378 @@ export async function sendSecurityEventsBatch(
 }
 
 // ======================================================
+// WireGuard Peers & Hub Status API
+// ======================================================
+
+/**
+ * استرجاع قائمة الـ WireGuard peers النشطين من الـ Backend
+ * GET /internal/gateway/peers
+ */
+export async function fetchActivePeers(): Promise<WireGuardPeersData> {
+  const response = await api.get<BackendSuccess<WireGuardPeersData>>(
+    '/internal/gateway/peers'
+  );
+  const data = response.data.data;
+  if (!data || !Array.isArray(data.peers)) {
+    throw new Error('[Backend] Invalid active peers response');
+  }
+  return {
+    peers: data.peers,
+    count: typeof data.count === 'number' ? data.count : data.peers.length,
+  };
+}
+
+/**
+ * تبليغ حالة اتصال الـ WireGuard peer من الـ Hub إلى الـ Backend
+ * POST /internal/gateway/peer-status
+ */
+export async function reportHubPeerStatus(
+  payload: HubPeerStatusPayload
+): Promise<HubPeerStatusResult> {
+  const response = await api.post<BackendSuccess<HubPeerStatusResult>>(
+    '/internal/gateway/peer-status',
+    payload
+  );
+  return response.data.data;
+}
+
+// ======================================================
+// Behavioral Tracking API
+// ======================================================
+
+// -------------------- Behavior Delivery Types --------------------
+
+export interface BehaviorIngestDailyMetrics {
+  readonly visitCount?: number;
+  readonly pageViewCount?: number;
+  readonly uniqueVisitorCount?: number;
+  readonly totalSessionDurationMs?: number;
+  readonly sessionDurationCount?: number;
+  readonly bounceCount?: number;
+  readonly returningVisitCount?: number;
+}
+
+export interface BehaviorIngestPageMetrics {
+  readonly path: string;
+  readonly pageViews: number;
+  readonly totalDwellMs: number;
+  readonly maxDwellMs: number;
+  readonly entryCount: number;
+  readonly exitCount: number;
+  readonly totalScrollDepth: number;
+  readonly scrollSampleCount: number;
+  readonly longPauseCount: number;
+}
+
+export interface BehaviorIngestTransitionMetrics {
+  readonly sourcePath: string;
+  readonly destinationPath: string;
+  readonly transitionCount: number;
+}
+
+export interface BehaviorIngestClickMetrics {
+  readonly path: string;
+  readonly elementLabel: string;
+  readonly clickCount: number;
+  readonly rageClickCount: number;
+}
+
+export interface BehaviorIngestBatchPayload {
+  readonly trackingId: string;
+  readonly idempotencyKey: string;
+  readonly day: string;
+  readonly daily?: BehaviorIngestDailyMetrics;
+  readonly pages: readonly BehaviorIngestPageMetrics[];
+  readonly transitions: readonly BehaviorIngestTransitionMetrics[];
+  readonly clicks: readonly BehaviorIngestClickMetrics[];
+}
+
+export type BehaviorDeliveryStatus =
+  | 'success'
+  | 'retryable_timeout'
+  | 'retryable_server_error'
+  | 'retryable_rate_limit'
+  | 'permanent_invalid_batch'
+  | 'circuit_open';
+
+export interface BehaviorDeliverySuccess {
+  readonly status: 'success';
+  readonly accepted: boolean;
+  readonly duplicate: boolean;
+}
+
+export interface BehaviorDeliveryRetryable {
+  readonly status: 'retryable_timeout' | 'retryable_server_error' | 'retryable_rate_limit';
+  readonly retryAfterMs?: number;
+  readonly httpStatus?: number;
+  readonly message: string;
+}
+
+export interface BehaviorDeliveryPermanentError {
+  readonly status: 'permanent_invalid_batch';
+  readonly httpStatus: number;
+  readonly message: string;
+}
+
+export interface BehaviorDeliveryCircuitOpen {
+  readonly status: 'circuit_open';
+  readonly message: string;
+}
+
+export type BehaviorDeliveryResult =
+  | BehaviorDeliverySuccess
+  | BehaviorDeliveryRetryable
+  | BehaviorDeliveryPermanentError
+  | BehaviorDeliveryCircuitOpen;
+
+// -------------------- Circuit Breaker State --------------------
+
+interface BehaviorCircuitBreaker {
+  consecutiveFailures: number;
+  openUntil: number;
+  lastSuccess: number;
+}
+
+const behaviorCircuit: BehaviorCircuitBreaker = {
+  consecutiveFailures: 0,
+  openUntil: 0,
+  lastSuccess: Date.now(),
+};
+
+const BEHAVIOR_CIRCUIT_FAILURE_THRESHOLD = 5;
+const BEHAVIOR_CIRCUIT_OPEN_MS = 30_000;
+const BEHAVIOR_DELIVERY_TIMEOUT_MS = 15_000;
+
+/** For testing only: reset circuit breaker state */
+export function __resetBehaviorCircuit(): void {
+  behaviorCircuit.consecutiveFailures = 0;
+  behaviorCircuit.openUntil = 0;
+  behaviorCircuit.lastSuccess = Date.now();
+}
+
+function isBehaviorCircuitOpen(): boolean {
+  return Date.now() < behaviorCircuit.openUntil;
+}
+
+function recordBehaviorFailure(): void {
+  behaviorCircuit.consecutiveFailures++;
+  if (behaviorCircuit.consecutiveFailures >= BEHAVIOR_CIRCUIT_FAILURE_THRESHOLD) {
+    behaviorCircuit.openUntil = Date.now() + BEHAVIOR_CIRCUIT_OPEN_MS;
+    console.warn(
+      `[BackendClient] Behavior circuit breaker opened for ${BEHAVIOR_CIRCUIT_OPEN_MS}ms after ${behaviorCircuit.consecutiveFailures} failures`
+    );
+  }
+}
+
+function recordBehaviorSuccess(): void {
+  if (behaviorCircuit.consecutiveFailures > 0) {
+    console.log(
+      `[BackendClient] Behavior circuit breaker reset after ${behaviorCircuit.consecutiveFailures} failures`
+    );
+  }
+  behaviorCircuit.consecutiveFailures = 0;
+  behaviorCircuit.openUntil = 0;
+  behaviorCircuit.lastSuccess = Date.now();
+}
+
+function parseRetryAfter(header: string | undefined): number | undefined {
+  if (!header) return undefined;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds > 0) {
+    return Math.min(seconds * 1000, 300_000);
+  }
+  const httpDate = Date.parse(header);
+  if (Number.isFinite(httpDate)) {
+    const delay = Math.max(0, httpDate - Date.now());
+    return Math.min(delay, 300_000);
+  }
+  return undefined;
+}
+
+/**
+ * إرسال دفعة سلوكية مجمّعة إلى الـ Backend
+ * يستخدم نفس آلية المصادقة (X-Gateway-Key) ويطبق timeout محدود وresponse classification دقيق
+ */
+export async function deliverBehaviorBatch(
+  serverId: string,
+  batch: BehaviorIngestBatchPayload
+): Promise<BehaviorDeliveryResult> {
+  if (isBehaviorCircuitOpen()) {
+    return {
+      status: 'circuit_open',
+      message: 'Backend behavior circuit breaker is open',
+    };
+  }
+
+  if (!batch || typeof batch.trackingId !== 'string' || batch.trackingId.trim() === '') {
+    return {
+      status: 'permanent_invalid_batch',
+      httpStatus: 400,
+      message: 'Invalid batch: missing trackingId',
+    };
+  }
+
+  if (!batch.idempotencyKey || typeof batch.idempotencyKey !== 'string') {
+    return {
+      status: 'permanent_invalid_batch',
+      httpStatus: 400,
+      message: 'Invalid batch: missing idempotencyKey',
+    };
+  }
+
+  const abortController = new AbortController();
+  const timeoutHandle = setTimeout(() => {
+    abortController.abort();
+  }, BEHAVIOR_DELIVERY_TIMEOUT_MS);
+
+  try {
+    const response = await api.post<BackendSuccess<{ accepted: boolean; duplicate: boolean }>>(
+      '/internal/gateway/behavior/batch',
+      batch,
+      {
+        headers: {
+          'X-Idempotency-Key': batch.idempotencyKey,
+        },
+        signal: abortController.signal,
+        timeout: BEHAVIOR_DELIVERY_TIMEOUT_MS,
+        validateStatus: (status) => status >= 200 && status < 600,
+      }
+    );
+
+    clearTimeout(timeoutHandle);
+
+    if (response.status >= 200 && response.status < 300) {
+      recordBehaviorSuccess();
+      const data = response.data.data || { accepted: true, duplicate: false };
+      return {
+        status: 'success',
+        accepted: data.accepted ?? true,
+        duplicate: data.duplicate ?? false,
+      };
+    }
+
+    if (response.status === 408) {
+      recordBehaviorFailure();
+      return {
+        status: 'retryable_timeout',
+        httpStatus: 408,
+        message: 'Backend request timeout',
+      };
+    }
+
+    if (response.status === 429) {
+      recordBehaviorFailure();
+      const retryAfter = parseRetryAfter(response.headers['retry-after']);
+      return {
+        status: 'retryable_rate_limit',
+        httpStatus: 429,
+        retryAfterMs: retryAfter ?? 60_000,
+        message: 'Backend rate limit exceeded',
+      };
+    }
+
+    if (response.status >= 500) {
+      recordBehaviorFailure();
+      return {
+        status: 'retryable_server_error',
+        httpStatus: response.status,
+        message: `Backend server error ${response.status}`,
+      };
+    }
+
+    if (response.status >= 400 && response.status < 500) {
+      return {
+        status: 'permanent_invalid_batch',
+        httpStatus: response.status,
+        message: `Backend rejected batch with ${response.status}`,
+      };
+    }
+
+    recordBehaviorFailure();
+    return {
+      status: 'retryable_server_error',
+      httpStatus: response.status,
+      message: `Unexpected backend status ${response.status}`,
+    };
+  } catch (err) {
+    clearTimeout(timeoutHandle);
+
+    if (axios.isCancel(err) || (err as Error).name === 'AbortError' || (err as Error).message?.includes('abort')) {
+      recordBehaviorFailure();
+      return {
+        status: 'retryable_timeout',
+        message: 'Request timeout',
+      };
+    }
+
+    if (axios.isAxiosError(err)) {
+      if (err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT') {
+        recordBehaviorFailure();
+        return {
+          status: 'retryable_timeout',
+          message: 'Connection timeout',
+        };
+      }
+
+      if (err.code === 'ECONNREFUSED' || err.code === 'ENOTFOUND' || err.code === 'ENETUNREACH') {
+        recordBehaviorFailure();
+        return {
+          status: 'retryable_server_error',
+          message: `Network error: ${err.code}`,
+        };
+      }
+    }
+
+    recordBehaviorFailure();
+    return {
+      status: 'retryable_server_error',
+      message: (err as Error).message || 'Unknown error',
+    };
+  }
+}
+
+/**
+ * إرسال دفعة إشارات سلوكية مفكوكة التشفير إلى الـ Backend (deprecated - use deliverBehaviorBatch)
+ * ملاحظة: يتطلب تفعيل المسار المقابل في الـ Backend عند ربط خط التتبع
+ */
+export async function sendBehaviorBatch(
+  batch: BehaviorBatch
+): Promise<BehaviorBatchResult> {
+  if (
+    !batch ||
+    !batch.metadata ||
+    typeof batch.metadata.trackingId !== 'string' ||
+    batch.metadata.trackingId.trim() === '' ||
+    typeof batch.metadata.sessionId !== 'string' ||
+    batch.metadata.sessionId.trim() === '' ||
+    !Array.isArray(batch.signals)
+  ) {
+    throw new Error('[Backend] Invalid behavior batch payload');
+  }
+
+  if (batch.signals.length === 0) {
+    throw new Error('[Backend] Behavior batch must contain at least one signal');
+  }
+
+  if (batch.signals.length > config.tracking.maxBatchSize) {
+    throw new Error(
+      `[Backend] Behavior batch size (${batch.signals.length}) exceeds configured maxBatchSize (${config.tracking.maxBatchSize})`
+    );
+  }
+
+  const response = await api.post<BackendSuccess<BehaviorBatchResult>>(
+    '/internal/gateway/behavior/batch',
+    batch,
+    {
+      headers: {
+        [config.tracking.headerName]: batch.metadata.trackingId,
+      },
+    }
+  );
+  return response.data.data;
+}
+
+// ======================================================
 // Utility
 // ======================================================
 
@@ -727,6 +1102,14 @@ export default {
   // Events
   sendSecurityEvent,
   sendSecurityEventsBatch,
+
+  // WireGuard
+  fetchActivePeers,
+  reportHubPeerStatus,
+
+  // Behavioral Tracking
+  sendBehaviorBatch,
+  deliverBehaviorBatch,
 
   // Utility
   pingBackend,

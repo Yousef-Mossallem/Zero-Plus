@@ -99,7 +99,7 @@ import Fastify, {
 } from "fastify";
 import cookie from "@fastify/cookie";
 import { config } from "./config";
-import { getRedis, closeRedis } from "./services/redis.client";
+import { getRedis } from "./services/redis.client";
 import { probeOrigin } from "./services/origin.probe";
 import {
   resolvePolicyByHost,
@@ -123,6 +123,8 @@ import {
   getCapacityManager,
   closeCapacityManager,
 } from "./services/capacity.manager";
+import { wireGuardPeersRoutes } from "./wireguard/peers.routes";
+import { registerBehaviorScriptRoutes } from "./behavior/script.route";
 import { calculateRisk, type RiskResult } from "./core/risk.engine";
 import {
   decidePolicy,
@@ -198,11 +200,39 @@ import {
 import {
   logSecurityEvent,
   logFromGatewayContext,
-  flushEventLogger,
   type AiMergeInfo,
 } from "./logging/event-logger";
 import { forwardToOrigin } from "./proxy/forwardToOrigin";
+import {
+  applyBehaviorTrackingStrip,
+  buildBehaviorCookieDeletion,
+  type StrippableHeaders,
+} from "./behavior/strip";
+import { resolveBehaviorSettings } from "./behavior/settings";
+import {
+  runBehaviorPipeline,
+  commitPipelineSimilarityWithContext,
+  submitPipelineAnalyticsWithContext,
+  type BehaviorPipelineOutcome,
+} from "./behavior/pipeline";
 import type { RequestContext, Signals } from "./types";
+import {
+  resolveRequestIdentity,
+  generateIdentityToken,
+  buildDeviceIdCookie,
+  buildSessionIdCookie,
+  type RequestIdentity,
+} from "./detection/identity";
+import { isRegisteredBehaviorRoute } from "./behavior/script.route";
+import { BEHAVIOR_PIPELINE_BUDGET_MS } from "./behavior/pipeline";
+import type { ResolvedBehaviorSettings } from "./behavior/settings";
+import type { BanScope } from "./detection/ban.manager";
+
+/**
+ * Step 42: whether the incoming request carried the behavior tracking cookie.
+ * Recorded before stripping so the deletion instruction can be issued later.
+ */
+const behaviorTrackingCookiePresence = new WeakMap<FastifyRequest, boolean>();
 
 // ======================================================
 // Origin Probe
@@ -213,6 +243,26 @@ const MAX_CONCURRENT_PROBES = 2;
 
 const CHALLENGE_FAIL_PREFIX = "zp:chal:fail:";
 const CHALLENGE_FAIL_TTL_SEC = 24 * 3600;
+
+/**
+ * نطاق الحظر الآلي على مستوى الجهاز/الجلسة.
+ * لا يشمل الـ IP: عنوان الشبكة ليس هوية زائر، وحظره بسبب جهاز واحد
+ * يعاقب كل من يشارك نفس العنوان (CGNAT / Wi-Fi مشترك).
+ */
+const DEVICE_INCIDENT_BAN_SCOPE: readonly BanScope[] = [
+  "device_id",
+  "session",
+  "fingerprint",
+];
+
+/** فشل تحدٍّ = حادث جهاز، مش حادث شبكة */
+const CHALLENGE_FAIL_BAN_SCOPE = DEVICE_INCIDENT_BAN_SCOPE;
+
+/** فيضان/تجاوز حد صلب = دليل على إساءة على مستوى الشبكة */
+const NETWORK_ABUSE_BAN_SCOPE: readonly BanScope[] = ["ip"];
+
+/** قرار الباك = سياسة صريحة (أدمن/منظمة) — يحتفظ بسلوكه القديم */
+const EXPLICIT_POLICY_BAN_SCOPE: readonly BanScope[] = ["ip", "fingerprint"];
 
 function isBlockedOrigin(rawUrl: string): boolean {
   if (process.env.NODE_ENV !== "production") return false;
@@ -241,6 +291,21 @@ function envBool(name: string, fallback: boolean): boolean {
   const raw = process.env[name];
   if (raw == null || raw === "") return fallback;
   return !["0", "false", "no", "off"].includes(raw.trim().toLowerCase());
+}
+
+/**
+ * Namespace محجوز للـ Gateway نفسه. المطابقة على المسار بعد إزالة الـ query فقط،
+ * بدون أي تطبيع إضافي، حتى لا يشمل الـ bypass مسارات غير مقصودة.
+ */
+function isReservedZpPath(pathname: string): boolean {
+  return pathname === "/_zp" || pathname.startsWith("/_zp/");
+}
+
+/** ردّ قابل للتخزين العام — لا نضيف له Set-Cookie خاص بالزائر */
+function isPubliclyCacheable(reply: FastifyReply): boolean {
+  const cc = reply.getHeader("cache-control");
+  if (typeof cc !== "string") return false;
+  return /\bpublic\b/i.test(cc);
 }
 
 /** كل كام ms الـ sweeper يدوّر على تحديات منتهية (0 = إيقاف) */
@@ -620,8 +685,24 @@ export interface GatewayRuntimeContext extends RequestContext {
   challengeFailCount?: number;
   /** سياق المحاكاة المعتمد (بعد نجاح authenticateSimulation) — وإلا null */
   simulation: SimulationContext | null;
+  /** true فقط بعد نجاح مصادقة المحاكاة — لا تُقبل من هيدر العميل */
+  isSimulation: boolean;
   /** true = وصلت هيدرات X-ZP-Sim-* والتوكن فشل، فاتشالت وانتجاهلت */
   simulationRejected: boolean;
+
+  // ----- الهوية (Layer 1 + Layer 2) -----
+  /** هوية الجهاز الثابتة + هوية الجلسة، مستخرجة من كوكي first-party فقط */
+  identity: RequestIdentity | null;
+
+  // ----- Behavior (Layer 4 — دليل احتمالي) -----
+  /** نتيجة الـ pipeline — تُحسب مرة واحدة قبل بناء طلب الـ AI */
+  behaviorPipelineResult: BehaviorPipelineOutcome | null;
+  /** true = الـ pipeline اشتغل للطلب ده (حتى لو رجّع missing/disabled) */
+  behaviorEvaluated: boolean;
+  behaviorEnabled: boolean;
+  behaviorSampleIncluded: boolean;
+  behaviorPathExcluded: boolean;
+  behaviorResolvedSettings: ResolvedBehaviorSettings | null;
 
   // ----- Intake / Lane / Load -----
   intake: IntakeClassifyResult | null;
@@ -781,6 +862,7 @@ async function applySimulation(
   ctx: GatewayRuntimeContext,
 ): Promise<void> {
   ctx.simulation = null;
+  ctx.isSimulation = false;
   ctx.simulationRejected = false;
 
   const hadSimHeaders = hasSimulationHeaders(request);
@@ -805,6 +887,8 @@ async function applySimulation(
     const sim = toSimulationContext(auth);
     if (sim) {
       ctx.simulation = sim;
+      // تُعلَّم المحاكاة فقط بعد نجاح المصادقة — لا تُقبل من هيدر العميل
+      ctx.isSimulation = true;
       request.log.info(
         { host: ctx.signals.host, orgId: ctx.signals.orgId },
         "simulation authenticated",
@@ -1428,8 +1512,98 @@ function toCollectorContext(
       : null,
     previousAi: ctx.aiState.previous,
     futureActionApplied: ctx.futureActionApplied ?? ctx.aiState.future?.action ?? null,
+    behaviorEnabled: ctx.behaviorEnabled,
+    behaviorSampleIncluded: ctx.behaviorSampleIncluded,
+    behaviorPathExcluded: ctx.behaviorPathExcluded,
+    behaviorPipelineResult: ctx.behaviorPipelineResult,
+    behaviorResolvedSettings: ctx.behaviorResolvedSettings,
   };
   return { ...base, ...patch };
+}
+
+// ======================================================
+// Layer 4 — Behavioral evidence (pre-AI, once per request)
+// ======================================================
+
+/**
+ * سلوك الزائر دليل احتمالي فقط: يُغذّي الـ risk والـ AI، ولا يُنشئ هوية ولا حظرًا.
+ *
+ * تُنفَّذ مرة واحدة لكل طلب قبل بناء طلب الـ AI، بميزانية وقت محدودة،
+ * وأي خطأ/مهلة لا يكسر الطلب ولا يُغيّر القرار الأمني.
+ */
+async function ensureBehaviorAnalysis(
+  ctx: GatewayRuntimeContext,
+  request: FastifyRequest,
+  backendPolicy: OrgPolicyFromBackend | null,
+): Promise<void> {
+  if (ctx.behaviorEvaluated) return;
+  ctx.behaviorEvaluated = true;
+
+  // مفتاح الإيقاف العام يوقف الموديول كله — بدون لمس WAF/IP/الهوية/الحظر
+  if (!config.tracking.operational) return;
+  if (!ctx.server?.id || !ctx.signals.orgId || ctx.signals.orgId === "unknown") {
+    return;
+  }
+
+  try {
+    const resolved = resolveBehaviorSettings(
+      (backendPolicy ?? null) as unknown as Record<string, unknown> | null,
+    );
+    ctx.behaviorResolvedSettings = resolved;
+    ctx.behaviorEnabled = resolved.enabled;
+    ctx.behaviorPathExcluded = isBehaviorPathExcluded(
+      ctx.signals.path,
+      resolved.settings.behaviorExcludedPaths,
+    );
+
+    // sampleRate 0..100 — عيّنة ثابتة لكل زائر (session) عشان ما يتذبذبش
+    const rate = resolved.settings.behaviorSampleRate;
+    ctx.behaviorSampleIncluded =
+      rate >= 100 ||
+      (rate > 0 &&
+        (parseInt(sessionIdFor(ctx).slice(0, 8), 16) % 100) < rate);
+
+    if (!ctx.behaviorEnabled || ctx.behaviorPathExcluded || !ctx.behaviorSampleIncluded) {
+      return;
+    }
+
+    const cookieHeader = (request.headers.cookie as string | undefined) ?? null;
+    const decision = (ctx.finalDecision ?? "ALLOW") as
+      | "ALLOW"
+      | "CHALLENGE"
+      | "RATE_LIMIT"
+      | "BLOCK";
+
+    const outcome = await withTimeout(
+      runBehaviorPipeline({
+        serverId: ctx.server.id,
+        orgId: ctx.signals.orgId,
+        cookieHeader,
+        trustedIp: ctx.signals.ip,
+        userAgent: ctx.signals.userAgent,
+        decision,
+        settings: resolved,
+      }),
+      // ميزانية الـ pipeline الداخلية + هامش بسيط — لا انتظار غير محدود
+      BEHAVIOR_PIPELINE_BUDGET_MS + 60,
+    );
+
+    ctx.behaviorPipelineResult = outcome;
+  } catch {
+    // fail-open: فشل الـ behavior لا يكسر الطلب ولا يُسقط Gateway
+    ctx.behaviorPipelineResult = null;
+  }
+}
+
+function isBehaviorPathExcluded(
+  path: string,
+  excludedPaths: readonly string[] | undefined,
+): boolean {
+  if (!excludedPaths || excludedPaths.length === 0) return false;
+  for (let i = 0; i < excludedPaths.length; i++) {
+    if (excludedPaths[i] === path) return true;
+  }
+  return false;
 }
 
 // ======================================================
@@ -1467,6 +1641,8 @@ async function maybeBanAfterChallengeFail(params: {
   organizationId: string;
   ip: string;
   deviceFingerprint: string | null;
+  deviceId?: string | null;
+  sessionId?: string | null;
   companyPolicy: Partial<CompanyPolicy> | null;
   backendPolicy: OrgPolicyFromBackend | null;
   kind: "js" | "advanced";
@@ -1493,10 +1669,14 @@ async function maybeBanAfterChallengeFail(params: {
       : baseMinutes;
 
   if (shouldBan) {
+    // حادث على مستوى الجهاز: لا يتحول تلقائيًا إلى حظر على الـ IP المشترك.
     await applyBan({
       organizationId: params.organizationId,
       ip: params.ip,
       deviceFingerprint: params.deviceFingerprint,
+      deviceId: params.deviceId,
+      sessionId: params.sessionId,
+      scope: CHALLENGE_FAIL_BAN_SCOPE,
       banMinutes,
       reason: params.reason,
       source: "gateway",
@@ -1595,6 +1775,7 @@ function emitEvent(
     futureActionApplied: ctx.futureActionApplied,
     clearanceRevoked: ctx.clearanceRevoked,
     simulation: ctx.simulation,
+    isSimulation: ctx.isSimulation,
     pathSensitive:
       ctx.ai?.ok || intake ? aiSensitive || intakeSensitive : undefined,
     anomalyScore: prev?.anomaly_score ?? undefined,
@@ -2349,6 +2530,92 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.decorateRequest("ctx", null as unknown as GatewayRuntimeContext);
 
+  // —— Namespace محجوز: أي مسار /_zp/ غير مسجَّل يردّ 404 محليًا.
+  // لا يصل أبدًا إلى الـ origin المحمي، ولا يدخل مسار الزوار المكلف.
+  app.addHook("onRequest", async (request, reply) => {
+    const pathname = request.url.split("?")[0] ?? "/";
+    if (!isReservedZpPath(pathname)) return;
+    if (isRegisteredBehaviorRoute(request.method, pathname)) return;
+
+    return reply.status(404).send({
+      success: false,
+      error: "Not Found",
+      requestId: request.id,
+    });
+  });
+
+  // —— Step 42: behavior tracking strip.
+  // Runs for every request, regardless of whether tracking is enabled, so the
+  // origin never observes behavior tracking material.
+  app.addHook("onRequest", async (request) => {
+    try {
+      const result = applyBehaviorTrackingStrip(
+        request as unknown as {
+          headers: StrippableHeaders;
+          raw?: { headers?: StrippableHeaders } | null;
+        },
+      );
+      behaviorTrackingCookiePresence.set(request, result.hadTrackingCookie);
+    } catch {
+      behaviorTrackingCookiePresence.set(request, false);
+    }
+  });
+
+  // —— Step 42 + الهوية: onSend بيشتغل بعد الـ handlers، فقيم Set-Cookie
+  // الموجودة محفوظة. بنجمّع كل تعليمات الكوكي هنا في مكان واحد.
+  app.addHook("onSend", async (request, reply, payload) => {
+    try {
+      const ctx = request.ctx as GatewayRuntimeContext | null | undefined;
+      const setCookies: string[] = [];
+
+      const existingSetCookie = reply.getHeader("set-cookie");
+      if (Array.isArray(existingSetCookie)) {
+        for (const v of existingSetCookie) if (typeof v === "string") setCookies.push(v);
+      } else if (typeof existingSetCookie === "string" && existingSetCookie !== "") {
+        setCookies.push(existingSetCookie);
+      } else if (typeof existingSetCookie === "number") {
+        setCookies.push(String(existingSetCookie));
+      }
+
+      // ---- سلوك التتبع: امسح الكوكي لما يكون التتبع متوقفًا ----
+      if (behaviorTrackingCookiePresence.get(request) === true) {
+        const policyTracking = resolveBehaviorSettings(
+          (ctx?.resolved?.policy ?? null) as unknown as Record<string, unknown> | null,
+        ).enabled;
+        // مفتاح الإيقاف العام + إعداد السياسة — الاتنين لازم يسمحوا
+        if (!config.tracking.operational || !policyTracking) {
+          setCookies.push(
+            buildBehaviorCookieDeletion({ secure: request.protocol === "https" }),
+          );
+        }
+      }
+
+      // ---- هوية الجهاز/الجلسة: إصدار فقط عند الحاجة ----
+      const identity = ctx?.identity;
+      if (
+        identity &&
+        !isReservedZpPath(request.url.split("?")[0] ?? "/") &&
+        ctx?.isSimulation !== true &&
+        !isPubliclyCacheable(reply)
+      ) {
+        if (identity.needsDeviceCookie) {
+          setCookies.push(buildDeviceIdCookie(generateIdentityToken()));
+        }
+        if (identity.needsSessionCookie) {
+          setCookies.push(buildSessionIdCookie(generateIdentityToken()));
+        }
+      }
+
+      if (setCookies.length > 0) {
+        reply.removeHeader("set-cookie");
+        reply.header("set-cookie", setCookies);
+      }
+    } catch {
+      /* never break the response */
+    }
+    return payload;
+  });
+
   // —— Sweeper + Capacity lifecycle
   app.addHook("onReady", async () => {
     try {
@@ -2410,6 +2677,11 @@ export async function buildApp(): Promise<FastifyInstance> {
     const fp = authenticateFromFastifyRequest(request);
     signals = applyFingerprintsToSignals(signals, fp);
 
+    // Layer 1 + Layer 2 — هوية first-party من الكوكي فقط (لا هيدر من العميل)
+    const identity = resolveRequestIdentity(
+      request.headers.cookie as string | undefined,
+    );
+
     const clearanceCookie = request.cookies[config.clearance.cookieName];
     if (clearanceCookie) {
       signals.hasClearance = true;
@@ -2449,7 +2721,15 @@ export async function buildApp(): Promise<FastifyInstance> {
       finalDecision: null,
       challengeFailCount: 0,
       simulation: null,
+      isSimulation: false,
       simulationRejected: false,
+      identity,
+      behaviorPipelineResult: null,
+      behaviorEvaluated: false,
+      behaviorEnabled: false,
+      behaviorSampleIncluded: false,
+      behaviorPathExcluded: false,
+      behaviorResolvedSettings: null,
       intake,
       lane: "full",
       load: null,
@@ -2476,6 +2756,78 @@ export async function buildApp(): Promise<FastifyInstance> {
 
     // Phase 2 في الخلفية بعد ما الرد خرج (مفيش await)
     schedulePostDecisionAi(request, reply, ctx);
+
+    // ---- Step 46/46B: Behavior post-decision (commit + analytics only) ----
+    // التحليل نفسه اشتغل قبل الـ AI (ensureBehaviorAnalysis). هنا بنستخدم النتيجة
+    // المخزّنة مرة واحدة مع القرار النهائي. لا يُعاد تشغيل الـ pipeline أبدًا.
+    try {
+      const pipelineOutcome = ctx.behaviorPipelineResult;
+      if (
+        pipelineOutcome &&
+        pipelineOutcome.outcome === "valid" &&
+        ctx.server?.id &&
+        ctx.signals.orgId &&
+        ctx.signals.orgId !== "unknown" &&
+        ctx.behaviorResolvedSettings?.enabled
+      ) {
+        const behaviorSettings = ctx.behaviorResolvedSettings;
+        const cookieHeader = (request.headers.cookie as string | undefined) ?? null;
+        const finalDecision = (ctx.finalDecision ?? "ALLOW") as
+          | "ALLOW"
+          | "CHALLENGE"
+          | "RATE_LIMIT"
+          | "BLOCK";
+
+        const pipelineInput = {
+          serverId: ctx.server.id,
+          orgId: ctx.signals.orgId,
+          cookieHeader,
+          trustedIp: ctx.signals.ip,
+          userAgent: ctx.signals.userAgent,
+          decision: finalDecision,
+          settings: behaviorSettings,
+        };
+
+        void (async () => {
+          // Post-decision: similarity commit (only for eligible decisions).
+          // Simulation traffic must never train the real visitor profile.
+          if (!ctx.isSimulation) {
+            try {
+              await commitPipelineSimilarityWithContext(
+                pipelineInput,
+                pipelineOutcome,
+              );
+            } catch { /* fail-open */ }
+          }
+
+          // Post-decision: analytics submission (only for ALLOW decisions)
+          try {
+            // Extract behavior score from the pipeline's own signal calculation.
+            // Never substitute AI anomaly score when behavior score is unavailable.
+            const behaviorScore =
+              pipelineOutcome.outcome === 'valid' &&
+              pipelineOutcome.signals?.score != null &&
+              Number.isFinite(pipelineOutcome.signals.score)
+                ? pipelineOutcome.signals.score
+                : null;
+
+            await submitPipelineAnalyticsWithContext(
+              pipelineInput,
+              {
+                serverId: ctx.server!.id,
+                settings: behaviorSettings,
+                decision: finalDecision,
+                behaviorScore,
+                decisiveExclusion: false,
+                // حركة المحاكاة لا تلوّث تجميع العملاء
+                simulation: ctx.isSimulation,
+              },
+              pipelineOutcome,
+            );
+          } catch { /* fail-open */ }
+        })().catch(() => { /* fail-open */ });
+      }
+    } catch { /* fail-open: behavior must never break the response */ }
 
     if (config.logging.logAllRequests) {
       request.log.info({
@@ -2532,6 +2884,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.get("/health", async (_req, reply) => {
     try {
+      const { getBehaviorStatus } = await import('./server');
       await getRedis().ping();
       return {
         status: "ok",
@@ -2542,6 +2895,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         challengeSweeper: { ...sweeperStats },
         policyCacheSize: policyCache.size,
         gateway: gatewayStatsSnapshot(),
+        behavior: getBehaviorStatus(),
       };
     } catch (e) {
       reply.status(503);
@@ -2552,7 +2906,6 @@ export async function buildApp(): Promise<FastifyInstance> {
       };
     }
   });
-
   app.get("/ready", async (_req, reply) => {
     try {
       await getRedis().ping();
@@ -2738,6 +3091,12 @@ export async function buildApp(): Promise<FastifyInstance> {
     { prefix: "/internal" },
   );
 
+  // WireGuard Hub internal peer-management routes (/internal/tunnel/*)
+  await app.register(wireGuardPeersRoutes);
+
+  // Behavior tracking script routes (Step 50)
+  await registerBehaviorScriptRoutes(app);
+
   // ======================================================
   // Visitor pipeline
   // ======================================================
@@ -2771,6 +3130,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         id: resolved.server.id,
         domain: resolved.server.domain,
         organizationId: resolved.organizationId,
+        trackingId: resolved.server.trackingId ?? '',
         originIp: resolved.server.originIp,
         originPort: resolved.server.originPort,
         sslEnabled: true,
@@ -2861,6 +3221,8 @@ export async function buildApp(): Promise<FastifyInstance> {
         organizationId: orgId,
         ip: ctx.signals.ip,
         deviceFingerprint: ctx.signals.deviceFingerprint,
+        deviceId: ctx.identity?.deviceDigest ?? null,
+        sessionId: ctx.identity?.sessionDigest ?? null,
         companyPolicy,
         backendPolicy,
         kind: "js",
@@ -2989,6 +3351,8 @@ export async function buildApp(): Promise<FastifyInstance> {
         organizationId: orgId,
         ip: ctx.signals.ip,
         deviceFingerprint: ctx.signals.deviceFingerprint,
+        deviceId: ctx.identity?.deviceDigest ?? null,
+        sessionId: ctx.identity?.sessionDigest ?? null,
         companyPolicy,
         backendPolicy,
         kind: "advanced",
@@ -3021,6 +3385,8 @@ export async function buildApp(): Promise<FastifyInstance> {
         organizationId: orgId,
         ip: ctx.signals.ip,
         deviceFingerprint: ctx.signals.deviceFingerprint,
+        deviceId: ctx.identity?.deviceDigest ?? null,
+        sessionId: ctx.identity?.sessionDigest ?? null,
       }),
       lightLane || !ctx.aiAllowed
         ? Promise.resolve(emptyAiState())
@@ -3171,10 +3537,14 @@ export async function buildApp(): Promise<FastifyInstance> {
     applyRateLimitHeaders(reply, rlEarly);
 
     if (rlEarly.shouldBanOnHard && !monitorOnly) {
+      // تجاوز حد صلب = إساءة على مستوى الشبكة → تقييد IP مؤقت محدود المدة
       await applyBan({
         organizationId: orgId,
         ip: ctx.signals.ip,
         deviceFingerprint: ctx.signals.deviceFingerprint,
+        deviceId: ctx.identity?.deviceDigest ?? null,
+        sessionId: ctx.identity?.sessionDigest ?? null,
+        scope: NETWORK_ABUSE_BAN_SCOPE,
         banMinutes: companyPolicy?.temporaryBanMinutes ?? 120,
         reason: "hard_rate_limit",
         source: "gateway",
@@ -3214,18 +3584,22 @@ export async function buildApp(): Promise<FastifyInstance> {
         const plan = planRequest(ctx);
         // shadow أقل أولوية من أي طلب حي: بدون انتظار في البوابات
         const shadowPlan: RequestPlan = { ...plan, rank: 3, waitMs: 0 };
-        void assessRequest({
-          request,
-          ctx,
-          orgId,
-          banned: ban.banned,
-          monitorOnly: true,
-          jsEnabled,
-          jsPassedStage,
-          companyPolicy,
-          rl: rlEarly,
-          plan: shadowPlan,
-        })
+        void (async () => {
+          // Layer 4 قبل بناء طلب الـ AI — نفس ترتيب المسار الحي
+          await ensureBehaviorAnalysis(ctx, request, backendPolicy);
+          return assessRequest({
+            request,
+            ctx,
+            orgId,
+            banned: ban.banned,
+            monitorOnly: true,
+            jsEnabled,
+            jsPassedStage,
+            companyPolicy,
+            rl: rlEarly,
+            plan: shadowPlan,
+          });
+        })()
           .then((a) => {
             emitEvent(ctx, "MONITOR", {
               referer,
@@ -3270,6 +3644,9 @@ export async function buildApp(): Promise<FastifyInstance> {
     }
 
     // 10) Assess: IP-Rep ∥ Backend-Rep ∥ AI Phase 1 → Risk → Router → Policy → Merge
+    //     Layer 4 (behavior) لازم يخلص قبل ما runAiPhase1 يبني طلب الـ AI.
+    await ensureBehaviorAnalysis(ctx, request, backendPolicy);
+
     const plan = planRequest(ctx);
     const assessment = await assessRequest({
       request,
@@ -3285,10 +3662,12 @@ export async function buildApp(): Promise<FastifyInstance> {
     });
 
     if (assessment.kind === "rep_banned") {
+      // قرار الباك = سياسة صريحة — يحتفظ بسلوكه (IP + بصمة)
       await applyBan({
         organizationId: orgId,
         ip: ctx.signals.ip,
         deviceFingerprint: ctx.signals.deviceFingerprint,
+        scope: EXPLICIT_POLICY_BAN_SCOPE,
         permanent: assessment.permanent,
         banMinutes: assessment.minutes ?? 120,
         reason: "backend_reputation_ban",
@@ -3354,10 +3733,15 @@ export async function buildApp(): Promise<FastifyInstance> {
       policyDecision.action === "temporary_ban";
     if (policyBan || routeDecision.route === "ban") {
       const banDecision = routeDecision.ban ?? policyDecision;
+      // قرار آلي مبني على الـ risk: يُحصر على هوية الجهاز/الجلسة.
+      // لا يُنشئ حظر IP تلقائيًا بسبب جهاز واحد.
       await applyBanFromDecision({
         organizationId: orgId,
         ip: ctx.signals.ip,
         deviceFingerprint: ctx.signals.deviceFingerprint,
+        deviceId: ctx.identity?.deviceDigest ?? null,
+        sessionId: ctx.identity?.sessionDigest ?? null,
+        scope: DEVICE_INCIDENT_BAN_SCOPE,
         decision: {
           action: banDecision.action,
           banMinutes: banDecision.banMinutes,
@@ -3379,6 +3763,9 @@ export async function buildApp(): Promise<FastifyInstance> {
         organizationId: orgId,
         ip: ctx.signals.ip,
         deviceFingerprint: ctx.signals.deviceFingerprint,
+        deviceId: ctx.identity?.deviceDigest ?? null,
+        sessionId: ctx.identity?.sessionDigest ?? null,
+        scope: DEVICE_INCIDENT_BAN_SCOPE,
         banMinutes: companyPolicy?.temporaryBanMinutes ?? 120,
         reason: "ai_future_block",
         source: "gateway",
@@ -3424,6 +3811,8 @@ export async function buildApp(): Promise<FastifyInstance> {
         organizationId: orgId,
         ip: ctx.signals.ip,
         deviceFingerprint: ctx.signals.deviceFingerprint,
+        deviceId: ctx.identity?.deviceDigest ?? null,
+        sessionId: ctx.identity?.sessionDigest ?? null,
         companyPolicy,
         backendPolicy,
         kind: "advanced",
@@ -3528,20 +3917,8 @@ export async function buildApp(): Promise<FastifyInstance> {
     return forwardWith("ALLOW");
   });
 
-  for (const sig of ["SIGINT", "SIGTERM"] as const) {
-    process.once(sig, async () => {
-      try {
-        // نوقف الـ sweeper والطلبات الأول، وبعدين نفرّغ طابور الأحداث
-        await app.close();
-        await flushEventLogger();
-        closeCapacityManager();
-        await closeRedis();
-        process.exit(0);
-      } catch {
-        process.exit(1);
-      }
-    });
-  }
+  // ملاحظة: إيقاف التشغيل مملوك لـ server.ts (shutdownServer) — إطار واحد فقط،
+  // يضمن ترتيب الإيقاف: استقبال الطلبات ← timers ← flush ← Redis.
 
   return app;
 }

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Zero Plus Behavior Tracker Test Fixture</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .tall-scroll-area {
+        height: 2600px;
+        padding: 16px;
+        background: linear-gradient(#f8fafc, #e2e8f0);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Behavior Tracker Fixture</h1>
+
+      <form id="sensitive-form" onsubmit="return false;">
+        <label for="secret-pass">Password</label>
+        <input id="secret-pass" type="password" value="SuperSecretPassword123!" />
+        <label for="secret-search">Search</label>
+        <input id="secret-search" type="search" value="confidential-query-token" placeholder="Secret placeholder" />
+        <label for="secret-notes">Notes</label>
+        <textarea id="secret-notes">Private user diary text</textarea>
+        <button
+          id="submit-btn"
+          type="submit"
+          aria-label="Private Aria Label"
+          title="Private Title"
+        >
+          Private Visible Button Text
+        </button>
+      </form>
+
+      <nav>
+        <a id="nav-link" href="/pricing?utm_secret=123#frag" title="Secret Link Title">
+          Secret Link Caption
+        </a>
+        <button id="spa-push-btn" type="button">SPA Push</button>
+        <button id="spa-replace-btn" type="button">SPA Replace</button>
+        <button id="rage-btn" type="button">Rage Target</button>
+      </nav>
+
+      <div class="tall-scroll-area">Scrollable test region</div>
+    </main>
+
+    <script>
+      document.getElementById('spa-push-btn').addEventListener('click', function () {
+        history.pushState({}, '', '/dashboard/billing?token=secret#tab');
+      });
+      document.getElementById('spa-replace-btn').addEventListener('click', function () {
+        history.replaceState({}, '', '/dashboard/settings?key=hidden#sec');
+      });
+    </script>
+  </body>
+</html>

@@ -81,6 +81,138 @@ export type AiRecommendation =
 export type PathSensitivityLevel = 'low' | 'medium' | 'high' | 'critical'
 export type ConfidenceLevel = 'low' | 'medium' | 'high'
 
+// ======================================================
+// Step 53 — Behavior data contract (mirrors gateway Step 44)
+// ======================================================
+
+export const BEHAVIOR_FEATURE_SCHEMA_VERSION = 1 as const
+
+export const BEHAVIOR_ALLOWED_ATTRIBUTES: ReadonlySet<string> = new Set([
+  'pointerSpeedMeanPxPerSec',
+  'pointerSpeedVariance',
+  'pointerStraightLineRatio',
+  'pointerDirectionChangeRate',
+  'pointerStopCount',
+  'pointerStopDurationVariance',
+  'pointerSampleIntervalVariability',
+  'clickIntervalMs',
+  'clickIntervalVariabilityMs',
+  'clicksPerPage',
+  'rageClickCountPerPage',
+  'movementBeforeClickRatio',
+  'scrollDepthPercent',
+  'scrollSpeedPercentPerSec',
+  'scrollSpeedVariability',
+  'scrollMechanicalPatternScore',
+  'dwellMs',
+  'dwellMinMs',
+  'dwellMaxMs',
+  'dwellVarianceMs',
+  'shortDwellRatio',
+  'identicalDwellCount',
+  'pageNavigationsPerMinute',
+  'pageViewIntervalMs',
+  'eventsPerBatch',
+  'longPauseCountPerSession',
+  'distinctPageCount',
+  'batchDurationMs',
+  'timestampOrderViolations',
+  'observationsPerSecond',
+  'summaryIntegrity',
+])
+
+/**
+ * Feature order required by ai-service/app/features/behavior_features.py
+ * (BEHAVIOR_FEATURE_ORDER). The AI Service schema is the source of truth.
+ */
+export const BEHAVIOR_FEATURE_ORDER: readonly string[] = Object.freeze([
+  'pointerSpeedMeanPxPerSec',
+  'pointerSpeedVariance',
+  'pointerStraightLineRatio',
+  'pointerDirectionChangeRate',
+  'pointerStopCount',
+  'pointerStopDurationVariance',
+  'pointerSampleIntervalVariability',
+  'clickIntervalMs',
+  'clickIntervalVariabilityMs',
+  'clicksPerPage',
+  'rageClickCountPerPage',
+  'movementBeforeClickRatio',
+  'scrollDepthPercent',
+  'scrollSpeedPercentPerSec',
+  'scrollSpeedVariability',
+  'scrollMechanicalPatternScore',
+  'dwellMs',
+  'dwellMinMs',
+  'dwellMaxMs',
+  'dwellVarianceMs',
+  'shortDwellRatio',
+  'identicalDwellCount',
+  'pageNavigationsPerMinute',
+  'pageViewIntervalMs',
+  'eventsPerBatch',
+  'longPauseCountPerSession',
+  'distinctPageCount',
+  'batchDurationMs',
+  'timestampOrderViolations',
+  'observationsPerSecond',
+  'summaryIntegrity',
+])
+
+/**
+ * Neutral values the AI Service substitutes for a missing feature
+ * (FEATURE_BOUNDS third tuple element). Sending these explicitly produces
+ * exactly the vector the AI Service would build from an omitted key.
+ */
+export const BEHAVIOR_FEATURE_NEUTRAL: Readonly<Record<string, number>> =
+  Object.freeze({
+    pointerSpeedMeanPxPerSec: 0,
+    pointerSpeedVariance: 0,
+    pointerStraightLineRatio: 0.5,
+    pointerDirectionChangeRate: 0,
+    pointerStopCount: 0,
+    pointerStopDurationVariance: 0,
+    pointerSampleIntervalVariability: 0,
+    clickIntervalMs: 0,
+    clickIntervalVariabilityMs: 0,
+    clicksPerPage: 0,
+    rageClickCountPerPage: 0,
+    movementBeforeClickRatio: 0,
+    scrollDepthPercent: 0,
+    scrollSpeedPercentPerSec: 0,
+    scrollSpeedVariability: 0,
+    scrollMechanicalPatternScore: 0,
+    dwellMs: 0,
+    dwellMinMs: 0,
+    dwellMaxMs: 0,
+    dwellVarianceMs: 0,
+    shortDwellRatio: 0,
+    identicalDwellCount: 0,
+    pageNavigationsPerMinute: 0,
+    pageViewIntervalMs: 0,
+    eventsPerBatch: 0,
+    longPauseCountPerSession: 0,
+    distinctPageCount: 0,
+    batchDurationMs: 0,
+    timestampOrderViolations: 0,
+    observationsPerSecond: 0,
+    summaryIntegrity: 1,
+  })
+
+export const BEHAVIOR_ALLOWED_DEVICE_TYPES: ReadonlySet<string> = new Set([
+  'unknown', 'mouse', 'touch', 'keyboard',
+])
+
+export const BEHAVIOR_MIN_CONFIDENCE_FOR_AI = 0.5
+
+export interface BehaviorDataForAi {
+  readonly attributes: Readonly<Record<string, number>>
+  readonly confidence: number
+  readonly batchNumber: number
+  readonly featureVersion: number
+  readonly deviceType: string
+}
+
 // ----- Nested request blocks -----
 
 export interface FingerprintAuthPayload {
@@ -218,11 +350,20 @@ export interface AnalyzeRequestBody {
   js_challenge?: JsChallengeTelemetry | null
   advanced_fingerprint?: AdvancedFingerprintTelemetry | null
   clearance?: ClearancePayload | null
+  behavior?: BehaviorRequestPayload | null
   previous_ai?: PreviousAiContext | null
   future_action_applied?: FutureAction | null
   gateway_outcome?: GatewayOutcomePayload | null
   extra?: Record<string, unknown> | null
   [key: string]: unknown
+}
+
+export interface BehaviorRequestPayload {
+  attributes: Record<string, number>
+  confidence: number
+  batch_number: number
+  feature_version: number
+  device_type: string
 }
 
 // ----- Response -----
@@ -303,10 +444,36 @@ export interface AnalyzeResponseBody {
   reasons?: ReasonItem[]
   future?: FutureGuidance
   comparison?: Phase2Comparison | null
+  behavior_score?: number | null
+  behavior?: BehaviorResponseBlock | null
   learning?: LearningMeta
   model_version?: string | null
   ts?: string
   [key: string]: unknown
+}
+
+/** Explicit behavior outcome returned by the AI Service. */
+export interface BehaviorResponseBlock {
+  score?: number | null
+  available?: boolean
+  status?: string
+  model_version?: string | null
+  feature_version?: number | null
+  rollout_mode?: string
+  [key: string]: unknown
+}
+
+/** Validated behavior outcome the Gateway may record. */
+export interface AiBehaviorResult {
+  /** Finite score in [0, 1], or null when no trustworthy score exists. */
+  score: number | null
+  available: boolean
+  status: string
+  modelVersion: string | null
+  featureVersion: number | null
+  rolloutMode: string
+  /** True when the AI returned a behavior score the Gateway had to reject. */
+  invalid: boolean
 }
 
 /** نتيجة موحّدة للجتواي بعد النداء */
@@ -325,6 +492,10 @@ export interface AiAnalyzeResult {
   reasons: ReasonItem[]
   future: FutureGuidance | null
   comparison: Phase2Comparison | null
+  /** Step 53 — Optional behavior score from AI response (0..1 or undefined) */
+  behaviorScore: number | undefined
+  /** Validated behavior outcome; null when the response carried no behavior data. */
+  behavior: AiBehaviorResult | null
   modelVersion: string | null
   raw: AnalyzeResponseBody | null
   processingMs: number
@@ -397,6 +568,9 @@ function authHeaders(): Record<string, string> {
     headers['X-AI-Internal-Key'] = secret
     // توافق اختياري مع تسمية قديمة
     headers['X-Gateway-Key'] = secret
+    // ai-service (app/api/analyze.py::_verify_token) يتحقق من X-AI-Token فقط —
+    // بدونه يرجع 401 على كل طلب.
+    headers['X-AI-Token'] = secret
   }
   return headers
 }
@@ -435,6 +609,63 @@ export function aiPreviousRedisKey(params: {
 
 function isFinite01(n: unknown): n is number {
   return typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 1
+}
+
+/**
+ * Validates a behavior score. An out-of-range or non-finite score is rejected
+ * outright — it must never be clamped into a plausible-looking value.
+ */
+function parseBehaviorScore(value: unknown): { score: number | null; invalid: boolean } {
+  if (value === null || value === undefined) return { score: null, invalid: false }
+  if (typeof value !== 'number' || !Number.isFinite(value)) return { score: null, invalid: true }
+  if (value < 0 || value > 1) return { score: null, invalid: true }
+  return { score: value, invalid: false }
+}
+
+function parseBehaviorBlock(raw: AnalyzeResponseBody): AiBehaviorResult | null {
+  const block = raw.behavior
+  const hasBlock = block !== null && block !== undefined && typeof block === 'object'
+  if (!hasBlock && raw.behavior_score === undefined) return null
+
+  const blockObj = (hasBlock ? block : {}) as BehaviorResponseBlock
+  const source = hasBlock ? blockObj.score : raw.behavior_score
+  const { score, invalid } = parseBehaviorScore(source)
+
+  const featureVersion =
+    typeof blockObj.feature_version === 'number' && Number.isInteger(blockObj.feature_version)
+      ? blockObj.feature_version
+      : null
+
+  const versionMismatch =
+    featureVersion !== null && featureVersion !== BEHAVIOR_FEATURE_SCHEMA_VERSION
+
+  // An unavailable, explicitly-unavailable or version-incompatible score must
+  // stay unavailable.
+  const declaredUnavailable = blockObj.available === false
+  const usable = score !== null && !versionMismatch && !declaredUnavailable
+
+  const declaredStatus =
+    typeof blockObj.status === 'string' && blockObj.status.length > 0
+      ? blockObj.status
+      : null
+
+  let status: string
+  if (versionMismatch) status = 'version_mismatch'
+  else if (invalid) status = 'invalid_score'
+  else if (usable) status = declaredStatus ?? 'ready'
+  else status = declaredStatus && declaredStatus !== 'ready' ? declaredStatus : 'unavailable'
+
+  return {
+    score: usable ? score : null,
+    available: usable,
+    status,
+    modelVersion:
+      typeof blockObj.model_version === 'string' ? blockObj.model_version : null,
+    featureVersion,
+    rolloutMode:
+      typeof blockObj.rollout_mode === 'string' ? blockObj.rollout_mode : 'unknown',
+    invalid: invalid || versionMismatch,
+  }
 }
 
 function normalizeRecommendation(v: unknown): AiRecommendation | null {
@@ -484,6 +715,8 @@ function toResult(
       reasons: [],
       future: null,
       comparison: null,
+      behaviorScore: undefined,
+      behavior: null,
       modelVersion: null,
       raw: null,
       processingMs,
@@ -491,6 +724,9 @@ function toResult(
   }
 
   const score = Math.min(1, Math.max(0, Number(raw.anomaly.score) || 0))
+
+  const behavior = parseBehaviorBlock(raw)
+
   return {
     ok: true,
     failed: false,
@@ -503,6 +739,8 @@ function toResult(
     reasons: Array.isArray(raw.reasons) ? raw.reasons : [],
     future: raw.future ?? null,
     comparison: raw.comparison ?? null,
+    behaviorScore: behavior?.available ? (behavior.score as number) : undefined,
+    behavior,
     modelVersion: raw.model_version ?? raw.anomaly?.model_version ?? null,
     raw,
     processingMs,
@@ -535,10 +773,52 @@ export interface BuildAnalyzeInput {
   jsChallenge?: JsChallengeTelemetry | null
   advancedFingerprint?: AdvancedFingerprintTelemetry | null
   clearance?: ClearancePayload | null
+  /** Step 53 — Optional behavior data from the pipeline */
+  behaviorData?: BehaviorDataForAi | null
   previousAi?: PreviousAiContext | null
   futureActionApplied?: FutureAction | null
   gatewayOutcome?: GatewayOutcomePayload | null
   extra?: Record<string, unknown> | null
+}
+
+/**
+ * Step 53 — Check if behavior data is eligible for inclusion in the AI request.
+ * Returns the sanitized payload or null if ineligible.
+ */
+export function resolveBehaviorForAiRequest(
+  data: BehaviorDataForAi | null | undefined,
+): BehaviorRequestPayload | null {
+  if (!data) return null
+
+  if (typeof data.confidence !== 'number' || !Number.isFinite(data.confidence)) return null
+  if (data.confidence < BEHAVIOR_MIN_CONFIDENCE_FOR_AI) return null
+
+  if (typeof data.batchNumber !== 'number' || !Number.isFinite(data.batchNumber)) return null
+  if (!Number.isInteger(data.batchNumber) || data.batchNumber < 0) return null
+
+  if (data.featureVersion !== BEHAVIOR_FEATURE_SCHEMA_VERSION) return null
+
+  if (typeof data.deviceType !== 'string' || !BEHAVIOR_ALLOWED_DEVICE_TYPES.has(data.deviceType)) return null
+
+  if (!data.attributes || typeof data.attributes !== 'object') return null
+
+  const keys = Object.keys(data.attributes)
+  const cleanAttrs: Record<string, number> = {}
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i] as string
+    if (!BEHAVIOR_ALLOWED_ATTRIBUTES.has(key)) return null
+    const val = data.attributes[key]
+    if (typeof val !== 'number' || !Number.isFinite(val)) return null
+    cleanAttrs[key] = val
+  }
+
+  return {
+    attributes: cleanAttrs,
+    confidence: data.confidence,
+    batch_number: data.batchNumber,
+    feature_version: data.featureVersion,
+    device_type: data.deviceType,
+  }
 }
 
 export function buildAnalyzeRequest(input: BuildAnalyzeInput): AnalyzeRequestBody {
@@ -584,6 +864,7 @@ export function buildAnalyzeRequest(input: BuildAnalyzeInput): AnalyzeRequestBod
     js_challenge: input.jsChallenge ?? null,
     advanced_fingerprint: input.advancedFingerprint ?? null,
     clearance: input.clearance ?? null,
+    behavior: resolveBehaviorForAiRequest(input.behaviorData),
     previous_ai: input.previousAi ?? null,
     future_action_applied: input.futureActionApplied ?? null,
     gateway_outcome: input.phase === 'post_decision' ? input.gatewayOutcome ?? null : null,
@@ -873,6 +1154,7 @@ export default {
   analyzePreDecision,
   analyzePostDecision,
   buildAnalyzeRequest,
+  resolveBehaviorForAiRequest,
   mapIpReputationForAi,
   mergeAiWithGatewayPlan,
   isChallengeRecommendation,

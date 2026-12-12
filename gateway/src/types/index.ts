@@ -131,3 +131,165 @@ export interface BanEntry {
   isPermanent: boolean;
   reason: string;
 }
+
+// ======================================================
+// Server & WireGuard Types (aligned with Prisma & Backend)
+// ======================================================
+
+export type ServerSetupMode = 'ORIGIN' | 'GUARD';
+
+export type ServerStatus =
+  | 'PENDING'
+  | 'ONLINE'
+  | 'DEGRADED'
+  | 'OFFLINE'
+  | 'MAINTENANCE';
+
+export type ServerMode = 'PROTECT' | 'MONITOR_ONLY';
+
+/**
+ * Server payload returned by Backend /internal/gateway/servers and /servers/resolve.
+ * Supports both ORIGIN (direct originIp) and GUARD (WireGuard tunnelPeerIp) modes.
+ */
+export interface GatewayServer {
+  id: string;
+  domain: string;
+  organizationId: string;
+  trackingId: string;
+  setupMode?: ServerSetupMode;
+  originIp: string | null;
+  originPort: number;
+  sslEnabled: boolean;
+  status: ServerStatus;
+  mode: ServerMode;
+  dnsVerified: boolean;
+  gatewayReachable: boolean;
+  originReachable: boolean;
+  tunnelUp?: boolean;
+  tunnelPeerIp?: string | null;
+  lastAgentAt?: string | null;
+  maxRequestsPerSecond: number | null;
+  safeRequestsPerSecond?: number | null;
+  updatedAt: string;
+}
+
+/**
+ * Server summary embedded in Backend /internal/gateway/policies/resolve responses.
+ */
+export interface PolicyResolveServer {
+  id: string;
+  domain: string;
+  trackingId: string;
+  originIp: string | null;
+  originPort: number;
+  status: ServerStatus;
+  mode: ServerMode;
+  setupMode: ServerSetupMode;
+  tunnelUp: boolean;
+  lastAgentAt: string | null;
+  maxRequestsPerSecond: number | null;
+}
+
+// ------ WireGuard Peer & Hub Types ------
+
+export type WireGuardPeerConnectionState =
+  | 'connected'
+  | 'stale'
+  | 'never_connected';
+
+/** Active WireGuard peer returned by GET /internal/gateway/peers */
+export interface ActiveWireGuardPeer {
+  serverId: string;
+  domain: string;
+  publicKey: string;
+  tunnelPeerIp: string;
+  registeredAt: string | null;
+}
+
+export interface WireGuardPeersData {
+  peers: ActiveWireGuardPeer[];
+  count: number;
+}
+
+/** Hub peer status report sent to POST /internal/gateway/peer-status */
+export interface HubPeerStatusPayload {
+  publicKey: string;
+  serverId?: string;
+  tunnelUp: boolean;
+  lastHandshakeAgeSec: number | null;
+  lastHandshakeAt: string | null;
+  tunnelRxBytes: string;
+  tunnelTxBytes: string;
+}
+
+export interface HubPeerStatusResult {
+  ok: boolean;
+  serverId: string;
+  tunnelUp: boolean;
+  status: ServerStatus;
+}
+
+// ======================================================
+// Behavioral Tracking Types
+// ======================================================
+
+export type BehaviorSignalType =
+  | 'page_view'
+  | 'transition'
+  | 'click'
+  | 'scroll'
+  | 'session_heartbeat';
+
+export interface BehaviorSignalMetadata {
+  path: string;
+  referrerPath?: string;
+  elementLabel?: string;
+  dwellMs?: number;
+  scrollDepth?: number;
+  rageClick?: boolean;
+  isEntry?: boolean;
+  isExit?: boolean;
+  longPause?: boolean;
+}
+
+export interface BehaviorSignal {
+  type: BehaviorSignalType;
+  timestamp: string;
+  metadata: BehaviorSignalMetadata;
+}
+
+export interface BehaviorBatchMetadata {
+  batchId: string;
+  trackingId: string;
+  serverId?: string;
+  organizationId?: string;
+  sessionId: string;
+  visitorId?: string;
+  isReturning?: boolean;
+  isBounce?: boolean;
+  sessionDurationMs?: number;
+  day: string;
+  sentAt: string;
+  receivedAt: string;
+}
+
+export interface BehaviorBatch {
+  metadata: BehaviorBatchMetadata;
+  signals: BehaviorSignal[];
+}
+
+export interface BehaviorBatchResult {
+  accepted: boolean;
+  processedCount: number;
+  receivedAt: string;
+}
+
+export interface BehaviorPolicySettings {
+  enableBehaviorTracking: boolean;
+  behaviorRetentionDays: number;
+  behaviorSampleRate: number;
+  behaviorExcludedPaths: string[];
+  behaviorCollectMouse: boolean;
+  behaviorRequireConsent: boolean;
+  behaviorUseBeacon: boolean;
+}

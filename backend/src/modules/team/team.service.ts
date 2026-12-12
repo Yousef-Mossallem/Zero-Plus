@@ -18,10 +18,19 @@ import {
   PERMISSION_CATALOG,
   PERMISSION_LABELS,
   SYSTEM_GROUP_TEMPLATES,
+  SYSTEM_GROUP_TEMPLATE_VERSION,
+  CURRENT_SYSTEM_GROUP_PERMISSIONS,
   computeUserPermissions,
+  classifySystemGroup,
+  samePermissions,
   type Permission,
 } from '../../lib/permissions.js'
 import { sendTeamInviteEmail } from '../../lib/email.js'
+import {
+  bumpUserTokenVersion,
+  bumpUsersTokenVersion,
+  bumpGroupMembersTokenVersion,
+} from '../../lib/authState.js'
 import { refreshTokenForUser } from '../auth/auth.service.js'
 import type {
   CreateGroupInput,
@@ -187,32 +196,130 @@ export function getPermissionsCatalog() {
   }
 }
 
+/** نتيجة مزامنة مجموعات النظام لمنظمة واحدة */
+export interface SystemGroupSyncResult {
+  /** مجموعات نظام جديدة اتعملت */
+  created: number
+  /** مجموعات نظام صلاحياتها اتغيّرت فعليًا (وأعضاءها اتلغوا توكناتهم) */
+  updated: number
+  /** مجموعات اتسيبت كما هي (مخصصة / محدّثة / مطابقة بالفعل) */
+  skipped: number
+  /** مجموعات نظام قديمة حالتها غير معروفة — محتاجة مراجعة أدمن يدوية */
+  needsReview: { id: string; name: string }[]
+}
+
 /**
- * إنشاء مجموعات النظام الافتراضية لمنظمة جديدة (اختياري عند أول استخدام)
+ * إنشاء + مزامنة مجموعات النظام الافتراضية لمنظمة.
+ *
+ * idempotent: تكرارها من غير تغيير جديد ما بيعملش أي تعديل.
+ *
+ * قواعد الأمان:
+ *   - المجموعات المخصصة (isSystem = false) ما تتلمسش أبدًا
+ *   - مجموعة نظام الأدمن عدّل صلاحياتها (permissionsCustomized) تتحفظ كما هي
+ *   - مجموعة نظام قديمة من غير نسخة معروفة وما بتطابقش أي لقطة تاريخية
+ *     → needs-review: تتحفظ كما هي وما تتحدّثش تلقائيًا
+ *   - الترقية بتحصل فقط لو فيه دليل إيجابي إن المجموعة لسه على افتراضي معروف
+ *
+ * كل التغييرات + رفع tokenVersion لأعضاء المجموعات المتأثرة بتحصل
+ * جوه نفس الـ transaction — يا إما الكل يتعمل commit يا إما ولا حاجة.
  */
 export async function ensureSystemGroups(
   fastify: FastifyInstance,
   organizationId: string,
-) {
-  const existing = await fastify.prisma.permissionGroup.count({
-    where: { organizationId, isSystem: true },
-  })
-  if (existing > 0) return { created: 0 }
-
-  let created = 0
-  for (const t of SYSTEM_GROUP_TEMPLATES) {
-    await fastify.prisma.permissionGroup.create({
-      data: {
-        name: t.name,
-        description: t.description,
-        permissions: [...t.permissions],
-        isSystem: true,
-        organizationId,
+): Promise<SystemGroupSyncResult> {
+  return fastify.prisma.$transaction(async (tx) => {
+    const existing = await tx.permissionGroup.findMany({
+      where: { organizationId, isSystem: true },
+      select: {
+        id: true,
+        name: true,
+        permissions: true,
+        permissionsCustomized: true,
+        systemTemplateVersion: true,
       },
     })
-    created++
-  }
-  return { created }
+
+    // 1) القوالب الناقصة — createMany + skipDuplicates عشان التزامن
+    //    على @@unique([organizationId, name]) ما يفشّلش العملية
+    const existingNames = new Set(existing.map((g) => g.name))
+    const missing = SYSTEM_GROUP_TEMPLATES.filter(
+      (t) => !existingNames.has(t.name),
+    )
+
+    let created = 0
+    if (missing.length > 0) {
+      const res = await tx.permissionGroup.createMany({
+        data: missing.map((t) => ({
+          name: t.name,
+          description: t.description,
+          permissions: [...t.permissions],
+          isSystem: true,
+          permissionsCustomized: false,
+          systemTemplateVersion: SYSTEM_GROUP_TEMPLATE_VERSION,
+          organizationId,
+        })),
+        skipDuplicates: true,
+      })
+      created = res.count
+    }
+
+    // 2) تصنيف + ترقية مجموعات النظام الموجودة
+    let updated = 0
+    let skipped = 0
+    const needsReview: { id: string; name: string }[] = []
+
+    for (const g of existing) {
+      const decision = classifySystemGroup({
+        name: g.name,
+        permissions: g.permissions,
+        isSystem: true,
+        permissionsCustomized: g.permissionsCustomized,
+        systemTemplateVersion: g.systemTemplateVersion,
+      })
+
+      if (decision.action === 'skip') {
+        skipped++
+        if (decision.reason === 'needs-review') {
+          needsReview.push({ id: g.id, name: g.name })
+        }
+        continue
+      }
+
+      const target = CURRENT_SYSTEM_GROUP_PERMISSIONS[g.name]
+      if (!target) {
+        skipped++
+        needsReview.push({ id: g.id, name: g.name })
+        continue
+      }
+
+      const changed = !samePermissions(g.permissions, target)
+
+      const res = await tx.permissionGroup.updateMany({
+        where: { id: g.id, permissionsCustomized: false },
+        data: {
+          ...(changed ? { permissions: [...target] } : {}),
+          systemTemplateVersion: SYSTEM_GROUP_TEMPLATE_VERSION,
+        },
+      })
+
+      if (res.count === 0) {
+        // An admin customized this system group concurrently before our write.
+        skipped++
+        continue
+      }
+
+      if (changed) {
+        // صلاحيات المجموعة اتغيّرت → كل أعضائها لازم توكناتهم تتلغي
+        await bumpGroupMembersTokenVersion(tx, g.id)
+        updated++
+      } else {
+        // مطابقة بالفعل — بس نسجّل النسخة عشان المزامنة الجاية تتخطّاها
+        skipped++
+      }
+    }
+
+    return { created, updated, skipped, needsReview }
+  })
 }
 
 // ==================================================================
@@ -366,17 +473,41 @@ export async function updateGroup(
     if (dup) throw new Error('GROUP_NAME_EXISTS')
   }
 
-  const updated = await fastify.prisma.permissionGroup.update({
-    where: { id: groupId },
-    data: {
-      ...(data.name !== undefined ? { name: data.name } : {}),
-      ...(data.description !== undefined
-        ? { description: data.description }
-        : {}),
-      ...(data.permissions !== undefined
-        ? { permissions: data.permissions }
-        : {}),
-    },
+  const updated = await fastify.prisma.$transaction(async (tx) => {
+    // نقرا الصلاحيات الحالية جوه الـ transaction عشان قرار "اتغيّرت ولا لأ"
+    // يتبني على أقرب حالة ممكنة للكتابة
+    const current = await tx.permissionGroup.findUniqueOrThrow({
+      where: { id: groupId },
+      select: { permissions: true, isSystem: true },
+    })
+
+    const permissionsChanged =
+      data.permissions !== undefined &&
+      !samePermissions(current.permissions, data.permissions)
+
+    const row = await tx.permissionGroup.update({
+      where: { id: groupId },
+      data: {
+        ...(data.name !== undefined ? { name: data.name } : {}),
+        ...(data.description !== undefined
+          ? { description: data.description }
+          : {}),
+        ...(data.permissions !== undefined
+          ? { permissions: data.permissions }
+          : {}),
+        // الأدمن عدّل صلاحيات مجموعة نظام → المزامنة التلقائية ممنوعة عليها
+        ...(permissionsChanged && current.isSystem
+          ? { permissionsCustomized: true }
+          : {}),
+      },
+    })
+
+    // تغيير صلاحيات المجموعة بيمس كل أعضائها — إلغاء توكناتهم جوه نفس الـ tx
+    if (permissionsChanged) {
+      await bumpGroupMembersTokenVersion(tx, groupId)
+    }
+
+    return row
   })
 
   return updated
@@ -398,8 +529,19 @@ export async function deleteGroup(
     throw new Error('CANNOT_DELETE_SYSTEM_GROUP')
   }
 
-  await fastify.prisma.permissionGroup.delete({
-    where: { id: groupId },
+  await fastify.prisma.$transaction(async (tx) => {
+    // لازم نقرا الأعضاء قبل الحذف — الـ cascade بيمسح العضويات
+    const members = await tx.groupMembership.findMany({
+      where: { groupId },
+      select: { userId: true },
+    })
+
+    await tx.permissionGroup.delete({ where: { id: groupId } })
+
+    await bumpUsersTokenVersion(
+      tx,
+      members.map((m) => m.userId),
+    )
   })
 
   return { ok: true }
@@ -430,17 +572,22 @@ export async function addGroupMembers(
     assertCanManageTarget(actor.role, u.role, u.id, actor.id)
   }
 
-  await fastify.prisma.$transaction(
-    users.map((u) =>
-      fastify.prisma.groupMembership.upsert({
+  await fastify.prisma.$transaction(async (tx) => {
+    for (const u of users) {
+      await tx.groupMembership.upsert({
         where: {
           userId_groupId: { userId: u.id, groupId },
         },
         create: { userId: u.id, groupId },
         update: {},
-      }),
-    ),
-  )
+      })
+    }
+
+    await bumpUsersTokenVersion(
+      tx,
+      users.map((u) => u.id),
+    )
+  })
 
   return { ok: true, added: users.length }
 }
@@ -454,12 +601,41 @@ export async function removeGroupMembers(
   const actor = await getActor(fastify, actorUserId)
   await getGroupInOrg(fastify, actor.organizationId, groupId)
 
-  await fastify.prisma.groupMembership.deleteMany({
+  // نفس حماية addGroupMembers — من غير اشتراط وجود كل الأعضاء (الحذف idempotent)
+  const users = await fastify.prisma.user.findMany({
     where: {
-      groupId,
-      userId: { in: data.userIds },
-      user: { organizationId: actor.organizationId },
+      id: { in: data.userIds },
+      organizationId: actor.organizationId,
     },
+    select: { id: true, role: true },
+  })
+  for (const u of users) {
+    assertCanManageTarget(actor.role, u.role, u.id, actor.id)
+  }
+
+  await fastify.prisma.$transaction(async (tx) => {
+    // العضويات اللي هتتشال فعلًا (نفس فلتر الحذف بالظبط)
+    const removing = await tx.groupMembership.findMany({
+      where: {
+        groupId,
+        userId: { in: data.userIds },
+        user: { organizationId: actor.organizationId },
+      },
+      select: { userId: true },
+    })
+
+    await tx.groupMembership.deleteMany({
+      where: {
+        groupId,
+        userId: { in: data.userIds },
+        user: { organizationId: actor.organizationId },
+      },
+    })
+
+    await bumpUsersTokenVersion(
+      tx,
+      removing.map((m) => m.userId),
+    )
   })
 
   return { ok: true }
@@ -515,7 +691,7 @@ export async function listMembers(
         groupMemberships: {
           select: {
             group: {
-              select: { id: true, name: true },
+              select: { id: true, name: true, permissions: true },
             },
           },
         },
@@ -529,49 +705,32 @@ export async function listMembers(
     }),
   ])
 
-  const items = users.map((u) => {
-    const permissions = computeUserPermissions({
+  // الصلاحيات بتتحسب من نفس البيانات اللي اتجابت — من غير استعلامات إضافية
+  const items = users.map((u) => ({
+    id: u.id,
+    email: u.email,
+    fullName: u.fullName,
+    role: u.role,
+    isActive: u.isActive,
+    lastLoginAt: u.lastLoginAt,
+    createdAt: u.createdAt,
+    invitedById: u.invitedById,
+    groups: u.groupMemberships.map((m) => ({
+      id: m.group.id,
+      name: m.group.name,
+    })),
+    overrides: u.permissionOverrides,
+    permissions: computeUserPermissions({
       role: u.role,
       groups: u.groupMemberships.map((m) => ({
-        // نحتاج permissions المجموعة — إعادة جلب خفيفة عبر الاسم فقط للقائمة
-        permissions: [], // تُحسب بالتفصيل في getMember
+        permissions: m.group.permissions,
       })),
       overrides: u.permissionOverrides,
-    })
-
-    // للقائمة: حسب الدور + overrides فقط إن لم نحمّل permissions المجموعة
-    // نحسب صح عبر إعادة استخدام نفس المنطق مع permissions من DB
-    return {
-      id: u.id,
-      email: u.email,
-      fullName: u.fullName,
-      role: u.role,
-      isActive: u.isActive,
-      lastLoginAt: u.lastLoginAt,
-      createdAt: u.createdAt,
-      invitedById: u.invitedById,
-      groups: u.groupMemberships.map((m) => m.group),
-      overrides: u.permissionOverrides,
-      // permissions الكاملة في getMember / list مع include permissions
-      permissionsPreview: permissions,
-    }
-  })
-
-  // حساب permissions كاملة دفعة واحدة
-  const full = await Promise.all(
-    users.map(async (u) => {
-      const perms = await getMemberEffectivePermissions(fastify, u.id)
-      const row = items.find((i) => i.id === u.id)!
-      return {
-        ...row,
-        permissions: perms,
-        permissionsPreview: undefined,
-      }
     }),
-  )
+  }))
 
   return {
-    items: full.map(({ permissionsPreview: _, ...rest }) => rest),
+    items,
     page: query.page,
     limit: query.limit,
     total,
@@ -662,9 +821,15 @@ export async function updateMemberRole(
     // أدمن يقدر يغيّر دوره لتحت بمخاطره — نسمح
   }
 
-  await fastify.prisma.user.update({
-    where: { id: targetUserId },
-    data: { role: data.role },
+  await fastify.prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: targetUserId },
+      data: { role: data.role },
+    })
+
+    if (target.role !== data.role) {
+      await bumpUserTokenVersion(tx, targetUserId)
+    }
   })
 
   // Return full member (same shape as getMember) so clients keep groups/overrides/permissions
@@ -712,6 +877,8 @@ export async function setMemberGroups(
         })),
       })
     }
+
+    await bumpUserTokenVersion(tx, targetUserId)
   })
 
   return getMember(fastify, actorUserId, targetUserId)
@@ -737,9 +904,15 @@ export async function deactivateMember(
     throw new Error('CANNOT_MODIFY_OWNER')
   }
 
-  await fastify.prisma.user.update({
-    where: { id: targetUserId },
-    data: { isActive: false },
+  await fastify.prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: targetUserId },
+      data: { isActive: false },
+    })
+
+    if (target.isActive) {
+      await bumpUserTokenVersion(tx, targetUserId)
+    }
   })
 
   return { ok: true }
@@ -758,9 +931,15 @@ export async function activateMember(
   )
   assertCanManageTarget(actor.role, target.role, target.id, actor.id)
 
-  await fastify.prisma.user.update({
-    where: { id: targetUserId },
-    data: { isActive: true },
+  await fastify.prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: targetUserId },
+      data: { isActive: true },
+    })
+
+    if (!target.isActive) {
+      await bumpUserTokenVersion(tx, targetUserId)
+    }
   })
 
   return { ok: true }
@@ -797,6 +976,8 @@ export async function setUserOverrides(
         })),
       })
     }
+
+    await bumpUserTokenVersion(tx, targetUserId)
   })
 
   return getMember(fastify, actorUserId, targetUserId)
@@ -816,19 +997,35 @@ export async function upsertUserOverride(
   )
   assertCanManageTarget(actor.role, target.role, target.id, actor.id)
 
-  await fastify.prisma.userPermissionOverride.upsert({
-    where: {
-      userId_permission: {
+  await fastify.prisma.$transaction(async (tx) => {
+    const existing = await tx.userPermissionOverride.findUnique({
+      where: {
+        userId_permission: {
+          userId: targetUserId,
+          permission: data.permission,
+        },
+      },
+      select: { isDeny: true },
+    })
+
+    await tx.userPermissionOverride.upsert({
+      where: {
+        userId_permission: {
+          userId: targetUserId,
+          permission: data.permission,
+        },
+      },
+      create: {
         userId: targetUserId,
         permission: data.permission,
+        isDeny: data.isDeny,
       },
-    },
-    create: {
-      userId: targetUserId,
-      permission: data.permission,
-      isDeny: data.isDeny,
-    },
-    update: { isDeny: data.isDeny },
+      update: { isDeny: data.isDeny },
+    })
+
+    if (!existing || existing.isDeny !== data.isDeny) {
+      await bumpUserTokenVersion(tx, targetUserId)
+    }
   })
 
   return getMember(fastify, actorUserId, targetUserId)
@@ -848,8 +1045,14 @@ export async function deleteUserOverride(
   )
   assertCanManageTarget(actor.role, target.role, target.id, actor.id)
 
-  await fastify.prisma.userPermissionOverride.deleteMany({
-    where: { userId: targetUserId, permission },
+  await fastify.prisma.$transaction(async (tx) => {
+    const removed = await tx.userPermissionOverride.deleteMany({
+      where: { userId: targetUserId, permission },
+    })
+
+    if (removed.count > 0) {
+      await bumpUserTokenVersion(tx, targetUserId)
+    }
   })
 
   return getMember(fastify, actorUserId, targetUserId)
@@ -1098,7 +1301,16 @@ export async function issueRefreshedTokenForMember(
   targetUserId: string,
 ) {
   const actor = await getActor(fastify, actorUserId)
-  await getMemberInOrg(fastify, actor.organizationId, targetUserId)
+  const target = await getMemberInOrg(
+    fastify,
+    actor.organizationId,
+    targetUserId,
+  )
+  // التوكن اللي بيرجع بصلاحيات العضو المستهدف — لازم نفس حماية باقي عمليات الإدارة
+  assertCanManageTarget(actor.role, target.role, target.id, actor.id)
+  if (target.role === 'OWNER') {
+    throw new Error('CANNOT_MODIFY_OWNER')
+  }
   const token = await refreshTokenForUser(fastify, targetUserId)
   return { token }
 }

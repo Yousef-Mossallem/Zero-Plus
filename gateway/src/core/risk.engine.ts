@@ -20,7 +20,7 @@
  */
 
 // ------------------------------------------------------------------
-// أوزان — المجموع = 100 بالضبط
+// أوزان — المجموع = 100 بالضبط (خمسة مكونات أصلية)
 // ------------------------------------------------------------------
 
 export const RISK_WEIGHTS = {
@@ -51,6 +51,13 @@ if (sumRiskWeights() !== MAX_RISK_SCORE) {
     `[risk.engine] RISK_WEIGHTS sum=${sumRiskWeights()} expected ${MAX_RISK_SCORE}`,
   );
 }
+
+// ------------------------------------------------------------------
+// Step 54 — سلوك وزنه منفصل (لا يُجمَع مع الأوزان الخمسة الأصلية)
+// ------------------------------------------------------------------
+
+/** Step 54 — Separate behavior weight; not part of the original five-component sum. */
+export const BEHAVIOR_WEIGHT = 15;
 
 // ------------------------------------------------------------------
 // حدود تفسيرية (مش قرار نهائي — policy.engine له عتبات الشركة)
@@ -92,16 +99,42 @@ export interface RiskSignals {
 
   priorHistory?: boolean;
   priorHistoryScore?: number | null;
+
+  /**
+   * Step 54 — Optional behavior signal.
+   *
+   * Three states:
+   * - undefined: behavior scoring is disabled; no behavior component at all.
+   * - null: behavior scoring is enabled but no data is available;
+   *   component exists with zero contribution, marked unavailable.
+   * - BehaviorSignal: valid behavior data; contribution is calculated.
+   */
+  behavior?: BehaviorSignal | null;
+}
+
+/** Step 54 — Behavior signal carrying score and confidence. */
+export interface BehaviorSignal {
+  /** Automation suspicion score 0..1 */
+  readonly score: number;
+  /** Confidence in the behavior assessment 0..1 */
+  readonly confidence: number;
 }
 
 export interface RiskComponent {
-  signal: RiskSignalName;
+  signal: RiskSignalName | 'behavior';
   weight: number;
   /** نقاط صحيحة تُجمع في score */
   contribution: number;
   triggered: boolean;
   /** النسبة بعد التطبيع 0..1 */
   ratio: number;
+}
+
+/** Step 54 — Extended component with optional unavailable flag for behavior. */
+export interface BehaviorRiskComponent extends RiskComponent {
+  signal: 'behavior';
+  /** True when behavior scoring is enabled but no data was available. */
+  unavailable?: boolean;
 }
 
 export interface RiskResult {
@@ -112,6 +145,8 @@ export interface RiskResult {
   aiUnavailable: boolean;
   /** مجموع النسب المرجّحة قبل التقريب (للتشخيص) */
   rawWeightedTotal: number;
+  /** Step 54 — behavior component when behavior scoring is enabled */
+  behaviorComponent?: BehaviorRiskComponent;
 }
 
 // ------------------------------------------------------------------
@@ -195,7 +230,36 @@ export function calculateRisk(signals: RiskSignals): RiskResult {
     RISK_WEIGHTS.suspiciousFingerprint * ratios.suspiciousFingerprint +
     RISK_WEIGHTS.priorHistory * ratios.priorHistory;
 
-  const total = components.reduce((sum, c) => sum + c.contribution, 0);
+  let total = components.reduce((sum, c) => sum + c.contribution, 0);
+  let behaviorComponent: BehaviorRiskComponent | undefined;
+
+  // Step 54 — behavior component (separate from the original five)
+  if (signals.behavior !== undefined) {
+    if (signals.behavior === null) {
+      behaviorComponent = {
+        signal: 'behavior',
+        weight: BEHAVIOR_WEIGHT,
+        contribution: 0,
+        ratio: 0,
+        triggered: false,
+        unavailable: true,
+      };
+    } else {
+      const bScore = safeClamp01(signals.behavior.score);
+      const bConf = safeClamp01(signals.behavior.confidence);
+      const bContribution = Math.round(BEHAVIOR_WEIGHT * bScore * bConf);
+      behaviorComponent = {
+        signal: 'behavior',
+        weight: BEHAVIOR_WEIGHT,
+        contribution: bContribution,
+        ratio: bScore,
+        triggered: bContribution > 0,
+        unavailable: false,
+      };
+      total += bContribution;
+    }
+  }
+
   const score = Math.min(MAX_RISK_SCORE, Math.max(0, total));
 
   return {
@@ -203,7 +267,16 @@ export function calculateRisk(signals: RiskSignals): RiskResult {
     components,
     aiUnavailable,
     rawWeightedTotal: Number(rawWeightedTotal.toFixed(4)),
+    behaviorComponent,
   };
+}
+
+/** Clamp to [0,1] — non-finite → 0 */
+function safeClamp01(value: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+  if (value < 0) return 0;
+  if (value > 1) return 1;
+  return value;
 }
 
 // ------------------------------------------------------------------
@@ -247,6 +320,8 @@ export function buildRiskSignals(input: {
   suspiciousFingerprintScore?: number | null;
   priorHistory?: boolean;
   priorHistoryScore?: number | null;
+  /** Step 54 — Optional behavior signal passthrough */
+  behavior?: BehaviorSignal | null;
 }): RiskSignals {
   // IP: صريح score أو networkRiskScore أو boolean
   let badIp = input.badIp ?? false;
@@ -292,6 +367,7 @@ export function buildRiskSignals(input: {
     suspiciousFingerprintScore: input.suspiciousFingerprintScore,
     priorHistory: input.priorHistory ?? false,
     priorHistoryScore: input.priorHistoryScore,
+    behavior: input.behavior,
   };
 }
 
@@ -365,12 +441,45 @@ export function bandForScore(
 /** تفكيك للمكونات كـ Record (للـ events / AI extra) */
 export function componentsToMap(
   result: RiskResult,
-): Record<RiskSignalName, number> {
-  const out = {} as Record<RiskSignalName, number>;
+): Record<string, number> {
+  const out = {} as Record<string, number>;
   for (const c of result.components) {
     out[c.signal] = c.contribution;
   }
+  if (result.behaviorComponent) {
+    out['behavior'] = result.behaviorComponent.contribution;
+  }
   return out;
+}
+
+// ------------------------------------------------------------------
+// Step 54 — Pure behavior score fusion helper
+// ------------------------------------------------------------------
+
+/**
+ * Combines the rule-based behavior score with an optional AI behavior score.
+ *
+ * Weighting: rules 60%, AI 40%.
+ * If AI score is absent, uses the rule-based score alone (NOT as zero).
+ * Non-finite inputs are safely handled.
+ */
+export function fuseBehaviorScore(
+  ruleScore: number,
+  aiScore?: number | null,
+): number {
+  const safeRule = safeClamp01(ruleScore);
+
+  if (aiScore === undefined || aiScore === null) {
+    return safeRule;
+  }
+
+  if (typeof aiScore !== 'number' || !Number.isFinite(aiScore)) {
+    return safeRule;
+  }
+
+  const safeAi = safeClamp01(aiScore);
+  const combined = safeRule * 0.6 + safeAi * 0.4;
+  return safeClamp01(combined);
 }
 
 // ------------------------------------------------------------------
@@ -393,6 +502,7 @@ export function componentsToMap(
 
 export default {
   RISK_WEIGHTS,
+  BEHAVIOR_WEIGHT,
   MAX_RISK_SCORE,
   RISK_BANDS,
   calculateRisk,
@@ -403,6 +513,7 @@ export default {
   summarizeRisk,
   bandForScore,
   componentsToMap,
+  fuseBehaviorScore,
   toRatio,
   resolveRatio,
   sumRiskWeights,

@@ -1,790 +1,423 @@
+#!/usr/bin/env python3
 # scripts/bootstrap_training.py
 # ============================================================
 # Zero Plus — AI Service
-# Bootstrap training script — covers ALL signal combinations
+# Base Template Bootstrap Script (Step 65)
 #
-# الاستخدام:
-#   python scripts/bootstrap_training.py --org acme --samples 2000
-#   python scripts/bootstrap_training.py --org acme --samples 5000 --fast
-#   python scripts/bootstrap_training.py --org acme --list-orgs
+# Generates the three base model templates: small, medium, large
+# Uses synthetic data only. Never uses real customer traffic.
+# Idempotent: skips valid existing templates.
 #
-# المبدأ:
-#   - 70% طلبات طبيعية (تبني خط الأساس)
-#   - 20% طلبات مشبوهة (يتعلم يرفعها)
-#   - 10% طلبات هجوم واضح (يتعلم يكشفها)
-#   - كل batch يتحفظ على الديسك
-#   - مفيش تسميم: الطلبات المصنّفة high مش بتدخل baseline
+# Usage:
+#   python scripts/bootstrap_training.py [--force] [--size small|medium|large|all]
+#                                        [--skip-behavior] [--behavior-seed SEED]
 # ============================================================
 
 from __future__ import annotations
 
 import argparse
-import math
+import logging
 import os
-import random
 import sys
+import tempfile
 import time
-from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from pathlib import Path
+from typing import List, Optional
 
-# ── add project root to path ──────────────────────────────────
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Add parent to path so we can import app modules
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from app.config import get_settings
-from app.features.feature_extractor import extract_features
-from app.models.model_registry import get_registry, init_registry
-from app.persistence.redis_client import init_redis
-from app.persistence.model_store import init_model_store
-from app.schemas.request import (
-    AdvancedFingerprintTelemetry,
-    AnalyzeRequest,
-    ChallengeOutcome,
-    ClearancePayload,
-    FingerprintAuthPayload,
-    HttpMethod,
-    IpReputationPayload,
-    JsChallengeTelemetry,
-    RateLimitPayload,
+from app.config import Settings, get_settings
+from app.models.anomaly_detector import build_anomaly_detector
+from app.models.behavior_detector import BehaviorDetector
+from app.models.traffic_surge_detector import build_traffic_surge_detector
+from app.persistence.model_store import ModelStore
+from app.training.behavior_training import (
+    BASE_TEMPLATE_SIZES,
+    train_base_behavior_template,
+)
+from app.training.initial_training import (
+    OrgSize,
+    PROFILES,
+    bootstrap_org_models,
 )
 
-# =============================================================================
-# Constants
-# =============================================================================
-
-SAVE_EVERY = 200          # احفظ كل كام طلب
-PRINT_EVERY = 100         # اطبع progress كل كام طلب
-
-# توزيع الطلبات
-DIST_NORMAL     = 0.70    # 70% طبيعي
-DIST_SUSPICIOUS = 0.20    # 20% مشبوه
-DIST_ATTACK     = 0.10    # 10% هجوم واضح
-
-# IPs طبيعية (ISP عادي)
-NORMAL_IPS = [
-    f"{a}.{b}.{c}.{d}"
-    for a in [5, 31, 41, 46, 62, 78, 88, 90, 91, 94, 95, 141]
-    for b in range(1, 20)
-    for c in range(1, 10)
-    for d in range(1, 50)
-]
-
-# IPs مشبوهة (datacenter / VPN)
-SUSPICIOUS_IPS = [
-    f"104.{b}.{c}.{d}"
-    for b in range(16, 32)
-    for c in range(1, 20)
-    for d in range(1, 50)
-] + [
-    f"192.168.{c}.{d}"
-    for c in range(1, 5)
-    for d in range(1, 50)
-]
-
-# IPs هجوم معروفة
-ATTACK_IPS = [
-    "185.220.101.1", "185.220.101.2", "198.98.56.1",
-    "45.142.212.1",  "45.142.212.2",  "193.32.162.1",
-    "1.3.3.7",       "9.9.9.100",     "77.111.247.1",
-    "91.108.4.1",
-]
-
-# User agents حقيقية
-NORMAL_UAS = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15",
-    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120.0.0.0",
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_1) AppleWebKit/605.1.15 Version/17.1 Safari/605.1.15",
-]
-
-BOT_UAS = [
-    "curl/7.88.1",
-    "python-requests/2.31.0",
-    "Go-http-client/1.1",
-    "Scrapy/2.11.0",
-    "masscan/1.0",
-    "sqlmap/1.7",
-    "Nikto/2.1.6",
-    "",
-    "Mozilla/4.0 (compatible; MSIE 6.0)",  # قديم جداً = مشبوه
-]
-
-# JA4 signatures
-NORMAL_JA4 = [
-    "t13d1516h2_8daaf6152771_b1ff8ab2d16f",
-    "t13d1517h2_8daaf6152771_c2ff9ab2d17g",
-    "t13d1515h2_7cbaf5041660_a0ee7ba1c05e",
-]
-BOT_JA4 = [
-    "t13d0000h0_000000000000_000000000000",
-    "t10d0101h1_111111111111_111111111111",
-]
-
-# مسارات طبيعية
-PATHS_LOW = [
-    "/", "/home", "/about", "/contact", "/blog",
-    "/products", "/services", "/faq", "/pricing",
-    "/news", "/team", "/careers", "/help",
-]
-PATHS_LOW_STATIC = [
-    "/static/app.js", "/css/main.css", "/images/logo.png",
-    "/favicon.ico", "/fonts/roboto.woff2",
-]
-PATHS_MEDIUM = [
-    "/api/v1/products", "/api/v1/search", "/api/v1/categories",
-    "/search", "/filter", "/upload", "/download",
-]
-PATHS_HIGH = [
-    "/account", "/profile", "/settings", "/dashboard",
-    "/orders", "/wishlist", "/address", "/preferences",
-]
-PATHS_CRITICAL = [
-    "/login", "/signup", "/signin", "/logout",
-    "/checkout", "/payment", "/billing",
-    "/reset-password", "/forgot-password",
-    "/admin", "/wp-admin", "/api/auth",
-    "/api/token", "/api/admin",
-]
-
-# =============================================================================
-# Data classes
-# =============================================================================
-
-@dataclass
-class TrafficProfile:
-    """ملف تعريف نوع الطلب."""
-    name:      str
-    is_attack: bool = False
-    is_suspicious: bool = False
-
-
-PROFILE_NORMAL_BROWSER    = TrafficProfile("normal_browser")
-PROFILE_NORMAL_MOBILE     = TrafficProfile("normal_mobile")
-PROFILE_NORMAL_RETURNING  = TrafficProfile("normal_returning_user")
-PROFILE_SUSPICIOUS_VPN    = TrafficProfile("suspicious_vpn",        is_suspicious=True)
-PROFILE_SUSPICIOUS_DC     = TrafficProfile("suspicious_datacenter",  is_suspicious=True)
-PROFILE_SUSPICIOUS_FAST   = TrafficProfile("suspicious_fast_browse", is_suspicious=True)
-PROFILE_ATTACK_BOT        = TrafficProfile("attack_bot",             is_attack=True)
-PROFILE_ATTACK_SCANNER    = TrafficProfile("attack_scanner",         is_attack=True)
-PROFILE_ATTACK_CRED_STUFF = TrafficProfile("attack_cred_stuffing",   is_attack=True)
-PROFILE_ATTACK_SQL        = TrafficProfile("attack_sqli_attempt",    is_attack=True)
-PROFILE_ATTACK_TOR        = TrafficProfile("attack_tor_exit",        is_attack=True)
-
-# =============================================================================
-# Request builders
-# =============================================================================
-
-rng = random.Random()
-
-
-def _pick(lst: list) -> any:
-    return rng.choice(lst)
-
-
-def _ri(lo: int, hi: int) -> int:
-    return rng.randint(lo, hi)
-
-
-def _rf(lo: float, hi: float) -> float:
-    return rng.uniform(lo, hi)
-
-
-# ── Normal profiles ───────────────────────────────────────────
-
-def _build_normal_browser(org: str, session_prefix: str) -> AnalyzeRequest:
-    return AnalyzeRequest(
-        org_id      = org,
-        session_id  = f"{session_prefix}-{_ri(1, 300)}",
-        ip          = _pick(NORMAL_IPS),
-        path        = _pick(PATHS_LOW + PATHS_LOW + PATHS_MEDIUM),
-        method      = _pick([HttpMethod.GET, HttpMethod.GET, HttpMethod.POST]),
-        user_agent  = _pick(NORMAL_UAS),
-        risk_score_so_far = _rf(0, 18),
-        content_length    = _ri(0, 512) if rng.random() > 0.5 else None,
-        fingerprint_auth  = FingerprintAuthPayload(
-            has_usable_device_fp = True,
-            device_fp   = f"dev-{session_prefix}-{_ri(1,300)}",
-            ja4         = _pick(NORMAL_JA4),
-            ja4_valid_format = True,
-            device_fp_source = _pick(["cookie", "header"]),
-        ),
-        ip_reputation = IpReputationPayload(
-            score           = _rf(0, 15),
-            is_tor_exit     = False,
-            is_proxy        = False,
-            is_datacenter   = False,
-            is_known_attacker = False,
-            country         = _pick(["EG", "US", "DE", "GB", "FR", "SA", "AE"]),
-        ),
-        rate_limit = RateLimitPayload(
-            limited       = False,
-            current_count = _ri(1, 20),
-            limit         = 100,
-            remaining     = _ri(80, 99),
-        ),
-        js_challenge = JsChallengeTelemetry(
-            challenged   = _pick([True, False]),
-            outcome      = ChallengeOutcome.PASSED,
-            solve_time_ms = _rf(400, 3000),
-            suspicion_score = _rf(0, 0.1),
-        ) if rng.random() > 0.4 else None,
-    )
-
-
-def _build_normal_mobile(org: str, session_prefix: str) -> AnalyzeRequest:
-    return AnalyzeRequest(
-        org_id      = org,
-        session_id  = f"mob-{session_prefix}-{_ri(1, 200)}",
-        ip          = _pick(NORMAL_IPS),
-        path        = _pick(PATHS_LOW + PATHS_MEDIUM),
-        method      = HttpMethod.GET,
-        user_agent  = _pick([ua for ua in NORMAL_UAS
-                              if "Mobile" in ua or "Android" in ua or "iPhone" in ua]),
-        risk_score_so_far = _rf(0, 12),
-        fingerprint_auth  = FingerprintAuthPayload(
-            has_usable_device_fp = True,
-            device_fp   = f"mob-{_ri(1,200)}",
-            ja4         = _pick(NORMAL_JA4),
-            ja4_valid_format = True,
-        ),
-        ip_reputation = IpReputationPayload(
-            score = _rf(0, 10), is_datacenter=False,
-            country = _pick(["EG", "SA", "AE", "MA"]),
-        ),
-        rate_limit = RateLimitPayload(
-            limited=False, current_count=_ri(1,15),
-            limit=100, remaining=_ri(85,99),
-        ),
-    )
-
-
-def _build_normal_returning(org: str, session_prefix: str) -> AnalyzeRequest:
-    """زائر عائد، عنده clearance."""
-    return AnalyzeRequest(
-        org_id      = org,
-        session_id  = f"ret-{session_prefix}-{_ri(1, 100)}",
-        ip          = _pick(NORMAL_IPS),
-        path        = _pick(PATHS_HIGH + PATHS_MEDIUM),
-        method      = _pick([HttpMethod.GET, HttpMethod.POST]),
-        user_agent  = _pick(NORMAL_UAS),
-        risk_score_so_far = _rf(0, 20),
-        fingerprint_auth  = FingerprintAuthPayload(
-            has_usable_device_fp = True,
-            device_fp   = f"ret-dev-{_ri(1,100)}",
-            ja4         = _pick(NORMAL_JA4),
-            ja4_valid_format = True,
-        ),
-        ip_reputation = IpReputationPayload(
-            score=_rf(0, 12), is_tor_exit=False,
-            is_proxy=False, is_datacenter=False,
-        ),
-        rate_limit = RateLimitPayload(
-            limited=False, current_count=_ri(1,30),
-            limit=200, remaining=_ri(170,199),
-        ),
-        js_challenge = JsChallengeTelemetry(
-            challenged=True, outcome=ChallengeOutcome.PASSED,
-            solve_time_ms=_rf(300, 2500),
-        ),
-        clearance = ClearancePayload(
-            present=True, valid=True,
-            expired=False, revoked=False,
-            ttl_minutes=60, source="cookie",
-        ),
-    )
-
-
-# ── Suspicious profiles ───────────────────────────────────────
-
-def _build_suspicious_vpn(org: str, session_prefix: str) -> AnalyzeRequest:
-    return AnalyzeRequest(
-        org_id      = org,
-        session_id  = f"vpn-{_ri(1, 50)}",
-        ip          = _pick(SUSPICIOUS_IPS),
-        path        = _pick(PATHS_LOW + PATHS_HIGH),
-        method      = _pick([HttpMethod.GET, HttpMethod.POST]),
-        user_agent  = _pick(NORMAL_UAS),
-        risk_score_so_far = _rf(30, 60),
-        fingerprint_auth  = FingerprintAuthPayload(
-            has_usable_device_fp = _pick([True, False]),
-            ja4         = _pick(NORMAL_JA4 + BOT_JA4),
-            ja4_valid_format = _pick([True, False]),
-        ),
-        ip_reputation = IpReputationPayload(
-            score       = _rf(40, 70),
-            is_proxy    = True,
-            is_datacenter = True,
-            is_tor_exit   = False,
-            geo_anomaly_hint = "country_mismatch",
-        ),
-        rate_limit = RateLimitPayload(
-            limited=False, current_count=_ri(5,40),
-            limit=100, remaining=_ri(60,95),
-        ),
-    )
-
-
-def _build_suspicious_datacenter(org: str, session_prefix: str) -> AnalyzeRequest:
-    return AnalyzeRequest(
-        org_id      = org,
-        session_id  = f"dc-{_ri(1, 30)}",
-        ip          = _pick(SUSPICIOUS_IPS),
-        path        = _pick(PATHS_MEDIUM + PATHS_HIGH),
-        method      = _pick([HttpMethod.GET, HttpMethod.POST]),
-        user_agent  = _pick(NORMAL_UAS + BOT_UAS[:3]),
-        risk_score_so_far = _rf(25, 55),
-        ip_reputation = IpReputationPayload(
-            score         = _rf(35, 65),
-            is_datacenter = True,
-            is_proxy      = _pick([True, False]),
-        ),
-        rate_limit = RateLimitPayload(
-            limited=False, current_count=_ri(10, 50),
-            limit=100, remaining=_ri(50, 90),
-        ),
-        js_challenge = JsChallengeTelemetry(
-            challenged=True,
-            outcome=_pick([ChallengeOutcome.PASSED, ChallengeOutcome.TIMEOUT]),
-            solve_time_ms=_pick([50.0, _rf(5000, 20000)]),
-            suspicion_score=_rf(0.3, 0.6),
-        ),
-    )
-
-
-def _build_suspicious_fast(org: str, session_prefix: str) -> AnalyzeRequest:
-    """زائر بيتصفح بسرعة غير طبيعية."""
-    return AnalyzeRequest(
-        org_id      = org,
-        session_id  = f"fast-{_ri(1, 10)}",
-        ip          = _pick(NORMAL_IPS + SUSPICIOUS_IPS),
-        path        = _pick(PATHS_LOW + PATHS_MEDIUM + PATHS_HIGH),
-        method      = HttpMethod.GET,
-        user_agent  = _pick(NORMAL_UAS),
-        risk_score_so_far = _rf(20, 50),
-        rate_limit  = RateLimitPayload(
-            limited=_pick([True, False]),
-            current_count=_ri(60, 90),
-            limit=100,
-            remaining=_ri(10, 40),
-        ),
-        js_challenge = JsChallengeTelemetry(
-            challenged=True,
-            outcome=ChallengeOutcome.PASSED,
-            solve_time_ms=_rf(10, 80),   # سريع جداً = مشبوه
-            suspicion_score=_rf(0.4, 0.7),
-        ),
-    )
-
-
-# ── Attack profiles ───────────────────────────────────────────
-
-def _build_attack_bot(org: str, session_prefix: str) -> AnalyzeRequest:
-    return AnalyzeRequest(
-        org_id      = org,
-        session_id  = f"bot-{_ri(1, 5)}",
-        ip          = _pick(ATTACK_IPS),
-        path        = _pick(PATHS_CRITICAL + PATHS_HIGH),
-        method      = _pick([HttpMethod.POST, HttpMethod.GET]),
-        user_agent  = _pick(BOT_UAS),
-        risk_score_so_far = _rf(70, 95),
-        fingerprint_auth  = FingerprintAuthPayload(
-            has_usable_device_fp = False,
-            ja4         = _pick(BOT_JA4),
-            ja4_valid_format = False,
-        ),
-        ip_reputation = IpReputationPayload(
-            score             = _rf(75, 100),
-            is_tor_exit       = _pick([True, False]),
-            is_proxy          = True,
-            is_datacenter     = True,
-            is_known_attacker = True,
-        ),
-        rate_limit = RateLimitPayload(
-            limited       = True,
-            current_count = _ri(200, 999),
-            limit         = 100,
-            remaining     = 0,
-        ),
-        js_challenge = JsChallengeTelemetry(
-            challenged    = True,
-            outcome       = ChallengeOutcome.FAILED,
-            solve_time_ms = _rf(1, 30),
-            suspicion_score = _rf(0.8, 1.0),
-            hard_failure  = True,
-        ),
-    )
-
-
-def _build_attack_scanner(org: str, session_prefix: str) -> AnalyzeRequest:
-    """Port/path scanner."""
-    scan_paths = [
-        "/.env", "/.git/config", "/config.php",
-        "/backup.sql", "/phpmyadmin", "/server-status",
-        "/actuator/env", "/swagger-ui.html",
-        "/api/v1/../../../etc/passwd",
-    ]
-    return AnalyzeRequest(
-        org_id      = org,
-        session_id  = f"scan-{_ri(1, 3)}",
-        ip          = _pick(ATTACK_IPS),
-        path        = _pick(scan_paths),
-        method      = HttpMethod.GET,
-        user_agent  = _pick(BOT_UAS),
-        risk_score_so_far = _rf(80, 99),
-        fingerprint_auth  = FingerprintAuthPayload(
-            has_usable_device_fp=False, ja4_valid_format=False,
-        ),
-        ip_reputation = IpReputationPayload(
-            score=_rf(85, 100),
-            is_known_attacker=True,
-            is_datacenter=True,
-        ),
-        rate_limit = RateLimitPayload(
-            limited=True,
-            current_count=_ri(500, 2000),
-            limit=100, remaining=0,
-        ),
-    )
-
-
-def _build_attack_cred_stuffing(org: str, session_prefix: str) -> AnalyzeRequest:
-    """هجوم credential stuffing على login."""
-    return AnalyzeRequest(
-        org_id      = org,
-        session_id  = f"cred-{_ri(1, 20)}",
-        ip          = _pick(ATTACK_IPS + SUSPICIOUS_IPS),
-        path        = _pick(["/login", "/signin", "/api/auth/login"]),
-        method      = HttpMethod.POST,
-        user_agent  = _pick(BOT_UAS + NORMAL_UAS[:2]),
-        risk_score_so_far = _rf(65, 95),
-        content_length    = _ri(50, 200),
-        fingerprint_auth  = FingerprintAuthPayload(
-            has_usable_device_fp = _pick([True, False]),
-            ja4         = _pick(BOT_JA4 + NORMAL_JA4[:1]),
-            ja4_valid_format = _pick([True, False]),
-        ),
-        ip_reputation = IpReputationPayload(
-            score         = _rf(60, 95),
-            is_proxy      = _pick([True, False]),
-            is_datacenter = True,
-        ),
-        rate_limit = RateLimitPayload(
-            limited=True,
-            current_count=_ri(100, 500),
-            limit=100, remaining=0,
-        ),
-        js_challenge = JsChallengeTelemetry(
-            challenged=True,
-            outcome=_pick([ChallengeOutcome.FAILED, ChallengeOutcome.TIMEOUT]),
-            solve_time_ms=_rf(1, 50),
-            suspicion_score=_rf(0.75, 1.0),
-            hard_failure=True,
-        ),
-    )
-
-
-def _build_attack_sqli(org: str, session_prefix: str) -> AnalyzeRequest:
-    """SQL injection attempt."""
-    sqli_paths = [
-        "/search?q=1' OR '1'='1",
-        "/api/users?id=1 UNION SELECT * FROM users",
-        "/products?cat=1; DROP TABLE users--",
-        "/api/v1/items?filter='; exec xp_cmdshell('whoami')--",
-    ]
-    return AnalyzeRequest(
-        org_id      = org,
-        session_id  = f"sqli-{_ri(1, 5)}",
-        ip          = _pick(ATTACK_IPS),
-        path        = _pick(sqli_paths),
-        method      = HttpMethod.GET,
-        user_agent  = _pick(BOT_UAS),
-        risk_score_so_far = _rf(75, 99),
-        ip_reputation = IpReputationPayload(
-            score=_rf(80, 100),
-            is_known_attacker=True,
-        ),
-        rate_limit = RateLimitPayload(
-            limited=True,
-            current_count=_ri(300, 999),
-            limit=100, remaining=0,
-        ),
-    )
-
-
-def _build_attack_tor(org: str, session_prefix: str) -> AnalyzeRequest:
-    """هجوم من TOR exit node."""
-    return AnalyzeRequest(
-        org_id      = org,
-        session_id  = f"tor-{_ri(1, 15)}",
-        ip          = _pick(ATTACK_IPS),
-        path        = _pick(PATHS_CRITICAL),
-        method      = _pick([HttpMethod.POST, HttpMethod.GET]),
-        user_agent  = _pick(NORMAL_UAS + BOT_UAS),
-        risk_score_so_far = _rf(70, 98),
-        fingerprint_auth  = FingerprintAuthPayload(
-            has_usable_device_fp=False,
-            ja4=_pick(BOT_JA4), ja4_valid_format=False,
-        ),
-        ip_reputation = IpReputationPayload(
-            score         = _rf(80, 100),
-            is_tor_exit   = True,
-            is_proxy      = True,
-            is_known_attacker = _pick([True, False]),
-        ),
-        rate_limit = RateLimitPayload(
-            limited=_pick([True, False]),
-            current_count=_ri(50, 300),
-            limit=100, remaining=_ri(0, 50),
-        ),
-        advanced_fingerprint = AdvancedFingerprintTelemetry(
-            challenged=True,
-            outcome=ChallengeOutcome.FAILED,
-            score=_rf(0.7, 1.0),
-            ua_tls_consistency=_rf(0.0, 0.3),
-            ja4_looks_valid=False,
-        ),
-    )
-
-
-# =============================================================================
-# Profile picker
-# =============================================================================
-
-def _pick_profile() -> TrafficProfile:
-    r = rng.random()
-    if r < DIST_NORMAL:
-        # طبيعي: 3 أنواع
-        sub = rng.random()
-        if sub < 0.50:
-            return PROFILE_NORMAL_BROWSER
-        elif sub < 0.80:
-            return PROFILE_NORMAL_MOBILE
-        else:
-            return PROFILE_NORMAL_RETURNING
-    elif r < DIST_NORMAL + DIST_SUSPICIOUS:
-        # مشبوه: 3 أنواع
-        sub = rng.random()
-        if sub < 0.40:
-            return PROFILE_SUSPICIOUS_VPN
-        elif sub < 0.70:
-            return PROFILE_SUSPICIOUS_DC
-        else:
-            return PROFILE_SUSPICIOUS_FAST
-    else:
-        # هجوم: 5 أنواع
-        sub = rng.random()
-        if sub < 0.30:
-            return PROFILE_ATTACK_BOT
-        elif sub < 0.50:
-            return PROFILE_ATTACK_SCANNER
-        elif sub < 0.70:
-            return PROFILE_ATTACK_CRED_STUFF
-        elif sub < 0.85:
-            return PROFILE_ATTACK_SQL
-        else:
-            return PROFILE_ATTACK_TOR
-
-
-_BUILDERS = {
-    PROFILE_NORMAL_BROWSER.name:    _build_normal_browser,
-    PROFILE_NORMAL_MOBILE.name:     _build_normal_mobile,
-    PROFILE_NORMAL_RETURNING.name:  _build_normal_returning,
-    PROFILE_SUSPICIOUS_VPN.name:    _build_suspicious_vpn,
-    PROFILE_SUSPICIOUS_DC.name:     _build_suspicious_datacenter,
-    PROFILE_SUSPICIOUS_FAST.name:   _build_suspicious_fast,
-    PROFILE_ATTACK_BOT.name:        _build_attack_bot,
-    PROFILE_ATTACK_SCANNER.name:    _build_attack_scanner,
-    PROFILE_ATTACK_CRED_STUFF.name: _build_attack_cred_stuffing,
-    PROFILE_ATTACK_SQL.name:        _build_attack_sqli,
-    PROFILE_ATTACK_TOR.name:        _build_attack_tor,
-}
-
-
-def build_request(org: str, session_prefix: str) -> Tuple[AnalyzeRequest, TrafficProfile]:
-    profile = _pick_profile()
-    builder = _BUILDERS[profile.name]
-    return builder(org, session_prefix), profile
-
-
-# =============================================================================
-# Training loop
-# =============================================================================
-
-@dataclass
-class TrainStats:
-    total:      int = 0
-    normal:     int = 0
-    suspicious: int = 0
-    attack:     int = 0
-    skipped:    int = 0
-    errors:     int = 0
-    t_start:    float = 0.0
-
-    def rate(self) -> float:
-        elapsed = time.time() - self.t_start
-        return self.total / elapsed if elapsed > 0 else 0.0
-
-
-def train(
-    org:        str,
-    samples:    int,
-    seed:       int    = 42,
-    fast:       bool   = False,
-    verbose:    bool   = True,
-) -> TrainStats:
-
-    rng.seed(seed)
-    settings   = get_settings()
-    session_px = f"boot-{org[:6]}"
-
-    registry   = get_registry()
-    stats      = TrainStats(t_start=time.time())
-
-    if verbose:
-        print(f"""
-╔{'═'*60}╗
-║{'  ZERO PLUS — Bootstrap Training':^60}║
-╚{'═'*60}╝
-  org       = {org}
-  samples   = {samples}
-  seed      = {seed}
-  dist      = {int(DIST_NORMAL*100)}% normal / {int(DIST_SUSPICIOUS*100)}% suspicious / {int(DIST_ATTACK*100)}% attack
-{'─'*62}""")
-
-    profile_counts: Dict[str, int] = {k: 0 for k in _BUILDERS}
-
-    for i in range(samples):
-        try:
-            req, profile = build_request(org, session_px)
-            features     = extract_features(req, settings=settings)
-
-            # ── Anti-poisoning: نعلّم الموديل الكل لكن بـ flag ──
-            # الـ registry.score_and_learn بيتعلم دائماً
-            # الـ session_tracker مش بنستخدمه هنا عشان
-            # نتجنب تسميم التاريخ ببيانات اصطناعية
-            registry.score_and_learn(org, features)
-
-            profile_counts[profile.name] = profile_counts.get(profile.name, 0) + 1
-            stats.total += 1
-            if profile.is_attack:
-                stats.attack += 1
-            elif profile.is_suspicious:
-                stats.suspicious += 1
-            else:
-                stats.normal += 1
-
-        except Exception as exc:
-            stats.errors += 1
-            if verbose:
-                print(f"  ⚠️  sample {i} error: {exc}")
-            continue
-
-        # ── Progress ───────────────────────────────────────────────
-        if verbose and (i + 1) % PRINT_EVERY == 0:
-            pct  = (i + 1) / samples * 100
-            rate = stats.rate()
-            eta  = (samples - i - 1) / rate if rate > 0 else 0
-            print(
-                f"  [{i+1:>5}/{samples}]  {pct:5.1f}%"
-                f"  {rate:5.1f} req/s"
-                f"  ETA {eta:5.0f}s"
-                f"  N={stats.normal} S={stats.suspicious} A={stats.attack}"
-            )
-
-        # ── Periodic save ──────────────────────────────────────────
-        if (i + 1) % SAVE_EVERY == 0:
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+logger = logging.getLogger("zero-plus-ai.bootstrap")
+
+
+def generate_template(
+    size: OrgSize,
+    *,
+    settings: Settings,
+    store: ModelStore,
+    force: bool = False,
+) -> bool:
+    """
+    Generate a single base template.
+    
+    Returns True on success, False on failure.
+    """
+    template_id = f"_template_{size.value}"
+    template_dir = Path(settings.base_models_dir_resolved) / size.value
+    
+    logger.info("╔{'═'*58}╗")
+    logger.info(f"║ Generating template: {size.value.upper():^48} ║")
+    logger.info("╚{'═'*58}╝")
+    
+    # Check if valid template already exists
+    if not force:
+        template_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Check for existing files
+        anomaly_blob = template_dir / "anomaly.joblib"
+        surge_blob = template_dir / "surge.joblib"
+        
+        if anomaly_blob.exists() and surge_blob.exists():
+            # Verify they're valid
+            temp_anomaly = build_anomaly_detector(template_id)
+            temp_surge = build_traffic_surge_detector(template_id)
+            
+            # Try loading
+            loaded_a = False
+            loaded_s = False
+            
             try:
-                registry.save_all(force=True)
-                if verbose:
-                    print(f"  💾  saved at {i+1}")
+                import joblib
+                state_a = joblib.load(str(anomaly_blob))
+                if isinstance(state_a, dict):
+                    temp_anomaly.import_state(state_a)
+                    loaded_a = True
             except Exception as exc:
-                if verbose:
-                    print(f"  ⚠️  save error: {exc}")
-
-        if not fast:
-            time.sleep(0.00)   # 2ms بين كل طلب عشان ما نضغطش الـ CPU
-
-    # ── Final save ────────────────────────────────────────────────
+                logger.warning("Could not load existing anomaly template: %s", exc)
+            
+            try:
+                import joblib
+                state_s = joblib.load(str(surge_blob))
+                if isinstance(state_s, dict):
+                    temp_surge.import_state(state_s)
+                    loaded_s = True
+            except Exception as exc:
+                logger.warning("Could not load existing surge template: %s", exc)
+            
+            if loaded_a and loaded_s:
+                logger.info("Valid template already exists (use --force to regenerate)")
+                logger.info("  anomaly: n_learned=%s", temp_anomaly.n_learned)
+                logger.info("  surge:   n_learned=%s", temp_surge.n_learned)
+                return True
+    
+    # Create fresh models
+    logger.info("Creating fresh models for template...")
+    anomaly = build_anomaly_detector(template_id)
+    surge = build_traffic_surge_detector(template_id)
+    
+    # Train with synthetic data
+    t0 = time.perf_counter()
+    logger.info("Training with synthetic data (profile: %s)...", size.value)
+    
+    result = bootstrap_org_models(
+        anomaly,
+        surge,
+        org_id=template_id,
+        size=size.value,
+        settings=settings,
+        skip_if_ready=False,
+        extra_samples=0,
+    )
+    
+    elapsed = time.perf_counter() - t0
+    
+    logger.info("Training complete:")
+    logger.info("  samples:  %s", result.samples_fed)
+    logger.info("  anomaly:  %s learned", result.anomaly_learned)
+    logger.info("  surge:    %s learned", result.surge_learned)
+    logger.info("  duration: %.1fs", elapsed)
+    
+    # Persist to template directory
+    logger.info("Persisting template to: %s", template_dir)
+    template_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Save using joblib directly
+    import joblib
+    
     try:
-        registry.save_all(force=True)
+        anomaly_blob = template_dir / "anomaly.joblib"
+        surge_blob = template_dir / "surge.joblib"
+        anomaly_meta = template_dir / "anomaly.meta.json"
+        surge_meta = template_dir / "surge.meta.json"
+        index_file = template_dir / "_index.json"
+        
+        # Export states
+        anomaly_state = anomaly.export_state()
+        surge_state = surge.export_state()
+        
+        # Add store metadata
+        anomaly_state["_store"] = {
+            "saved_at": time.time(),
+            "org_id": template_id,
+            "kind": "anomaly",
+            "format": "zero-plus-model-v1",
+            "is_template": True,
+        }
+        surge_state["_store"] = {
+            "saved_at": time.time(),
+            "org_id": template_id,
+            "kind": "surge",
+            "format": "zero-plus-model-v1",
+            "is_template": True,
+        }
+        
+        # Save blobs
+        joblib.dump(anomaly_state, str(anomaly_blob), compress=3)
+        joblib.dump(surge_state, str(surge_blob), compress=3)
+        
+        # Save meta files
+        import json
+        
+        anomaly_meta_data = anomaly.meta.to_dict()
+        anomaly_meta_data["_store"] = anomaly_state["_store"]
+        anomaly_meta.write_text(json.dumps(anomaly_meta_data, indent=2), encoding="utf-8")
+        
+        surge_meta_data = surge.meta.to_dict()
+        surge_meta_data["_store"] = surge_state["_store"]
+        surge_meta.write_text(json.dumps(surge_meta_data, indent=2), encoding="utf-8")
+        
+        # Create index
+        import hashlib
+        
+        def compute_hash(path: Path) -> str:
+            h = hashlib.sha256()
+            with open(path, "rb") as f:
+                while chunk := f.read(65536):
+                    h.update(chunk)
+            return h.hexdigest()
+        
+        index = {
+            "size": size.value,
+            "feature_version": settings.provisioning_feature_version,
+            "created_at": time.time(),
+            "source": "synthetic_bootstrap",
+            "models": {
+                "anomaly": {
+                    "kind": "anomaly",
+                    "n_learned": anomaly.n_learned,
+                    "blob_size": anomaly_blob.stat().st_size,
+                    "hash": compute_hash(anomaly_blob),
+                },
+                "surge": {
+                    "kind": "surge",
+                    "n_learned": surge.n_learned,
+                    "blob_size": surge_blob.stat().st_size,
+                    "hash": compute_hash(surge_blob),
+                },
+            },
+        }
+        index_file.write_text(json.dumps(index, indent=2), encoding="utf-8")
+        
+        logger.info("Template saved successfully")
+        
+        # Validate
+        logger.info("Validating template...")
+        test_anomaly = build_anomaly_detector(template_id)
+        test_surge = build_traffic_surge_detector(template_id)
+        
+        test_state_a = joblib.load(str(anomaly_blob))
+        test_state_s = joblib.load(str(surge_blob))
+        
+        test_anomaly.import_state(test_state_a)
+        test_surge.import_state(test_state_s)
+        
+        if test_anomaly.n_learned != anomaly.n_learned:
+            raise ValueError("Anomaly validation failed: n_learned mismatch")
+        if test_surge.n_learned != surge.n_learned:
+            raise ValueError("Surge validation failed: n_learned mismatch")
+        
+        logger.info("✓ Template validation passed")
+        return True
+        
     except Exception as exc:
-        if verbose:
-            print(f"  ⚠️  final save error: {exc}")
-
-    # ── Summary ───────────────────────────────────────────────────
-    if verbose:
-        elapsed = time.time() - stats.t_start
-        print(f"""
-{'─'*62}
-  ✅  Training complete
-  total     = {stats.total}
-  normal    = {stats.normal}  ({stats.normal/max(1,stats.total)*100:.1f}%)
-  suspicious= {stats.suspicious}  ({stats.suspicious/max(1,stats.total)*100:.1f}%)
-  attack    = {stats.attack}  ({stats.attack/max(1,stats.total)*100:.1f}%)
-  errors    = {stats.errors}
-  elapsed   = {elapsed:.1f}s  ({stats.rate():.1f} req/s)
-
-  Profile breakdown:""")
-        for name, count in sorted(profile_counts.items(), key=lambda x: -x[1]):
-            bar = "█" * min(40, int(count / max(1, stats.total) * 60))
-            print(f"    {name:<35} {count:>5}  {bar}")
-        print(f"{'─'*62}")
-
-    return stats
+        logger.exception("Failed to persist/validate template: %s", exc)
+        return False
 
 
-# =============================================================================
-# CLI
-# =============================================================================
+def generate_behavior_template(
+    size: OrgSize,
+    *,
+    settings: Settings,
+    force: bool = False,
+    seed: Optional[str] = None,
+) -> bool:
+    """
+    Generate the synthetic base behavior template for one size.
 
-def main() -> None:
-    p = argparse.ArgumentParser(
-        description="Zero Plus AI Service — bootstrap training"
-    )
-    p.add_argument("--org",     required=True,
-                   help="Organization ID (same as org_id in /analyze)")
-    p.add_argument("--samples", type=int, default=2000,
-                   help="Number of synthetic samples (default: 2000)")
-    p.add_argument("--seed",    type=int, default=42,
-                   help="Random seed for reproducibility (default: 42)")
-    p.add_argument("--fast",    action="store_true",
-                   help="Skip 2ms sleep between samples")
-    p.add_argument("--quiet",   action="store_true",
-                   help="Minimal output")
-    p.add_argument("--list-orgs", action="store_true",
-                   help="List trained orgs and exit")
-    args = p.parse_args()
+    The template org id is `_template_<size>` — it is never a real
+    organization and never marks any organization READY.
 
-    # init
-    settings = get_settings()
-    init_redis(settings)
-    store = init_model_store(settings)
-    init_registry(store=store, settings=settings)
+    Idempotent: an existing artifact that reloads, belongs to the expected
+    template org, and is ready is kept unless --force is used.
+    """
+    template_id = f"_template_{size.value}"
+    template_dir = Path(settings.base_models_dir_resolved) / size.value
+    behavior_blob = template_dir / "behavior.joblib"
 
-    if args.list_orgs:
+    logger.info("── Behavior template: %s ──", size.value)
+
+    import joblib
+
+    if not force and behavior_blob.exists():
         try:
-            reg = get_registry()
-            orgs = reg.list_orgs() if hasattr(reg, "list_orgs") else []
-            if orgs:
-                print("Trained orgs:")
-                for o in orgs:
-                    print(f"  {o}")
-            else:
-                print("No trained orgs found (or list_orgs not supported).")
+            existing = BehaviorDetector.from_dict(
+                joblib.load(str(behavior_blob)),
+                expected_org_id=template_id,
+            )
+            if existing.is_ready():
+                logger.info(
+                    "Valid behavior template already exists (use --force to regenerate)"
+                )
+                logger.info("  behavior: n_learned=%s", existing.n_learned)
+                return True
+            logger.warning(
+                "Existing behavior template is not ready (n=%s) — regenerating",
+                existing.n_learned,
+            )
         except Exception as exc:
-            print(f"Error: {exc}")
-        return
+            logger.warning("Could not load existing behavior template: %s", exc)
 
-    train(
-        org     = args.org,
-        samples = args.samples,
-        seed    = args.seed,
-        fast    = args.fast,
-        verbose = not args.quiet,
+    if size.value not in BASE_TEMPLATE_SIZES:
+        logger.error("No behavior template size defined for %s", size.value)
+        return False
+
+    result = train_base_behavior_template(
+        size=size.value,
+        seed=seed or f"base_behavior_template_{size.value}",
+        force=force,
     )
+    if not result.success or result.detector is None:
+        logger.error("Behavior template training failed: %s", result.error)
+        return False
+
+    try:
+        template_dir.mkdir(parents=True, exist_ok=True)
+        fd, tmp_path = tempfile.mkstemp(
+            dir=str(template_dir),
+            prefix=".behavior.joblib.",
+            suffix=".tmp",
+        )
+        os.close(fd)
+        try:
+            joblib.dump(result.detector.to_dict(), tmp_path, compress=3)
+            os.replace(tmp_path, behavior_blob)
+        finally:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+
+        # Validate the persisted artifact
+        validated = BehaviorDetector.from_dict(
+            joblib.load(str(behavior_blob)),
+            expected_org_id=template_id,
+        )
+        if not validated.is_ready() or validated.n_learned != result.detector.n_learned:
+            raise ValueError("behavior template validation failed after save")
+
+        logger.info(
+            "✓ Behavior template saved and validated (n_learned=%s)",
+            validated.n_learned,
+        )
+        return True
+    except Exception as exc:
+        logger.exception("Failed to persist/validate behavior template: %s", exc)
+        return False
+
+
+def main() -> int:
+    """
+    Main entry point.
+    Returns 0 on success, non-zero on failure.
+    """
+    parser = argparse.ArgumentParser(
+        description="Generate Zero Plus base model templates"
+    )
+    parser.add_argument(
+        "--size",
+        choices=["small", "medium", "large", "all"],
+        default="all",
+        help="Which template(s) to generate (default: all)",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Regenerate even if valid templates exist",
+    )
+    parser.add_argument(
+        "--skip-behavior",
+        action="store_true",
+        help="Skip behavior base template generation",
+    )
+    parser.add_argument(
+        "--behavior-seed",
+        default=None,
+        help="Seed for deterministic synthetic behavior template data",
+    )
+
+    args = parser.parse_args()
+
+    settings = get_settings()
+    store = ModelStore(settings=settings)
+
+    logger.info("╔{'═'*60}╗")
+    logger.info("║ Zero Plus — Base Template Bootstrap".ljust(61) + "║")
+    logger.info("╚{'═'*60}╝")
+    logger.info("")
+    logger.info("Base models directory: %s", settings.base_models_dir_resolved)
+    logger.info("Feature version:       %s", settings.provisioning_feature_version)
+    logger.info("Force regeneration:    %s", args.force)
+    logger.info("Behavior templates:    %s", not args.skip_behavior)
+    logger.info("")
+
+    # Determine which sizes to generate
+    if args.size == "all":
+        sizes = [OrgSize.SMALL, OrgSize.MEDIUM, OrgSize.LARGE]
+    else:
+        sizes = [OrgSize(args.size)]
+
+    # Generate each template
+    success_count = 0
+    failed: List[str] = []
+
+    for size in sizes:
+        try:
+            success = generate_template(size, settings=settings, store=store, force=args.force)
+            if not args.skip_behavior:
+                success = generate_behavior_template(
+                    size,
+                    settings=settings,
+                    force=args.force,
+                    seed=args.behavior_seed,
+                ) and success
+            if success:
+                success_count += 1
+            else:
+                failed.append(size.value)
+        except Exception as exc:
+            logger.exception("Template generation failed for %s: %s", size.value, exc)
+            failed.append(size.value)
+    
+    logger.info("")
+    logger.info("╔{'═'*60}╗")
+    logger.info("║ Summary".ljust(61) + "║")
+    logger.info("╠{'═'*60}╣")
+    logger.info(f"║ Success: {success_count}/{len(sizes)}".ljust(61) + "║")
+    if failed:
+        logger.info(f"║ Failed:  {', '.join(failed)}".ljust(61) + "║")
+    logger.info("╚{'═'*60}╝")
+    
+    if failed:
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

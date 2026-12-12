@@ -24,9 +24,11 @@ import logging
 import math
 import random
 import sys
+import threading
 import time
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from app.config import Settings, get_settings
@@ -802,6 +804,187 @@ def _profile_dict(p: BootstrapProfile) -> Dict[str, Any]:
 
 
 # =============================================================================
+# Process-isolated provisioning orchestration (Step 64)
+# =============================================================================
+
+DISPATCH_STARTED = "started"
+DISPATCH_ALREADY_RUNNING = "already_running"
+DISPATCH_AT_CAPACITY = "at_capacity"
+DISPATCH_REDIS_UNAVAILABLE = "redis_unavailable"
+DISPATCH_SPAWN_FAILED = "spawn_failed"
+
+
+@dataclass(frozen=True)
+class ProvisioningDispatch:
+    """Outcome of an attempt to start a provisioning worker."""
+
+    started: bool
+    reason: str
+    pid: Optional[int] = None
+    status: Optional[str] = None
+
+
+def _active_statuses() -> Tuple[str, str]:
+    from app.persistence.redis_client import ProvisioningStatus
+    return (
+        ProvisioningStatus.REQUESTED.value,
+        ProvisioningStatus.TRAINING.value,
+    )
+
+
+def _count_active_training_locks(redis) -> int:
+    """
+    Count locks that belong to a provisioning run that is actually active.
+
+    A lock whose org is not in an active state is orphaned (the worker died or
+    already finished without releasing) and must not block other organizations.
+    """
+    try:
+        client = redis._ensure()
+        if client is None:
+            return 0
+
+        active_statuses = _active_statuses()
+        active = 0
+        cursor = 0
+        while True:
+            cursor, keys = client.scan(cursor, match="zp:prov:lock:*", count=100)
+            for key in keys:
+                org_id = str(key)[len("zp:prov:lock:"):]
+                state = redis.get_provisioning_state(org_id) or {}
+                if state.get("status") in active_statuses:
+                    active += 1
+            if cursor == 0:
+                break
+        return active
+    except Exception as exc:
+        logger.warning("Failed to count active locks: %s", exc)
+        return 0
+
+
+def _service_root() -> Path:
+    """Directory that must be the worker's cwd so `app.*` imports resolve."""
+    return Path(__file__).resolve().parents[2]
+
+
+def _reap_worker(process, pid: int) -> None:
+    """Wait for a detached worker so it is untracked and never left as a zombie."""
+    try:
+        process.wait()
+    except Exception:
+        pass
+    try:
+        from app.main import untrack_worker
+        untrack_worker(pid)
+    except Exception:
+        pass
+
+
+def trigger_provisioning_async(
+    org_id: str,
+    size: Optional[str] = None,
+    *,
+    settings: Optional[Settings] = None,
+    force: bool = False,
+) -> ProvisioningDispatch:
+    """
+    Start a provisioning worker for an organization.
+
+    The lock is the single mutual-exclusion point: the state is written before
+    the lock is taken, so a lock held while the state is inactive can only be
+    an orphan and is cleared instead of blocking recovery.
+
+    Returns a ProvisioningDispatch describing why a worker was or was not started.
+    """
+    from app.persistence.redis_client import get_redis, ProvisioningStatus
+    import subprocess
+    import sys
+
+    settings = settings or get_settings()
+    redis = get_redis()
+
+    if not redis.available:
+        logger.warning("Redis unavailable — cannot start provisioning org=%s", org_id)
+        return ProvisioningDispatch(False, DISPATCH_REDIS_UNAVAILABLE)
+
+    active_statuses = _active_statuses()
+    state = redis.get_provisioning_state(org_id) or {}
+    status = state.get("status", "")
+
+    if redis.provisioning_lock_held(org_id):
+        if status in active_statuses:
+            logger.info("Provisioning already running org=%s status=%s", org_id, status)
+            return ProvisioningDispatch(False, DISPATCH_ALREADY_RUNNING, status=status)
+        logger.warning("Clearing orphaned provisioning lock org=%s status=%s", org_id, status)
+        redis.delete(f"zp:prov:lock:{org_id}")
+
+    max_concurrent = getattr(settings, "max_concurrent_training", 1)
+    active_count = _count_active_training_locks(redis)
+    if active_count >= max_concurrent:
+        logger.info("At training capacity (%s/%s), cannot start org=%s",
+                   active_count, max_concurrent, org_id)
+        return ProvisioningDispatch(False, DISPATCH_AT_CAPACITY, status=status or None)
+
+    redis.set_provisioning_state(org_id, ProvisioningStatus.REQUESTED, stage="requested")
+
+    lock_ttl = int(getattr(settings, "max_training_duration_sec", 1800)) + 60
+    token = redis.acquire_provisioning_lock(org_id, ttl_sec=lock_ttl)
+    if token is None:
+        logger.info("Could not acquire provisioning lock org=%s", org_id)
+        return ProvisioningDispatch(False, DISPATCH_ALREADY_RUNNING, status=ProvisioningStatus.REQUESTED.value)
+
+    redis.increment_provisioning_attempts(org_id)
+
+    size_profile = resolve_org_size(size, settings).value
+    cmd = [
+        sys.executable,
+        "-m", "app.training.provisioning_worker",
+        "--org", org_id,
+        "--size", size_profile,
+        "--token", token,
+    ]
+    if force:
+        cmd.append("--force")
+
+    try:
+        # stdout/stderr are inherited on purpose: a pipe that nobody drains
+        # would deadlock a chatty worker.
+        process = subprocess.Popen(
+            cmd,
+            cwd=str(_service_root()),
+            stdin=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except Exception as exc:
+        logger.exception("Failed to start provisioning worker org=%s: %s", org_id, exc)
+        redis.release_provisioning_lock(org_id, token)
+        redis.set_provisioning_state(
+            org_id,
+            ProvisioningStatus.FAILED,
+            stage="failed",
+            error="failed to start the provisioning worker",
+        )
+        return ProvisioningDispatch(False, DISPATCH_SPAWN_FAILED)
+
+    try:
+        from app.main import track_worker
+        track_worker(process.pid, process, org_id=org_id, token=token)
+    except Exception:
+        pass  # tracking is best-effort
+
+    threading.Thread(
+        target=_reap_worker,
+        args=(process, process.pid),
+        name=f"provisioning-reaper-{process.pid}",
+        daemon=True,
+    ).start()
+
+    logger.info("Started provisioning worker org=%s size=%s pid=%s",
+               org_id, size_profile, process.pid)
+    return ProvisioningDispatch(True, DISPATCH_STARTED, pid=process.pid)
+
+
+# =============================================================================
 # Entrypoint
 # =============================================================================
 
@@ -833,4 +1016,6 @@ __all__ = [
     "bootstrap_org_models",
     "bootstrap_org_bundle",
     "bootstrap_via_registry",
+    "ProvisioningDispatch",
+    "trigger_provisioning_async",
 ]

@@ -159,6 +159,13 @@ const ERROR_MAP: Record<
     message: 'User not found or inactive',
     messageAr: 'المستخدم غير موجود أو غير نشط',
   },
+  // 403 مش 401: المستدعي متوثّق، لكن العضو المستهدف معطّل
+  ACCOUNT_DISABLED: {
+    status: 403,
+    code: 'ACCOUNT_DISABLED',
+    message: 'Member account is disabled',
+    messageAr: 'حساب العضو معطّل',
+  },
 }
 
 function isZodError(

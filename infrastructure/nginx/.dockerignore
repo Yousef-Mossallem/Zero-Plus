@@ -1,0 +1,7 @@
+# Exclude SSL keys from Docker build context
+ssl/*.pem
+ssl/*.key
+ssl/*.crt
+
+# Keep only the .gitkeep placeholder
+!ssl/.gitkeep

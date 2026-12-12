@@ -5,16 +5,20 @@
  * الـ Gateway له plugin منفصل: gateway-auth.plugin.ts
  *
  * التوكن يحتوي:
- *   id · email · role · organizationId · permissions[] · passkeyId?
- *   iat · exp · (اختياري) tokenVersion
+ *   id · email · role · organizationId · permissions[] · tokenVersion
+ *   iat · exp · (اختياري) passkeyId
  *
  * ميزات:
- *   - authenticate          → تحقق من التوكن
+ *   - authenticate          → تحقق من التوكن + مطابقة حالة التفويض الحالية (DB)
  *   - requireRole           → فحص الدور (للتوافق مع القديم)
  *   - requirePermission     → فحص صلاحية واحدة أو أكثر (AND)
  *   - requireAnyPermission  → فحص أي صلاحية (OR)
  *   - enforceRoutePermissions → فحص مركزي من ROUTE_PERMISSION_RULES
  *   - refresh token خفيف    → تمديد الجلسة لو قربت تنتهي
+ *
+ * الإبطال: tokenVersion إلزامي في كل توكن جديد، وبيتقارن بقيمة
+ * User.tokenVersion في PostgreSQL عند كل طلب. التوكنات القديمة اللي
+ * من غير tokenVersion بتترفض (401) — تسجيل دخول مرة واحدة بعد النشر.
  * ==================================================================
  */
 
@@ -24,7 +28,6 @@ import type {
   FastifyPluginAsync,
   FastifyReply,
   FastifyRequest,
-  HookHandlerDoneFunction,
 } from 'fastify'
 import {
   type Permission,
@@ -32,7 +35,9 @@ import {
   hasAnyPermission,
   matchRoutePermissions,
   isValidPermission,
+  samePermissions,
 } from '../lib/permissions.js'
+import { loadUserAuthState, type UserAuthState } from '../lib/authState.js'
 // ------------------------------------------------------------------
 // إعدادات من الـ env
 // ------------------------------------------------------------------
@@ -59,7 +64,7 @@ const ENFORCE_ROUTE_PERMISSIONS =
 
 declare module '@fastify/jwt' {
   interface FastifyJWT {
-    /** الشكل عند sign */
+    /** الشكل عند sign — tokenVersion إلزامي وقت الإصدار */
     payload: {
       id: string
       email: string
@@ -69,11 +74,11 @@ declare module '@fastify/jwt' {
       permissions: string[]
       /** معرف Passkey المستخدم في هذا الدخول (اختياري) */
       passkeyId?: string
-      /** نسخة التوكن — لو غيّرت صلاحيات المستخدم ارفع الرقم عشان تلغي التوكنات القديمة */
-      tokenVersion?: number
+      /** نسخة User.tokenVersion وقت الإصدار — إلزامية */
+      tokenVersion: number
     }
 
-    /** الشكل في request.user بعد jwtVerify */
+    /** الشكل في request.user بعد jwtVerify (توكن قديم ممكن ما يحملش نسخة) */
     user: {
       id: string
       email: string
@@ -117,6 +122,7 @@ declare module 'fastify' {
     /**
      * يوقّع توكن جديد بنفس بيانات المستخدم + permissions محدّثة
      * (يُستدعى من auth.service عند login / refresh / تغيير صلاحيات)
+     * tokenVersion إلزامي — لازم يكون القيمة الحالية من الـ DB
      */
     signAccessToken: (payload: {
       id: string
@@ -125,7 +131,7 @@ declare module 'fastify' {
       organizationId: string
       permissions: string[]
       passkeyId?: string
-      tokenVersion?: number
+      tokenVersion: number
     }) => string
   }
 
@@ -153,31 +159,20 @@ function buildPermissionSet(user: { permissions?: string[] }): Set<string> {
 }
 
 /**
- * هل التوكن قرب ينتهي؟ → نرجع توكن جديد في الهيدر
- * من غير ما نروح للـ DB (نفس الـ payload الحالي)
+ * هل التوكن قرب ينتهي؟ → نرجّع توكن جديد في الهيدر
+ *
+ * البيانات بتتجاب من حالة التفويض اللي اتحقّقت من الـ DB في authenticate
+ * (مش من payload التوكن القديم) — فمستحيل التجديد الصامت يمدّد توكن
+ * بصلاحيات أو نسخة قديمة.
  */
 function maybeAttachRefreshedToken(
   fastify: Parameters<FastifyPluginAsync>[0],
   request: FastifyRequest,
   reply: FastifyReply,
+  state: UserAuthState,
 ): void {
   try {
-    const user = request.user
-    if (!user?.id) return
-
-    // @fastify/jwt بيحط iat/exp على الـ decoded أحيانًا
-    const decoded = request.user as {
-      iat?: number
-      exp?: number
-      id: string
-      email: string
-      role: string
-      organizationId: string
-      permissions?: string[]
-      passkeyId?: string
-      tokenVersion?: number
-    }
-
+    const decoded = request.user as { exp?: number; passkeyId?: string }
     const exp = decoded.exp
     if (!exp || typeof exp !== 'number') return
 
@@ -189,24 +184,15 @@ function maybeAttachRefreshedToken(
     // منتهي أصلًا (authenticate كان هيرفض)
     if (remaining <= 0) return
 
-    const permissions = Array.isArray(decoded.permissions)
-      ? decoded.permissions.filter(isValidPermission)
-      : []
-
-    const newToken = fastify.jwt.sign(
-      {
-        id: decoded.id,
-        email: decoded.email,
-        role: decoded.role,
-        organizationId: decoded.organizationId,
-        permissions,
-        ...(decoded.passkeyId ? { passkeyId: decoded.passkeyId } : {}),
-        ...(typeof decoded.tokenVersion === 'number'
-          ? { tokenVersion: decoded.tokenVersion }
-          : {}),
-      },
-      { expiresIn: JWT_EXPIRES_IN },
-    )
+    const newToken = fastify.signAccessToken({
+      id: request.user.id,
+      email: state.email,
+      role: state.role,
+      organizationId: state.organizationId,
+      permissions: state.permissions,
+      tokenVersion: state.tokenVersion,
+      ...(decoded.passkeyId ? { passkeyId: decoded.passkeyId } : {}),
+    })
 
     // الفرونت يقرأ الهيدر ويحدّث التوكن المحلي
     reply.header('X-Access-Token', newToken)
@@ -256,10 +242,8 @@ const jwtPlugin: FastifyPluginAsync = async (fastify) => {
         role: payload.role,
         organizationId: payload.organizationId,
         permissions,
+        tokenVersion: payload.tokenVersion,
         ...(payload.passkeyId ? { passkeyId: payload.passkeyId } : {}),
-        ...(typeof payload.tokenVersion === 'number'
-          ? { tokenVersion: payload.tokenVersion }
-          : {}),
       },
       { expiresIn: JWT_EXPIRES_IN },
     )
@@ -292,15 +276,72 @@ const jwtPlugin: FastifyPluginAsync = async (fastify) => {
         })
       }
 
+      // tokenVersion إلزامي: توكن قديم من غير نسخة (أو نسخة غير صحيحة)
+      // يترفض — مفيش رجوع لتوكن مش قابل للتحقق منه
+      if (
+        typeof u.tokenVersion !== 'number' ||
+        !Number.isInteger(u.tokenVersion) ||
+        u.tokenVersion < 0
+      ) {
+        return reply.status(401).send({
+          success: false,
+          code: 'UNAUTHORIZED',
+          message: 'Unauthorized - Token version missing, please re-authenticate',
+        })
+      }
+
       // تطبيع permissions
       if (!Array.isArray(u.permissions)) {
         ;(u as { permissions: string[] }).permissions = []
       }
 
+      // التحقق من حالة التفويض الحالية في DB (مفيش cache — مصدر الحقيقة
+      // مشترك بين كل الـ instances): الحساب المعطّل، المنظمة المعطّلة،
+      // الدور/الصلاحيات القديمة، أو نسخة توكن ملغاة تترفض فورًا
+      const state = await loadUserAuthState(fastify, u.id)
+      if (!state || !state.isActive) {
+        return reply.status(401).send({
+          success: false,
+          code: 'UNAUTHORIZED',
+          message: 'Unauthorized - Account is inactive or not found',
+        })
+      }
+      if (!state.organizationActive) {
+        return reply.status(401).send({
+          success: false,
+          code: 'UNAUTHORIZED',
+          message: 'Unauthorized - Organization is inactive',
+        })
+      }
+      if (state.organizationId !== u.organizationId) {
+        return reply.status(401).send({
+          success: false,
+          code: 'UNAUTHORIZED',
+          message: 'Unauthorized - Organization mismatch',
+        })
+      }
+      if (state.tokenVersion !== u.tokenVersion) {
+        return reply.status(401).send({
+          success: false,
+          code: 'UNAUTHORIZED',
+          message: 'Unauthorized - Token has been revoked, please re-authenticate',
+        })
+      }
+      if (
+        state.role !== u.role ||
+        !samePermissions(state.permissions, u.permissions)
+      ) {
+        return reply.status(401).send({
+          success: false,
+          code: 'UNAUTHORIZED',
+          message: 'Unauthorized - Authorization state changed, please re-authenticate',
+        })
+      }
+
       request.userPermissionSet = buildPermissionSet(u)
 
-      // تجديد صامت لو قرب الانتهاء
-      maybeAttachRefreshedToken(fastify, request, reply)
+      // تجديد صامت لو قرب الانتهاء — من الحالة المتحقّقة مش من التوكن القديم
+      maybeAttachRefreshedToken(fastify, request, reply, state)
     },
   )
 

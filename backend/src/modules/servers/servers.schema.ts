@@ -84,9 +84,9 @@ export const SETUP_MODE_META = {
     label: 'Guard',
     labelAr: 'حارس (Agent / نفق)',
     description:
-      'Install a lightweight agent on your server. It opens a secure tunnel to the platform, so no origin IP is required.',
+      'Install a lightweight agent on your server to open a secure tunnel (no origin IP required), then verify and route your domain via DNS.',
     descriptionAr:
-      'ثبّت Agent خفيف على السيرفر يفتح نفقًا آمنًا مع المنصة، من غير ما تحتاج تكتب عنوان الأصل.',
+      'ثبّت Agent خفيف على السيرفر لفتح نفق آمن مع المنصة (بدون الحاجة لعنوان الأصل)، ثم تحقّق من الدومين ووجّهه عبر DNS.',
   },
 } as const satisfies Record<
   ServerSetupMode,
@@ -114,7 +114,11 @@ const SETUP_MODE_FEATURES = {
     'ORIGIN_PROBE',
     'ORIGIN_FIELDS',
   ]),
-  GUARD: new Set<ServerFeature>(['AGENT_TUNNEL']),
+  GUARD: new Set<ServerFeature>([
+    'AGENT_TUNNEL',
+    'DNS_INSTRUCTIONS',
+    'DNS_VERIFY',
+  ]),
 } as const satisfies Record<ServerSetupMode, ReadonlySet<ServerFeature>>
 
 export function supportsFeature(
@@ -971,46 +975,97 @@ export interface GuardInstructions {
   warnings: string[]
 }
 
+export type SetupStep =
+  | 'INSTALL_AGENT'
+  | 'WAIT_FOR_HEARTBEAT'
+  | 'VERIFY_DNS_OWNERSHIP'
+  | 'CONFIGURE_DNS_ROUTING'
+  | 'COMPLETE'
+
 export type ServerSetupInstructions =
-  | { setupMode: 'ORIGIN'; dns: DnsInstructions; guard: null }
-  | { setupMode: 'GUARD'; dns: null; guard: GuardInstructions }
+  | {
+      setupMode: 'ORIGIN'
+      currentStep: SetupStep
+      dns: DnsInstructions
+      guard: null
+    }
+  | {
+      setupMode: 'GUARD'
+      currentStep: SetupStep
+      dns: DnsInstructions
+      guard: GuardInstructions
+    }
 
 export function buildGuardInstructions(): GuardInstructions {
   return {
     nextAction: 'ENABLE_TUNNEL',
     steps: [
-      'Click "Enable tunnel" to generate the agent token and the install command.',
-      'Run the install command on your server (Linux or Windows). The token is shown only once.',
+      'Click "Enable tunnel" to generate the agent token and install command, then install the Agent on your server (Linux, Windows, or macOS).',
       'Wait for the first heartbeat: the tunnel status will turn ONLINE automatically.',
-      'Start with MONITOR_ONLY mode to observe decisions, then switch to PROTECT.',
+      'Add the TXT ownership verification record in your DNS panel.',
+      'Configure domain routing using a CNAME or A record (only one of them) pointing to the Gateway.',
+      'Verify DNS (ownership and routing). Start with MONITOR_ONLY mode to observe decisions, then switch to PROTECT.',
     ],
     warnings: [
       'Keep the agent token secret. If it leaks, rotate it from the server page.',
-      'No origin IP or DNS routing record is required for Guard servers.',
+      'No origin IP is required for Guard servers; traffic is routed over the secure Agent tunnel.',
     ],
   }
+}
+
+function resolveSetupStep(server: {
+  setupMode: ServerSetupMode
+  dnsVerified?: boolean
+  gatewayReachable?: boolean
+  tunnelUp?: boolean
+  lastAgentAt?: Date | string | null
+}): SetupStep {
+  if (server.setupMode === 'GUARD') {
+    if (!server.lastAgentAt && !server.tunnelUp) return 'INSTALL_AGENT'
+    if (!server.tunnelUp) return 'WAIT_FOR_HEARTBEAT'
+    if (!server.dnsVerified) return 'VERIFY_DNS_OWNERSHIP'
+    if (!server.gatewayReachable) return 'CONFIGURE_DNS_ROUTING'
+    return 'COMPLETE'
+  }
+
+  if (!server.dnsVerified) return 'VERIFY_DNS_OWNERSHIP'
+  if (!server.gatewayReachable) return 'CONFIGURE_DNS_ROUTING'
+  return 'COMPLETE'
 }
 
 /**
  * يبني التعليمات المناسبة لوضع السيرفر:
  *   ORIGIN → تعليمات DNS كاملة
- *   GUARD  → خطوات النفق فقط (من غير CNAME/TXT إجباريين)
+ *   GUARD  → خطوات تثبيت الـ Agent + تعليمات DNS للتحقق والتوجيه
  */
 export function buildSetupInstructions(
   server: {
     setupMode: ServerSetupMode
     domain: string
     verificationToken: string
+    dnsVerified?: boolean
+    gatewayReachable?: boolean
+    tunnelUp?: boolean
+    lastAgentAt?: Date | string | null
   },
   config: DnsConfig,
 ): ServerSetupInstructions {
+  const dns = buildDnsInstructions(server, config)
+  const currentStep = resolveSetupStep(server)
+
   if (server.setupMode === 'GUARD') {
-    return { setupMode: 'GUARD', dns: null, guard: buildGuardInstructions() }
+    return {
+      setupMode: 'GUARD',
+      currentStep,
+      dns,
+      guard: buildGuardInstructions(),
+    }
   }
 
   return {
     setupMode: 'ORIGIN',
-    dns: buildDnsInstructions(server, config),
+    currentStep,
+    dns,
     guard: null,
   }
 }
@@ -1043,6 +1098,7 @@ export interface GatewayServerPayload {
   id: string
   domain: string
   organizationId: string
+  trackingId: string
 
   /** ORIGIN = توجيه مباشر للأصل | GUARD = توجيه عبر النفق */
   setupMode: ServerSetupMode

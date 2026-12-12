@@ -36,6 +36,10 @@ import {
   mapIpReputationForAi,
   buildAnalyzeRequest,
   type AnalyzeRequestBody,
+  type BehaviorDataForAi,
+  BEHAVIOR_FEATURE_SCHEMA_VERSION,
+  BEHAVIOR_FEATURE_ORDER,
+  BEHAVIOR_FEATURE_NEUTRAL,
 } from '../services/ai.client';
 
 import {
@@ -53,6 +57,11 @@ import type { IntakeClassifyResult } from '../detection/intakeClassifier';
 import { intakeForAi } from '../detection/intakeClassifier';
 
 import type { RouteDecision } from '../detection/suspicion-router';
+
+import type { BehaviorSignal } from '../core/risk.engine';
+import type { BehaviorPipelineOutcome } from '../behavior/pipeline';
+import type { BehaviorSignalResult, BehaviorFeatureId } from '../behavior/signals';
+import type { ResolvedBehaviorSettings } from '../behavior/settings';
 
 // ------------------------------------------------------------------
 // أنواع مرنة لمخرجات الموديولات (حتى لو الشكل اتغيّر جزئيًا)
@@ -200,6 +209,13 @@ export interface CollectorContext {
 
   /** Phase 2 */
   gatewayOutcome?: GatewayOutcomePayload | null;
+
+  /** Step 55 — Behavior pipeline context (READ-ONLY, never triggers the pipeline) */
+  behaviorEnabled?: boolean;
+  behaviorSampleIncluded?: boolean;
+  behaviorPathExcluded?: boolean;
+  behaviorPipelineResult?: BehaviorPipelineOutcome | null;
+  behaviorResolvedSettings?: ResolvedBehaviorSettings | null;
 
   /** حقول إضافية حرة */
   extra?: Record<string, unknown> | null;
@@ -497,6 +513,124 @@ export function collectAdvancedTelemetry(
 // Risk من السياق
 // ------------------------------------------------------------------
 
+/**
+ * Step 55 — Result of behavior signal collection.
+ * Carries the ordinary risk signal and strong evidence separately.
+ */
+export interface BehaviorSignalCollectionResult {
+  /**
+   * Three-state:
+   * - undefined: behavior tracking disabled or visitor ineligible
+   * - null: enabled but no usable pipeline data
+   * - BehaviorSignal: valid score + confidence from the pipeline
+   */
+  readonly signal: BehaviorSignal | null | undefined;
+  /** Strong evidence items eligible for challenge routing (separate from score). */
+  readonly strongEvidence: readonly BehaviorSignalResult['strongEvidence'][number][];
+  /** Router-eligible evidence subset (strong evidence that passed the decisive gate). */
+  readonly routerEligibleEvidence: readonly BehaviorSignalResult['routerEligibleEvidence'][number][];
+  /** The raw pipeline signal result for downstream consumers. */
+  readonly pipelineSignals: BehaviorSignalResult | null;
+  /** Batch sequence number from the pipeline, if available. */
+  readonly batchNumber: number | null;
+}
+
+function isPathExcluded(
+  path: string,
+  excludedPaths: readonly string[] | undefined,
+): boolean {
+  if (!excludedPaths || excludedPaths.length === 0) return false;
+  for (let i = 0; i < excludedPaths.length; i++) {
+    if (excludedPaths[i] === path) return true;
+  }
+  return false;
+}
+
+function isBehaviorEligible(ctx: CollectorContext): boolean {
+  if (ctx.behaviorEnabled !== true) return false;
+  if (ctx.behaviorSampleIncluded === false) return false;
+  if (isPathExcluded(ctx.path, ctx.behaviorResolvedSettings?.settings.behaviorExcludedPaths)) return false;
+  return true;
+}
+
+function extractPipelineSignal(
+  result: BehaviorPipelineOutcome | null | undefined,
+): { signal: BehaviorSignal | null; signals: BehaviorSignalResult | null; batchNumber: number | null } {
+  if (!result || result.outcome !== 'valid') {
+    return { signal: null, signals: null, batchNumber: null };
+  }
+
+  const signals = result.signals;
+  const score = signals.score;
+  const confidence = signals.confidence;
+
+  if (score === null || typeof score !== 'number' || !Number.isFinite(score)) {
+    return { signal: null, signals, batchNumber: typeof result.sanitizedBatch?.seq === 'number' ? result.sanitizedBatch.seq : null };
+  }
+
+  if (typeof confidence !== 'number' || !Number.isFinite(confidence)) {
+    return { signal: null, signals, batchNumber: typeof result.sanitizedBatch?.seq === 'number' ? result.sanitizedBatch.seq : null };
+  }
+
+  const clampedScore = Math.min(1, Math.max(0, score));
+  const clampedConfidence = Math.min(1, Math.max(0, confidence));
+
+  return {
+    signal: { score: clampedScore, confidence: clampedConfidence },
+    signals,
+    batchNumber: typeof result.sanitizedBatch?.seq === 'number' ? result.sanitizedBatch.seq : null,
+  };
+}
+
+/**
+ * Step 55 — Collect behavior signal from the existing pipeline result.
+ *
+ * This function READS the pipeline result from the request context.
+ * It NEVER executes or triggers the behavior pipeline.
+ *
+ * Three-state semantics:
+ * - undefined: behavior disabled or visitor ineligible
+ * - null: eligible but no valid pipeline data
+ * - BehaviorSignal: valid data extracted from the pipeline
+ */
+export function collectBehaviorSignal(
+  ctx: CollectorContext,
+): BehaviorSignalCollectionResult {
+  if (!isBehaviorEligible(ctx)) {
+    return {
+      signal: undefined,
+      strongEvidence: [],
+      routerEligibleEvidence: [],
+      pipelineSignals: null,
+      batchNumber: null,
+    };
+  }
+
+  const extracted = extractPipelineSignal(ctx.behaviorPipelineResult);
+
+  if (!extracted.signal) {
+    return {
+      signal: null,
+      strongEvidence: [],
+      routerEligibleEvidence: [],
+      pipelineSignals: extracted.signals,
+      batchNumber: extracted.batchNumber,
+    };
+  }
+
+  const pipelineSignals = extracted.signals;
+  const strongEvidence = pipelineSignals?.strongEvidence ?? [];
+  const routerEligibleEvidence = pipelineSignals?.routerEligibleEvidence ?? [];
+
+  return {
+    signal: extracted.signal,
+    strongEvidence,
+    routerEligibleEvidence,
+    pipelineSignals,
+    batchNumber: extracted.batchNumber,
+  };
+}
+
 export function collectRiskSignals(ctx: CollectorContext): RiskSignals {
   const ip = ctx.ipReputation;
   const rateLevel = deriveRateLevel(ctx.rateLimit);
@@ -517,6 +651,9 @@ export function collectRiskSignals(ctx: CollectorContext): RiskSignals {
   // allowlist يصفّر سوء التاريخ/IP في الـ risk (القرار الأمني لسه في ban.manager)
   const allowlisted = ctx.banHistory?.allowlisted === true;
 
+  // Step 55 — behavior signal from existing pipeline result
+  const behaviorResult = collectBehaviorSignal(ctx);
+
   return buildRiskSignals({
     badIp: allowlisted ? false : Boolean(ip?.badIp),
     networkRiskScore: allowlisted ? 0 : ip?.networkRiskScore ?? null,
@@ -527,6 +664,7 @@ export function collectRiskSignals(ctx: CollectorContext): RiskSignals {
     suspiciousFingerprintScore: fpSus.suspiciousFingerprintScore,
     priorHistory: allowlisted ? false : prior.priorHistory,
     priorHistoryScore: allowlisted ? 0 : prior.priorHistoryScore,
+    behavior: behaviorResult.signal,
   });
 }
 
@@ -616,6 +754,60 @@ function buildExtra(ctx: CollectorContext): Record<string, unknown> {
 // بناء AI input
 // ------------------------------------------------------------------
 
+/**
+ * Step 53/58 — Maps the already-computed pipeline result onto the AI behavior
+ * contract. Returns null when the visitor is ineligible or the data is not
+ * trustworthy enough to send. Never executes the pipeline.
+ *
+ * The attribute map always contains all 31 AI features in the exact
+ * `BEHAVIOR_FEATURE_ORDER` the AI Service expects. A feature that was not
+ * observed is filled with the AI-defined neutral value, which is exactly the
+ * vector the AI Service builds for an omitted key — no NaN, no Infinity and no
+ * invented observation ever reaches the wire.
+ */
+export function buildBehaviorDataForAi(
+  ctx: CollectorContext,
+): BehaviorDataForAi | null {
+  if (!isBehaviorEligible(ctx)) return null;
+
+  const result = ctx.behaviorPipelineResult;
+  if (!result || result.outcome !== 'valid') return null;
+
+  const batchNumber = result.sanitizedBatch?.seq;
+  if (typeof batchNumber !== 'number' || !Number.isInteger(batchNumber)) {
+    return null;
+  }
+
+  const features = result.features.features;
+  const attributes: Record<string, number> = {};
+  let observed = 0;
+
+  for (const id of BEHAVIOR_FEATURE_ORDER) {
+    const feature = features[id as BehaviorFeatureId];
+    const value = feature?.available === true ? feature.value : undefined;
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      attributes[id] = value;
+      observed += 1;
+      continue;
+    }
+    attributes[id] = BEHAVIOR_FEATURE_NEUTRAL[id];
+  }
+
+  // Nothing was actually measured: a fully neutral vector would be
+  // indistinguishable from real data, so the block is omitted instead.
+  if (observed === 0) return null;
+
+  const deviceType = String(result.features.meta.modality ?? 'unknown');
+
+  return {
+    attributes,
+    confidence: result.signals.confidence,
+    batchNumber,
+    featureVersion: BEHAVIOR_FEATURE_SCHEMA_VERSION,
+    deviceType,
+  };
+}
+
 export function collectAiBuild(
   ctx: CollectorContext,
   phase: AnalysisPhase,
@@ -655,6 +847,7 @@ export function collectAiBuild(
     jsChallenge: collectJsTelemetry(ctx.challenges),
     advancedFingerprint: collectAdvancedTelemetry(ctx.challenges),
     clearance: collectClearancePayload(ctx.clearance),
+    behaviorData: buildBehaviorDataForAi(ctx),
     previousAi: ctx.previousAi ?? null,
     futureActionApplied: ctx.futureActionApplied ?? null,
     gatewayOutcome:
@@ -822,6 +1015,7 @@ export default {
   collectClearancePayload,
   collectJsTelemetry,
   collectAdvancedTelemetry,
+  collectBehaviorSignal,
   buildGatewayOutcomeFromContext,
   mergeCollectorContext,
 };

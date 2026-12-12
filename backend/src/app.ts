@@ -62,10 +62,20 @@ import teamRoutes from './modules/team/team.routes.js'
 import agentsServerRoutes, {
   agentsInternalRoutes,
 } from './modules/agents/agents.routes.js'
+import { agentsGatewayRoutes } from './modules/agents/agents.gateway.js'
 
 // Sweeper اختياري — يعلّم Guard الساكت OFFLINE
 // لو الدالة مش مُصدَّرة من agents.service احذف السطر والاستدعاء تحت
 import { startAgentSweeper } from './modules/agents/agents.service.js'
+
+import { behaviorRoutes } from './modules/behavior/behavior.routes.js'
+import { behaviorInternalRoutes } from './modules/behavior/behavior.internal.routes.js'
+import { startBehaviorSweeper } from './modules/behavior/behavior.sweeper.js'
+
+import {
+  getAiModelSweeperHandle,
+  startAiModelSweeper,
+} from './modules/organizations/aiModel.sweeper.js'
 
 // ------------------------------------------------------------------
 // بناء التطبيق
@@ -269,6 +279,11 @@ export async function buildApp() {
     prefix: '/internal/agent',
   })
 
+  // WireGuard Hub peers & peer-status (X-Gateway-Key)
+  await app.register(agentsGatewayRoutes, {
+    prefix: '/internal/gateway',
+  })
+
   await app.register(reputationRoutes, { prefix: '/reputation' })
   await app.register(reputationInternalRoutes, {
     prefix: '/internal/gateway',
@@ -287,6 +302,11 @@ export async function buildApp() {
 
   await app.register(simulationsRoutes, { prefix: '/simulations' })
 
+  await app.register(behaviorRoutes, { prefix: '/behavior' })
+  await app.register(behaviorInternalRoutes, {
+    prefix: '/internal/gateway/behavior',
+  })
+
   // ================================================================
   // 6. Background jobs (اختياري)
   // ================================================================
@@ -304,6 +324,41 @@ export async function buildApp() {
     }
   } else if (sweeperDisabled) {
     app.log.info('Agent sweeper disabled via AGENT_SWEEPER_ENABLED')
+  }
+
+  const behaviorSweeperDisabled =
+    process.env.BEHAVIOR_SWEEPER_ENABLED === '0' ||
+    process.env.BEHAVIOR_SWEEPER_ENABLED === 'false'
+
+  if (!behaviorSweeperDisabled) {
+    try {
+      const stopBehaviorSweeper = startBehaviorSweeper(app)
+      app.addHook('onClose', async () => {
+        stopBehaviorSweeper()
+      })
+      app.log.info('Behavior retention sweeper started')
+    } catch (err) {
+      app.log.warn({ err }, 'Failed to start behavior sweeper (non-fatal)')
+    }
+  } else {
+    app.log.info('Behavior sweeper disabled via BEHAVIOR_SWEEPER_ENABLED')
+  }
+
+  // Step 77 — مزامنة حالة موديل الـ AI مع الـ AI service
+  // بيشتغل مرة واحدة بالظبط لكل عملية، بعد ما كل الـ dependencies تتسجّل،
+  // وما بيعطّلش بدء الـ HTTP server (أول دورة بتبدأ مع أول interval).
+  // لو إعدادات الـ AI ناقصة بيتعطّل بأمان مع تحذير واضح من غير أي secrets.
+  try {
+    const aiModelSweeper = startAiModelSweeper(app)
+    // لو الـ sweeper اتشغّل قبل كده في نفس العملية (بناء تطبيق تاني) فملكيته
+    // للتطبيق الأول — التطبيق التاني ما يوقفهوش لما يتقفل.
+    if (getAiModelSweeperHandle(app) === aiModelSweeper) {
+      app.addHook('onClose', async () => {
+        await aiModelSweeper.stop()
+      })
+    }
+  } catch (err) {
+    app.log.warn({ err }, 'Failed to start AI model sweeper (non-fatal)')
   }
 
   return app
