@@ -69,7 +69,7 @@ function isGroup(x: unknown): x is TeamGroup {
 }
 
 const selectCls =
-  'rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-cyan-500/50 disabled:opacity-50 [&>option]:bg-[#0b1224]'
+  'rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-cyan-500/50 disabled:opacity-50 [&>option]:bg-[#0D1013]'
 
 // ==================================================================
 // Row
@@ -347,7 +347,7 @@ function MemberDrawer({
   return (
     <div className="fixed inset-0 z-60 flex justify-end">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative flex h-dvh w-full max-w-md flex-col border-s border-white/8 bg-[#070b14] shadow-2xl">
+      <div className="relative flex h-dvh w-full max-w-md flex-col border-s border-white/8 bg-[#0D1013] shadow-2xl">
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-white/8 px-5 py-4">
           <div className="min-w-0">
             <p className="truncate font-semibold text-white">{member.fullName || member.email}</p>

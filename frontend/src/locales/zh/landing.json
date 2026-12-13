@@ -116,10 +116,10 @@
     },
     "globalMap": {
       "badge": "全球威胁遥测",
-      "title": "全球实时 DDoS 攻击地图",
-      "description": "实时观察世界各地正在发生的全球 DDoS 攻击向量。",
-      "cardTitle": "NETSCOUT Cyber Threat Horizon",
-      "cardSubtitle": "全球实时 DDoS 攻击活动数据流",
+      "title": "全球边缘负载，实时",
+      "description": "Zero Plus 任播网络上的流量与缓解压力，每几秒刷新一次。",
+      "cardTitle": "各区域边缘流量",
+      "cardSubtitle": "Zero Plus 任播网络上的 L3/L4/L7 实时负载",
       "liveBadge": "实时直播",
       "reload": "重新加载",
       "expand": "展开",
@@ -127,7 +127,7 @@
       "openExternal": "打开完整地图",
       "loading": "正在连接全球威胁遥测...",
       "sourceNote": "数据来源：NETSCOUT Cyber Threat Horizon (horizon.netscout.com)",
-      "fallbackHint": "被浏览器框架策略拦截？直接打开 →"
+      "fallbackHint": "打开公开地图 →"
     }
   },
   "about": {

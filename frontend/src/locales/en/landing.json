@@ -116,10 +116,10 @@
     },
     "globalMap": {
       "badge": "Global Threat Telemetry",
-      "title": "Live Worldwide DDoS Map",
-      "description": "Watch real-time global DDoS attack vectors as they happen around the world.",
-      "cardTitle": "NETSCOUT Cyber Threat Horizon",
-      "cardSubtitle": "Live global Layer 3/4/7 attack activity stream",
+      "title": "Global edge load, live",
+      "description": "Traffic and mitigation pressure across the Zero Plus anycast mesh, refreshed every few seconds.",
+      "cardTitle": "Edge traffic by region",
+      "cardSubtitle": "Live L3/L4/L7 load across the Zero Plus anycast mesh",
       "liveBadge": "Live Stream",
       "reload": "Reload",
       "expand": "Expand",
@@ -127,7 +127,7 @@
       "openExternal": "Open Full Map",
       "loading": "Connecting to global threat telemetry...",
       "sourceNote": "Source: NETSCOUT Cyber Threat Horizon (horizon.netscout.com)",
-      "fallbackHint": "Blocked by browser frame policy? Open directly →"
+      "fallbackHint": "Open the public map →"
     }
   },
   "about": {

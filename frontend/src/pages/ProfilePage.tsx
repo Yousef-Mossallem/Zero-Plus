@@ -187,10 +187,8 @@ function PasskeyRow({
   const Icon = isPhone ? Smartphone : Laptop
 
   return (
-    <li className="flex items-center gap-4 px-6 py-4">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-300">
-        <Icon className="h-5 w-5" />
-      </span>
+    <li className="flex items-center gap-3.5 px-6 py-4">
+      <Icon className="h-5 w-5 shrink-0 text-cyan-300" />
 
       <div className="min-w-0 flex-1">
         <p dir="auto" className="truncate text-sm font-medium text-white">

@@ -61,10 +61,8 @@ export default function BehaviorPagesPanel({
   return (
     <Card accent className="p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-300">
-            <FileText className="h-5 w-5" />
-          </div>
+        <div className="flex items-center gap-2.5">
+          <FileText className="h-5 w-5 shrink-0 text-indigo-300" />
           <div>
             <h3 className="text-sm font-semibold text-white sm:text-base">{t('pages.title')}</h3>
             <p className="mt-0.5 text-xs text-slate-400">{t('pages.subtitle')}</p>
@@ -105,7 +103,7 @@ export default function BehaviorPagesPanel({
                   onChange={(e) => onSortBy(e.target.value as BehaviorFiltersState['pagesSortBy'])}
                 >
                   {POPULAR_SORT_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt} className="bg-[#0b1224]">
+                    <option key={opt} value={opt} className="bg-[#0D1013]">
                       {t(`pages.sort.${opt}` as never)}
                     </option>
                   ))}
@@ -116,8 +114,8 @@ export default function BehaviorPagesPanel({
                   value={sortOrder}
                   onChange={(e) => onSortOrder(e.target.value as SortOrder)}
                 >
-                  <option value="desc" className="bg-[#0b1224]">{t('common.desc')}</option>
-                  <option value="asc" className="bg-[#0b1224]">{t('common.asc')}</option>
+                  <option value="desc" className="bg-[#0D1013]">{t('common.desc')}</option>
+                  <option value="asc" className="bg-[#0D1013]">{t('common.asc')}</option>
                 </SelectInput>
               </div>
             </>
@@ -129,8 +127,8 @@ export default function BehaviorPagesPanel({
                 value={sortBy === 'exitRate' ? 'exitRate' : 'exitCount'}
                 onChange={(e) => onSortBy(e.target.value as BehaviorFiltersState['pagesSortBy'])}
               >
-                <option value="exitCount" className="bg-[#0b1224]">{t('pages.sort.exitCount')}</option>
-                <option value="exitRate" className="bg-[#0b1224]">{t('pages.sort.exitRate')}</option>
+                <option value="exitCount" className="bg-[#0D1013]">{t('pages.sort.exitCount')}</option>
+                <option value="exitRate" className="bg-[#0D1013]">{t('pages.sort.exitRate')}</option>
               </SelectInput>
             </div>
           )}
@@ -190,13 +188,13 @@ export default function BehaviorPagesPanel({
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dwell.slice(0, 10)} layout="vertical" margin={{ top: 4, right: 20, left: 10, bottom: 0 }}>
                   <CartesianGrid stroke="rgba(255,255,255,0.05)" horizontal={false} />
-                  <XAxis type="number" stroke="#64748b" fontSize={11} tickFormatter={(v) => formatDurationMs(Number(v))} />
-                  <YAxis type="category" dataKey="path" width={160} stroke="#94a3b8" fontSize={11} tickLine={false} />
+                  <XAxis type="number" stroke="#9AA0A6" fontSize={11} tickFormatter={(v) => formatDurationMs(Number(v))} />
+                  <YAxis type="category" dataKey="path" width={160} stroke="#9AA0A6" fontSize={11} tickLine={false} />
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#0A0F1D', borderColor: 'rgba(255,255,255,0.12)', borderRadius: '10px', fontSize: '12px' }}
+                    contentStyle={{ backgroundColor: '#0D1013', borderColor: 'rgba(255,255,255,0.12)', borderRadius: '10px', fontSize: '12px' }}
                     formatter={(v) => [formatDurationMs(Number(v ?? 0)), t('pages.cols.avgDwell')]}
                   />
-                  <Bar dataKey="avgDwellMs" fill="#38BDF8" radius={[0, 6, 6, 0]} isAnimationActive={false} />
+                  <Bar dataKey="avgDwellMs" fill="#0E7490" radius={[0, 6, 6, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -210,13 +208,13 @@ export default function BehaviorPagesPanel({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={exits.slice(0, 10)} layout="vertical" margin={{ top: 4, right: 20, left: 10, bottom: 0 }}>
                 <CartesianGrid stroke="rgba(255,255,255,0.05)" horizontal={false} />
-                <XAxis type="number" stroke="#64748b" fontSize={11} unit="%" />
-                <YAxis type="category" dataKey="path" width={150} stroke="#94a3b8" fontSize={11} tickLine={false} />
+                <XAxis type="number" stroke="#9AA0A6" fontSize={11} unit="%" />
+                <YAxis type="category" dataKey="path" width={150} stroke="#9AA0A6" fontSize={11} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#0A0F1D', borderColor: 'rgba(255,255,255,0.12)', borderRadius: '10px', fontSize: '12px' }}
+                  contentStyle={{ backgroundColor: '#0D1013', borderColor: 'rgba(255,255,255,0.12)', borderRadius: '10px', fontSize: '12px' }}
                   formatter={(v) => [`${Number(v ?? 0).toFixed(1)}%`, t('pages.cols.exitRate')]}
                 />
-                <Bar dataKey="exitRatePercent" fill="#fb7185" radius={[0, 6, 6, 0]} isAnimationActive={false} />
+                <Bar dataKey="exitRatePercent" fill="#F6AEA9" radius={[0, 6, 6, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

@@ -54,7 +54,7 @@ export default function NotificationBell({ className = '' }: { className?: strin
         </span>
       )}
 
-      <span className={`absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-[#070b14] ${DOT[connection] ?? DOT.idle}`} />
+      <span className={`absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-[#0D1013] ${DOT[connection] ?? DOT.idle}`} />
     </button>
   )
 }

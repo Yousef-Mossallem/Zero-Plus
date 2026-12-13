@@ -66,7 +66,7 @@ function NotificationToastCard({
       onMouseLeave={() => setPaused(false)}
       className={`
         pointer-events-auto relative w-full cursor-pointer overflow-hidden rounded-xl border
-        bg-[#0b1224]/95 shadow-2xl shadow-black/50 backdrop-blur-xl
+        bg-[#0D1013]/95 shadow-2xl shadow-black/50 backdrop-blur-xl
         ${visual.ring}
         ${leaving ? 'zp-anim-toast-out' : 'zp-anim-toast-in'}
       `}

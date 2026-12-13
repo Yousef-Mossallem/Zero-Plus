@@ -60,7 +60,7 @@ export function LiveDemoScope() {
   return (
     <div
       dir="ltr"
-      className="relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#070b16]/90 p-6 shadow-2xl backdrop-blur-xl"
+      className="relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#0D1013]/90 p-6 shadow-2xl backdrop-blur-xl"
       aria-hidden="true"
     >
       {/* Top accent ray */}

@@ -118,8 +118,8 @@ function ToastCard({
     <div
       role="status"
       className={`
-        pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-xl
-        border bg-[#0b1224]/95 shadow-2xl shadow-black/50 backdrop-blur-xl
+        pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-md
+        border bg-ink-900/97 shadow-2xl shadow-black/60 backdrop-blur-xl
         ${style.ring}
         ${toast.leaving ? 'zp-anim-toast-out' : 'zp-anim-toast-in'}
       `}

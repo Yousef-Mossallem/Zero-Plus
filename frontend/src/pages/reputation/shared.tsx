@@ -22,10 +22,10 @@ function band(tone: Tone, hex: string, key: ScoreBand): { tone: Tone; hex: strin
 
 export const BAND_META: Record<ScoreBand, { tone: Tone; hex: string; label: string }> = {
   CLEAN: band('emerald', '#10B981', 'CLEAN'),
-  LOW: band('cyan', '#38BDF8', 'LOW'),
-  ELEVATED: band('amber', '#F59E0B', 'ELEVATED'),
-  HIGH: band('rose', '#FB923C', 'HIGH'),
-  CRITICAL: band('rose', '#F43F5E', 'CRITICAL'),
+  LOW: band('cyan', '#0E7490', 'LOW'),
+  ELEVATED: band('amber', '#FDD663', 'ELEVATED'),
+  HIGH: band('rose', '#F28B82', 'HIGH'),
+  CRITICAL: band('rose', '#F28B82', 'CRITICAL'),
 }
 
 export const BAND_ORDER: ScoreBand[] = ['CLEAN', 'LOW', 'ELEVATED', 'HIGH', 'CRITICAL']

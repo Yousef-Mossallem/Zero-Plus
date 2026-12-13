@@ -208,10 +208,8 @@ export default function ReportsPage() {
       {/* ---------- Assistant banner ---------- */}
       <Card accent className="bg-linear-to-r from-cyan-500/10 via-transparent to-indigo-500/10">
         <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-300 ring-1 ring-cyan-400/20">
-              <Bot className="h-6 w-6" />
-            </span>
+          <div className="flex items-center gap-3.5">
+            <Bot className="h-6 w-6 shrink-0 text-cyan-300" />
             <div>
               <p className="text-sm font-semibold text-white">{t('reports:page.assistantTitle', 'Security assistant')}</p>
               <p className="mt-0.5 text-xs text-slate-400">
@@ -254,13 +252,13 @@ export default function ReportsPage() {
           <SelectInput className="sm:w-48" value={type} onChange={(e) => { setType(e.target.value); setPage(1) }}>
             <option value="">{t('reports:page.allTypes', 'All types')}</option>
             {(Object.keys(TYPE_META) as ReportType[]).map((tType) => (
-              <option key={tType} value={tType} className="bg-[#0b1224]">{TYPE_META[tType].label}</option>
+              <option key={tType} value={tType} className="bg-[#0D1013]">{TYPE_META[tType].label}</option>
             ))}
           </SelectInput>
           <SelectInput className="sm:w-64" value={serverId} onChange={(e) => { setServerId(e.target.value); setPage(1) }}>
             <option value="">{t('reports:page.allServers', 'All servers')}</option>
             {servers.map((s) => (
-              <option key={s.id} value={s.id} className="bg-[#0b1224]">{s.domain}</option>
+              <option key={s.id} value={s.id} className="bg-[#0D1013]">{s.domain}</option>
             ))}
           </SelectInput>
           {hasFilters && <Button icon={X} variant="ghost" onClick={clearFilters}>{t('reports:page.clearFilters', 'Clear filters')}</Button>}

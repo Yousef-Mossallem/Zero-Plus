@@ -77,16 +77,11 @@ export default function AttentionPanel({
     <Card accent className="p-5 sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div
-            className={cn(
-              'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border',
-              list.length > 0
-                ? 'border-amber-400/25 bg-amber-400/10 text-amber-300'
-                : 'border-emerald-400/25 bg-emerald-400/10 text-emerald-300',
-            )}
-          >
-            {list.length > 0 ? <AlertTriangle className="h-4.5 w-4.5" /> : <CheckCircle2 className="h-4.5 w-4.5" />}
-          </div>
+          {list.length > 0 ? (
+            <AlertTriangle className="h-4.5 w-4.5 shrink-0 text-amber-300" />
+          ) : (
+            <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-emerald-300" />
+          )}
           <div>
             <h3 className="text-sm font-semibold text-white sm:text-base">{t('attention.title')}</h3>
             <p className="text-xs text-slate-400">{t('attention.subtitle')}</p>
@@ -116,10 +111,17 @@ export default function AttentionPanel({
                 key={item.code}
                 className={cn('flex flex-col justify-between gap-3 rounded-xl border p-4', st.border)}
               >
-                <div className="flex items-start gap-3">
-                  <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', st.iconBg)}>
-                    <Icon className="h-4 w-4" />
-                  </span>
+                <div className="flex items-start gap-2.5">
+                  <Icon
+                    className={cn(
+                      'mt-0.5 h-4 w-4 shrink-0',
+                      item.severity === 'critical'
+                        ? 'text-rose-400'
+                        : item.severity === 'warning'
+                          ? 'text-amber-300'
+                          : 'text-cyan-300',
+                    )}
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <DynamicText text={item.title} as="p" className="text-sm font-semibold text-white" />

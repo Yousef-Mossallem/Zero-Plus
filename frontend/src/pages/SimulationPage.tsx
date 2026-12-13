@@ -588,9 +588,7 @@ export default function SimulationPage() {
         <Card className="overflow-hidden" delay={220}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/6 px-5 py-4">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-300">
-                <History className="h-4 w-4" />
-              </span>
+              <History className="h-4.5 w-4.5 shrink-0 text-cyan-300" />
               <div>
                 <h3 className="text-sm font-semibold text-white">{t('page.history.title')}</h3>
                 <p className="mt-0.5 text-xs text-slate-500">
@@ -608,9 +606,9 @@ export default function SimulationPage() {
                     setHistoryPage(1)
                   }}
                 >
-                  <option value="" className="bg-[#0b1224]">{t('page.history.allStatuses')}</option>
+                  <option value="" className="bg-[#0D1013]">{t('page.history.allStatuses')}</option>
                   {(['PENDING', 'RUNNING', 'COMPLETED', 'STOPPED', 'FAILED'] as RunStatus[]).map((st) => (
-                    <option key={st} value={st} className="bg-[#0b1224]">{st}</option>
+                    <option key={st} value={st} className="bg-[#0D1013]">{st}</option>
                   ))}
                 </SelectInput>
               </div>
@@ -622,9 +620,9 @@ export default function SimulationPage() {
                     setHistoryPage(1)
                   }}
                 >
-                  <option value="" className="bg-[#0b1224]">{t('page.history.allPatterns')}</option>
+                  <option value="" className="bg-[#0D1013]">{t('page.history.allPatterns')}</option>
                   {ALL_FILTER_PATTERNS.map((p) => (
-                    <option key={p} value={p} className="bg-[#0b1224]">{p}</option>
+                    <option key={p} value={p} className="bg-[#0D1013]">{p}</option>
                   ))}
                 </SelectInput>
               </div>
@@ -636,9 +634,9 @@ export default function SimulationPage() {
                     setHistoryPage(1)
                   }}
                 >
-                  <option value="" className="bg-[#0b1224]">{t('page.history.allServers')}</option>
+                  <option value="" className="bg-[#0D1013]">{t('page.history.allServers')}</option>
                   {servers.map((s) => (
-                    <option key={s.id} value={s.id} className="bg-[#0b1224]">{s.domain}</option>
+                    <option key={s.id} value={s.id} className="bg-[#0D1013]">{s.domain}</option>
                   ))}
                 </SelectInput>
               </div>

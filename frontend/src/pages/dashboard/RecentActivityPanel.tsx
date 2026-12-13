@@ -39,9 +39,7 @@ export default function RecentActivityPanel({
     <Card accent className="p-5 sm:p-6" delay={200}>
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300">
-            <Activity className="h-4.5 w-4.5" />
-          </div>
+          <Activity className="h-4.5 w-4.5 shrink-0 text-cyan-300" />
           <div>
             <h3 className="text-sm font-semibold text-white sm:text-base">{t('recentActivity.title')}</h3>
             <p className="text-xs text-slate-400">{t('recentActivity.subtitle')}</p>

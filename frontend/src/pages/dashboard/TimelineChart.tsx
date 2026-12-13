@@ -18,12 +18,12 @@ import { cn, formatNumber } from '../../utils/format'
 type SeriesKey = 'total' | 'allowed' | 'blocked' | 'challenged' | 'rateLimited' | 'monitored'
 
 const SERIES_CONFIG: Array<{ key: SeriesKey; color: string }> = [
-  { key: 'total', color: '#38BDF8' },
-  { key: 'allowed', color: '#00F5A0' },
-  { key: 'blocked', color: '#fb7185' },
+  { key: 'total', color: '#0E7490' },
+  { key: 'allowed', color: '#0E7490' },
+  { key: 'blocked', color: '#F6AEA9' },
   { key: 'challenged', color: '#818cf8' },
-  { key: 'rateLimited', color: '#fbbf24' },
-  { key: 'monitored', color: '#22d3ee' },
+  { key: 'rateLimited', color: '#FDE293' },
+  { key: 'monitored', color: '#0E7490' },
 ]
 
 function formatTick(iso: string, range: DashboardRange): string {
@@ -72,10 +72,8 @@ export default function TimelineChart({
   return (
     <Card accent className="p-5 sm:p-6" delay={100}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300">
-            <BarChart3 className="h-5 w-5" />
-          </div>
+        <div className="flex items-center gap-2.5">
+          <BarChart3 className="h-5 w-5 shrink-0 text-cyan-300" />
           <div>
             <h3 className="text-sm font-semibold text-white sm:text-base">{t('timeline.title')}</h3>
             <p className="mt-0.5 text-xs text-slate-400">
@@ -99,7 +97,7 @@ export default function TimelineChart({
             >
               <span
                 className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: active[s.key] ? s.color : '#475569' }}
+                style={{ backgroundColor: active[s.key] ? s.color : '#5F6368' }}
               />
               {s.label}
             </button>
@@ -129,16 +127,16 @@ export default function TimelineChart({
               <XAxis
                 dataKey="time"
                 tickFormatter={(v) => formatTick(String(v), range)}
-                stroke="#64748b"
+                stroke="#9AA0A6"
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
                 minTickGap={24}
               />
-              <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} />
+              <YAxis stroke="#9AA0A6" fontSize={11} tickLine={false} axisLine={false} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#0A0F1D',
+                  backgroundColor: '#0D1013',
                   borderColor: 'rgba(255,255,255,0.12)',
                   borderRadius: '12px',
                   fontSize: '12px',

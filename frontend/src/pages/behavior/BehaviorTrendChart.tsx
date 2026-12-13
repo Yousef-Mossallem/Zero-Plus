@@ -34,12 +34,12 @@ type MetricKey =
   | 'avgSessionDurationMs'
 
 const METRICS: Array<{ key: MetricKey; color: string }> = [
-  { key: 'visitCount', color: '#38BDF8' },
-  { key: 'pageViewCount', color: '#00F5A0' },
+  { key: 'visitCount', color: '#0E7490' },
+  { key: 'pageViewCount', color: '#0E7490' },
   { key: 'uniqueVisitorCount', color: '#818cf8' },
-  { key: 'bounceRatePercent', color: '#fbbf24' },
-  { key: 'returningVisitCount', color: '#22d3ee' },
-  { key: 'avgSessionDurationMs', color: '#fb7185' },
+  { key: 'bounceRatePercent', color: '#FDE293' },
+  { key: 'returningVisitCount', color: '#0E7490' },
+  { key: 'avgSessionDurationMs', color: '#F6AEA9' },
 ]
 
 export default function BehaviorTrendChart({
@@ -66,10 +66,8 @@ export default function BehaviorTrendChart({
   return (
     <Card accent className="p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300">
-            <TrendingUp className="h-5 w-5" />
-          </div>
+        <div className="flex items-center gap-2.5">
+          <TrendingUp className="h-5 w-5 shrink-0 text-cyan-300" />
           <div>
             <h3 className="text-sm font-semibold text-white sm:text-base">{t('trend.title')}</h3>
             <p className="mt-0.5 text-xs text-slate-400">{t('trend.subtitle')}</p>
@@ -120,11 +118,11 @@ export default function BehaviorTrendChart({
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
-                <XAxis dataKey="day" stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} />
+                <XAxis dataKey="day" stroke="#9AA0A6" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke="#9AA0A6" fontSize={11} tickLine={false} axisLine={false} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#0A0F1D',
+                    backgroundColor: '#0D1013',
                     borderColor: 'rgba(255,255,255,0.12)',
                     borderRadius: '12px',
                     fontSize: '12px',

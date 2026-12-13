@@ -57,14 +57,14 @@ export default function NotificationItem({
       {/* عقدة التايم لاين */}
       <span
         className={cn(
-          'relative z-10 mt-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-[#0a0f1d]',
+          'relative z-10 mt-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-[#0D1013]',
           highlighted ? visual.ring : 'border-white/10',
           visual.iconCls,
         )}
       >
         <Icon className="h-4.5 w-4.5" />
         {highlighted && (
-          <span className={cn('absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#0a0f1d]', visual.accent)} />
+          <span className={cn('absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#0D1013]', visual.accent)} />
         )}
       </span>
 

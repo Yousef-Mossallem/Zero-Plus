@@ -454,9 +454,7 @@ export default function OrganizationsPage() {
                         onClick={() => navigate(l.path)}
                         className="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-white/5"
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-300">
-                          <l.icon className="h-4 w-4" />
-                        </span>
+                        <l.icon className="h-4 w-4 shrink-0 text-cyan-300" />
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-medium text-white">{l.label}</span>
                           <span className="block truncate text-xs text-slate-500">{l.hint}</span>

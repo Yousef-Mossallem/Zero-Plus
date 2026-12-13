@@ -228,11 +228,11 @@ export default function AcceptInvitePage() {
   // ----------------------------------------------------------------
 
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#05070f] px-4 py-12 text-white">
+    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#0D1013] px-4 py-12 text-white">
       <LanguageSwitcher className="absolute inset-e-4 top-4 z-20" />
 
       {/* Background glows */}
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-[#0b1224] via-[#05070f] to-[#02040a]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-[#0D1013] via-[#0D1013] to-[#040705]" />
         <div className="pointer-events-none absolute -left-40 top-1/4 h-80 w-80 rounded-full bg-cyan-500/10 blur-[100px]" />
         <div className="pointer-events-none absolute -right-40 bottom-1/4 h-72 w-72 rounded-full bg-indigo-600/10 blur-[90px]" />
 

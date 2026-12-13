@@ -209,14 +209,11 @@ export default function NotificationsPage() {
           <Card accent className="p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <span
-                  className={cn(
-                    'flex h-10 w-10 items-center justify-center rounded-xl',
-                    live ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400',
-                  )}
-                >
-                  {live ? <Radio className="h-5 w-5" /> : <WifiOff className="h-5 w-5" />}
-                </span>
+                {live ? (
+                  <Radio className="h-5 w-5 shrink-0 text-emerald-400" />
+                ) : (
+                  <WifiOff className="h-5 w-5 shrink-0 text-amber-400" />
+                )}
                 <div>
                   <p className="text-sm font-semibold text-white">{conn.text}</p>
                   <p className="text-xs text-slate-500">{conn.hint}</p>

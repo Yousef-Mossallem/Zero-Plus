@@ -179,10 +179,10 @@ export function ServerCard({
         {/* ---------- Header ---------- */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 text-cyan-300">
+            <div className="relative flex shrink-0 items-center justify-center text-cyan-300">
               <ServerIcon className="h-5 w-5" />
               {server.status === 'ONLINE' && (
-                <span className="zp-anim-pulse-ring absolute -end-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400" />
+                <span className="zp-anim-pulse-ring absolute -end-1 -top-1 h-2 w-2 rounded-full bg-emerald-400" />
               )}
             </div>
             <div className="min-w-0">

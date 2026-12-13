@@ -83,7 +83,7 @@ const STATUS_TABS = [
 ] as const satisfies readonly { label: string; value: InviteStatus | '' }[]
 
 const selectCls =
-  'w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none focus:border-cyan-500/50 disabled:opacity-50 [&>option]:bg-[#0b1224]'
+  'w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none focus:border-cyan-500/50 disabled:opacity-50 [&>option]:bg-[#0D1013]'
 
 const numberCls =
   'w-full rounded-xl border border-white/10 bg-white/3 px-4 py-2.5 text-sm text-white outline-none focus:border-cyan-500/50 disabled:opacity-50'

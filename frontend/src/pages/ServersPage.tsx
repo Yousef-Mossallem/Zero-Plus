@@ -551,9 +551,7 @@ export default function ServersPage() {
       {summary && attention > 0 && status === '' && (
         <div className="zp-anim-fade-up flex flex-col gap-3 rounded-2xl border border-rose-500/25 bg-rose-500/6 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300">
-              <AlertTriangle className="h-5 w-5" />
-            </span>
+            <AlertTriangle className="h-5 w-5 shrink-0 text-rose-300" />
             <p className="text-sm text-rose-100">
               <Trans
                 ns="servers"
@@ -695,8 +693,8 @@ export default function ServersPage() {
             className="lg:w-40"
           >
             <option value="">{t('page.filters.allModes')}</option>
-            <option value="PROTECT" className="bg-[#0b1224]">{t('mode.PROTECT')}</option>
-            <option value="MONITOR_ONLY" className="bg-[#0b1224]">{t('mode.MONITOR_ONLY')}</option>
+            <option value="PROTECT" className="bg-[#0D1013]">{t('mode.PROTECT')}</option>
+            <option value="MONITOR_ONLY" className="bg-[#0D1013]">{t('mode.MONITOR_ONLY')}</option>
           </SelectInput>
           <SelectInput
             value={setupFilter}
@@ -708,8 +706,8 @@ export default function ServersPage() {
             className="lg:w-40"
           >
             <option value="">{t('page.filters.allSetupModes')}</option>
-            <option value="ORIGIN" className="bg-[#0b1224]">{t('card.setupMode.ORIGIN')}</option>
-            <option value="GUARD" className="bg-[#0b1224]">{t('card.setupMode.GUARD')}</option>
+            <option value="ORIGIN" className="bg-[#0D1013]">{t('card.setupMode.ORIGIN')}</option>
+            <option value="GUARD" className="bg-[#0D1013]">{t('card.setupMode.GUARD')}</option>
           </SelectInput>
           {setupFilter !== 'ORIGIN' && (
             <SelectInput
@@ -721,8 +719,8 @@ export default function ServersPage() {
               className="lg:w-44"
             >
               <option value="">{t('page.filters.anyTunnel')}</option>
-              <option value="true" className="bg-[#0b1224]">{t('page.filters.tunnelUp')}</option>
-              <option value="false" className="bg-[#0b1224]">{t('page.filters.tunnelDown')}</option>
+              <option value="true" className="bg-[#0D1013]">{t('page.filters.tunnelUp')}</option>
+              <option value="false" className="bg-[#0D1013]">{t('page.filters.tunnelDown')}</option>
             </SelectInput>
           )}
           <SelectInput
@@ -734,8 +732,8 @@ export default function ServersPage() {
             className="lg:w-44"
           >
             <option value="">{t('page.filters.anyDns')}</option>
-            <option value="true" className="bg-[#0b1224]">{t('page.filters.verified')}</option>
-            <option value="false" className="bg-[#0b1224]">{t('page.filters.notVerified')}</option>
+            <option value="true" className="bg-[#0D1013]">{t('page.filters.verified')}</option>
+            <option value="false" className="bg-[#0D1013]">{t('page.filters.notVerified')}</option>
           </SelectInput>
           <SelectInput
             value={sort}
@@ -746,7 +744,7 @@ export default function ServersPage() {
             className="col-span-2 lg:col-span-1 lg:w-44"
           >
             {SORT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value} className="bg-[#0b1224]">
+              <option key={o.value} value={o.value} className="bg-[#0D1013]">
                 {t(o.labelKey as never)}
               </option>
             ))}

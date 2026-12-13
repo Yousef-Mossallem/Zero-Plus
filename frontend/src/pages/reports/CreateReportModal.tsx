@@ -173,7 +173,7 @@ export default function CreateReportModal({
           <SelectInput value={serverId} disabled={busy} onChange={(e) => setServerId(e.target.value)}>
             <option value="">{t('reports:page.allServers', 'All servers')}</option>
             {servers.map((s) => (
-              <option key={s.id} value={s.id} className="bg-[#0b1224]">{s.domain}</option>
+              <option key={s.id} value={s.id} className="bg-[#0D1013]">{s.domain}</option>
             ))}
           </SelectInput>
         </Field>

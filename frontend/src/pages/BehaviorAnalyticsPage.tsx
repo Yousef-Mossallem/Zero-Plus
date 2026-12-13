@@ -247,7 +247,7 @@ export default function BehaviorAnalyticsPage() {
           <Card className="p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex rounded-xl border border-white/10 bg-[#0A0F1D]/80 p-1">
+                <div className="flex rounded-xl border border-white/10 bg-[#0D1013]/80 p-1">
                   {(['7d', '30d', '90d', 'custom'] as RangePreset[]).map((p) => (
                     <button
                       key={p}
@@ -255,7 +255,7 @@ export default function BehaviorAnalyticsPage() {
                       onClick={() => applyPreset(p)}
                       className={cn(
                         'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
-                        preset === p ? 'bg-[#38BDF8]/20 text-[#38BDF8]' : 'text-slate-400 hover:text-white',
+                        preset === p ? 'bg-[#0E7490]/20 text-[#0E7490]' : 'text-slate-400 hover:text-white',
                       )}
                     >
                       {t(`filters.presets.${p}` as never)}
@@ -303,7 +303,7 @@ export default function BehaviorAnalyticsPage() {
                     onChange={(e) => setFilters((f) => ({ ...f, limit: Number(e.target.value) || 20 }))}
                   >
                     {[10, 20, 50, 100].map((n) => (
-                      <option key={n} value={n} className="bg-[#0b1224]">
+                      <option key={n} value={n} className="bg-[#0D1013]">
                         {t('filters.limitOpt', { n })}
                       </option>
                     ))}

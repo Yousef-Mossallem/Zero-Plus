@@ -53,5 +53,12 @@
         "refund": "Refund Policy"
       }
     }
+  },
+  "command": {
+    "open": "Quick jump",
+    "placeholder": "Search pages, modules, actions…",
+    "empty": "No matching module",
+    "navigate": "Navigate",
+    "close": "Close"
   }
 }

@@ -116,10 +116,10 @@
     },
     "globalMap": {
       "badge": "Globale Bedrohungstelemetrie",
-      "title": "Globale Live-DDoS-Karte",
-      "description": "Verfolgen Sie weltweite DDoS-Angriffsvektoren in Echtzeit rund um den Globus.",
-      "cardTitle": "NETSCOUT Cyber Threat Horizon",
-      "cardSubtitle": "Weltweiter Live-Stream von DDoS-Angriffsaktivitäten",
+      "title": "Globale Edge-Last, live",
+      "description": "Traffic und Mitigierungsdruck im Zero-Plus-Anycast-Netz, alle paar Sekunden aktualisiert.",
+      "cardTitle": "Edge-Traffic nach Region",
+      "cardSubtitle": "Live-Last über das Zero-Plus-Anycast-Netz (L3/L4/L7)",
       "liveBadge": "Live",
       "reload": "Neu laden",
       "expand": "Vergrößern",
@@ -127,7 +127,7 @@
       "openExternal": "Vollbild öffnen",
       "loading": "Verbindung zur globalen Bedrohungstelemetrie...",
       "sourceNote": "Quelle: NETSCOUT Cyber Threat Horizon (horizon.netscout.com)",
-      "fallbackHint": "Durch Browser-Richtlinie blockiert? Direkt öffnen →"
+      "fallbackHint": "Öffentliche Karte öffnen →"
     }
   },
   "about": {

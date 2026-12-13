@@ -116,10 +116,10 @@
     },
     "globalMap": {
       "badge": "المرصد العالمي للتهديدات",
-      "title": "خريطة هجمات الـ DDoS العالمية المباشرة",
-      "description": "تابع حركة الهجمات السيبرانية وهجمات حجب الخدمة حول العالم لحظة بلحظة.",
-      "cardTitle": "NETSCOUT Cyber Threat Horizon",
-      "cardSubtitle": "بث مباشر لنشاط هجمات الـ DDoS العالمية في الوقت الفعلي",
+      "title": "الحمل العالمي على الحافة، مباشرةً",
+      "description": "حركة المرور وضغط التخفيف عبر شبكة Zero Plus، محدّثة كل بضع ثوانٍ.",
+      "cardTitle": "حركة المرور حسب المنطقة",
+      "cardSubtitle": "حمل حي على شبكة Zero Plus عبر بروتوكولات L3/L4/L7",
       "liveBadge": "بث مباشر",
       "reload": "إعادة تحميل",
       "expand": "تكبير",
@@ -127,7 +127,7 @@
       "openExternal": "فتح الخريطة كاملة",
       "loading": "جاري الاتصال بخريطة التهديدات العالمية...",
       "sourceNote": "المصدر: NETSCOUT Cyber Threat Horizon (horizon.netscout.com)",
-      "fallbackHint": "لم تظهر الخريطة بسبب سياسة الحماية في المتصفح؟ افتحها مباشرة ←"
+      "fallbackHint": "افتح الخريطة العامة ←"
     }
   },
   "about": {

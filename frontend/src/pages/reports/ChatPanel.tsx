@@ -1,18 +1,16 @@
 // frontend/src/pages/reports/ChatPanel.tsx
 // ==================================================================
 // شات التقارير (مساعد Gemini) → POST /reports/chat
-//   body: { message, messages (السجل), includeContext (افتراضي true), serverId? }
-//   رد:   data.reply (+ model, tokensUsed)
-// قيود الباك: الرسالة ≤ 4000 حرف • السجل ≤ 40 رسالة (~48 ألف حرف)
-// includeContext=true: الباك بيبعت إحصائيات آخر 7 أيام لـ Gemini (من غير Origin IP أو أسرار).
-// مفتاح Gemini موجود في الباك بس، والفرونت مابيبعتش أي مفتاح.
+// مطوّر بأسلوب OrbUI (AiOrb) + affectUI (thinking shimmer, streaming reveal,
+// context source chips, model/tokens metadata, copy reply)
 // ==================================================================
 
 import { useEffect, useRef, useState } from 'react'
-import { Bot, Send, Sparkles, Trash2, User } from 'lucide-react'
+import { Check, Copy, Database, Send, Trash2, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '../../components/ui/Toast'
+import AiOrb, { type AiOrbState } from '../../components/ui/AiOrb'
 import { Button, Card, SelectInput, Toggle } from '../../components/ui/kit'
 import { parseApiError } from '../../services/apiError'
 import { chatWithReports, type ChatMessage } from '../../services/reportsService'
@@ -20,11 +18,30 @@ import type { Server } from '../../services/serversService'
 import { cn } from '../../utils/format'
 import Markdown from './Markdown'
 
-const MAX_MESSAGE = 4000 // CHAT_MAX_MESSAGE_LENGTH
-const MAX_HISTORY = 40 // CHAT_MAX_HISTORY_MESSAGES
-const MAX_HISTORY_CHARS = 48_000 // CHAT_MAX_HISTORY_CHARS
+const MAX_MESSAGE = 4000
+const MAX_HISTORY = 40
+const MAX_HISTORY_CHARS = 48_000
 
-/** بنقص السجل من الأقدم عشان نفضل جوه حدود الباك */
+const THINKING_STEPS_EN = [
+  'Analyzing security context…',
+  'Reviewing traffic patterns…',
+  'Synthesizing insights…',
+]
+const THINKING_STEPS_AR = [
+  'جاري تحليل السياق الأمني…',
+  'مراجعة أنماط حركة المرور…',
+  'صياغة الإجابة والتوصيات…',
+]
+
+interface RichMessage extends ChatMessage {
+  meta?: {
+    model?: string
+    tokensUsed?: number
+    contextUsed?: boolean
+    serverLabel?: string
+  }
+}
+
 function trimHistory(history: ChatMessage[]): ChatMessage[] {
   let out = history.slice(-MAX_HISTORY)
   let chars = out.reduce((n, m) => n + m.content.length, 0)
@@ -36,13 +53,19 @@ function trimHistory(history: ChatMessage[]): ChatMessage[] {
 }
 
 export default function ChatPanel({ servers }: { servers: Server[] }) {
-  const { t } = useTranslation(['reports', 'common'])
+  const { t, i18n } = useTranslation(['reports', 'common'])
+  const isAr = i18n.language?.startsWith('ar')
   const toast = useToast()
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+
+  const [messages, setMessages] = useState<RichMessage[]>([])
   const [input, setInput] = useState('')
   const [includeContext, setIncludeContext] = useState(true)
   const [serverId, setServerId] = useState('')
   const [sending, setSending] = useState(false)
+  const [thinkingIdx, setThinkingIdx] = useState(0)
+  const [streamingIdx, setStreamingIdx] = useState<number | null>(null)
+  const [streamText, setStreamText] = useState('')
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
 
@@ -52,10 +75,55 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
     t('reports:chat.suggestions.policies', 'What policy changes do you recommend?'),
   ]
 
-  // سكرول لآخر رسالة
+  const thinkingSteps = isAr ? THINKING_STEPS_AR : THINKING_STEPS_EN
+  const orbState: AiOrbState = sending ? 'thinking' : streamingIdx !== null ? 'responding' : 'idle'
+
+  useEffect(() => {
+    if (!sending) {
+      setThinkingIdx(0)
+      return
+    }
+    const id = setInterval(() => setThinkingIdx((i) => (i + 1) % thinkingSteps.length), 1600)
+    return () => clearInterval(id)
+  }, [sending, thinkingSteps.length])
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages, sending])
+  }, [messages, sending, streamText])
+
+  // affectUI-style smooth reveal for the latest assistant reply
+  const revealReply = (fullText: string, index: number) => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduced || fullText.length > 2600) {
+      setStreamingIdx(null)
+      setStreamText('')
+      return
+    }
+    setStreamingIdx(index)
+    setStreamText('')
+    let pos = 0
+    const stepSize = Math.max(4, Math.ceil(fullText.length / 80))
+    const id = setInterval(() => {
+      pos += stepSize
+      if (pos >= fullText.length) {
+        setStreamText(fullText)
+        setStreamingIdx(null)
+        clearInterval(id)
+      } else {
+        setStreamText(fullText.slice(0, pos))
+      }
+    }, 18)
+  }
+
+  const copyMessage = async (text: string, idx: number) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedIdx(idx)
+      setTimeout(() => setCopiedIdx((c) => (c === idx ? null : c)), 1800)
+    } catch {
+      /* ignore */
+    }
+  }
 
   const send = async (text: string) => {
     const message = text.trim()
@@ -67,7 +135,10 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
 
     setError(null)
     setInput('')
-    const history = trimHistory(messages)
+    setStreamingIdx(null)
+    const history = trimHistory(messages.map(({ role, content }) => ({ role, content })))
+    const selectedDomain = serverId ? servers.find((s) => s.id === serverId)?.domain : undefined
+
     setMessages((m) => [...m, { role: 'user', content: message }])
     setSending(true)
 
@@ -78,12 +149,25 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
         includeContext,
         ...(serverId && { serverId }),
       })
-      setMessages((m) => [...m, { role: 'assistant', content: res.reply }])
+      const assistantMsg: RichMessage = {
+        role: 'assistant',
+        content: res.reply,
+        meta: {
+          model: res.model,
+          tokensUsed: res.tokensUsed ?? undefined,
+          contextUsed: includeContext,
+          serverLabel: selectedDomain,
+        },
+      }
+      setMessages((m) => {
+        const next = [...m, assistantMsg]
+        revealReply(res.reply, next.length - 1)
+        return next
+      })
     } catch (err) {
       const parsed = parseApiError(err)
       setError(parsed.message)
       toast.error(t('reports:toast.chatFailed', 'The assistant could not answer'), parsed.message)
-      // بنرجّع رسالة المستخدم في الـ input عشان يعيد المحاولة من غير ما يكتبها تاني
       setMessages((m) => m.slice(0, -1))
       setInput(message)
     } finally {
@@ -92,53 +176,67 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
   }
 
   return (
-    <Card className="flex h-[640px] flex-col overflow-hidden" accent>
-      {/* ---------- الإعدادات ---------- */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-white/6 px-5 py-3.5">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-300">
-            <Sparkles className="h-4 w-4" />
-          </span>
+    <Card className="zp-beam-line flex h-[660px] flex-col overflow-hidden" accent>
+      {/* ---------- Header ---------- */}
+      <div className="flex flex-wrap items-center gap-3 border-b border-white/6 bg-white/[0.015] px-5 py-3.5">
+        <div className="flex items-center gap-3">
+          <AiOrb state={orbState} size="sm" />
           <div>
             <p className="text-sm font-semibold text-white">{t('reports:chat.title', 'Security assistant')}</p>
-            <p className="text-[11px] text-slate-500">{t('reports:chat.subtitle', 'Ask about your traffic, attacks and policies')}</p>
+            <p className="text-[11px] text-slate-500">
+              {sending
+                ? thinkingSteps[thinkingIdx]
+                : t('reports:chat.subtitle', 'Ask about your traffic, attacks and policies')}
+            </p>
           </div>
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-3">
+        <div className="ms-auto flex flex-wrap items-center gap-3">
           <SelectInput value={serverId} onChange={(e) => setServerId(e.target.value)} className="w-40 py-1.5 text-xs">
             <option value="">{t('reports:page.allServers', 'All servers')}</option>
             {servers.map((s) => (
-              <option key={s.id} value={s.id} className="bg-[#0b1224]">{s.domain}</option>
+              <option key={s.id} value={s.id} className="bg-[#0D1013]">{s.domain}</option>
             ))}
           </SelectInput>
-          <label className="flex items-center gap-2 text-xs text-slate-400" title={t('reports:chat.useMyDataTip', 'Send 7-day statistics to the assistant (no origin IPs or secrets)')}>
+          <label
+            className="flex items-center gap-2 text-xs text-slate-400"
+            title={t('reports:chat.useMyDataTip', 'Send 7-day statistics to the assistant (no origin IPs or secrets)')}
+          >
             {t('reports:chat.useMyData', 'Use my data')}
             <Toggle checked={includeContext} onChange={setIncludeContext} label={t('reports:chat.includeContext', 'Include context')} />
           </label>
           {messages.length > 0 && (
-            <Button size="sm" variant="ghost" icon={Trash2} onClick={() => { setMessages([]); setError(null) }}>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={Trash2}
+              onClick={() => {
+                setMessages([])
+                setStreamingIdx(null)
+                setError(null)
+              }}
+            >
               {t('reports:chat.clear', 'Clear')}
             </Button>
           )}
         </div>
       </div>
 
-      {/* ---------- الرسائل ---------- */}
+      {/* ---------- Messages ---------- */}
       <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
-            <span className="zp-anim-pulse-ring flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-400/10 text-cyan-300">
-              <Bot className="h-7 w-7" />
-            </span>
-            <p className="mt-4 text-base font-semibold text-white">{t('reports:chat.welcomeTitle', 'How can I help?')}</p>
-            <p className="mt-1 max-w-sm text-sm text-slate-500">{t('reports:chat.welcomeDesc', 'Pick a question or write your own.')}</p>
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <AiOrb state="idle" size="lg" />
+            <p className="mt-5 text-base font-semibold text-white">{t('reports:chat.welcomeTitle', 'How can I help?')}</p>
+            <p className="mt-1 max-w-sm text-sm text-slate-500">
+              {t('reports:chat.welcomeDesc', 'Pick a question or write your own.')}
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
               {SUGGESTIONS.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => void send(s)}
-                  className="rounded-xl border border-white/10 bg-white/3 px-3.5 py-2 text-xs text-slate-300 hover:border-cyan-400/30 hover:text-cyan-200"
+                  className="zp-card-interactive rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs text-slate-300 hover:text-cyan-200"
                 >
                   {s}
                 </button>
@@ -146,35 +244,94 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
             </div>
           </div>
         ) : (
-          messages.map((m, i) => (
-            <div key={i} className={cn('zp-anim-fade-up flex gap-3', m.role === 'user' && 'flex-row-reverse')}>
-              <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-                m.role === 'user' ? 'bg-indigo-500/15 text-indigo-300' : 'bg-cyan-500/10 text-cyan-300')}>
-                {m.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
-              </span>
-              <div className={cn('max-w-[85%] rounded-2xl px-4 py-2.5',
-                m.role === 'user' ? 'bg-indigo-500/12 text-sm text-slate-100' : 'border border-white/8 bg-white/3')}>
-                {m.role === 'user' ? <p dir="auto" className="whitespace-pre-wrap text-sm">{m.content}</p> : <Markdown source={m.content} />}
+          messages.map((m, i) => {
+            const isStreamingThis = streamingIdx === i
+            const shownContent = isStreamingThis ? streamText : m.content
+            return (
+              <div key={i} className={cn('zp-anim-fade-up flex gap-3', m.role === 'user' && 'flex-row-reverse')}>
+                {m.role === 'user' ? (
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-300">
+                    <User className="h-4 w-4" />
+                  </span>
+                ) : (
+                  <AiOrb state={isStreamingThis ? 'responding' : 'idle'} size="sm" />
+                )}
+
+                <div className={cn('max-w-[85%] space-y-1.5', m.role === 'user' && 'items-end')}>
+                  <div
+                    className={cn(
+                      'rounded-2xl px-4 py-2.5',
+                      m.role === 'user'
+                        ? 'bg-indigo-500/14 text-sm text-slate-100'
+                        : 'border border-white/8 bg-white/[0.03]',
+                    )}
+                  >
+                    {m.role === 'user' ? (
+                      <p dir="auto" className="whitespace-pre-wrap text-sm">{m.content}</p>
+                    ) : (
+                      <>
+                        <Markdown source={shownContent} />
+                        {isStreamingThis && (
+                          <span className="ms-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-sm bg-cyan-300 align-middle" />
+                        )}
+                      </>
+                    )}
+                  </div>
+
+                  {/* affectUI context sources & copy action */}
+                  {m.role === 'assistant' && !isStreamingThis && (
+                    <div className="flex flex-wrap items-center gap-2 px-1 text-[10px] text-slate-500">
+                      {m.meta?.contextUsed && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/20 bg-cyan-500/8 px-2 py-0.5 text-cyan-300/90">
+                          <Database className="h-2.5 w-2.5" />
+                          {m.meta.serverLabel ? `${m.meta.serverLabel} · 7d` : '7d org context'}
+                        </span>
+                      )}
+                      {m.meta?.model && <span className="font-mono">{m.meta.model}</span>}
+                      {typeof m.meta?.tokensUsed === 'number' && (
+                        <span className="font-mono">{m.meta.tokensUsed} tok</span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void copyMessage(m.content, i)}
+                        className="inline-flex items-center gap-1 text-slate-400 transition hover:text-cyan-300"
+                      >
+                        {copiedIdx === i ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                        {copiedIdx === i ? (isAr ? 'تم النسخ' : 'Copied') : (isAr ? 'نسخ' : 'Copy')}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ))
+            )
+          })
         )}
 
+        {/* affectUI Thinking State */}
         {sending && (
-          <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-300"><Bot className="h-4 w-4" /></span>
-            <div className="flex gap-1.5 rounded-2xl border border-white/8 bg-white/3 px-4 py-3">
-              {[0, 1, 2].map((d) => (
-                <span key={d} className="h-1.5 w-1.5 animate-bounce rounded-full bg-cyan-300" style={{ animationDelay: `${d * 120}ms` }} />
-              ))}
+          <div className="zp-anim-fade-up flex items-center gap-3">
+            <AiOrb state="thinking" size="sm" />
+            <div className="flex items-center gap-3 rounded-2xl border border-cyan-500/20 bg-cyan-500/[0.05] px-4 py-2.5">
+              <span className="zp-thinking-shimmer text-xs font-medium">
+                {thinkingSteps[thinkingIdx]}
+              </span>
+              <div className="flex gap-1">
+                {[0, 1, 2].map((d) => (
+                  <span
+                    key={d}
+                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-cyan-300"
+                    style={{ animationDelay: `${d * 130}ms` }}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         )}
         <div ref={endRef} />
       </div>
 
-      {/* ---------- الإدخال ---------- */}
-      <div className="border-t border-white/6 p-4">
+      {/* ---------- Input ---------- */}
+      <div className="border-t border-white/6 bg-white/[0.015] p-4">
         {error && <p dir="auto" className="mb-2 text-xs text-rose-400">{error}</p>}
         <div className="flex items-end gap-3">
           <textarea
@@ -185,7 +342,6 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
             dir="auto"
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
-              // Enter = إرسال، Shift+Enter = سطر جديد
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault()
                 void send(input)
@@ -198,7 +354,7 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
             {t('reports:chat.send', 'Send')}
           </Button>
         </div>
-        <p className="mt-1.5 text-right text-[11px] text-slate-600">{input.length}/{MAX_MESSAGE}</p>
+        <p className="mt-1.5 text-end text-[11px] text-slate-600">{input.length}/{MAX_MESSAGE}</p>
       </div>
     </Card>
   )

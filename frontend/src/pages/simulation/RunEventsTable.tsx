@@ -115,9 +115,9 @@ export default function RunEventsTable({
               value={decisionFilter}
               onChange={(e) => onDecisionFilter(e.target.value as DecisionFilter | '')}
             >
-              <option value="" className="bg-[#0b1224]">{t('eventsTable.allDecisions')}</option>
+              <option value="" className="bg-[#0D1013]">{t('eventsTable.allDecisions')}</option>
               {DECISIONS.map((d) => (
-                <option key={d} value={d} className="bg-[#0b1224]">
+                <option key={d} value={d} className="bg-[#0D1013]">
                   {d}
                 </option>
               ))}

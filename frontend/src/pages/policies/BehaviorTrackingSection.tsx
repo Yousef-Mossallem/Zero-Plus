@@ -280,7 +280,7 @@ export default function BehaviorTrackingSection({
                   </div>
                   <div
                     dir="ltr"
-                    className="truncate rounded-xl border border-white/10 bg-[#070b16] px-3 py-2 font-mono text-xs text-slate-300"
+                    className="truncate rounded-xl border border-white/10 bg-[#0D1013] px-3 py-2 font-mono text-xs text-slate-300"
                   >
                     {snippet.scriptUrl}
                   </div>
@@ -300,7 +300,7 @@ export default function BehaviorTrackingSection({
                   </div>
                   <pre
                     dir="ltr"
-                    className="overflow-x-auto rounded-xl border border-white/10 bg-[#070b16] p-3 font-mono text-xs text-emerald-300"
+                    className="overflow-x-auto rounded-xl border border-white/10 bg-[#0D1013] p-3 font-mono text-xs text-emerald-300"
                   >
                     {snippet.snippet}
                   </pre>

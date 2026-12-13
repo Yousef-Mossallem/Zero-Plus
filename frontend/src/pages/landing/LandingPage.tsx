@@ -1,16 +1,14 @@
 // frontend/src/pages/landing/LandingPage.tsx
 // ==================================================================
-// الصفحة الرئيسية للموقع التعريفي — UHD Pro Max Edition
-// i18n: كل النصوص من قسم landing.home، والثوابت هنا مفاتيح بس (من غير نصوص).
-// الروابط بتاخد اللغة في أولها، والأسهم بتتعكس في العربي.
-// كل قسم يحتوي على أشكال ورسوم توضيحية أمنية متخصصة ومتحركة (Bespoke Animated Glyphs)
+// الصفحة الرئيسية — نسخة "Atlas" المبسّطة
+// مساحة أكبر، عناصر أقل، ونصوص في أماكن جديدة. لا رسوم زائدة.
 // ==================================================================
 
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
+  ArrowUpRight,
   Layers,
   Fingerprint,
   Network,
@@ -19,81 +17,41 @@ import {
   FileText,
   Check,
   Ban,
-  Shield,
-  Activity,
-  TrendingUp,
-  Users,
-  Lock,
 } from 'lucide-react'
 
 import { toSupported } from '../../i18n/languages'
 import { landingPath } from '../../router/paths'
 import { useAuthStore, selectIsAuthenticated } from '../../store/authStore'
 import LandingLayout from './LandingLayout'
-import { GradientText, SectionHeading, cardClass, Reveal } from './LandingShared'
+import { GradientText, Reveal } from './LandingShared'
 import { useInView } from '../../hooks/useInView'
-import { ZeroLogo } from '../../components/ZeroLogo'
-import { HeroIllustration } from './HeroIllustration'
-import {
-  StatIllustrationAttacks,
-  StatIllustrationIncrease,
-  StatIllustrationThroughput,
-  StatIllustrationPassRate,
-} from './StatsIllustrations'
-import {
-  IllustrationTiered,
-  IllustrationReputation,
-  IllustrationSilent,
-  IllustrationFederated,
-  IllustrationIsolation,
-  IllustrationReports,
-} from './FeatureIllustrations'
-import { PipelineFlowLine, PipelineStageGlyph } from './PipelineIllustration'
-import { ArchitectureBefore, ArchitectureAfter } from './ArchitectureIllustration'
-import { SetupFlowRail } from './SetupIllustration'
-import { LiveDemoScope } from './LiveDemoIllustration'
-import { CtaShieldBackdrop } from './CtaShieldIllustration'
 import LandingGlobalMap from './LandingGlobalMap'
+import GeminiAura from './GeminiAura'
+import Hero3DScene from './Hero3DScene'
+import { DefenseLayers3D, DnsBridge3D, PipelineHelix3D, ShieldVault3D } from './Floating3DShapes'
+import Tilt3DCard from '../../components/ui/Tilt3DCard'
+import MagneticWrapper from '../../components/ui/MagneticButton'
+import RollingNumber from '../../components/ui/RollingNumber'
 
 // ============================================================
-// ثوابت الإحصائيات مع رسوم متحركة مخصصة لكل بطاقة
+// Data (copy only — no decorative assets)
 // ============================================================
-interface StatItem {
-  key: 'attacks' | 'increase' | 'largest' | 'passRate'
-  value: string
-  icon: React.ComponentType<{ className?: string }>
-  color: string
-  Illustration: React.ComponentType
-}
+const STATS = [
+  { key: 'attacks', num: 47.1, decimals: 1, prefix: '', suffix: 'M' },
+  { key: 'increase', num: 121, decimals: 0, prefix: '+', suffix: '%' },
+  { key: 'largest', num: 31.4, decimals: 1, prefix: '', suffix: ' Tbps' },
+  { key: 'passRate', num: 90, decimals: 0, prefix: '~', suffix: '%' },
+] as const
 
-const STATS: StatItem[] = [
-  { key: 'attacks',  value: '47.1M',     icon: Activity,   color: 'cyan',    Illustration: StatIllustrationAttacks },
-  { key: 'increase', value: '+121%',     icon: TrendingUp, color: 'rose',    Illustration: StatIllustrationIncrease },
-  { key: 'largest',  value: '31.4 Tbps', icon: Zap,        color: 'amber',   Illustration: StatIllustrationThroughput },
-  { key: 'passRate', value: '~90%',      icon: Users,      color: 'emerald', Illustration: StatIllustrationPassRate },
-]
+const FEATURES = [
+  { key: 'tiered', icon: Layers },
+  { key: 'reputation', icon: Fingerprint },
+  { key: 'silent', icon: Zap },
+  { key: 'federated', icon: Network },
+  { key: 'isolation', icon: LockKeyhole },
+  { key: 'reports', icon: FileText },
+] as const
 
-// ============================================================
-// ثوابت الميزات مع رسوم توضيحية سيبرانية مخصصة
-// ============================================================
-type FeatureKey = 'tiered' | 'reputation' | 'silent' | 'federated' | 'isolation' | 'reports'
-
-interface FeatureItem {
-  key: FeatureKey
-  icon: React.ComponentType<{ className?: string }>
-  Illustration: React.ComponentType
-}
-
-const FEATURES: FeatureItem[] = [
-  { key: 'tiered',      icon: Layers,      Illustration: IllustrationTiered },
-  { key: 'reputation',  icon: Fingerprint, Illustration: IllustrationReputation },
-  { key: 'silent',      icon: Zap,         Illustration: IllustrationSilent },
-  { key: 'federated',   icon: Network,     Illustration: IllustrationFederated },
-  { key: 'isolation',   icon: LockKeyhole, Illustration: IllustrationIsolation },
-  { key: 'reports',     icon: FileText,    Illustration: IllustrationReports },
-]
-
-// أسماء المراحل أسماء تقنية (بتفضل بالإنجليزي)، والدور بس هو اللي بيتترجم
 const PIPELINE = [
   { key: 'intake', name: 'Intake Classifier' },
   { key: 'baseline', name: 'Baseline Verifier' },
@@ -116,490 +74,375 @@ const DEMO_ROWS = [
 ] as const
 
 // ============================================================
-// Animated Demo Card (قائمة المحاكاة الحية)
+// Product frame — one calm screenshot, nothing floating
 // ============================================================
-function LiveDemoCard() {
+function ProductFrame() {
   const { t } = useTranslation('landing')
-  const [activeRow, setActiveRow] = useState(0)
-
-  useEffect(() => {
-    const id = setInterval(() => setActiveRow((p) => (p + 1) % DEMO_ROWS.length), 2200)
-    return () => clearInterval(id)
-  }, [])
 
   return (
-    <div className={`${cardClass} relative flex h-full flex-col justify-between overflow-hidden p-6 shadow-xl shadow-black/30`}>
-      {/* Top accent line — ثابتة وناعمة */}
-      <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/40 to-transparent" />
-
-      <div>
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="font-semibold text-white">{t('home.demo.title')}</h2>
-          <span className="flex items-center gap-1.5 text-xs text-emerald-400">
-            <span className="relative h-2 w-2">
-              <span className="absolute inset-0 h-2 w-2 rounded-full bg-emerald-400 animate-ping opacity-60" />
-              <span className="relative block h-2 w-2 rounded-full bg-emerald-400" />
-            </span>
-            {t('home.demo.active')}
-          </span>
-        </div>
-
-        <ul className="space-y-3">
-          {DEMO_ROWS.map((row, i) => (
-            <li
-              key={row.key}
-              className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition-all duration-500 ${
-                i === activeRow
-                  ? 'border-cyan-500/40 bg-cyan-500/8 scale-[1.01]'
-                  : 'border-white/6 bg-white/2'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                {i === activeRow && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                )}
-                <span className="text-slate-300">{t(`home.demo.rows.${row.key}` as never)}</span>
-              </div>
-              <span
-                className={`flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-all duration-300 ${
-                  row.allowed
-                    ? 'bg-emerald-500/10 text-emerald-400'
-                    : 'bg-rose-500/10 text-rose-400'
-                } ${i === activeRow ? 'ring-1 ring-inset ring-current' : ''}`}
-              >
-                {row.allowed ? <Check className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
-                {row.allowed ? t('home.demo.allow') : t('home.demo.block')}
-              </span>
-            </li>
-          ))}
-        </ul>
+    <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-900 shadow-[0_60px_140px_-80px_rgba(0,0,0,1)]">
+      <div className="flex h-11 items-center justify-between border-b border-white/[0.06] px-5">
+        <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500">
+          Zero Plus edge
+        </span>
+        <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-emerald-400/90">
+          <span className="h-1 w-1 rounded-full bg-emerald-400" />
+          live
+        </span>
       </div>
 
-      {/* Progress bar */}
-      <div className="mt-6 h-0.5 overflow-hidden rounded-full bg-white/5">
-        <div
-          className="h-full bg-linear-to-r from-cyan-400 via-emerald-400 to-blue-500 transition-all duration-300"
-          style={{ width: `${((activeRow + 1) / DEMO_ROWS.length) * 100}%` }}
-        />
+      <div className="grid lg:grid-cols-[1.35fr_1fr]">
+        {/* chart */}
+        <div className="p-6 sm:p-8">
+          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500">
+            requests / minute
+          </p>
+          <p className="mt-2 font-display text-[34px] font-normal leading-none tracking-[-0.03em] text-white sm:text-[42px]" dir="ltr">
+            <RollingNumber value={2418905} durationMs={1100} />
+          </p>
+
+          <svg viewBox="0 0 360 90" className="mt-8 h-24 w-full" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="pf-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#0E7490" stopOpacity="0.26" />
+                <stop offset="100%" stopColor="#0E7490" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="pf-line" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#155E75" />
+                <stop offset="55%" stopColor="#3FC1D1" />
+                <stop offset="100%" stopColor="#4285F4" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0 66 L24 60 L48 63 L72 50 L96 55 L120 42 L144 48 L168 33 L192 40 L216 27 L240 34 L264 22 L288 30 L312 17 L336 24 L360 14 L360 90 L0 90 Z"
+              fill="url(#pf-fill)"
+            />
+            <path
+              d="M0 66 L24 60 L48 63 L72 50 L96 55 L120 42 L144 48 L168 33 L192 40 L216 27 L240 34 L264 22 L288 30 L312 17 L336 24 L360 14"
+              fill="none"
+              stroke="url(#pf-line)"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+
+        {/* decisions */}
+        <div className="border-t border-white/[0.06] p-6 sm:p-8 lg:border-s lg:border-t-0">
+          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500">
+            latest decisions
+          </p>
+          <ul className="mt-4 space-y-3">
+            {DEMO_ROWS.slice(0, 3).map((row) => (
+              <li key={row.key} className="flex items-center justify-between gap-3">
+                <span className="truncate text-[12px] text-slate-300">
+                  {t(`home.demo.rows.${row.key}` as never)}
+                </span>
+                <span
+                  className={`flex shrink-0 items-center gap-1 font-mono text-[9px] font-semibold uppercase ${
+                    row.allowed ? 'text-emerald-400' : 'text-rose-400'
+                  }`}
+                >
+                  {row.allowed ? <Check className="h-3 w-3" /> : <Ban className="h-3 w-3" />}
+                  {row.allowed ? t('home.demo.allow') : t('home.demo.block')}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 font-mono text-[10px] text-slate-600" dir="ltr">
+            18,204 blocked · 1,942 challenged · 0.8 ms p50
+          </p>
+        </div>
       </div>
     </div>
   )
 }
 
 // ============================================================
-// Stat Card with Dedicated Animated SVG Telemetry
-// ============================================================
-function StatCard({ stat, index }: { stat: StatItem; index: number }) {
-  const { t } = useTranslation('landing')
-  const [ref, inView] = useInView<HTMLDivElement>()
-  const Icon = stat.icon
-  const Illustration = stat.Illustration
-
-  const colorMap: Record<string, string> = {
-    cyan:    'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
-    rose:    'text-rose-400 bg-rose-500/10 border-rose-500/20',
-    amber:   'text-amber-400 bg-amber-500/10 border-amber-500/20',
-    emerald: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-  }
-
-  return (
-    <div
-      ref={ref}
-      style={{ transitionDelay: `${index * 90}ms` }}
-      className={`group ${cardClass} relative flex flex-col justify-between overflow-hidden p-6 transition-all duration-700 hover:border-cyan-500/30 ${
-        inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-      }`}
-    >
-      {/* Subtle hover gradient */}
-      <div className="absolute inset-0 bg-linear-to-br from-white/[0.015] to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-
-      <div>
-        <div className="mb-4 flex items-center justify-between">
-          <div className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border ${colorMap[stat.color]}`}>
-            <Icon className="h-5 w-5" />
-          </div>
-          {/* Subtle live pulse badge */}
-          <span className="flex h-2 w-2 rounded-full bg-cyan-400/60 animate-pulse" />
-        </div>
-
-        <p className="text-3xl font-extrabold tracking-tight text-white" dir="ltr">
-          {stat.value}
-        </p>
-        <p className="mt-2 text-sm leading-relaxed text-slate-400">
-          {t(`home.stats.items.${stat.key}` as never)}
-        </p>
-      </div>
-
-      {/* Dedicated Animated Micro-Illustration */}
-      <div className="mt-4 border-t border-white/5 pt-3">
-        <Illustration />
-      </div>
-    </div>
-  )
-}
-
-// ============================================================
-// Feature Card with Bespoke Cybersecurity Glyph
-// ============================================================
-function FeatureCard({
-  icon: Icon,
-  illustration: Illustration,
-  featureKey,
-  index,
-}: {
-  icon: React.ComponentType<{ className?: string }>
-  illustration: React.ComponentType
-  featureKey: FeatureKey
-  index: number
-}) {
-  const { t } = useTranslation('landing')
-  const [ref, inView] = useInView<HTMLDivElement>()
-  const [hovered, setHovered] = useState(false)
-
-  return (
-    <div
-      ref={ref}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{ transitionDelay: `${index * 80}ms` }}
-      className={`group ${cardClass} relative flex cursor-default flex-col justify-between overflow-hidden p-6 transition-all duration-700 hover:border-cyan-500/30 hover:shadow-xl hover:shadow-cyan-500/5 ${
-        inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-      }`}
-    >
-      {/* Hover background */}
-      <div
-        className={`absolute inset-0 bg-linear-to-br from-cyan-500/5 via-indigo-600/3 to-transparent transition-opacity duration-500 ${
-          hovered ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
-      {/* Top glowing accent line on hover */}
-      <div
-        className={`absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/60 to-transparent transition-opacity duration-500 ${
-          hovered ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
-
-      <div>
-        {/* Custom Animated SVG Glyph at Top */}
-        <div className={`mb-4 flex items-center justify-between transition-transform duration-300 ${hovered ? '-translate-y-1' : ''}`}>
-          <Illustration />
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/8 bg-white/3 text-cyan-400">
-            <Icon className="h-4 w-4" />
-          </div>
-        </div>
-
-        {/* Title */}
-        <h3 className="mb-2 text-base font-bold text-white transition-colors group-hover:text-cyan-200">
-          {t(`home.features.items.${featureKey}.title` as never)}
-        </h3>
-
-        {/* Description */}
-        <p className="text-sm leading-relaxed text-slate-400">
-          {t(`home.features.items.${featureKey}.desc` as never)}
-        </p>
-      </div>
-
-      {/* Bottom indicator badge */}
-      <div className="mt-4 flex items-center gap-1.5 text-[11px] font-mono text-slate-500 transition-colors group-hover:text-cyan-400/80">
-        <span>●</span>
-        <span>Active Shield Module</span>
-      </div>
-    </div>
-  )
-}
-
-// ============================================================
-// Pipeline Step with Specialized Stage Glyph
-// ============================================================
-function PipelineStep({
-  step,
-  index,
-  total,
-}: {
-  step: (typeof PIPELINE)[number]
-  index: number
-  total: number
-}) {
-  const { t } = useTranslation('landing')
-  const [ref, inView] = useInView<HTMLLIElement>()
-
-  return (
-    <li
-      ref={ref}
-      style={{ transitionDelay: `${index * 60}ms` }}
-      className={`group ${cardClass} relative flex gap-4 p-5 transition-all duration-700 hover:border-cyan-500/40 hover:bg-[#070e1c]/80 ${
-        inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-      }`}
-    >
-      {/* Number badge */}
-      <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-cyan-500 to-blue-600 text-sm font-bold text-white shadow-lg shadow-cyan-500/25">
-        {index + 1}
-        {index < total - 1 && (
-          <span className="absolute -bottom-5 left-1/2 h-5 w-px -translate-x-1/2 bg-linear-to-b from-cyan-400/40 to-transparent" />
-        )}
-      </span>
-
-      <div className="min-w-0 flex-1">
-        <div className="mb-1.5 flex items-center gap-2">
-          {/* Micro-Glyph Specialized for this specific Stage */}
-          <PipelineStageGlyph stageKey={step.key} />
-          <h3 className="truncate text-sm font-semibold text-white" dir="ltr">
-            {step.name}
-          </h3>
-        </div>
-        <p className="text-xs leading-relaxed text-slate-400">
-          {t(`home.pipeline.roles.${step.key}` as never)}
-        </p>
-      </div>
-    </li>
-  )
-}
-
-// ============================================================
-// Main Landing Page Component
+// Main page
 // ============================================================
 export default function LandingPage() {
   const { t, i18n } = useTranslation('landing')
   const isAuthenticated = useAuthStore(selectIsAuthenticated)
+  const [featureHeading, featureInView] = useInView<HTMLDivElement>({ threshold: 0.1 })
 
   const lng = toSupported(i18n.resolvedLanguage ?? i18n.language)
-
   const ctaTo = isAuthenticated ? '/dashboard' : '/signup'
   const ctaLabel = isAuthenticated ? t('home.hero.ctaDashboard') : t('home.hero.ctaStart')
 
   return (
     <LandingLayout>
-      {/* ====================== HERO SECTION ====================== */}
-      <section className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 pb-24 pt-16 lg:grid-cols-2 lg:pt-28">
-        {/* Ambient atmospheric glow */}
-        <div className="pointer-events-none absolute -top-20 left-1/4 h-[520px] w-[520px] rounded-full bg-cyan-500/6 blur-[130px]" />
+      {/* ============ HERO — full-width 3D globe pinned at top ============ */}
+      <section className="relative w-full overflow-x-clip pb-20 pt-20 sm:pt-28">
+        <Hero3DScene />
+        <GeminiAura />
+        <div className="relative z-10 mx-auto max-w-6xl px-6">
+          <div className="mx-auto max-w-3xl text-center">
+          <p className="zp-hero-rise inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-signal-300" />
+            Edge DDoS protection
+          </p>
 
-        <div className="relative space-y-7">
-          {/* Trust Badge */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/8 px-4 py-1.5 text-[11px] font-medium tracking-wide text-cyan-300 zp-anim-fade-up">
-            <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
-            Zero-Trust Next-Generation DDoS Shield
-          </div>
-
-          <h1
-            className="break-words text-4xl font-extrabold leading-[1.15] tracking-tight text-white sm:text-5xl xl:text-6xl zp-anim-fade-up"
-            style={{ animationDelay: '0.1s' }}
-          >
-            {t('home.hero.titleLine')}
-            <span className="mt-2 block">
-              <GradientText>{t('home.hero.titleHighlight')}</GradientText>
-            </span>
+          <h1 className="zp-hero-rise zp-stagger-1 mt-6 font-display text-[40px] font-normal leading-[1.06] tracking-[-0.04em] text-white sm:text-[56px] xl:text-[64px]">
+            {t('home.hero.titleLine')}{' '}
+            <GradientText>{t('home.hero.titleHighlight')}</GradientText>
           </h1>
 
-          <p
-            className="max-w-xl text-lg leading-relaxed text-slate-400 zp-anim-fade-up"
-            style={{ animationDelay: '0.2s' }}
-          >
+          <p className="zp-hero-rise zp-stagger-2 mx-auto mt-6 max-w-xl text-[14px] leading-[1.8] text-slate-400">
             {t('home.hero.description')}
           </p>
 
-          <div className="flex flex-wrap gap-3 zp-anim-fade-up" style={{ animationDelay: '0.3s' }}>
-            <Link
-              to={ctaTo}
-              className="group relative flex items-center gap-2 overflow-hidden rounded-xl bg-linear-to-r from-cyan-500 via-blue-600 to-indigo-600 px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/25 transition-all hover:shadow-cyan-500/50 hover:brightness-110"
-            >
-              <div className="absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/15 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
-              {ctaLabel}
-              <ArrowRight className="h-4 w-4 transition-transform rtl:rotate-180 ltr:group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
-            </Link>
+          <div className="zp-hero-rise zp-stagger-3 mt-9 flex flex-wrap items-center justify-center gap-3">
+            <MagneticWrapper>
+              <Link
+                to={ctaTo}
+                className="group flex items-center gap-2 rounded-lg bg-signal-400 px-6 py-3.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-signal-500"
+              >
+                {ctaLabel}
+                <ArrowRight className="h-4 w-4 transition-transform rtl:rotate-180 ltr:group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
+              </Link>
+            </MagneticWrapper>
             <Link
               to={landingPath(lng, 'about')}
-              className="rounded-xl border border-white/10 bg-white/4 px-7 py-3.5 text-sm font-medium text-slate-200 backdrop-blur-sm transition-all hover:border-white/20 hover:bg-white/8"
+              className="group flex items-center gap-2 rounded-lg border border-white/[0.1] px-6 py-3.5 text-[12.5px] font-medium text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.04]"
             >
               {t('home.hero.learnMore')}
+              <ArrowUpRight className="h-4 w-4 text-slate-500 transition-colors group-hover:text-signal-300" />
             </Link>
           </div>
-
-          {/* Trust indicators */}
-          <div
-            className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400 zp-anim-fade-up"
-            style={{ animationDelay: '0.4s' }}
-          >
-            <span className="flex items-center gap-1.5">
-              <Shield className="h-3.5 w-3.5 text-cyan-400" />
-              SOC 2 Certified Ready
-            </span>
-            <span className="h-3 w-px bg-white/10" />
-            <span className="flex items-center gap-1.5">
-              <Lock className="h-3.5 w-3.5 text-cyan-400" />
-              Zero-Trust Architecture
-            </span>
-            <span className="h-3 w-px bg-white/10" />
-            <span className="flex items-center gap-1.5">
-              <Zap className="h-3.5 w-3.5 text-cyan-400" />
-              Sub-1ms Mitigation Latency
-            </span>
-          </div>
         </div>
 
-        {/* Hero Autonomous Scrubbing Matrix Illustration */}
-        <div className="relative zp-anim-fade-up" style={{ animationDelay: '0.2s' }}>
-          <HeroIllustration />
+          <Reveal className="relative z-10 mx-auto mt-16 max-w-5xl">
+            <Tilt3DCard maxTilt={5} className="rounded-2xl">
+              <ProductFrame />
+            </Tilt3DCard>
+          </Reveal>
         </div>
       </section>
 
-      {/* ====================== GLOBAL LIVE DDOS MAP (CENTERPIECE) ====================== */}
+      {/* ============ STATS — a quiet band ============ */}
+      <section className="border-y border-white/[0.06]">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-6 py-14 lg:grid-cols-4">
+          {STATS.map((s, i) => (
+            <Reveal key={s.key} delay={i * 70}>
+              <Tilt3DCard maxTilt={5} className="h-full rounded-2xl">
+                <div className="zp-card-interactive h-full rounded-2xl border border-white/[0.06] bg-white/[0.015] p-5">
+                  <p className="font-display text-[28px] font-normal leading-none tracking-[-0.02em] text-white sm:text-[34px]" dir="ltr">
+                    <RollingNumber value={s.num} decimals={s.decimals} prefix={s.prefix} suffix={s.suffix} />
+                  </p>
+                  <p className="mt-3 max-w-[15rem] text-[11.5px] leading-relaxed text-slate-400">
+                    {t(`home.stats.items.${s.key}` as never)}
+                  </p>
+                </div>
+              </Tilt3DCard>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ============ FEATURES — heading on the left, list on the right ============ */}
+      <section className="mx-auto max-w-6xl px-6 py-24">
+        <div className="grid gap-14 lg:grid-cols-[0.82fr_1.18fr] lg:gap-20">
+          <div
+            ref={featureHeading}
+            className={`self-start transition-[opacity,transform,filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] lg:sticky lg:top-28 ${
+              featureInView ? 'translate-y-0 opacity-100 blur-0' : 'translate-y-2 opacity-0 blur-[4px]'
+            }`}
+          >
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
+              Capabilities
+            </p>
+            <h2 className="mt-4 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.03em] text-white sm:text-[42px]">
+              {t('home.features.title')}
+            </h2>
+            <p className="mt-4 max-w-sm text-[13px] leading-[1.8] text-slate-400">
+              {t('home.features.description')}
+            </p>
+            <div className="mt-8 flex justify-center lg:justify-start">
+              <DefenseLayers3D size={280} />
+            </div>
+          </div>
+
+          <ul className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
+            {FEATURES.map(({ key, icon: Icon }, i) => (
+              <li key={key} className="group">
+                <Reveal delay={i * 50}>
+                  <div className="grid grid-cols-[auto_1fr] gap-4 py-6 sm:gap-5">
+                    <Icon className="mt-1 h-4 w-4 text-signal-300/80 transition-colors group-hover:text-signal-300" />
+                    <div>
+                      <h3 className="font-display text-[16px] font-normal text-white">
+                        {t(`home.features.items.${key}.title` as never)}
+                      </h3>
+                      <p className="mt-1.5 max-w-xl text-[12.5px] leading-relaxed text-slate-400">
+                        {t(`home.features.items.${key}.desc` as never)}
+                      </p>
+                    </div>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ============ GLOBAL TELEMETRY ============ */}
       <LandingGlobalMap />
 
-      {/* ====================== STATS SECTION ====================== */}
-      <section className="mx-auto max-w-7xl px-6 py-20">
-        <SectionHeading
-          badge="By the numbers"
-          title={t('home.stats.title')}
-          description={t('home.stats.description')}
-        />
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {STATS.map((s, i) => (
-            <StatCard key={s.key} stat={s} index={i} />
-          ))}
-        </div>
-      </section>
-
-      {/* ====================== FEATURES SECTION ====================== */}
-      <section className="mx-auto max-w-7xl px-6 py-20">
-        <SectionHeading
-          badge="Core Capabilities"
-          title={t('home.features.title')}
-          description={t('home.features.description')}
-        />
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ icon, key, Illustration }, i) => (
-            <FeatureCard
-              key={key}
-              icon={icon}
-              illustration={Illustration}
-              featureKey={key}
-              index={i}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* ====================== LIVE DEMO SECTION ====================== */}
-      <section className="mx-auto max-w-6xl px-6 py-20">
-        <SectionHeading
-          badge="Real-Time Telemetry"
-          title={t('home.demo.title')}
-        />
+      {/* ============ DECISIONS — one wide panel ============ */}
+      <section className="mx-auto max-w-6xl px-6 py-24">
         <Reveal>
-          <div className="grid gap-6 md:grid-cols-2 items-stretch">
-            <LiveDemoCard />
-            <LiveDemoScope />
+          <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-850">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.06] px-6 py-6 sm:px-8">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
+                  Real-time telemetry
+                </p>
+                <h2 className="mt-3 font-display text-[26px] font-normal leading-tight text-white sm:text-[32px]">
+                  {t('home.demo.title')}
+                </h2>
+              </div>
+              <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                {t('home.demo.active')}
+              </span>
+            </div>
+
+            <ul className="divide-y divide-white/[0.06]">
+              {DEMO_ROWS.map((row) => (
+                <li
+                  key={row.key}
+                  className="flex items-center justify-between gap-4 px-6 py-4 sm:px-8"
+                >
+                  <span className="truncate text-[13px] text-slate-300">
+                    {t(`home.demo.rows.${row.key}` as never)}
+                  </span>
+                  <span
+                    className={`flex shrink-0 items-center gap-1.5 font-mono text-[10px] font-semibold uppercase ${
+                      row.allowed ? 'text-emerald-400' : 'text-rose-400'
+                    }`}
+                  >
+                    {row.allowed ? <Check className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
+                    {row.allowed ? t('home.demo.allow') : t('home.demo.block')}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
         </Reveal>
       </section>
 
-      {/* ====================== DETECTION PIPELINE ====================== */}
-      <section className="mx-auto max-w-7xl px-6 py-20">
-        <SectionHeading
-          badge="Detection Pipeline"
-          title={t('home.pipeline.title')}
-          description={t('home.pipeline.description')}
-        />
-        {/* High-speed Optical Data Bus */}
-        <PipelineFlowLine />
+      {/* ============ PIPELINE — text + 9-stage 3D helix ============ */}
+      <section className="mx-auto max-w-6xl px-6 pb-24">
+        <Reveal>
+          <div className="flex flex-wrap items-center justify-between gap-6">
+            <div className="max-w-2xl">
+              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
+                Detection pipeline
+              </p>
+              <h2 className="mt-3 font-display text-[30px] font-normal leading-[1.1] tracking-[-0.03em] text-white sm:text-[38px]">
+                {t('home.pipeline.title')}
+              </h2>
+              <p className="mt-4 text-[13px] leading-[1.8] text-slate-400">
+                {t('home.pipeline.description')}
+              </p>
+            </div>
+            <PipelineHelix3D size={136} className="hidden sm:flex" />
+          </div>
+        </Reveal>
 
-        <ol className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {PIPELINE.map((p, i) => (
-            <PipelineStep key={p.key} step={p} index={i} total={PIPELINE.length} />
-          ))}
-        </ol>
-      </section>
-
-      {/* ====================== ARCHITECTURE (BEFORE / AFTER) ====================== */}
-      <section className="mx-auto max-w-6xl px-6 py-20">
-        <SectionHeading
-          badge="Architecture Comparison"
-          title={t('home.flow.title')}
-          description={t('home.flow.description')}
-        />
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Reveal>
-            <ArchitectureBefore />
-          </Reveal>
-          <Reveal delay={150}>
-            <ArchitectureAfter />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ====================== QUICK SETUP (STEPS) ====================== */}
-      <section className="mx-auto max-w-7xl px-6 py-20">
-        <SectionHeading badge="Quick Setup" title={t('home.steps.title')} />
-
-        {/* 3-Minute Setup Visual Rail */}
-        <SetupFlowRail />
-
-        <ol className="grid gap-4 md:grid-cols-5">
-          {STEPS.map((key, i) => (
-            <Reveal key={key} delay={i * 80}>
-              <li className={`${cardClass} flex h-full flex-col justify-between p-5 transition-all duration-300 hover:border-cyan-500/30`}>
-                <div>
-                  <span className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-sm font-bold text-cyan-300">
-                    {i + 1}
-                  </span>
-                  <h3 className="mb-1.5 text-sm font-semibold text-white">
-                    {t(`home.steps.items.${key}.title` as never)}
-                  </h3>
-                  <p className="text-xs leading-relaxed text-slate-400">
-                    {t(`home.steps.items.${key}.desc` as never)}
-                  </p>
-                </div>
-                <div className="mt-4 flex items-center gap-1 text-[11px] font-mono text-emerald-400/80">
-                  <span>✓</span>
-                  <span>Instant verify</span>
-                </div>
+        <ol className="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          {PIPELINE.map((stage, i) => (
+            <Reveal key={stage.key} delay={(i % 3) * 60}>
+              <li className="list-none">
+                <Tilt3DCard maxTilt={4} className="h-full rounded-xl">
+                  <div className="zp-card-interactive group h-full rounded-xl border border-white/[0.07] bg-white/[0.015] p-5 hover:bg-white/[0.035]">
+                    <span className="font-mono text-[10px] tabular-nums text-signal-300/75">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <h3 className="mt-2 font-display text-[14px] font-normal text-white" dir="ltr">
+                      {stage.name}
+                    </h3>
+                    <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-400">
+                      {t(`home.pipeline.roles.${stage.key}` as never)}
+                    </p>
+                  </div>
+                </Tilt3DCard>
               </li>
             </Reveal>
           ))}
         </ol>
       </section>
 
-      {/* ====================== FINAL CTA ====================== */}
-      <section className="mx-auto max-w-4xl px-6 pb-20 pt-8">
-        <Reveal>
-          <div className={`${cardClass} relative overflow-hidden px-8 py-20 text-center shadow-2xl`}>
-            {/* Top & bottom glowing border lines */}
-            <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/70 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 h-px bg-linear-to-r from-transparent via-indigo-500/40 to-transparent" />
-
-            {/* Orbital Shield Backdrop Animation */}
-            <CtaShieldBackdrop />
-
-            {/* Zero-Plus Master Logo */}
-            <div className="relative mx-auto mb-6 flex justify-center">
-              <ZeroLogo size={68} glow variant="gradient" animated />
+      {/* ============ SETUP — plain five steps ============ */}
+      <section className="border-y border-white/[0.06]">
+        <div className="mx-auto max-w-6xl px-6 py-20">
+          <Reveal>
+            <div className="flex flex-wrap items-center justify-between gap-6">
+              <div className="max-w-xl">
+                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
+                  Quick setup
+                </p>
+                <h2 className="mt-3 font-display text-[28px] font-normal leading-[1.12] tracking-[-0.03em] text-white sm:text-[34px]">
+                  {t('home.steps.title')}
+                </h2>
+              </div>
+              <DnsBridge3D size={126} className="hidden sm:flex" />
             </div>
+          </Reveal>
 
-            <h2 className="relative text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-              {t('home.cta.title')}
-            </h2>
-            <p className="relative mx-auto mt-4 max-w-xl text-base text-slate-400">
-              {t('home.cta.description')}
-            </p>
+          <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+            {STEPS.map((key, i) => (
+              <Reveal key={key} delay={i * 55}>
+                <li className="list-none">
+                  <Tilt3DCard maxTilt={5} className="h-full rounded-xl">
+                    <div className="zp-card-interactive h-full rounded-xl border border-white/[0.07] bg-white/[0.015] p-4">
+                      <span className="font-mono text-[10px] tabular-nums text-signal-300/75">
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                      <h3 className="mt-2 font-display text-[14px] font-normal text-white">
+                        {t(`home.steps.items.${key}.title` as never)}
+                      </h3>
+                      <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-400">
+                        {t(`home.steps.items.${key}.desc` as never)}
+                      </p>
+                    </div>
+                  </Tilt3DCard>
+                </li>
+              </Reveal>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-            <div className="relative mt-8 flex flex-wrap justify-center gap-4">
+      {/* ============ CTA ============ */}
+      <section className="mx-auto max-w-4xl px-6 py-24 text-center">
+        <Reveal>
+          <div className="mx-auto mb-6 flex justify-center">
+            <ShieldVault3D size={114} />
+          </div>
+          <h2 className="font-display text-[32px] font-normal leading-[1.1] tracking-[-0.03em] text-white sm:text-[44px]">
+            {t('home.cta.title')}
+          </h2>
+          <p className="mx-auto mt-4 max-w-lg text-[13px] leading-[1.8] text-slate-400">
+            {t('home.cta.description')}
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <MagneticWrapper>
               <Link
                 to={ctaTo}
-                className="group relative flex items-center gap-2 overflow-hidden rounded-xl bg-linear-to-r from-cyan-500 via-blue-600 to-indigo-600 px-8 py-4 text-sm font-bold text-white shadow-lg shadow-cyan-500/30 transition-all hover:shadow-cyan-500/50 hover:brightness-110"
+                className="group flex items-center gap-2 rounded-lg bg-signal-400 px-6 py-3.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-signal-500"
               >
-                <div className="absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/15 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                 {ctaLabel}
-                <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                <ArrowRight className="h-4 w-4 transition-transform rtl:rotate-180 ltr:group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
               </Link>
-              <Link
-                to={landingPath(lng, 'contact')}
-                className="rounded-xl border border-white/12 bg-white/4 px-8 py-4 text-sm font-semibold text-slate-200 backdrop-blur-sm transition-all hover:border-white/25 hover:bg-white/8"
-              >
-                {t('home.cta.contact')}
-              </Link>
-            </div>
+            </MagneticWrapper>
+            <Link
+              to={landingPath(lng, 'contact')}
+              className="rounded-lg border border-white/[0.12] px-6 py-3.5 text-[12.5px] font-medium text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.04]"
+            >
+              {t('home.cta.contact')}
+            </Link>
           </div>
         </Reveal>
       </section>

@@ -74,9 +74,7 @@ export default function LiveBar({
         {/* ---------- Stats + Stop ---------- */}
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <div className="flex min-w-30 items-center gap-2.5 rounded-xl border border-white/8 bg-white/3 px-3.5 py-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-300">
-              <Gauge className="h-4 w-4" />
-            </span>
+            <Gauge className="h-4 w-4 shrink-0 text-cyan-300" />
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                 {t('live.liveRps')}
@@ -88,9 +86,7 @@ export default function LiveBar({
           </div>
 
           <div className="flex min-w-27.5 items-center gap-2.5 rounded-xl border border-white/8 bg-white/3 px-3.5 py-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-300">
-              <Timer className="h-4 w-4" />
-            </span>
+            <Timer className="h-4 w-4 shrink-0 text-indigo-300" />
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                 {t('live.progress')}

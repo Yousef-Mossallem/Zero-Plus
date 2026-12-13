@@ -67,7 +67,7 @@ export default function BehaviorFlowsPanel({
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Flow Diagram (Sankey-style SVG) */}
-          <div dir="ltr" className="overflow-x-auto rounded-2xl border border-white/8 bg-[#070b16] p-4">
+          <div dir="ltr" className="overflow-x-auto rounded-2xl border border-white/8 bg-[#0D1013] p-4">
             <div className="mb-2 flex justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <span>{t('flows.sourceCol')}</span>
               <span>{t('flows.destCol')}</span>
@@ -86,7 +86,7 @@ export default function BehaviorFlowsPanel({
                     key={`${flow.sourcePath}->${flow.destinationPath}-${idx}`}
                     d={`M 185 ${sy} C 300 ${sy}, 300 ${dy}, 415 ${dy}`}
                     fill="none"
-                    stroke={hoveredIdx === idx ? '#00F5A0' : '#38BDF8'}
+                    stroke={hoveredIdx === idx ? '#0E7490' : '#0E7490'}
                     strokeOpacity={active ? 0.5 : 0.12}
                     strokeWidth={strokeW}
                     onMouseEnter={() => setHoveredIdx(idx)}
@@ -103,8 +103,8 @@ export default function BehaviorFlowsPanel({
                 const y = ((idx + 0.5) / diagram.sources.length) * diagram.height
                 return (
                   <g key={`src-${src}`} transform={`translate(0, ${y - 14})`}>
-                    <rect width="185" height="28" rx="8" fill="rgba(56,189,248,0.12)" stroke="rgba(56,189,248,0.35)" />
-                    <text x="10" y="18" fill="#e2e8f0" fontSize="11" fontFamily="monospace">
+                    <rect width="185" height="28" rx="8" fill="rgba(14,116,144,0.12)" stroke="rgba(14,116,144,0.35)" />
+                    <text x="10" y="18" fill="#E8EAED" fontSize="11" fontFamily="monospace">
                       {src.length > 22 ? `${src.slice(0, 21)}…` : src}
                     </text>
                   </g>
@@ -116,8 +116,8 @@ export default function BehaviorFlowsPanel({
                 const y = ((idx + 0.5) / diagram.dests.length) * diagram.height
                 return (
                   <g key={`dst-${dst}`} transform={`translate(415, ${y - 14})`}>
-                    <rect width="185" height="28" rx="8" fill="rgba(0,245,160,0.1)" stroke="rgba(0,245,160,0.35)" />
-                    <text x="10" y="18" fill="#e2e8f0" fontSize="11" fontFamily="monospace">
+                    <rect width="185" height="28" rx="8" fill="rgba(14,116,144,0.1)" stroke="rgba(14,116,144,0.35)" />
+                    <text x="10" y="18" fill="#E8EAED" fontSize="11" fontFamily="monospace">
                       {dst.length > 22 ? `${dst.slice(0, 21)}…` : dst}
                     </text>
                   </g>

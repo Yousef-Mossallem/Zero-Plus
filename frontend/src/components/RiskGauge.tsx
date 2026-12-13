@@ -18,9 +18,9 @@ const DEFAULT_THRESHOLDS = { allow: 30, rateLimit: 60, challenge: 80 }
 
 function colorFor(score: number, t: NonNullable<RiskGaugeProps['thresholds']>) {
   if (score <= t.allow) return { hex: '#10B981', text: 'text-emerald-400', label: 'Low' }
-  if (score <= t.rateLimit) return { hex: '#F59E0B', text: 'text-amber-400', label: 'Medium' }
-  if (score <= t.challenge) return { hex: '#FB923C', text: 'text-orange-400', label: 'High' }
-  return { hex: '#F43F5E', text: 'text-rose-400', label: 'Critical' }
+  if (score <= t.rateLimit) return { hex: '#FDD663', text: 'text-amber-400', label: 'Medium' }
+  if (score <= t.challenge) return { hex: '#F28B82', text: 'text-orange-400', label: 'High' }
+  return { hex: '#F28B82', text: 'text-rose-400', label: 'Critical' }
 }
 
 export default function RiskGauge({

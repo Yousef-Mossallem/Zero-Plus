@@ -347,9 +347,9 @@ export default function ReputationPage() {
               className="lg:w-40"
             >
               <option value="">{t('filters.allBans')}</option>
-              <option value="NONE" className="bg-[#0b1224]">{t('filters.notBanned')}</option>
-              <option value="TEMPORARY" className="bg-[#0b1224]">{t('filters.temp')}</option>
-              <option value="PERMANENT" className="bg-[#0b1224]">{t('filters.perm')}</option>
+              <option value="NONE" className="bg-[#0D1013]">{t('filters.notBanned')}</option>
+              <option value="TEMPORARY" className="bg-[#0D1013]">{t('filters.temp')}</option>
+              <option value="PERMANENT" className="bg-[#0D1013]">{t('filters.perm')}</option>
             </SelectInput>
             <SelectInput
               value={ipType}
@@ -361,7 +361,7 @@ export default function ReputationPage() {
             >
               <option value="">{t('filters.allIpTypes')}</option>
               {IP_TYPES.map((typ) => (
-                <option key={typ} value={typ} className="bg-[#0b1224]">{typ.replace('_', ' / ')}</option>
+                <option key={typ} value={typ} className="bg-[#0D1013]">{typ.replace('_', ' / ')}</option>
               ))}
             </SelectInput>
             <SelectInput
@@ -373,9 +373,9 @@ export default function ReputationPage() {
               className="lg:w-40"
             >
               <option value="">{t('filters.anyFlag')}</option>
-              <option value="allowlisted" className="bg-[#0b1224]">{t('filters.trusted')}</option>
-              <option value="botnet" className="bg-[#0b1224]">{t('filters.botnet')}</option>
-              <option value="manual" className="bg-[#0b1224]">{t('filters.manualBan')}</option>
+              <option value="allowlisted" className="bg-[#0D1013]">{t('filters.trusted')}</option>
+              <option value="botnet" className="bg-[#0D1013]">{t('filters.botnet')}</option>
+              <option value="manual" className="bg-[#0D1013]">{t('filters.manualBan')}</option>
             </SelectInput>
             <SelectInput
               value={minScore}
@@ -387,7 +387,7 @@ export default function ReputationPage() {
             >
               <option value="">{t('filters.anyScore')}</option>
               {[3, 5, 7, 9].map((n) => (
-                <option key={n} value={n} className="bg-[#0b1224]">{t('filters.scoreGte', { n })}</option>
+                <option key={n} value={n} className="bg-[#0D1013]">{t('filters.scoreGte', { n })}</option>
               ))}
             </SelectInput>
           </div>

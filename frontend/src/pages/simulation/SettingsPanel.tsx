@@ -307,7 +307,7 @@ export default function SettingsPanel({
                   disabled={locked || servers.length === 0}
                   onChange={(e) => patch('serverId', e.target.value)}
                 >
-                  <option value="" className="bg-[#0b1224]">
+                  <option value="" className="bg-[#0D1013]">
                     {servers.length === 0 ? t('settings.noServers') : t('page.selectServer')}
                   </option>
                   {servers.map((s) => (
@@ -315,7 +315,7 @@ export default function SettingsPanel({
                       key={s.id}
                       value={s.id}
                       disabled={s.status !== 'ONLINE'}
-                      className="bg-[#0b1224]"
+                      className="bg-[#0D1013]"
                     >
                       {s.domain} — {s.status}
                     </option>
@@ -345,7 +345,7 @@ export default function SettingsPanel({
                 onChange={(e) => onPatternChange(e.target.value as SimulationPattern)}
               >
                 {PATTERNS.map((p) => (
-                  <option key={p.value} value={p.value} className="bg-[#0b1224]">
+                  <option key={p.value} value={p.value} className="bg-[#0D1013]">
                     {p.label}
                   </option>
                 ))}
@@ -376,7 +376,7 @@ export default function SettingsPanel({
                     HIGH: t('settings.intensityHigh'),
                   }
                   return (
-                    <option key={i} value={i} className="bg-[#0b1224]">
+                    <option key={i} value={i} className="bg-[#0D1013]">
                       {labelMap[i] || i}
                     </option>
                   )
@@ -408,10 +408,10 @@ export default function SettingsPanel({
                     onChange={(e) => patch('durationUnit', e.target.value as DurationUnit)}
                     aria-label={t('settings.duration')}
                   >
-                    <option value="sec" className="bg-[#0b1224]">
+                    <option value="sec" className="bg-[#0D1013]">
                       {t('settings.durationSeconds')}
                     </option>
-                    <option value="min" className="bg-[#0b1224]">
+                    <option value="min" className="bg-[#0D1013]">
                       {t('settings.durationMinutes')}
                     </option>
                   </SelectInput>
@@ -469,9 +469,7 @@ export default function SettingsPanel({
           className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/2 px-4 py-3.5 text-left outline-none transition-colors hover:border-white/15 hover:bg-white/4 focus-visible:border-cyan-500/50"
         >
           <span className="flex min-w-0 flex-wrap items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-300">
-              <SlidersHorizontal className="h-4 w-4" />
-            </span>
+            <SlidersHorizontal className="h-4 w-4 shrink-0 text-cyan-300" />
             <span className="text-sm font-medium text-white">{t('settings.advancedTitle')}</span>
             <Badge tone="slate">{t('settings.optionalBadge')}</Badge>
             {isCustom && <Badge tone="indigo">{t('settings.customBadge')}</Badge>}
@@ -577,7 +575,7 @@ export default function SettingsPanel({
                       onChange={(e) => patch('aiMode', e.target.value as AiMode)}
                     >
                       {AI_MODES.map((m) => (
-                        <option key={m} value={m} className="bg-[#0b1224]">
+                        <option key={m} value={m} className="bg-[#0D1013]">
                           {m}
                         </option>
                       ))}

@@ -22,6 +22,8 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import type { RegisterStartRequest } from '../services/authService'
 import { useAuthStore } from '../store/authStore'
+import { ZeroLogo } from '../components/ZeroLogo'
+import GeminiAura from './landing/GeminiAura'
 
 // ==================================================================
 // Types
@@ -158,15 +160,16 @@ export default function SignupPage() {
   // ------------------------------------------------------------------
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-[#05070f] text-white">
+    <div className="relative min-h-screen w-full overflow-hidden bg-[#0D1013] text-white">
       {/* Background */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-[#0b1224] via-[#05070f] to-[#02040a]" />
+      <GeminiAura subtle />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-[#0D1013] via-[#0D1013] to-[#040705]" />
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.07]"
         style={{
           backgroundImage: `
-            linear-gradient(rgba(56, 189, 248, 0.15) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(56, 189, 248, 0.15) 1px, transparent 1px)
+            linear-gradient(rgba(14, 116, 144, 0.10) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(14, 116, 144, 0.10) 1px, transparent 1px)
           `,
           backgroundSize: '64px 64px',
         }}
@@ -179,14 +182,12 @@ export default function SignupPage() {
         {/* Left Panel */}
         <div className="hidden flex-1 flex-col justify-between p-12 lg:flex xl:p-16">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-linear-to-br from-cyan-400 to-blue-600 shadow-lg shadow-cyan-500/25">
-              <Shield className="h-6 w-6 text-white" strokeWidth={2.2} />
-            </div>
+            <ZeroLogo size={36} glow />
             <div>
               <span className="text-xl font-bold tracking-tight text-white">
-                Zero<span className="text-cyan-400">Plus</span>
+                Zero<span className="text-signal-400">Plus</span>
               </span>
-              <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-slate-500">
+              <p className="font-mono text-[9px] font-medium uppercase tracking-[0.24em] text-slate-500">
                 Adaptive Security Gateway
               </p>
             </div>
@@ -194,13 +195,13 @@ export default function SignupPage() {
 
           <div className="max-w-md space-y-8">
             <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-300">
+              <div className="inline-flex items-center gap-2 border border-signal-400/25 bg-signal-400/[0.06] px-3 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-signal-300">
                 <Zap className="h-3.5 w-3.5" />
-                Passwordless • Fingerprint or Face ID
+                Passwordless / Passkey
               </div>
-              <h1 className="text-4xl font-bold leading-[1.15] tracking-tight text-white xl:text-5xl">
+              <h1 className="text-[42px] font-semibold leading-[1.02] tracking-tight text-white xl:text-[56px]">
                 Secure your traffic
-                <span className="block bg-linear-to-r from-cyan-300 via-blue-400 to-indigo-400 bg-clip-text text-transparent">
+                <span className="mt-1 block bg-linear-to-r from-signal-300 via-signal-400 to-emerald-300 bg-clip-text text-transparent">
                   before it reaches you
                 </span>
               </h1>
@@ -221,7 +222,7 @@ export default function SignupPage() {
               ].map(({ icon: Icon, label }) => (
                 <div
                   key={label}
-                  className="flex items-center gap-2 rounded-lg border border-white/5 bg-white/3 px-3 py-2 text-sm text-slate-300 backdrop-blur-sm"
+                  className="flex items-center gap-2 border border-white/8 bg-white/[0.02] px-3 py-2 text-[12px] text-slate-300"
                 >
                   <Icon className="h-4 w-4 text-cyan-400" />
                   {label}
@@ -239,16 +240,14 @@ export default function SignupPage() {
         <div className="flex flex-1 items-center justify-center p-6 sm:p-10 lg:p-12">
           <div className="w-full max-w-110">
             <div className="mb-8 flex items-center gap-3 lg:hidden">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-cyan-400 to-blue-600">
-                <Shield className="h-5 w-5 text-white" />
-              </div>
+              <ZeroLogo size={30} />
               <span className="text-lg font-bold text-white">
-                Zero<span className="text-cyan-400">Plus</span>
+                Zero<span className="text-signal-400">Plus</span>
               </span>
             </div>
 
-            <div className="relative overflow-hidden rounded-2xl border border-white/8 bg-white/3 p-8 shadow-2xl shadow-black/40 backdrop-blur-xl">
-              <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/60 to-transparent" />
+            <div className="zp-panel relative overflow-hidden p-6 sm:p-8">
+              <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-signal-400/80 to-transparent" />
 
               <div className="mb-8 space-y-2">
                 <h2 className="text-2xl font-bold tracking-tight text-white">
@@ -438,13 +437,13 @@ export default function SignupPage() {
                   disabled={isLoading || !webAuthnSupported}
                   className="
                     group relative mt-2 flex w-full items-center justify-center gap-2
-                    overflow-hidden rounded-xl bg-linear-to-r from-cyan-500 to-blue-600
-                    px-6 py-3.5 text-sm font-semibold text-white
-                    shadow-lg shadow-cyan-500/25
+                    overflow-hidden rounded-full bg-signal-400
+                    px-6 py-3.5 text-[13px] font-bold text-white
+                    shadow-[0_16px_40px_-18px_rgba(14,116,144,0.65)]
                     transition-all duration-300
-                    hover:shadow-cyan-500/40 hover:brightness-110
-                    active:scale-[0.98]
-                    disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:brightness-100
+                    hover:bg-signal-500
+                    active:translate-y-px
+                    disabled:cursor-not-allowed disabled:opacity-55
                   "
                 >
                   {isLoading ? (

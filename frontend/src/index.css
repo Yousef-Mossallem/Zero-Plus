@@ -1,212 +1,400 @@
 @import "tailwindcss";
 
-/* -------------------------------------------------------------------------- */
-/* Zero Plus — Global Theme                                                   */
-/* Tailwind CSS v4                                                            */
-/* Theme tokens are defined using @theme.                                     */
-/* -------------------------------------------------------------------------- */
+/* ==========================================================================
+   ZERO PLUS — "SIGNAL ROOM" DESIGN SYSTEM
+   --------------------------------------------------------------------------
+   Direction: precision instrument / editorial security terminal.
+   Ink-black + phosphor lime + bone + ember. Hairlines, grid, mono telemetry.
+   All legacy utilities are preserved so existing pages keep working.
+   ========================================================================== */
 
 @theme {
-  /* -------------------------------------------------------------------------- */
-  /* Zero Plus Colors                                                           */
-  /* -------------------------------------------------------------------------- */
+  /* ==========================================================================
+     ZERO PLUS — "GEMINI" SYSTEM
+     Neutral dark canvas, blue→violet→rose accents, dark-turquoise signal.
+     Rounded, soft, calm. No neon glow, no hard offset shadows.
+     ========================================================================== */
 
-  --color-zp-navy: #0A0F1D;
-  --color-zp-slate: #0F172A;
-  --color-zp-deep: #0B132B;
-  --color-zp-teal: #04201A;
-  --color-zp-emerald: #064E3B;
+  --color-zp-navy: #131314;
+  --color-zp-slate: #1e1f20;
+  --color-zp-deep: #0e0e10;
+  --color-zp-teal: #155e75;
+  --color-zp-emerald: #1f3a34;
 
-  --color-zp-mint: #00F5A0;
-  --color-zp-cyan: #38BDF8;
+  --color-zp-mint: #14b8a6;
+  --color-zp-cyan: #14b8a6;
 
-  --color-zp-safe: #10B981;
-  --color-zp-amber: #F59E0B;
-  --color-zp-rose: #F43F5E;
+  --color-zp-safe: #81c995;
+  --color-zp-amber: #fdd663;
+  --color-zp-rose: #d96570;
 
-  /* -------------------------------------------------------------------------- */
-  /* Zero Plus Shadows                                                          */
-  /* -------------------------------------------------------------------------- */
+  /* Signal — dark turquoise */
+  --color-signal-100: #cff4fb;
+  --color-signal-200: #9be3ef;
+  --color-signal-300: #3fc1d1;
+  --color-signal-400: #0e7490;
+  --color-signal-500: #155e75;
+  --color-signal-600: #164e63;
+  --color-signal-700: #0e3f4c;
 
-  --shadow-zp-glow-mint: 0 0 25px -5px rgba(0, 245, 160, 0.35);
-  --shadow-zp-glow-cyan: 0 0 25px -5px rgba(56, 189, 248, 0.35);
+  /* Neutral surfaces */
+  --color-ink-950: #0d1013;
+  --color-ink-900: #121619;
+  --color-ink-850: #171b1f;
+  --color-ink-800: #1b2024;
+  --color-ink-700: #242a2f;
+  --color-ink-600: #2e353b;
 
-  /* -------------------------------------------------------------------------- */
-  /* Zero Plus Border Radius                                                    */
-  /* -------------------------------------------------------------------------- */
+  /* Light neutrals */
+  --color-paper-50: #f8f9fa;
+  --color-paper-100: #e8eaed;
+  --color-paper-200: #c4c7c5;
+  --color-paper-300: #9aa0a6;
 
-  --radius-zp-sm: 0.375rem;
-  --radius-zp-md: 0.625rem;
-  --radius-zp-lg: 0.875rem;
-  --radius-zp-xl: 1.125rem;
+  /* cyan (legacy) → turquoise */
+  --color-cyan-50: #f0fdfa;
+  --color-cyan-100: #ccfbf1;
+  --color-cyan-200: #99f6e4;
+  --color-cyan-300: #3fc1d1;
+  --color-cyan-400: #0e7490;
+  --color-cyan-500: #155e75;
+  --color-cyan-600: #164e63;
+  --color-cyan-700: #0e3f4c;
+  --color-cyan-800: #0e3f4c;
+  --color-cyan-900: #042f2e;
 
-  /* -------------------------------------------------------------------------- */
-  /* Zero Plus Font                                                             */
-  /* (الافتراضي للاتيني. للعربي useDirection بيستبدله بـ Cairo على <html>)       */
-  /* -------------------------------------------------------------------------- */
+  /* blue → Gemini blue */
+  --color-blue-300: #8ab4f8;
+  --color-blue-400: #669df6;
+  --color-blue-500: #4285f4;
+  --color-blue-600: #1a73e8;
+  --color-blue-700: #1967d2;
+  --color-blue-800: #174ea6;
+  --color-blue-900: #0d3c76;
 
-  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* indigo → Gemini violet */
+  --color-indigo-300: #d7b4f7;
+  --color-indigo-400: #c58af9;
+  --color-indigo-500: #a142f4;
+  --color-indigo-600: #9b72cb;
+  --color-indigo-700: #7c4dff;
+  --color-indigo-800: #5b2d9e;
+  --color-indigo-900: #3d1f6e;
+
+  /* slate → Gemini neutral */
+  --color-slate-50: #f8f9fa;
+  --color-slate-100: #f1f3f4;
+  --color-slate-200: #e8eaed;
+  --color-slate-300: #c4c7c5;
+  --color-slate-400: #9aa0a6;
+  --color-slate-500: #80868b;
+  --color-slate-600: #5f6368;
+  --color-slate-700: #444746;
+  --color-slate-800: #303134;
+  --color-slate-900: #282a2c;
+  --color-slate-950: #1e1f20;
+
+  /* semantic colours */
+  --color-rose-300: #f6aea9;
+  --color-rose-400: #f28b82;
+  --color-rose-500: #d96570;
+  --color-rose-600: #c5221f;
+
+  --color-amber-300: #fde293;
+  --color-amber-400: #fdd663;
+  --color-amber-500: #fbbc04;
+
+  --color-emerald-300: #a8dab5;
+  --color-emerald-400: #81c995;
+  --color-emerald-500: #5bb974;
+  --color-emerald-600: #1e8e3e;
+
+  /* ---- Shape: soft Gemini geometry ------------------------------------ */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+  --radius-4xl: 2rem;
+
+  /* ---- Type ----------------------------------------------------------- */
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Sora", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* ---- Shadows: soft and diffused ------------------------------------- */
+  --shadow-zp-glow-mint: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 40px -18px rgba(14, 116, 144, 0.4);
+  --shadow-zp-glow-cyan: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 40px -18px rgba(66, 133, 244, 0.4);
 }
 
-/* -------------------------------------------------------------------------- */
-/* CSS Variables                                                              */
-/* -------------------------------------------------------------------------- */
+/* ==========================================================================
+   Root tokens
+   ========================================================================== */
 
 :root {
-  --zp-navy: #0A0F1D;
-  --zp-slate: #0F172A;
-  --zp-deep: #0B132B;
-  --zp-teal: #04201A;
-  --zp-emerald: #064E3B;
+  --zp-ink: #0d1013;
+  --zp-surface: #14181b;
+  --zp-surface-2: #181d21;
+  --zp-line: rgba(255, 255, 255, 0.09);
+  --zp-line-soft: rgba(255, 255, 255, 0.055);
+  --zp-signal: #0e7490;
+  --zp-signal-soft: rgba(14, 116, 144, 0.18);
+  --zp-bone: #e8eaed;
+  --zp-text-primary: #e8eaed;
+  --zp-text-secondary: #9aa0a6;
+  --zp-text-dim: #80868b;
+  --zp-ember: #d96570;
+  --zp-border: rgba(255, 255, 255, 0.09);
 
-  --zp-mint: #00F5A0;
-  --zp-cyan: #38BDF8;
-
-  --zp-safe: #10B981;
-  --zp-amber: #F59E0B;
-  --zp-rose: #F43F5E;
-
-  --zp-text-primary: #E2E8F0;
-  --zp-text-secondary: #94A3B8;
-  --zp-border: rgba(255, 255, 255, 0.08);
+  --zp-grid-line: rgba(255, 255, 255, 0.028);
 }
 
-/* -------------------------------------------------------------------------- */
-/* Base                                                                       */
-/* -------------------------------------------------------------------------- */
+/* ==========================================================================
+   Base
+   ========================================================================== */
 
 html {
   min-height: 100%;
-  background: var(--zp-navy);
+  background: var(--zp-ink);
+  color-scheme: dark;
+}
+
+html[dir="rtl"] {
+  --font-sans: "IBM Plex Sans Arabic", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "IBM Plex Sans Arabic", "Sora", ui-sans-serif, sans-serif;
 }
 
 body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-
-  background-color: var(--zp-navy);
-
+  background-color: var(--zp-ink);
   background-image:
-    radial-gradient(
-      at 15% 15%,
-      rgba(6, 78, 59, 0.35) 0px,
-      transparent 50%
-    ),
-    radial-gradient(
-      at 85% 20%,
-      rgba(11, 19, 43, 0.8) 0px,
-      transparent 50%
-    ),
-    radial-gradient(
-      at 50% 80%,
-      rgba(0, 245, 160, 0.08) 0px,
-      transparent 60%
-    );
-
+    radial-gradient(820px 420px at 14% -10%, rgba(14, 116, 144, 0.14), transparent 64%),
+    radial-gradient(720px 380px at 90% -4%, rgba(66, 133, 244, 0.055), transparent 70%);
   background-attachment: fixed;
-
   color: var(--zp-text-primary);
-
-  /* الخط بيتغير مع اللغة: --font-sans بيتظبط من hooks/useDirection */
   font-family: var(--font-sans);
-
+  font-feature-settings: "ss01" on, "cv01" on;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* -------------------------------------------------------------------------- */
-/* React Root                                                                 */
-/* -------------------------------------------------------------------------- */
+/* Fine technical grid over the whole canvas */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: none;
+}
+
+/* Film grain, extremely light */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.018;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
 
 #root {
+  position: relative;
+  z-index: 1;
   min-height: 100vh;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Selection                                                                  */
-/* -------------------------------------------------------------------------- */
-
 ::selection {
-  background: rgba(0, 245, 160, 0.25);
-  color: #FFFFFF;
+  background: rgba(14, 116, 144, 0.4);
+  color: #ffffff;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Scrollbar                                                                  */
-/* -------------------------------------------------------------------------- */
+/* Headings get the expressive grotesque; body stays calm */
+h1, h2, h3, h4,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+html[dir="rtl"] h1,
+html[dir="rtl"] h2,
+html[dir="rtl"] h3,
+html[dir="rtl"] h4,
+html[dir="rtl"] .font-display {
+  font-family: var(--font-sans);
+  letter-spacing: normal;
+}
+
+/* Numbers & telemetry read like an instrument */
+.font-mono,
+.tabular-nums {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* ==========================================================================
+   Scrollbar
+   ========================================================================== */
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 
-::-webkit-scrollbar-track {
-  background: var(--zp-navy);
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(154, 160, 166, 0.22);
+  background-clip: padding-box;
+  border: 3px solid transparent;
   border-radius: 999px;
+  transition: background-color 0.2s;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 245, 160, 0.45);
+  background: rgba(14, 116, 144, 0.65);
+  background-clip: padding-box;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Zero Plus Glass Surface                                                    */
-/* -------------------------------------------------------------------------- */
+::-webkit-scrollbar-thumb:active {
+  background: rgba(14, 116, 144, 0.9);
+  background-clip: padding-box;
+}
+
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(154, 160, 166, 0.28) transparent;
+  }
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  border-width: 1px;
+  background-color: rgba(154, 160, 166, 0.18);
+}
+
+/* ==========================================================================
+   Surfaces
+   ========================================================================== */
 
 .zp-glass {
-  background:
-    linear-gradient(
-      135deg,
-      rgba(15, 23, 42, 0.80) 0%,
-      rgba(6, 78, 59, 0.20) 100%
-    );
-
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-
+  background: rgba(30, 31, 32, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border: 1px solid var(--zp-border);
 }
 
-/* -------------------------------------------------------------------------- */
-/* Zero Plus Glass — Strong                                                   */
-/* -------------------------------------------------------------------------- */
-
 .zp-glass-strong {
-  background:
-    linear-gradient(
-      135deg,
-      rgba(15, 23, 42, 0.94) 0%,
-      rgba(6, 78, 59, 0.28) 100%
-    );
-
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(30, 31, 32, 0.92);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-/* -------------------------------------------------------------------------- */
-/* Zero Plus Glow Utilities                                                   */
-/* -------------------------------------------------------------------------- */
+/* The signature panel: sharp, hairline, corner-bracketed */
+.zp-panel {
+  position: relative;
+  border: 1px solid var(--zp-border);
+  border-radius: 1.25rem;
+  background: var(--zp-surface-2);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+}
+
+.zp-panel-hover {
+  transition: border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease;
+}
+
+.zp-panel-hover:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #1f2225;
+  box-shadow: 0 14px 34px -24px rgba(0, 0, 0, 0.9);
+}
+
+/* Cut-corner badge / button shape */
+.zp-notch,
+.zp-notch-sm {
+  clip-path: none;
+}
+
+/* Micro technical label */
+.zp-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--zp-text-secondary);
+}
+
+html[dir="rtl"] .zp-eyebrow {
+  letter-spacing: 0.06em;
+}
+
+/* Signal utilities */
+.zp-signal { color: var(--zp-signal); }
+.zp-signal-bg { background-color: var(--zp-signal); }
 
 .zp-glow-mint {
-  box-shadow:
-    0 0 25px -5px rgba(0, 245, 160, 0.35);
+  box-shadow: 0 12px 32px -16px rgba(14, 116, 144, 0.45);
 }
 
 .zp-glow-cyan {
-  box-shadow:
-    0 0 25px -5px rgba(56, 189, 248, 0.35);
+  box-shadow: 0 12px 32px -16px rgba(66, 133, 244, 0.45);
 }
 
-/* -------------------------------------------------------------------------- */
-/* Smooth UI                                                                  */
-/* -------------------------------------------------------------------------- */
+/* Horizontal ticker rail */
+.zp-ticker-mask {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+}
+
+.zp-ticker {
+  display: flex;
+  width: max-content;
+  animation: zp-marquee 38s linear infinite;
+}
+
+.zp-ticker:hover {
+  animation-play-state: paused;
+}
+
+@keyframes zp-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+html[dir="rtl"] .zp-ticker {
+  animation-name: zp-marquee-rtl;
+}
+
+@keyframes zp-marquee-rtl {
+  from { transform: translateX(0); }
+  to   { transform: translateX(50%); }
+}
+
+/* Focus rings */
+:focus-visible {
+  outline: 1px solid var(--zp-signal);
+  outline-offset: 2px;
+}
 
 button,
 a,
@@ -222,46 +410,18 @@ select {
     transform 150ms ease;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Focus Accessibility                                                        */
-/* -------------------------------------------------------------------------- */
-
-:focus-visible {
-  outline: 2px solid var(--zp-mint);
-  outline-offset: 2px;
-}
-
-/* -------------------------------------------------------------------------- */
-/* Disable unwanted image dragging                                            */
-/* -------------------------------------------------------------------------- */
-
 img,
 svg {
   user-select: none;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Reduced Motion                                                             */
-/* -------------------------------------------------------------------------- */
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* -------------------------------------------------------------------------- */
-/* Zero Plus — Animations (additive: used by the dashboard pages)             */
-/* -------------------------------------------------------------------------- */
+/* ==========================================================================
+   Motion
+   ========================================================================== */
 
 @keyframes zp-fade-up {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(8px) scale(0.988); filter: blur(5px); }
+  to   { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
 
 @keyframes zp-fade-in {
@@ -299,17 +459,182 @@ svg {
   100% { background-position: 200% 0; }
 }
 
-@keyframes zp-pulse-ring {
-  0%   { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45); }
-  100% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
-}
 
 @keyframes zp-bar-grow {
   from { transform: scaleX(0); }
   to   { transform: scaleX(1); }
 }
 
-.zp-anim-fade-up    { animation: zp-fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+
+
+
+
+@keyframes zp-rotate-slow {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+
+
+
+@keyframes zp-reveal-up {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes zp-aura-bloom {
+  0%   { opacity: 0; transform: scale(0.92); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes zp-aura-drift-1 {
+  0%, 100% { transform: translate(-8%, -6%) scale(1); opacity: 0.52; }
+  50%      { transform: translate(8%, 6%) scale(1.12); opacity: 0.72; }
+}
+
+@keyframes zp-aura-drift-2 {
+  0%, 100% { transform: translate(10%, 4%) scale(1.06); opacity: 0.42; }
+  50%      { transform: translate(-10%, -8%) scale(0.96); opacity: 0.65; }
+}
+
+@keyframes zp-aura-drift-3 {
+  0%, 100% { transform: translate(-4%, 10%) scale(0.98); opacity: 0.34; }
+  50%      { transform: translate(6%, -6%) scale(1.1); opacity: 0.55; }
+}
+
+@keyframes zp-sparkle-breathe {
+  0%, 100% { opacity: 0.12; transform: scale(0.75) rotate(0deg); }
+  50%      { opacity: 0.72; transform: scale(1.12) rotate(18deg); }
+}
+
+.zp-aura-bloom   { animation: zp-aura-bloom 1.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.zp-aura-orb-1   { animation: zp-aura-drift-1 16s ease-in-out infinite; }
+.zp-aura-orb-2   { animation: zp-aura-drift-2 20s ease-in-out infinite; }
+.zp-aura-orb-3   { animation: zp-aura-drift-3 18s ease-in-out infinite; }
+.zp-aura-sparkle { animation: zp-sparkle-breathe 5.5s ease-in-out infinite; }
+
+@keyframes zp-hero-rise {
+  0%   { opacity: 0; transform: translateY(18px); filter: blur(6px); }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+@keyframes zp-beam-sweep {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+.zp-hero-rise {
+  animation: zp-hero-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.zp-beam-line {
+  position: relative;
+  overflow: hidden;
+}
+.zp-beam-line::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(63, 193, 209, 0.75) 50%, transparent 100%);
+  animation: zp-beam-sweep 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* OrbUI keyframes */
+@keyframes zp-orb-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+@keyframes zp-orb-spin-rev {
+  from { transform: rotate(360deg); }
+  to   { transform: rotate(0deg); }
+}
+@keyframes zp-orb-pulse {
+  0%, 100% { transform: scale(0.95); }
+  50%      { transform: scale(1.05); }
+}
+.zp-orb-pulse-slow { animation: zp-orb-pulse 4.8s ease-in-out infinite; }
+.zp-orb-pulse-mid  { animation: zp-orb-pulse 2.2s ease-in-out infinite; }
+.zp-orb-pulse-fast { animation: zp-orb-pulse 1.15s ease-in-out infinite; }
+
+/* affectUI thinking shimmer text */
+.zp-thinking-shimmer {
+  background: linear-gradient(90deg, #64748b 0%, #67e8f9 45%, #818cf8 65%, #64748b 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: zp-shimmer 2.1s linear infinite;
+}
+
+/* Bencho tactile elastic slider polish */
+input[type='range'] {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+}
+input[type='range']:active:not(:disabled) {
+  transform: scaleY(1.22);
+  filter: brightness(1.12);
+}
+
+/* BoardUI / HorizonX cohesive subtle card glow */
+.zp-card-interactive {
+  transition: border-color 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+.zp-card-interactive:hover {
+  border-color: rgba(63, 193, 209, 0.28);
+  box-shadow: 0 14px 40px -24px rgba(63, 193, 209, 0.28);
+}
+
+/* Pure CSS 3D Cube Rotation */
+@keyframes zp-cube-rotate {
+  0%   { transform: rotateX(-18deg) rotateY(0deg); }
+  50%  { transform: rotateX(18deg) rotateY(180deg); }
+  100% { transform: rotateX(-18deg) rotateY(360deg); }
+}
+.zp-cube-3d {
+  animation: zp-cube-rotate 18s linear infinite;
+}
+
+@keyframes zp-float-gentle {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+.zp-float-gentle {
+  animation: zp-float-gentle 5.5s ease-in-out infinite;
+}
+
+/* Smooth inner page entrance */
+.zp-page-enter {
+  animation: zp-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zp-aura-bloom,
+  .zp-aura-orb-1,
+  .zp-aura-orb-2,
+  .zp-aura-orb-3,
+  .zp-aura-sparkle,
+  .zp-hero-rise,
+  .zp-beam-line::before,
+  .zp-orb-pulse-slow,
+  .zp-orb-pulse-mid,
+  .zp-orb-pulse-fast,
+  .zp-thinking-shimmer,
+  .zp-cube-3d,
+  .zp-float-gentle,
+  .zp-page-enter {
+    animation: none !important;
+  }
+}
+
+
+
+
+
+.zp-anim-fade-up    { animation: zp-fade-up 0.62s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .zp-anim-fade-in    { animation: zp-fade-in 0.25s ease-out both; }
 .zp-anim-scale-in   { animation: zp-scale-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .zp-anim-drawer     { animation: zp-slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -321,185 +646,16 @@ svg {
 .zp-skeleton {
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.04) 25%,
-    rgba(255, 255, 255, 0.09) 50%,
-    rgba(255, 255, 255, 0.04) 75%
+    rgba(255, 255, 255, 0.035) 25%,
+    rgba(20, 184, 166, 0.10) 50%,
+    rgba(255, 255, 255, 0.035) 75%
   );
   background-size: 200% 100%;
   animation: zp-shimmer 1.6s linear infinite;
 }
-/* -------------------------------------------------------------------------- */
-/* Scrollbar                                                                  */
-/* شريط رفيع شفاف مع Thumb رمادي مزرق، بيتحول لسيان عند الـ hover            */
-/* من غير أسهم (فوق/تحت)، ومتوافق مع Chrome / Edge / Safari / Firefox         */
-/* -------------------------------------------------------------------------- */
 
-html {
-  color-scheme: dark; /* الـ scrollbar وعناصر الفورم الافتراضية بتاخد الثيم الغامق */
-}
-
-/* Chrome / Edge / Safari */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-::-webkit-scrollbar-track,
-::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-/* شيل الأسهم */
-::-webkit-scrollbar-button {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-/* الـ border الشفاف بيخلي الـ thumb يبان أرفع (6px) من غير ما تصغر مساحة الإمساك */
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.22);
-  background-clip: padding-box;
-  border: 2px solid transparent;
-  border-radius: 999px;
-  transition: background-color 0.2s;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(34, 211, 238, 0.45);
-  background-clip: padding-box;
-}
-
-::-webkit-scrollbar-thumb:active {
-  background: rgba(34, 211, 238, 0.65);
-  background-clip: padding-box;
-}
-
-/* Firefox (مابيدعمش ::-webkit-scrollbar) */
-@supports (-moz-appearance: none) {
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
-  }
-}
-
-/* أنحف شوية للمناطق الداخلية (الـ Sidebar / القوايم / الـ Drawers)
-   الكلاس scrollbar-thin كان مستخدم في الـ Navbar ومش متعرّف */
-.scrollbar-thin::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.scrollbar-thin::-webkit-scrollbar-thumb {
-  border-width: 1px;
-  background-color: rgba(148, 163, 184, 0.18);
-}
-
-/* -------------------------------------------------------------------------- */
-/* RTL (العربي)                                                               */
-/* -------------------------------------------------------------------------- */
-
-/* المسافة بين الحروف بتقطّع اتصال الحروف العربية، فنلغيها في RTL
-   (CSS غير مُطبّق في layer فبيكسب على كلاسات tracking-* بتاعة Tailwind) */
-html[dir='rtl'] * {
-  letter-spacing: normal;
-}
-
-/* أشرطة التقدم بتنمو من اليمين في العربي */
-html[dir='rtl'] .zp-anim-bar {
-  transform-origin: right;
-}
-
-
-/* ============================================================
-   Landing Page — Refined Premium Animations
-   ============================================================ */
-
-/* Float — ناعم ومريح للعين */
-@keyframes zp-float {
-  0%, 100% { transform: translateY(0px); }
-  50%       { transform: translateY(-8px); }
-}
-
-/* Glow orbs — بطيء جداً وخفيف */
-@keyframes zp-glow-drift {
-  0%   { transform: scale(1)    translateX(0px)   translateY(0px);   opacity: 0.5; }
-  33%  { transform: scale(1.06) translateX(18px)  translateY(-12px); opacity: 0.65; }
-  66%  { transform: scale(0.97) translateX(-10px) translateY(8px);   opacity: 0.45; }
-  100% { transform: scale(1)    translateX(0px)   translateY(0px);   opacity: 0.5; }
-}
-
-/* Aurora nebula — تدرج لوني بطيء في الخلفية */
-@keyframes zp-aurora {
-  0%   { background-position: 0%   30%; }
-  25%  { background-position: 50%  60%; }
-  50%  { background-position: 100% 20%; }
-  75%  { background-position: 60%  80%; }
-  100% { background-position: 0%   30%; }
-}
-
-/* Mesh drift — شبكة تتحرك ببطء شديد */
-@keyframes zp-mesh-drift {
-  0%   { background-position: 0px 0px; }
-  100% { background-position: 64px 64px; }
-}
-
-/* Particles — ارتفاع خفيف وتلاشي */
-@keyframes zp-particle-rise {
-  0%   { transform: translateY(0)   translateX(0px)              scale(1);   opacity: 0;    }
-  8%   { opacity: 0.6; }
-  85%  { opacity: 0.25; }
-  100% { transform: translateY(-90px) translateX(var(--tx, 15px)) scale(0.4); opacity: 0;    }
-}
-
-/* Rotate slow — للحلقات */
-@keyframes zp-rotate-slow {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-
-/* Ping gentle — للحلقات الخارجة من الشيلد */
-@keyframes zp-ping-gentle {
-  0%   { transform: scale(1);   opacity: 0.5; }
-  100% { transform: scale(2.2); opacity: 0; }
-}
-
-/* Shield subtle glow — نبضة ناعمة بدون scale */
-@keyframes zp-shield-glow {
-  0%, 100% { filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.4)); }
-  50%       { filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.7)); }
-}
-
-/* Gradient text shift — بديل للflicker */
-@keyframes zp-gradient-shift {
-  0%   { background-position: 0%   50%; }
-  50%  { background-position: 100% 50%; }
-  100% { background-position: 0%   50%; }
-}
-
-/* Fade-up reveal (scroll) */
-@keyframes zp-reveal-up {
-  from { opacity: 0; transform: translateY(28px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* Scan line — خفيف جداً خلف كل شيء */
-@keyframes zp-line-scan {
-  0%   { transform: translateY(-4%); }
-  100% { transform: translateY(104%); }
-}
-
-/* ---- Utility classes ---- */
-
-.zp-float        { animation: zp-float 5s ease-in-out infinite; }
 .zp-rotate-slow  { animation: zp-rotate-slow 28s linear infinite; }
-.zp-shield-glow  { animation: zp-shield-glow 4s ease-in-out infinite; }
-.zp-gradient-animated {
-  background-size: 200% 200%;
-  animation: zp-gradient-shift 6s ease infinite;
-}
 
-/* Scroll-reveal helpers */
 .zp-reveal-up           { opacity: 0; }
 .zp-reveal-up.in-view   { animation: zp-reveal-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
@@ -510,9 +666,137 @@ html[dir='rtl'] .zp-anim-bar {
 .zp-stagger-5 { animation-delay: 0.40s; }
 .zp-stagger-6 { animation-delay: 0.48s; }
 
-/* glow-pulse — مستخدم في PageHero ومناطق أخرى */
-@keyframes zp-glow-pulse {
-  0%, 100% { opacity: 0.5; }
-  50%       { opacity: 0.85; }
+
+/* RTL fine-tuning */
+html[dir="rtl"] * {
+  letter-spacing: normal;
 }
-.zp-glow-pulse { animation: zp-glow-pulse 3s ease-in-out infinite; }
+
+html[dir="rtl"] .zp-anim-bar {
+  transform-origin: right;
+}
+
+/* ==========================================================================
+   Reduced motion
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .zp-orbit-spin,
+  .zp-orbit-spin-rev,
+  .zp-float-y {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .zp-ticker { animation: none !important; transform: none !important; }
+}
+
+
+/* ══ Eye tracker ═══════════════════════════════════════════
+   See components/ui/EyeTracker.tsx. The frame holds the largest ball the
+   Size knob allows, so the wall never rescales it.
+   Bencho tokens mapped locally on .eyt to Zero Plus's own ground, surface,
+   ink and UI font so nothing leaks out as new globals. */
+.eyt {
+  --bg: var(--color-ink-950, #0d1013);
+  --card: var(--color-ink-900, #121619);
+  --fill-slab: var(--color-ink-800, #1b2024);
+  --fill-on: var(--color-paper-50, #f8f9fa);
+  --ink: var(--color-paper-50, #f8f9fa);
+  --font-ui: var(--font-sans, system-ui, sans-serif);
+  position: relative;
+  width: 200px;
+  height: 200px;
+  display: grid;
+  place-items: center;
+}
+
+.eyt-ball {
+  width: var(--eyt-size, 100px);
+  height: var(--eyt-size, 100px);
+  overflow: visible;
+}
+
+/* the ball is the Fill's own slab and the eyes its ink: white
+   with dark eyes on a light fill, near-black with light eyes on
+   a dark one */
+.eyt-body { fill: var(--fill-slab, #1b2024); }
+
+.eyt-eye { fill: var(--fill-on, #f8f9fa); }
+
+/* a press gives a little under the finger and springs back out */
+.eyt-ball[data-poke] {
+  cursor: pointer;
+  transform-origin: center;
+  transition: scale 420ms cubic-bezier(0.24, 1.34, 0.38, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.eyt-ball[data-poke]:active { scale: 0.96; transition-duration: 160ms; transition-timing-function: ease; }
+
+.eyt-say {
+  position: absolute;
+  left: calc(50% + var(--eyt-size, 100px) * 0.36);
+  top: calc(50% + var(--eyt-size, 100px) * 0.3);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+  padding: 0 16px;
+  border-radius: 6px 14px 14px 14px;
+  background: var(--tint, #3b5bff);
+  box-shadow: inset 0 -1.5px 0 rgba(0, 0, 0, 0.1);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+  transform-origin: top left;
+  opacity: 0;
+  scale: 0.85;
+  pointer-events: none;
+  transition: opacity 160ms ease, scale 220ms cubic-bezier(0.24, 1.34, 0.38, 1), background-color 220ms ease;
+  letter-spacing: 0em;
+}
+
+.eyt-say[data-on] { opacity: 1; scale: 1; }
+
+.eyt-caret {
+  width: 1.5px;
+  height: 13px;
+  border-radius: 1px;
+  background: var(--fill-slab, var(--card));
+  animation: pet-caret 1s steps(1) infinite;
+}
+
+.logo-test .eyt { width: auto; height: auto; }
+
+.logo-test .eyt-body { fill: var(--ink); }
+
+.logo-test .eyt-eye { fill: var(--bg); }
+
+/* the circle and pill in dark mode match the hexagon: a lifted
+   dark body with the eyes kept white */
+[data-theme="dark"] .logo-test .eyt-body { fill: #2b2c30; /* the hexagon's body; site chrome, not a block: keep off the system snap */ }
+
+[data-theme="dark"] .logo-test .eyt-eye { fill: #fbfbfa; }
+
+.bench-lock-face .eyt { position: relative; width: 96px; height: 96px; }
+
+.bench-lock-face .eyt-body { fill: transparent; }
+
+.bench-lock-face .eyt-eye { fill: #fff; }
+
+@keyframes pet-caret {
+  50% { opacity: 0; }
+}

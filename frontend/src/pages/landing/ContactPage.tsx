@@ -19,6 +19,8 @@ import {
 
 import LandingLayout from './LandingLayout'
 import { GradientText, PageHero, Reveal, cardClass } from './LandingShared'
+import Tilt3DCard from '../../components/ui/Tilt3DCard'
+import { SignalTower3D } from './Floating3DShapes'
 
 interface ContactForm {
   name: string
@@ -48,11 +50,11 @@ const CONTACT_INFO = [
 ] as const
 
 const inputClass = (hasError: boolean) => `
-  w-full rounded-xl border bg-white/3 px-4 py-3 text-base sm:text-sm text-white
-  placeholder:text-slate-600 outline-none transition-all duration-200
-  focus:border-cyan-500/50 focus:bg-white/5 focus:ring-2 focus:ring-cyan-500/20
+  w-full rounded-xl border bg-ink-800 px-4 py-3 text-base text-white sm:text-sm
+  placeholder:text-slate-500 outline-none transition-all duration-200
+  focus:border-signal-400/70 focus:ring-2 focus:ring-signal-400/20
   disabled:opacity-50
-  ${hasError ? 'border-rose-500/50' : 'border-white/10 hover:border-white/20'}
+  ${hasError ? 'border-signal-600' : 'border-white/12 hover:border-white/25'}
 `
 
 export default function ContactPage() {
@@ -115,6 +117,10 @@ export default function ContactPage() {
         description={t('hero.description')}
       />
 
+      <div className="mx-auto -mt-4 mb-2 flex items-center justify-center">
+        <SignalTower3D size={124} />
+      </div>
+
       <section className="mx-auto grid max-w-6xl gap-8 px-6 py-8 lg:grid-cols-5">
         <aside className="space-y-4 lg:col-span-2">
           {CONTACT_INFO.map((item, idx) => {
@@ -122,35 +128,35 @@ export default function ContactPage() {
             const isLtrValue = 'value' in item // الإيميل/التليفون بس
             return (
               <Reveal key={item.key} delay={idx * 70}>
-                <div className={`${cardClass} flex items-center gap-4 p-5 transition-all duration-300 hover:border-cyan-500/30`}>
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-400/20">
-                    <Icon className="h-5 w-5" />
+                <Tilt3DCard maxTilt={4} className="rounded-2xl">
+                  <div className={`${cardClass} zp-card-interactive flex items-center gap-3.5 p-5`}>
+                    <Icon className="h-4 w-4 shrink-0 text-signal-300" />
+                    <div className="min-w-0">
+                      <p className="text-xs text-slate-500">{t(`info.${item.key}`)}</p>
+                      <p
+                        className="truncate text-sm font-medium text-white"
+                        dir={isLtrValue ? 'ltr' : undefined}
+                      >
+                        {'value' in item ? item.value : t(`info.${item.valueKey}`)}
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-xs text-slate-500">{t(`info.${item.key}`)}</p>
-                    <p
-                      className="truncate text-sm font-medium text-white"
-                      dir={isLtrValue ? 'ltr' : undefined}
-                    >
-                      {'value' in item ? item.value : t(`info.${item.valueKey}`)}
-                    </p>
-                  </div>
-                </div>
+                </Tilt3DCard>
               </Reveal>
             )
           })}
         </aside>
 
         <Reveal delay={120} className="lg:col-span-3">
-          <div className={`${cardClass} relative overflow-hidden p-7`}>
-          <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/60 to-transparent" />
+          <div className={`${cardClass} zp-beam-line relative overflow-hidden p-7`}>
+          <div className="absolute inset-x-0 top-0 h-px bg-signal-500" />
 
           <h2 className="mb-6 text-xl font-bold text-white">{t('form.title')}</h2>
 
           {sent && (
             <div
               role="status"
-              className="mb-6 flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"
+              className="mb-6 flex items-start gap-3 rounded-xl border border-emerald-400/25 bg-emerald-600/[0.08] px-4 py-3 text-sm text-emerald-300"
             >
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{t('form.success')}</span>
@@ -223,7 +229,7 @@ export default function ContactPage() {
             <button
               type="submit"
               disabled={sending}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-cyan-500 to-blue-600 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/25 hover:shadow-cyan-500/40 hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-signal-400 px-6 py-3.5 text-[13px] font-semibold text-white transition hover:bg-signal-500 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-55"
             >
               {sending ? (
                 <>
@@ -260,7 +266,7 @@ function Field({
       <span className="text-sm font-medium text-slate-300">{label}</span>
       {children}
       {error && (
-        <span className="flex items-center gap-1.5 text-xs text-rose-400">
+        <span className="flex items-center gap-1.5 text-xs text-signal-300">
           <AlertCircle className="h-3.5 w-3.5" />
           {error}
         </span>

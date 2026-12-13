@@ -21,7 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { Activity, Ban, Gauge, Radio, RefreshCw, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, X } from 'lucide-react'
 import EventsTable from '../components/EventsTable'
 import { useToast } from '../components/ui/Toast'
-import { TONE_ICON } from '../components/ui/tones'
+import { TONE_TEXT } from '../components/ui/tones'
 import { Badge, Button, Card, ErrorState, Field, PageHeader, PageShell, PaginationBar, SelectInput, Skeleton, TextInput, Toggle, type IconType, type Tone } from '../components/ui/kit'
 import { useDebounce } from '../hooks/useDebounce'
 import { parseApiError } from '../services/apiError'
@@ -117,10 +117,8 @@ function Metric({
 }) {
   return (
     <div className="min-w-0 p-5">
-      <div className="flex items-center gap-2.5">
-        <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', TONE_ICON[tone])}>
-          <Icon className="h-4 w-4" />
-        </span>
+      <div className="flex items-center gap-2">
+        <Icon className={cn('h-4 w-4 shrink-0', TONE_TEXT[tone])} />
         <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{label}</p>
       </div>
       {loading ? (
@@ -460,7 +458,7 @@ export default function SecurityEventsPage() {
           >
             <option value="">{t('filters.allServers')}</option>
             {servers.map((s) => (
-              <option key={s.id} value={s.id} className="bg-[#0b1224]">
+              <option key={s.id} value={s.id} className="bg-[#0D1013]">
                 {s.domain}
               </option>
             ))}
@@ -489,7 +487,7 @@ export default function SecurityEventsPage() {
               <SelectInput value={filters.method} onChange={(e) => updateFilter('method', e.target.value)}>
                 <option value="">{t('filters.any')}</option>
                 {METHODS.map((m) => (
-                  <option key={m} value={m} className="bg-[#0b1224]">
+                  <option key={m} value={m} className="bg-[#0D1013]">
                     {m}
                   </option>
                 ))}
@@ -500,7 +498,7 @@ export default function SecurityEventsPage() {
               <SelectInput value={filters.ipType} onChange={(e) => updateFilter('ipType', e.target.value)}>
                 <option value="">{t('filters.any')}</option>
                 {IP_TYPES.map((ip) => (
-                  <option key={ip} value={ip} className="bg-[#0b1224]">
+                  <option key={ip} value={ip} className="bg-[#0D1013]">
                     {ts(`ipTypes.${ip}`)}
                   </option>
                 ))}
@@ -513,8 +511,8 @@ export default function SecurityEventsPage() {
                 onChange={(e) => updateFilter('isChallenged', e.target.value)}
               >
                 <option value="">{t('filters.any')}</option>
-                <option value="true" className="bg-[#0b1224]">{t('filters.challenged')}</option>
-                <option value="false" className="bg-[#0b1224]">{t('filters.notChallenged')}</option>
+                <option value="true" className="bg-[#0D1013]">{t('filters.challenged')}</option>
+                <option value="false" className="bg-[#0D1013]">{t('filters.notChallenged')}</option>
               </SelectInput>
             </Field>
 

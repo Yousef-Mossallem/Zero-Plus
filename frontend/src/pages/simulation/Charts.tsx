@@ -28,8 +28,8 @@ function useDecisionSeries() {
   return [
     { key: 'allowed', label: t('page.kpis.allowed'), color: '#34d399' },
     { key: 'challenged', label: t('page.kpis.challenged'), color: '#818cf8' },
-    { key: 'rateLimited', label: t('page.kpis.rateLimited'), color: '#fbbf24' },
-    { key: 'blocked', label: t('page.kpis.blocked'), color: '#fb7185' },
+    { key: 'rateLimited', label: t('page.kpis.rateLimited'), color: '#FDE293' },
+    { key: 'blocked', label: t('page.kpis.blocked'), color: '#F6AEA9' },
   ] as const
 }
 
@@ -68,9 +68,7 @@ export function TimelineChart({
       <div className="flex flex-col gap-4 border-b border-white/6 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-300">
-              <BarChart3 className="h-4 w-4" />
-            </span>
+            <BarChart3 className="h-4.5 w-4.5 shrink-0 text-cyan-300" />
             <div>
               <h3 className="text-sm font-semibold text-white">Decisions over time</h3>
               <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
@@ -131,14 +129,14 @@ export function TimelineChart({
                 />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: '#94a3b8', fontSize: 11 }}
+                  tick={{ fill: '#9AA0A6', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   minTickGap={28}
                   dy={6}
                 />
                 <YAxis
-                  tick={{ fill: '#94a3b8', fontSize: 11 }}
+                  tick={{ fill: '#9AA0A6', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   allowDecimals={false}
@@ -146,8 +144,8 @@ export function TimelineChart({
                 />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
-                  labelStyle={{ color: '#cbd5e1', marginBottom: 4 }}
-                  itemStyle={{ color: '#e2e8f0', paddingBlock: 2 }}
+                  labelStyle={{ color: '#C4C7C5', marginBottom: 4 }}
+                  itemStyle={{ color: '#E8EAED', paddingBlock: 2 }}
                   labelFormatter={(v) => `t + ${String(v)}`}
                   cursor={{ stroke: 'rgba(148, 163, 184, 0.35)', strokeWidth: 1 }}
                 />
@@ -199,9 +197,7 @@ export function DecisionDonut({
       {/* Header */}
       <div className="border-b border-white/6 px-5 py-4">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-300">
-            <PieIcon className="h-4 w-4" />
-          </span>
+          <PieIcon className="h-4.5 w-4.5 shrink-0 text-indigo-300" />
           <div>
             <h3 className="text-sm font-semibold text-white">Decision distribution</h3>
             <p className="mt-0.5 text-xs text-slate-500">Protection decisions during the run</p>
@@ -243,7 +239,7 @@ export function DecisionDonut({
                   </Pie>
                   <Tooltip
                     contentStyle={TOOLTIP_STYLE}
-                    itemStyle={{ color: '#e2e8f0' }}
+                    itemStyle={{ color: '#E8EAED' }}
                     formatter={(value, name) => [
                       formatNumber(Number(value ?? 0)),
                       String(name),

@@ -547,7 +547,7 @@ export default function PoliciesPage() {
           {/* ============ شريط الحفظ ============ */}
           {canEdit && dirty && (
             <div className="sticky bottom-4 z-30 flex justify-center">
-              <div className="zp-anim-scale-in flex w-full max-w-xl items-center justify-between gap-4 rounded-2xl border border-amber-400/25 bg-[#0b1224]/95 px-5 py-3.5 shadow-2xl shadow-black/60 backdrop-blur-xl">
+              <div className="zp-anim-scale-in flex w-full max-w-xl items-center justify-between gap-4 rounded-2xl border border-amber-400/25 bg-[#0D1013]/95 px-5 py-3.5 shadow-2xl shadow-black/60 backdrop-blur-xl">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-white">
                     {t('bar.unsaved', { count: dirtyCount })}

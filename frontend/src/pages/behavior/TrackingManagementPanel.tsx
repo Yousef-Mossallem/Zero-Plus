@@ -101,10 +101,8 @@ export default function TrackingManagementPanel({
     <>
       <Card accent className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300">
-              <Activity className="h-5 w-5" />
-            </div>
+          <div className="flex items-start gap-2.5">
+            <Activity className="mt-1 h-5 w-5 shrink-0 text-cyan-300" />
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-semibold text-white">{t('tracking.title')}</h2>
@@ -225,7 +223,7 @@ export default function TrackingManagementPanel({
                     </div>
                     <pre
                       dir="ltr"
-                      className="overflow-x-auto rounded-xl border border-white/10 bg-[#050814] p-3.5 font-mono text-xs text-emerald-300"
+                      className="overflow-x-auto rounded-xl border border-white/10 bg-[#0D1013] p-3.5 font-mono text-xs text-emerald-300"
                     >
                       {sn.snippet}
                     </pre>

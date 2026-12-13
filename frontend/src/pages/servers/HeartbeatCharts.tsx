@@ -129,7 +129,7 @@ export default function HeartbeatCharts({ serverId }: { serverId: string }) {
       ) : (
         <div className="space-y-4">
           {/* 1. CPU / RAM / Disk */}
-          <div className="rounded-xl border border-white/6 bg-[#070b16] p-3">
+          <div className="rounded-xl border border-white/6 bg-[#0D1013] p-3">
             <p className="mb-2 text-xs font-medium text-slate-300">{t('drawer.heartbeats.resourcesTitle')}</p>
             <div className="h-44 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -138,24 +138,24 @@ export default function HeartbeatCharts({ serverId }: { serverId: string }) {
                   <XAxis
                     dataKey="createdAt"
                     tickFormatter={(v) => fmtTime(String(v), range)}
-                    stroke="#64748b"
+                    stroke="#9AA0A6"
                     fontSize={10}
                     tickLine={false}
                     axisLine={false}
                   />
-                  <YAxis domain={[0, 100]} stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
+                  <YAxis domain={[0, 100]} stroke="#9AA0A6" fontSize={10} tickLine={false} axisLine={false} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#0A0F1D',
+                      backgroundColor: '#0D1013',
                       borderColor: 'rgba(255,255,255,0.12)',
                       borderRadius: '10px',
                       fontSize: '11px',
                     }}
                     labelFormatter={(v) => new Date(String(v)).toLocaleString()}
                   />
-                  <Line type="monotone" dataKey="cpuPercent" name="CPU %" stroke="#38BDF8" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
-                  <Line type="monotone" dataKey="ramPercent" name="RAM %" stroke="#00F5A0" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
-                  <Line type="monotone" dataKey="diskPercent" name="Disk %" stroke="#fbbf24" strokeWidth={1.5} dot={false} connectNulls={false} isAnimationActive={false} />
+                  <Line type="monotone" dataKey="cpuPercent" name="CPU %" stroke="#0E7490" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+                  <Line type="monotone" dataKey="ramPercent" name="RAM %" stroke="#0E7490" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+                  <Line type="monotone" dataKey="diskPercent" name="Disk %" stroke="#FDE293" strokeWidth={1.5} dot={false} connectNulls={false} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -163,7 +163,7 @@ export default function HeartbeatCharts({ serverId }: { serverId: string }) {
 
           {/* 2. Network RX / TX */}
           {hasNetData && (
-            <div className="rounded-xl border border-white/6 bg-[#070b16] p-3">
+            <div className="rounded-xl border border-white/6 bg-[#0D1013] p-3">
               <p className="mb-2 text-xs font-medium text-slate-300">{t('drawer.heartbeats.networkTitle')}</p>
               <div className="h-36 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -172,22 +172,22 @@ export default function HeartbeatCharts({ serverId }: { serverId: string }) {
                     <XAxis
                       dataKey="createdAt"
                       tickFormatter={(v) => fmtTime(String(v), range)}
-                      stroke="#64748b"
+                      stroke="#9AA0A6"
                       fontSize={10}
                       tickLine={false}
                       axisLine={false}
                     />
-                    <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#9AA0A6" fontSize={10} tickLine={false} axisLine={false} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#0A0F1D',
+                        backgroundColor: '#0D1013',
                         borderColor: 'rgba(255,255,255,0.12)',
                         borderRadius: '10px',
                         fontSize: '11px',
                       }}
                       labelFormatter={(v) => new Date(String(v)).toLocaleString()}
                     />
-                    <Line type="monotone" dataKey="netRxBytesPs" name="RX B/s" stroke="#38BDF8" strokeWidth={1.75} dot={false} connectNulls={false} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="netRxBytesPs" name="RX B/s" stroke="#0E7490" strokeWidth={1.75} dot={false} connectNulls={false} isAnimationActive={false} />
                     <Line type="monotone" dataKey="netTxBytesPs" name="TX B/s" stroke="#818cf8" strokeWidth={1.75} dot={false} connectNulls={false} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
@@ -197,7 +197,7 @@ export default function HeartbeatCharts({ serverId }: { serverId: string }) {
 
           {/* 3. Suggested Max RPS & Origin Latency */}
           {hasOriginOrRps && (
-            <div className="rounded-xl border border-white/6 bg-[#070b16] p-3">
+            <div className="rounded-xl border border-white/6 bg-[#0D1013] p-3">
               <p className="mb-2 text-xs font-medium text-slate-300">{t('drawer.heartbeats.capacityLatencyTitle')}</p>
               <div className="h-36 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -206,23 +206,23 @@ export default function HeartbeatCharts({ serverId }: { serverId: string }) {
                     <XAxis
                       dataKey="createdAt"
                       tickFormatter={(v) => fmtTime(String(v), range)}
-                      stroke="#64748b"
+                      stroke="#9AA0A6"
                       fontSize={10}
                       tickLine={false}
                       axisLine={false}
                     />
-                    <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#9AA0A6" fontSize={10} tickLine={false} axisLine={false} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#0A0F1D',
+                        backgroundColor: '#0D1013',
                         borderColor: 'rgba(255,255,255,0.12)',
                         borderRadius: '10px',
                         fontSize: '11px',
                       }}
                       labelFormatter={(v) => new Date(String(v)).toLocaleString()}
                     />
-                    <Line type="monotone" dataKey="suggestedMaxRps" name="Suggested RPS" stroke="#00F5A0" strokeWidth={1.75} dot={false} connectNulls={false} isAnimationActive={false} />
-                    <Line type="monotone" dataKey="originLatMs" name="Origin Latency (ms)" stroke="#fb7185" strokeWidth={1.75} dot={false} connectNulls={false} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="suggestedMaxRps" name="Suggested RPS" stroke="#0E7490" strokeWidth={1.75} dot={false} connectNulls={false} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="originLatMs" name="Origin Latency (ms)" stroke="#F6AEA9" strokeWidth={1.75} dot={false} connectNulls={false} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

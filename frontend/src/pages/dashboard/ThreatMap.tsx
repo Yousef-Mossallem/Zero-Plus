@@ -98,10 +98,8 @@ export default function ThreatMap({
   return (
     <Card accent className="p-5 sm:p-6" delay={200}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300">
-            <Globe2 className="h-5 w-5" />
-          </div>
+        <div className="flex items-center gap-2.5">
+          <Globe2 className="h-5 w-5 shrink-0 text-cyan-300" />
           <div>
             <h3 className="text-sm font-semibold text-white sm:text-base">{t('threatMap.title')}</h3>
             <p className="mt-0.5 text-xs text-slate-400">{t('threatMap.subtitle')}</p>

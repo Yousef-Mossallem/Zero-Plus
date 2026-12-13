@@ -107,7 +107,7 @@ export function PaginationBar({
             className="rounded-lg border border-white/10 bg-white/3 px-2 py-1 text-xs text-slate-300 outline-none"
           >
             {[10, 20, 50, 100].map((n) => (
-              <option key={n} value={n} className="bg-[#0b1224]">
+              <option key={n} value={n} className="bg-[#0D1013]">
                 {n} / {t('ui.perPage', 'page')}
               </option>
             ))}

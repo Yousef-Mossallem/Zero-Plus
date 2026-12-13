@@ -42,9 +42,7 @@ export default function TopPanel({
     <Card accent className="p-5 sm:p-6" delay={150}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-300">
-            <ListOrdered className="h-4.5 w-4.5" />
-          </div>
+          <ListOrdered className="h-4.5 w-4.5 shrink-0 text-indigo-300" />
           <h3 className="text-sm font-semibold text-white sm:text-base">{t('top.title')}</h3>
         </div>
         <div className="flex flex-wrap gap-1 rounded-xl border border-white/8 bg-white/3 p-1">

@@ -9,6 +9,7 @@ import { BrowserRouter } from 'react-router-dom'
 import i18n from './i18n'
 import AppRouter from './router/AppRouter'
 import AlertToast from './components/AlertToast'
+import CursorGlow from './components/ui/CursorGlow'
 import { useNotificationsLive } from './hooks/useNotificationsLive'
 import { useDirection } from './hooks/useDirection'
 import useAuthStore from './store/authStore'
@@ -133,14 +134,16 @@ export default function App() {
       {isInitialized ? (
         <BrowserRouter>
           {/* Suspense: لحد ما ملفات الترجمة تتحمل (نفس خلفية الموقع عشان مفيش وميض) */}
-          <Suspense fallback={<div className="min-h-screen bg-[#05070f]" />}>
+          <Suspense fallback={<div className="min-h-screen bg-[#0D1013]" />}>
             <AppRouter />
+            {/* توهج ماوس هادئ ونظيف على كل صفحات التطبيق */}
+            <CursorGlow />
             {/* توست الإشعارات اللحظية: فوق كل الصفحات */}
             <AlertToast />
           </Suspense>
         </BrowserRouter>
       ) : (
-        <div className="min-h-screen bg-[#05070f] flex items-center justify-center">
+        <div className="min-h-screen bg-[#0D1013] flex items-center justify-center">
           <div className="text-white text-center">
             <div className="spinner-border text-white" role="status">
               <span className="visually-hidden">Loading...</span>

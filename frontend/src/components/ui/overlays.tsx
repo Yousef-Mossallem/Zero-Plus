@@ -72,11 +72,11 @@ export function Modal({
         aria-modal="true"
         dir={contentDir}
         className={cn(
-          'zp-anim-scale-in relative flex w-full max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0b1224] shadow-2xl shadow-black/60 sm:max-h-[calc(100dvh-2rem)]',
+          'zp-anim-scale-in zp-panel relative flex w-full max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-xl sm:max-h-[calc(100dvh-2rem)]',
           width,
         )}
       >
-        <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/60 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-signal-400/70 to-transparent" />
 
         {/* الهيدر: ثابت */}
         <div className="flex shrink-0 items-start gap-3 p-5 pb-4 sm:p-6 sm:pb-4">
@@ -151,7 +151,7 @@ export function Drawer({
         className="zp-anim-fade-in absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
       />
-      <aside className="zp-anim-drawer absolute right-0 top-0 flex h-dvh w-full max-w-xl flex-col border-l border-white/10 bg-[#070b14] shadow-2xl shadow-black/60">
+      <aside className="zp-anim-drawer absolute right-0 top-0 flex h-dvh w-full max-w-xl flex-col border-l border-signal-400/15 bg-ink-900 shadow-2xl shadow-black/70">
         <div dir={contentDir} className="flex shrink-0 items-start justify-between gap-3 border-b border-white/6 px-5 py-5 sm:px-6">
           <div className="min-w-0">
             <h3 className="truncate text-lg font-semibold text-white">{title}</h3>

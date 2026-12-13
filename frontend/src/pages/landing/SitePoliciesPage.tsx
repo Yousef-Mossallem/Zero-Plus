@@ -17,10 +17,12 @@ import {
   CheckCircle2,
   Clock,
   BookOpen,
+  ArrowUp,
 } from 'lucide-react'
 
 import LandingLayout from './LandingLayout'
 import { GradientText, PageHero, cardClass } from './LandingShared'
+import { ComplianceSeal3D } from './Floating3DShapes'
 
 interface PolicySection {
   heading: string
@@ -66,14 +68,16 @@ export default function SitePoliciesPage() {
         description={t('hero.description')}
       />
 
+      <div className="mx-auto -mt-4 mb-4 flex justify-center">
+        <ComplianceSeal3D size={108} />
+      </div>
+
       <section className="mx-auto max-w-6xl px-6 pb-20 pt-2">
         {/* Paddle Merchant of Record Trust Strip */}
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-500/20 bg-linear-to-r from-cyan-500/8 via-blue-500/6 to-indigo-500/8 px-5 py-3.5 backdrop-blur-xl">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.025] px-5 py-3.5 backdrop-blur-xl">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300 ring-1 ring-cyan-400/25">
-              <CreditCard className="h-4 w-4" />
-            </div>
-            <span className="text-sm font-medium text-slate-200">
+            <CreditCard className="h-4 w-4 shrink-0 text-signal-300" />
+            <span className="text-sm font-medium text-white">
               {t('paddleBadge')}
             </span>
           </div>
@@ -82,7 +86,7 @@ export default function SitePoliciesPage() {
             target="_blank"
             rel="noopener noreferrer"
             dir="ltr"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-cyan-300 transition hover:border-cyan-400/35 hover:bg-cyan-500/10"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-signal-300 transition hover:border-white/25 hover:bg-signal-400/10"
           >
             <span>paddle.net</span>
             <ExternalLink className="h-3.5 w-3.5" />
@@ -92,7 +96,7 @@ export default function SitePoliciesPage() {
         {/* Policy Tabs */}
         <div
           role="tablist"
-          className="mb-8 grid grid-cols-1 gap-2 rounded-2xl border border-white/8 bg-white/3 p-2 backdrop-blur-xl sm:grid-cols-3"
+          className="mb-8 grid grid-cols-1 gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-2 backdrop-blur-xl sm:grid-cols-3"
         >
           {POLICIES.map(({ id, icon: Icon }) => {
             const isActive = id === active.id
@@ -105,11 +109,11 @@ export default function SitePoliciesPage() {
                 onClick={() => setParams({ tab: id }, { replace: true })}
                 className={`flex items-center justify-center gap-2.5 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-200 ${
                   isActive
-                    ? 'bg-linear-to-r from-cyan-500/15 to-blue-500/15 text-cyan-300 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.3)]'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                    ? 'bg-linear-to-r from-signal-500/[0.1] to-transparent text-signal-300 shadow-[inset_0_0_0_1px_rgba(14,116,144,0.35)]'
+                    : 'text-slate-400 hover:bg-white/[0.04] hover:text-white'
                 }`}
               >
-                <Icon className={`h-4 w-4 ${isActive ? 'text-cyan-300' : 'text-slate-500'}`} />
+                <Icon className={`h-4 w-4 ${isActive ? 'text-signal-300' : 'text-slate-500'}`} />
                 <span>{tr(`${id}.label`) as string}</span>
               </button>
             )
@@ -122,7 +126,7 @@ export default function SitePoliciesPage() {
           <aside className="space-y-5 lg:sticky lg:top-24">
             <div className={`${cardClass} p-5`}>
               <div className="mb-3.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                <BookOpen className="h-3.5 w-3.5 text-cyan-400" />
+                <BookOpen className="h-3.5 w-3.5 text-signal-600" />
                 <span>{t('ui.tocTitle')}</span>
               </div>
               <nav className="space-y-1">
@@ -131,7 +135,7 @@ export default function SitePoliciesPage() {
                     key={section.heading}
                     type="button"
                     onClick={() => scrollToSection(idx)}
-                    className="block w-full rounded-lg px-3 py-2 text-start text-xs font-medium text-slate-400 transition hover:bg-white/5 hover:text-cyan-300"
+                    className="block w-full rounded-lg px-3 py-2 text-start text-xs font-medium text-slate-400 transition hover:bg-white/[0.04] hover:text-signal-300"
                   >
                     <span className="line-clamp-1">{section.heading}</span>
                   </button>
@@ -142,41 +146,41 @@ export default function SitePoliciesPage() {
             {/* Legal & Billing Contact Card */}
             <div className={`${cardClass} p-5`}>
               <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-white">
-                <Mail className="h-4 w-4 text-cyan-400" />
+                <Mail className="h-4 w-4 text-signal-600" />
                 <span>{t('ui.contactTitle')}</span>
               </div>
               <p className="mb-4 text-xs leading-relaxed text-slate-400">
                 {t('ui.contactDesc')}
               </p>
               <div className="space-y-2.5 text-xs">
-                <div className="rounded-xl border border-white/6 bg-white/2 px-3 py-2">
+                <div className="rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2">
                   <div className="text-[11px] text-slate-500">{t('ui.privacyLabel')}</div>
                   <a
                     href="mailto:privacy@zeroplus.io"
                     dir="ltr"
-                    className="mt-0.5 inline-block font-mono text-cyan-300 hover:underline"
+                    className="mt-0.5 inline-block font-mono text-signal-300 hover:underline"
                   >
                     privacy@zeroplus.io
                   </a>
                 </div>
-                <div className="rounded-xl border border-white/6 bg-white/2 px-3 py-2">
+                <div className="rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2">
                   <div className="text-[11px] text-slate-500">{t('ui.supportLabel')}</div>
                   <a
                     href="mailto:support@zeroplus.io"
                     dir="ltr"
-                    className="mt-0.5 inline-block font-mono text-cyan-300 hover:underline"
+                    className="mt-0.5 inline-block font-mono text-signal-300 hover:underline"
                   >
                     support@zeroplus.io
                   </a>
                 </div>
-                <div className="rounded-xl border border-white/6 bg-white/2 px-3 py-2">
+                <div className="rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2">
                   <div className="text-[11px] text-slate-500">{t('ui.billingLabel')}</div>
                   <a
                     href="https://paddle.net"
                     target="_blank"
                     rel="noopener noreferrer"
                     dir="ltr"
-                    className="mt-0.5 inline-flex items-center gap-1 font-mono text-cyan-300 hover:underline"
+                    className="mt-0.5 inline-flex items-center gap-1 font-mono text-signal-300 hover:underline"
                   >
                     <span>paddle.net</span>
                     <ExternalLink className="h-3 w-3" />
@@ -189,14 +193,12 @@ export default function SitePoliciesPage() {
           {/* Main Policy Document */}
           <article className={`${cardClass} relative overflow-hidden p-6 sm:p-10`} role="tabpanel">
             {/* Top Gradient Accent */}
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/60 to-transparent" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-signal-500" />
 
             {/* Document Header */}
-            <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/8 pb-6">
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
               <div className="flex items-center gap-3.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-cyan-400/20 to-blue-600/20 text-cyan-300 ring-1 ring-cyan-400/25">
-                  <ActiveIcon className="h-5 w-5" />
-                </div>
+                <ActiveIcon className="h-5 w-5 shrink-0 text-signal-300" />
                 <div>
                   <h2 className="text-xl font-bold text-white sm:text-2xl">
                     {tr(`${active.id}.label`) as string}
@@ -210,21 +212,26 @@ export default function SitePoliciesPage() {
             </div>
 
             {/* Intro Callout */}
-            <div className="mb-10 rounded-2xl border border-white/8 bg-white/3 p-5 text-sm leading-relaxed text-slate-300 sm:text-base">
+            <div className="mb-10 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm leading-relaxed text-slate-300 sm:text-base">
               {intro}
             </div>
 
             {/* Sections */}
-            <div className="space-y-8">
+            <div className="divide-y divide-white/[0.06]">
               {sections.map((section, idx) => (
                 <section
                   key={section.heading}
                   id={`policy-section-${idx}`}
-                  className="scroll-mt-28 rounded-2xl border border-white/6 bg-white/1.5 p-5 transition hover:border-white/12 sm:p-6"
+                  className="scroll-mt-28 py-7 first:pt-0 last:pb-2"
                 >
-                  <h3 className="mb-3 text-base font-semibold text-white sm:text-lg">
-                    {section.heading}
-                  </h3>
+                  <div className="mb-3 flex items-baseline gap-3">
+                    <span className="font-mono text-[11px] tabular-nums text-signal-300/75">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <h3 className="text-base font-semibold text-white sm:text-lg">
+                      {section.heading}
+                    </h3>
+                  </div>
 
                   {section.body && (
                     <p className="text-sm leading-loose text-slate-300 sm:text-[15px]">
@@ -239,7 +246,7 @@ export default function SitePoliciesPage() {
                           key={point}
                           className="flex items-start gap-3 text-sm leading-relaxed text-slate-300 sm:text-[15px]"
                         >
-                          <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-cyan-400/80" />
+                          <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-signal-400/80" />
                           <span>{point}</span>
                         </li>
                       ))}
@@ -247,6 +254,31 @@ export default function SitePoliciesPage() {
                   )}
                 </section>
               ))}
+            </div>
+
+            {/* Clean Document Footer */}
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-6 text-xs text-slate-500">
+              <div className="flex items-center gap-2">
+                <Clock className="h-3.5 w-3.5 text-slate-500" />
+                <span>{t('updated')}</span>
+              </div>
+              <div className="flex items-center gap-4">
+                <a
+                  href="mailto:privacy@zeroplus.io"
+                  dir="ltr"
+                  className="font-mono text-signal-300 transition hover:text-signal-200 hover:underline"
+                >
+                  privacy@zeroplus.io
+                </a>
+                <button
+                  type="button"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-white/25 hover:text-white"
+                >
+                  <ArrowUp className="h-3 w-3" />
+                  <span>Top</span>
+                </button>
+              </div>
             </div>
           </article>
         </div>

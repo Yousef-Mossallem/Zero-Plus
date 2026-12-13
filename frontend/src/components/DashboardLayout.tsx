@@ -1,31 +1,34 @@
 // frontend/src/components/DashboardLayout.tsx
 // ==================================================================
 // Zero Plus - Dashboard Layout Wrapper
-//
-// بيلف كل الصفحات المحمية (Protected Pages) فقط.
-// بيعرض الـ Navbar (السايد بار) + المحتوى عبر <Outlet />.
-//
-// الصفحات العامة (Login / Signup / AcceptInvite / AddDevice)
-// مش بتستخدمه، فمفيش Navbar بيظهر عليها.
+// بيلف كل الصفحات المحمية فقط: Command Rail + المحتوى + لوحة الأوامر.
 // ==================================================================
 
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import Navbar from './Navbar'
+import CommandPalette from './CommandPalette'
+import GeminiAura from '../pages/landing/GeminiAura'
 
 export default function DashboardLayout() {
+  const { pathname } = useLocation()
+
   return (
     <div className="relative flex min-h-screen w-full text-white">
-      {/* توهجات خلفية ثابتة */}
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -start-40 top-1/4 h-105 w-105 rounded-full bg-cyan-500/8 blur-[120px]" />
-        <div className="absolute -end-40 bottom-1/4 h-95 w-95 rounded-full bg-indigo-600/10 blur-[110px]" />
+      {/* خلفية Gemini خفيفة ونظيفة لبقية صفحات التطبيق */}
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden opacity-75">
+        <GeminiAura subtle />
       </div>
 
-      {/* السايد بار — بيرجع Fragment: (fixed aside) + (spacer div) + (mobile bar) */}
+      {/* السايد بار */}
       <Navbar />
 
-      {/* محتوى الصفحة (flex-1 عشان تاخد المساحة المتبقية بجانب الـ spacer) */}
-      <Outlet />
+      {/* محتوى الصفحة — يظهر بحركة خفيفة عند تغيير المسار */}
+      <div key={pathname} className="zp-anim-fade-in min-w-0 flex-1">
+        <Outlet />
+      </div>
+
+      {/* ⌘K — تنقل سريع */}
+      <CommandPalette />
     </div>
   )
 }

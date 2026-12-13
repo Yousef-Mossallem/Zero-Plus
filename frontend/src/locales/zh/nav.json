@@ -18,7 +18,9 @@
     "reports": "安全报告",
     "organization": "组织管理",
     "notifications": "通知中心",
-    "profile": "个人设置"
+    "profile": "个人设置",
+    "behavior": "行为分析",
+    "team": "团队"
   },
   "user": {
     "fallback": "用户",
@@ -51,5 +53,12 @@
         "refund": "退款政策"
       }
     }
+  },
+  "command": {
+    "open": "快速跳转",
+    "placeholder": "搜索页面、模块、操作…",
+    "empty": "没有匹配的模块",
+    "navigate": "导航",
+    "close": "关闭"
   }
 }

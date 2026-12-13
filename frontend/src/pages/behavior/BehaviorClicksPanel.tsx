@@ -65,8 +65,8 @@ export default function BehaviorClicksPanel({
               value={sortBy}
               onChange={(e) => onSortBy(e.target.value as BehaviorFiltersState['clicksSortBy'])}
             >
-              <option value="clickCount" className="bg-[#0b1224]">{t('clicks.sort.clickCount')}</option>
-              <option value="rageClickCount" className="bg-[#0b1224]">{t('clicks.sort.rageClickCount')}</option>
+              <option value="clickCount" className="bg-[#0D1013]">{t('clicks.sort.clickCount')}</option>
+              <option value="rageClickCount" className="bg-[#0D1013]">{t('clicks.sort.rageClickCount')}</option>
             </SelectInput>
           </div>
           <div className="w-28">
@@ -74,8 +74,8 @@ export default function BehaviorClicksPanel({
               value={sortOrder}
               onChange={(e) => onSortOrder(e.target.value as SortOrder)}
             >
-              <option value="desc" className="bg-[#0b1224]">{t('common.desc')}</option>
-              <option value="asc" className="bg-[#0b1224]">{t('common.asc')}</option>
+              <option value="desc" className="bg-[#0D1013]">{t('common.desc')}</option>
+              <option value="asc" className="bg-[#0D1013]">{t('common.asc')}</option>
             </SelectInput>
           </div>
         </div>
@@ -93,13 +93,13 @@ export default function BehaviorClicksPanel({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 20, left: 10, bottom: 0 }}>
                 <CartesianGrid stroke="rgba(255,255,255,0.05)" horizontal={false} />
-                <XAxis type="number" stroke="#64748b" fontSize={11} />
-                <YAxis type="category" dataKey="elementLabel" width={130} stroke="#94a3b8" fontSize={11} tickLine={false} />
+                <XAxis type="number" stroke="#9AA0A6" fontSize={11} />
+                <YAxis type="category" dataKey="elementLabel" width={130} stroke="#9AA0A6" fontSize={11} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#0A0F1D', borderColor: 'rgba(255,255,255,0.12)', borderRadius: '10px', fontSize: '12px' }}
+                  contentStyle={{ backgroundColor: '#0D1013', borderColor: 'rgba(255,255,255,0.12)', borderRadius: '10px', fontSize: '12px' }}
                 />
-                <Bar dataKey="clickCount" name={t('clicks.cols.clicks')} fill="#38BDF8" radius={[0, 6, 6, 0]} isAnimationActive={false} />
-                <Bar dataKey="rageClickCount" name={t('clicks.cols.rageClicks')} fill="#fb7185" radius={[0, 6, 6, 0]} isAnimationActive={false} />
+                <Bar dataKey="clickCount" name={t('clicks.cols.clicks')} fill="#0E7490" radius={[0, 6, 6, 0]} isAnimationActive={false} />
+                <Bar dataKey="rageClickCount" name={t('clicks.cols.rageClicks')} fill="#F6AEA9" radius={[0, 6, 6, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

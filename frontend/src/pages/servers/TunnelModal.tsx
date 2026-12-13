@@ -260,7 +260,7 @@ export function TunnelModal({
                   )}
                 </button>
               </div>
-              <div dir="ltr" className="rounded-xl border border-white/10 bg-[#04060d] p-3.5 text-start">
+              <div dir="ltr" className="rounded-xl border border-white/10 bg-[#040705] p-3.5 text-start">
                 <pre className="max-h-36 overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs text-cyan-300 select-all">
                   {activeCommand}
                 </pre>
@@ -291,7 +291,7 @@ export function TunnelModal({
                     </button>
                   </div>
                 </div>
-                <div dir="ltr" className="rounded-xl border border-white/10 bg-[#04060d] px-3 py-2 font-mono text-xs text-emerald-300">
+                <div dir="ltr" className="rounded-xl border border-white/10 bg-[#040705] px-3 py-2 font-mono text-xs text-emerald-300">
                   {showToken ? data.install.agentToken : '••••••••••••••••••••••••••••••••'}
                 </div>
               </div>

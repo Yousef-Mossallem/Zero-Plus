@@ -21,11 +21,11 @@ const STATUS_LINE: Record<Report['status'], string> = {
   PENDING: 'from-slate-500/60',
 }
 
-const STATUS_ICON: Record<Report['status'], string> = {
-  READY: 'bg-emerald-500/10 text-emerald-400',
-  GENERATING: 'bg-amber-400/10 text-amber-300',
-  FAILED: 'bg-rose-500/10 text-rose-400',
-  PENDING: 'bg-white/5 text-slate-400',
+const STATUS_TEXT: Record<Report['status'], string> = {
+  READY: 'text-emerald-400',
+  GENERATING: 'text-amber-300',
+  FAILED: 'text-rose-400',
+  PENDING: 'text-slate-400',
 }
 
 export default function ReportCard({
@@ -51,9 +51,7 @@ export default function ReportCard({
       <div className={cn('absolute inset-x-0 top-0 h-0.5 bg-linear-to-r to-transparent', STATUS_LINE[r.status])} />
 
       <div className="flex items-start justify-between gap-3">
-        <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', STATUS_ICON[r.status])}>
-          <FileText className="h-5 w-5" />
-        </span>
+        <FileText className={cn('h-5 w-5 shrink-0', STATUS_TEXT[r.status])} />
         <ReportStatusBadge status={r.status} />
       </div>
 

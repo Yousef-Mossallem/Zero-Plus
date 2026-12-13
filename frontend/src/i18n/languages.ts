@@ -25,8 +25,9 @@ export const LANGUAGES: LanguageConfig[] = [
     label: 'العربية',
     dir: 'rtl',
     fontUrl:
-      'https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap',
-    fontFamily: 'Cairo, Inter, ui-sans-serif, system-ui, sans-serif',
+      'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap',
+    fontFamily:
+      '"IBM Plex Sans Arabic", Manrope, ui-sans-serif, system-ui, sans-serif',
   },
   { code: 'en', label: 'English', dir: 'ltr' },
   { code: 'de', label: 'Deutsch', dir: 'ltr' },

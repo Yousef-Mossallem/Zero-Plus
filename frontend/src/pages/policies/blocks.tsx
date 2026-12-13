@@ -27,10 +27,8 @@ export function Section({
   return (
     <Card delay={delay} className="p-6">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-400">
-            <Icon className="h-5 w-5" />
-          </div>
+        <div className="flex items-start gap-2.5">
+          <Icon className="mt-0.5 h-5 w-5 shrink-0 text-cyan-400" />
           <div>
             <h2 className="text-base font-semibold text-white">{title}</h2>
             <p className="text-sm text-slate-500">{description}</p>

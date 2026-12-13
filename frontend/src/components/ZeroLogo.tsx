@@ -29,14 +29,14 @@ export function ZeroLogo({
       ? `url(#${gradId})`
       : variant === 'white'
       ? '#FFFFFF'
-      : '#94A3B8'
+      : '#9AA0A6'
 
   const plusFill =
     variant === 'gradient'
-      ? '#38BDF8'
+      ? '#E8EAED'
       : variant === 'white'
       ? '#FFFFFF'
-      : '#CBD5E1'
+      : '#C4C7C5'
 
   return (
     <svg
@@ -50,8 +50,8 @@ export function ZeroLogo({
     >
       <defs>
         <linearGradient id={gradId} x1="4" y1="32" x2="30" y2="6" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#2563EB" />
-          <stop offset="100%" stopColor="#22D3EE" />
+          <stop offset="0%" stopColor="#0E7490" />
+          <stop offset="100%" stopColor="#1967D2" />
         </linearGradient>
       </defs>
 

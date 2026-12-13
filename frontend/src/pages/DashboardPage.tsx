@@ -56,7 +56,7 @@ const RANGES: Array<{ value: DashboardRange; label: string }> = [
 type SegmentKey = 'allowed' | 'monitored' | 'challenged' | 'rateLimited' | 'blocked'
 
 const SEGMENTS_CONFIG: Array<{ key: SegmentKey; bar: string }> = [
-  { key: 'allowed', bar: 'bg-[#00F5A0]' },
+  { key: 'allowed', bar: 'bg-[#0E7490]' },
   { key: 'monitored', bar: 'bg-cyan-400' },
   { key: 'challenged', bar: 'bg-indigo-400' },
   { key: 'rateLimited', bar: 'bg-amber-400' },
@@ -77,7 +77,7 @@ function RiskRing({ score, loading }: { score: number | null; loading: boolean }
   return (
     <div className="flex flex-col items-center gap-2.5">
       <div className="relative h-36 w-36">
-        <div className="pointer-events-none absolute inset-4 rounded-full bg-[#38BDF8]/20 blur-xl" />
+        <div className="pointer-events-none absolute inset-4 rounded-full bg-[#0E7490]/20 blur-xl" />
         <svg viewBox="0 0 120 120" className="relative h-full w-full -rotate-90">
           <circle cx="60" cy="60" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" />
           {score !== null && !loading && (
@@ -86,7 +86,7 @@ function RiskRing({ score, loading }: { score: number | null; loading: boolean }
               cy="60"
               r={r}
               fill="none"
-              stroke="#38BDF8"
+              stroke="#0E7490"
               strokeWidth="10"
               strokeLinecap="round"
               strokeDasharray={c}
@@ -353,7 +353,7 @@ export default function DashboardPage() {
         icon={LayoutDashboard}
         actions={
           <>
-            <div className="flex rounded-xl border border-white/10 bg-[#0A0F1D]/80 p-1">
+            <div className="flex rounded-xl border border-white/10 bg-[#0D1013]/80 p-1">
               {RANGES.map((r) => (
                 <button
                   key={r.value}
@@ -362,7 +362,7 @@ export default function DashboardPage() {
                   className={cn(
                     'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
                     range === r.value
-                      ? 'bg-[#38BDF8]/20 text-[#38BDF8]'
+                      ? 'bg-[#0E7490]/20 text-[#0E7490]'
                       : 'text-slate-400 hover:text-white',
                   )}
                 >

@@ -1,32 +1,28 @@
 // frontend/src/components/ui/layout.tsx
-// الهيكل العام والكروت والـ Badges
+// الهيكل العام والكروت والـ Badges — "Signal Room" edition
+// نفس الـ API بالظبط: أي صفحة بتستخدم Card/StatCard/Badge هتاخد الشكل الجديد
 
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '../../utils/format'
 import type { Decision } from '../../services/types'
-import { TONE_BADGE, TONE_ICON, type IconType, type Tone } from './tones'
+import { TONE_BADGE, TONE_TEXT, type IconType, type Tone } from './tones'
 
 // ==================================================================
-// PageShell: محتوى الصفحة فقط (بدون Navbar)
-// الـ Navbar والـ flex container بيجوا من DashboardLayout اللي بيلف
-// الصفحات المحمية في AppRouter.
-// الصفحات العامة (Login / AcceptInvite…) مش بتستخدم DashboardLayout
-// فمفيش Navbar بيظهر عليها.
+// PageShell
 // ==================================================================
 
 export function PageShell({ children }: { children: ReactNode }) {
   return (
-    /* pt-20 على الموبايل عشان الـ Top Bar الثابت (h-14) */
-    <main className="min-w-0 flex-1 px-4 pb-12 pt-20 sm:px-6 lg:px-8 lg:pt-8">
-      <div className="mx-auto w-full max-w-7xl space-y-6">{children}</div>
+    <main className="relative z-10 min-w-0 flex-1 px-4 pb-14 pt-20 sm:px-6 lg:px-10 lg:pt-8">
+      <div className="zp-page-enter mx-auto w-full max-w-[1480px] space-y-5">{children}</div>
     </main>
   )
 }
 
 // ==================================================================
-// PageHeader
+// PageHeader — oversized editorial title + instrument index
 // ==================================================================
 
 export function PageHeader({
@@ -41,14 +37,18 @@ export function PageHeader({
   actions?: ReactNode
 }) {
   return (
-    <div className="zp-anim-fade-up flex flex-col gap-4 border-b border-white/6 pb-5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-cyan-400/20 to-blue-600/20 text-cyan-300 shadow-lg shadow-cyan-500/15 ring-1 ring-cyan-400/25">
-          <Icon className="h-6 w-6" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">{title}</h1>
-          {subtitle && <p className="mt-0.5 text-sm text-slate-400">{subtitle}</p>}
+    <div className="zp-anim-fade-up flex flex-col gap-5 border-b border-white/[0.07] pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex min-w-0 items-center gap-3">
+        <Icon className="h-5 w-5 shrink-0 text-signal-300" />
+        <div className="min-w-0">
+          <h1 className="truncate font-display text-[24px] font-normal leading-tight tracking-[-0.03em] text-white sm:text-[30px]">
+            {title}
+          </h1>
+          {subtitle && (
+            <p className="mt-1.5 max-w-2xl text-[12px] leading-relaxed text-slate-400">
+              {subtitle}
+            </p>
+          )}
         </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -57,7 +57,7 @@ export function PageHeader({
 }
 
 // ==================================================================
-// Card
+// Card — the instrument panel
 // ==================================================================
 
 export function Card({
@@ -65,24 +65,28 @@ export function Card({
   className,
   delay = 0,
   accent = false,
+  hover = false,
 }: {
   children: ReactNode
   className?: string
   /** تأخير الانيميشن بالـ ms (للظهور المتتابع) */
   delay?: number
-  /** خط لامع أعلى الكارت (زي كارت الـ Login) */
+  /** خط لامع أعلى الكارت */
   accent?: boolean
+  /** حركة رفع خفيفة عند الهوفر */
+  hover?: boolean
 }) {
   return (
     <div
       style={{ animationDelay: `${delay}ms` }}
       className={cn(
-        'zp-anim-fade-up relative overflow-hidden rounded-2xl border border-white/9 bg-[#0a1020]/65 shadow-xl shadow-black/35 backdrop-blur-xl transition-colors duration-200',
+        'zp-anim-fade-up zp-panel relative overflow-hidden',
+        hover && 'zp-panel-hover',
         className,
       )}
     >
       {accent && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-400/65 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-signal-400/80 via-blue-500/60 to-indigo-500/60" />
       )}
       {children}
     </div>
@@ -90,7 +94,7 @@ export function Card({
 }
 
 // ==================================================================
-// StatCard
+// StatCard — telemetry readout
 // ==================================================================
 
 export function StatCard({
@@ -113,37 +117,46 @@ export function StatCard({
   return (
     <Card
       delay={delay}
-      className="group p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/15 hover:shadow-2xl"
+      hover
+      className="group relative p-5"
     >
+      {/* index */}
+      <span className="pointer-events-none absolute end-3 top-3 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600">
+        /
+      </span>
+
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <p className="font-mono text-[9px] font-medium uppercase tracking-[0.18em] text-slate-500">
             {label}
           </p>
           {loading ? (
-            <div className="zp-skeleton mt-2 h-8 w-20 rounded-md" />
+            <div className="zp-skeleton mt-3 h-9 w-24 rounded-sm" />
           ) : (
-            <p className="mt-1.5 truncate text-3xl font-bold tracking-tight text-white tabular-nums">
+            <p className="mt-2.5 truncate font-display text-[28px] font-normal leading-none tracking-[-0.02em] text-white tabular-nums">
               {value}
             </p>
           )}
-          {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
-        </div>
-        <div
-          className={cn(
-            'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-white/10 transition-transform duration-200 group-hover:scale-105',
-            TONE_ICON[tone],
+          {hint && (
+            <p className="mt-2.5 truncate text-[11px] leading-relaxed text-slate-500">{hint}</p>
           )}
-        >
-          <Icon className="h-5 w-5" />
         </div>
+        <Icon
+          className={cn(
+            'mt-0.5 h-5 w-5 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5',
+            TONE_TEXT[tone],
+          )}
+        />
       </div>
+
+      {/* signal underline grows on hover */}
+      <div className="absolute inset-x-0 bottom-0 h-px w-0 bg-gradient-to-r from-signal-400 to-transparent transition-all duration-500 group-hover:w-full" />
     </Card>
   )
 }
 
 // ==================================================================
-// Badge
+// Badge — clipped chip
 // ==================================================================
 
 export function Badge({
@@ -160,7 +173,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide',
+        'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[9.5px] font-medium uppercase tracking-[0.1em]',
         TONE_BADGE[tone],
         className,
       )}
@@ -190,8 +203,7 @@ export function DecisionBadge({ decision }: { decision: Decision }) {
 }
 
 // ==================================================================
-// KeyValue row (للتفاصيل في الـ Drawer والكروت)
-// text-end بدل text-right عشان القيمة تتراصّ صح في العربي
+// KeyValue row
 // ==================================================================
 
 export function KeyValue({
@@ -205,7 +217,7 @@ export function KeyValue({
 }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-white/5 py-2.5 last:border-0">
-      <span className="shrink-0 text-xs font-medium uppercase tracking-wider text-slate-500">
+      <span className="shrink-0 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-slate-500">
         {label}
       </span>
       <span
@@ -217,6 +229,24 @@ export function KeyValue({
       >
         {children ?? '—'}
       </span>
+    </div>
+  )
+}
+
+// ==================================================================
+// SignalRule — a tiny divider with a live dot, used by sections
+// ==================================================================
+
+export function SignalRule({ label }: { label?: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="h-1.5 w-1.5 rounded-full bg-signal-400" />
+      {label && (
+        <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">
+          {label}
+        </span>
+      )}
+      <span className="h-px flex-1 bg-linear-to-r from-white/10 to-transparent" />
     </div>
   )
 }

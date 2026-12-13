@@ -28,3 +28,12 @@ export const TONE_ICON: Record<Tone, string> = {
   slate: 'bg-white/5 text-slate-300',
   indigo: 'bg-indigo-500/10 text-indigo-400',
 }
+
+export const TONE_TEXT: Record<Tone, string> = {
+  cyan: 'text-cyan-400',
+  emerald: 'text-emerald-400',
+  amber: 'text-amber-400',
+  rose: 'text-rose-400',
+  slate: 'text-slate-300',
+  indigo: 'text-indigo-400',
+}

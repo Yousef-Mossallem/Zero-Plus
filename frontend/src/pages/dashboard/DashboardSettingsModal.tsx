@@ -143,7 +143,7 @@ export default function DashboardSettingsModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#0A0F1D] p-5 shadow-2xl sm:p-6"
+        className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#0D1013] p-5 shadow-2xl sm:p-6"
       >
         <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/8 pb-3">
           <div className="flex items-center gap-2.5">

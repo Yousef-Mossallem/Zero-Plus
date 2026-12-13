@@ -40,10 +40,8 @@ export function SurgeBanner({ data }: { data: { risk: { surgeDetected: boolean; 
   const { t } = useTranslation('dashboard')
   if (!data?.risk.surgeDetected) return null
   return (
-    <div className="zp-anim-fade-up flex items-center gap-4 rounded-2xl border border-amber-400/30 bg-amber-500/8 px-5 py-4">
-      <span className="zp-anim-pulse-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300">
-        <AlertTriangle className="h-5 w-5" />
-      </span>
+    <div className="zp-anim-fade-up flex items-center gap-3.5 rounded-2xl border border-amber-400/30 bg-amber-500/8 px-5 py-4">
+      <AlertTriangle className="h-5 w-5 shrink-0 text-amber-300" />
       <div>
         <p className="text-sm font-semibold text-amber-100">{t('surge.title')}</p>
         <p className="text-xs text-amber-200/70">

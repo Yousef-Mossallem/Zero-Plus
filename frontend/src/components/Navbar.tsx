@@ -1,81 +1,33 @@
 // frontend/src/components/Navbar.tsx
 // ==================================================================
-// Zero Plus - Navigation (Command Sidebar)
-// منظم • احترافي • مناسب لعدد صفحات كبير
-// i18n: النصوص من قسم nav، والشريط بيتقلب لليمين تلقائياً في العربي
-// (start/end بدل left/right + عكس أسهم الطي).
+// Zero Plus - Navigation (Command Rail)
+// Signal Room edition: numbered sections, hairline rail, live status,
+// keyboard-first command palette. All routes/permissions unchanged.
 // ==================================================================
 
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  Activity,
-  LayoutDashboard,
-  FlaskConical,
-  ShieldAlert,
-  FileText,
-  Fingerprint,
-  Server,
-  Building2,
-  Bell,
-  SlidersHorizontal,
-  LogOut,
   ChevronLeft,
   ChevronRight,
+  LogOut,
   Menu,
+  Search,
   X,
-  UserRound,
-  Users,
 } from 'lucide-react'
 
 import { ZeroLogo } from './ZeroLogo'
 import NotificationBell from './NotificationBell'
 import LanguageSwitcher from './LanguageSwitcher'
+import { NAV_GROUPS, openCommandPalette } from '../router/navConfig'
 import {
   useAuthStore,
   selectCurrentUser,
   selectCurrentOrganization,
   selectHasPermission,
 } from '../store/authStore'
-
-// ==================================================================
-// Nav Config
-// بنخزن مفاتيح الترجمة (بتوصف الوظيفة) والمكوّن هو اللي يترجمها
-// ==================================================================
-
-const NAV_GROUPS = [
-  {
-    titleKey: 'overview',
-    items: [
-      { labelKey: 'dashboard', path: '/dashboard', icon: LayoutDashboard },
-    ],
-  },
-  {
-    titleKey: 'security',
-    items: [
-      { labelKey: 'securityEvents', path: '/security-events', icon: ShieldAlert },
-      { labelKey: 'reputation', path: '/reputation', icon: Fingerprint },
-      { labelKey: 'simulation', path: '/simulation', icon: FlaskConical },
-    ],
-  },
-  {
-    titleKey: 'infrastructure',
-    items: [
-      { labelKey: 'servers', path: '/servers', icon: Server },
-      { labelKey: 'policies', path: '/policies', icon: SlidersHorizontal },
-      { labelKey: 'reports', path: '/reports', icon: FileText },
-    ],
-  },
-  {
-    titleKey: 'workspace',
-    items: [
-      { labelKey: 'organization', path: '/organizations', icon: Building2 },
-      { labelKey: 'notifications', path: '/notifications', icon: Bell },
-      { labelKey: 'profile', path: '/profile', icon: UserRound },
-    ],
-  },
-] as const
+import { cn } from '../utils/format'
 
 // ==================================================================
 // Component
@@ -102,13 +54,18 @@ export default function Navbar() {
 
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
-
   const handleLogout = () => {
     logout()
     navigate('/login', { replace: true })
   }
 
-  const sidebarWidth = collapsed ? 'w-[76px]' : 'w-[260px]'
+  const sidebarWidth = collapsed ? 'w-[78px]' : 'w-[268px]'
+
+  const canSee = (permission?: string) => {
+    if (permission === 'behavior:view') return canViewBehavior
+    if (permission === 'team:view') return canViewTeam
+    return true
+  }
 
   // ----------------------------------------------------------------
   // Shared nav list
@@ -116,185 +73,141 @@ export default function Navbar() {
 
   const NavContent = ({ onNavigate }: { onNavigate?: () => void }) => (
     <div className="flex h-full flex-col">
-      {/* Logo */}
+      {/* Logo + live status */}
       <div
-        className={`
-          flex h-16 shrink-0 items-center border-b border-white/6
-          ${collapsed ? 'justify-center px-2' : 'gap-3 px-5'}
-        `}
+        className={cn(
+          'relative flex h-[76px] shrink-0 items-center border-b border-white/8',
+          collapsed ? 'justify-center px-2' : 'gap-3 px-5',
+        )}
       >
         <ZeroLogo size={collapsed ? 28 : 30} />
         {!collapsed && (
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold tracking-tight text-white" dir="ltr">
-              Zero<span className="text-cyan-400">Plus</span>
-            </p>
-            <p className="truncate text-[10px] font-medium uppercase tracking-[0.18em] text-slate-500">
-              {t('brand.tagline')}
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-display text-[18px] font-medium tracking-tight text-white" dir="ltr">
+              Zero<span className="text-signal-400">Plus</span>
             </p>
           </div>
         )}
-        {/* جرس الإشعارات + badge غير المقروء (لحظي) */}
-        <NotificationBell className={collapsed ? '' : 'ms-auto'} />
+        <NotificationBell className={collapsed ? 'absolute end-1 top-1' : 'ms-auto'} />
+      </div>
+
+      {/* Command trigger */}
+      <div className={cn('shrink-0 border-b border-white/6', collapsed ? 'p-2' : 'p-3')}>
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate?.()
+            openCommandPalette()
+          }}
+          title={t('command.open')}
+          className={cn(
+            'group flex w-full items-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-400 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white',
+            collapsed ? 'h-9 justify-center' : 'gap-2.5 px-3 py-2.5',
+          )}
+        >
+          <Search className="h-3.5 w-3.5 shrink-0 text-signal-400/80" />
+          {!collapsed && (
+            <>
+              <span className="min-w-0 flex-1 truncate text-start text-[12px]">{t('command.open')}</span>
+              <kbd className="rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] text-slate-400">⌘K</kbd>
+            </>
+          )}
+        </button>
       </div>
 
       {/* Groups */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4 scrollbar-thin">
-        <div className="space-y-6">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.titleKey}>
-              {!collapsed && (
-                <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-600">
-                  {t(`groups.${group.titleKey}`)}
-                </p>
-              )}
-              <ul className="space-y-1">
-                {group.items.map((item) => {
-                  const Icon = item.icon
-                  const label = t(`items.${item.labelKey}`)
-                  return (
-                    <li key={item.path}>
-                      <NavLink
-                        to={item.path}
-                        onClick={onNavigate}
-                        title={collapsed ? label : undefined}
-                        className={({ isActive }) =>
-                          `
-                          group relative flex items-center gap-3 rounded-xl px-3 py-2.5
-                          text-sm font-medium transition-all duration-200
-                          ${
-                            isActive
-                              ? 'bg-cyan-500/10 text-cyan-300 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.2)]'
-                              : 'text-slate-400 hover:bg-white/4 hover:text-slate-200'
+      <nav className="flex-1 overflow-y-auto px-2.5 py-4 scrollbar-thin">
+        <div className="space-y-5">
+          {NAV_GROUPS.map((group) => {
+            const visibleItems = group.items.filter((item) => canSee(item.permission))
+            if (visibleItems.length === 0) return null
+
+            return (
+              <div key={group.titleKey}>
+                {!collapsed ? (
+                  <p className="mb-2 px-3 font-mono text-[9px] font-medium uppercase tracking-[0.18em] text-slate-600">
+                    {String(t(`groups.${group.titleKey}` as never))}
+                  </p>
+                ) : (
+                  <div className="mx-auto mb-2 h-px w-6 bg-white/8" />
+                )}
+
+                <ul className="space-y-0.5">
+                  {visibleItems.map((item) => {
+                    const Icon = item.icon
+                    const label = String(t(`items.${item.labelKey}` as never, item.labelKey))
+                    return (
+                      <li key={item.path}>
+                        <NavLink
+                          to={item.path}
+                          onClick={onNavigate}
+                          title={collapsed ? label : undefined}
+                          className={({ isActive }) =>
+                            cn(
+                              'group relative flex items-center gap-3 rounded-xl py-2 text-[12.5px] font-medium transition-all duration-200',
+                              collapsed ? 'justify-center px-2' : 'px-3',
+                              isActive
+                                ? 'bg-signal-500/[0.14] text-white'
+                                : 'text-slate-400 hover:bg-white/[0.05] hover:text-white',
+                            )
                           }
-                          ${collapsed ? 'justify-center' : ''}
-                        `
-                        }
-                      >
-                        {({ isActive }) => (
-                          <>
-                            {/* شريط الصفحة النشطة: بيبقى على بداية السطر (شمال/يمين) */}
-                            {isActive && (
-                              <span className="absolute start-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-cyan-400" />
-                            )}
-                            <Icon
-                              className={`h-4.5 w-4.5 shrink-0 ${
-                                isActive ? 'text-cyan-400' : 'text-slate-500 group-hover:text-slate-300'
-                              }`}
-                            />
-                            {!collapsed && <span className="truncate">{label}</span>}
-                          </>
-                        )}
-                      </NavLink>
-                    </li>
-                  )
-                })}
-                {/* رابط تحليلات السلوك — يظهر في مجموعة security ولو عنده صلاحية */}
-                {group.titleKey === 'security' && canViewBehavior && (
-                  <li>
-                    <NavLink
-                      to="/behavior"
-                      onClick={onNavigate}
-                      title={collapsed ? t('items.behavior', 'Behavior Analytics') : undefined}
-                      className={({ isActive }) =>
-                        `
-                        group relative flex items-center gap-3 rounded-xl px-3 py-2.5
-                        text-sm font-medium transition-all duration-200
-                        ${
-                          isActive
-                            ? 'bg-cyan-500/10 text-cyan-300 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.2)]'
-                            : 'text-slate-400 hover:bg-white/4 hover:text-slate-200'
-                        }
-                        ${collapsed ? 'justify-center' : ''}
-                      `
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {isActive && (
-                            <span className="absolute start-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-cyan-400" />
+                        >
+                          {({ isActive }) => (
+                            <>
+                              {isActive && (
+                                <span className="absolute start-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-signal-400" />
+                              )}
+                              <Icon
+                                className={cn(
+                                  'h-4 w-4 shrink-0 transition-colors',
+                                  isActive
+                                    ? 'text-signal-300'
+                                    : 'text-slate-500 group-hover:text-slate-200',
+                                )}
+                              />
+                              {!collapsed && <span className="truncate">{label}</span>}
+                            </>
                           )}
-                          <Activity
-                            className={`h-4.5 w-4.5 shrink-0 transition-colors ${
-                              isActive ? 'text-cyan-400' : 'text-slate-400 group-hover:text-slate-200'
-                            }`}
-                          />
-                          {!collapsed && <span className="truncate">{t('items.behavior', 'Behavior Analytics')}</span>}
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
-                )}
-                {/* رابط الفريق — يظهر فقط في مجموعة workspace ولو عنده صلاحية */}
-                {group.titleKey === 'workspace' && canViewTeam && (
-                  <li>
-                    <NavLink
-                      to="/team"
-                      onClick={onNavigate}
-                      title={collapsed ? t('items.team', 'الفريق') : undefined}
-                      className={({ isActive }) =>
-                        `
-                        group relative flex items-center gap-3 rounded-xl px-3 py-2.5
-                        text-sm font-medium transition-all duration-200
-                        ${
-                          isActive
-                            ? 'bg-cyan-500/10 text-cyan-300 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.2)]'
-                            : 'text-slate-400 hover:bg-white/4 hover:text-slate-200'
-                        }
-                        ${collapsed ? 'justify-center' : ''}
-                      `
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {isActive && (
-                            <span className="absolute start-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-cyan-400" />
-                          )}
-                          <Users
-                            className={`h-4.5 w-4.5 shrink-0 ${
-                              isActive ? 'text-cyan-400' : 'text-slate-500 group-hover:text-slate-300'
-                            }`}
-                          />
-                          {!collapsed && <span className="truncate">{t('items.team', 'الفريق')}</span>}
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
-                )}
-              </ul>
-            </div>
-          ))}
+                        </NavLink>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )
+          })}
         </div>
       </nav>
 
       {/* User + Logout */}
-      <div className="shrink-0 border-t border-white/6 p-3">
-        {/* زر اللغة (مخفي لما الشريط مطوي لأنه ضيق) */}
+      <div className="shrink-0 border-t border-white/8 p-3">
         {!collapsed && <LanguageSwitcher className="mb-2 w-full" />}
 
         <div
-          className={`mb-2 flex items-center rounded-xl border border-white/5 bg-white/2 px-2 py-2.5 ${
-            collapsed ? 'justify-center' : 'gap-3 px-3'
-          }`}
+          className={cn(
+            'mb-2 flex items-center rounded-xl border border-white/10 bg-white/[0.03] py-2',
+            collapsed ? 'justify-center px-1' : 'gap-2.5 px-2.5',
+          )}
           title={collapsed ? userName : undefined}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-400/25 bg-cyan-500/10 text-xs font-bold text-cyan-300">
+          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/[0.05] font-mono text-[11px] font-semibold text-signal-300">
             {profileInitials || 'U'}
+            <span className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full border-2 border-ink-950 bg-emerald-400" />
           </div>
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p dir="auto" className="truncate text-sm font-medium text-white">
+              <p dir="auto" className="truncate text-[12px] font-semibold text-white">
                 {userName}
               </p>
-              <p dir="auto" className="truncate text-[11px] text-slate-500">
+              <p dir="auto" className="truncate text-[10px] text-slate-500">
                 {organization?.name ?? t('user.organizationFallback')}
               </p>
-              {user?.role && (
-                <span className="mt-1.5 inline-block rounded-md bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-400">
-                  {user.role}
-                </span>
-              )}
             </div>
+          )}
+          {!collapsed && user?.role && (
+            <span className="shrink-0 rounded-full border border-white/12 px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-slate-400">
+              {user.role}
+            </span>
           )}
         </div>
 
@@ -302,15 +215,12 @@ export default function Navbar() {
           type="button"
           onClick={handleLogout}
           title={collapsed ? t('signOut') : undefined}
-          className={`
-            flex w-full items-center gap-3 rounded-xl px-3 py-2.5
-            text-sm font-medium text-slate-400
-            transition-all duration-200
-            hover:bg-rose-500/10 hover:text-rose-300
-            ${collapsed ? 'justify-center' : ''}
-          `}
+          className={cn(
+            'flex w-full items-center gap-3 rounded-xl py-2 text-[12px] font-medium text-slate-500 transition-all duration-200 hover:bg-rose-500/15 hover:text-rose-300',
+            collapsed ? 'justify-center px-2' : 'px-3',
+          )}
         >
-          <LogOut className="h-4.5 w-4.5 shrink-0 rtl:rotate-180" />
+          <LogOut className="h-4 w-4 shrink-0 rtl:rotate-180" />
           {!collapsed && <span>{t('signOut')}</span>}
         </button>
       </div>
@@ -323,25 +233,18 @@ export default function Navbar() {
       {/* Desktop Sidebar                                              */}
       {/* ============================================================ */}
       <aside
-        className={`
-          fixed start-0 top-0 z-40 hidden h-screen
-          border-e border-white/6 bg-[#070b14]/95 backdrop-blur-xl
-          transition-all duration-300 ease-out
-          lg:flex lg:flex-col
-          ${sidebarWidth}
-        `}
+        className={cn(
+          'fixed start-0 top-0 z-40 hidden h-screen border-e border-white/8 bg-ink-950/95 backdrop-blur-xl transition-all duration-300 ease-out lg:flex lg:flex-col',
+          sidebarWidth,
+        )}
       >
         <NavContent />
 
-        {/* Collapse toggle: السهمين بيتعكسوا في العربي */}
+        {/* Collapse toggle */}
         <button
           type="button"
           onClick={() => setCollapsed((v) => !v)}
-          className="
-            absolute -end-3 top-20 z-50 flex h-6 w-6 items-center justify-center
-            rounded-full border border-white/10 bg-[#0c1220] text-slate-400
-            shadow-lg transition hover:border-cyan-500/30 hover:text-cyan-300
-          "
+          className="absolute -end-3 top-[88px] z-50 flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-ink-800 text-slate-400 shadow-lg transition hover:border-signal-400/60 hover:text-signal-300"
         >
           {collapsed ? (
             <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -352,26 +255,38 @@ export default function Navbar() {
       </aside>
 
       {/* Spacer for desktop content */}
-      <div className={`hidden shrink-0 transition-all duration-300 lg:block ${sidebarWidth}`} />
+      <div className={cn('hidden shrink-0 transition-all duration-300 lg:block', sidebarWidth)} />
 
       {/* ============================================================ */}
       {/* Mobile Top Bar                                               */}
       {/* ============================================================ */}
-      <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-white/6 bg-[#070b14]/95 px-4 backdrop-blur-xl lg:hidden">
+      <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-white/8 bg-ink-950/95 px-4 backdrop-blur-xl lg:hidden">
         <div className="flex items-center gap-2.5">
           <ZeroLogo size={26} />
           <span className="text-sm font-bold text-white" dir="ltr">
-            Zero<span className="text-cyan-400">Plus</span>
+            Zero<span className="text-signal-400">Plus</span>
+          </span>
+          <span className="ms-1 hidden items-center gap-1 font-mono text-[8px] uppercase tracking-widest text-slate-600 sm:flex">
+            <span className="h-1 w-1 rounded-full bg-signal-400" />
+            ops
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            aria-label={t('command.open')}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 text-slate-300 transition hover:border-signal-400/50 hover:bg-signal-400/[0.1] hover:text-signal-200"
+          >
+            <Search className="h-4 w-4" />
+          </button>
           <NotificationBell />
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label={t('landing.menu')}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-slate-300 transition hover:bg-white/5"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 text-slate-300 transition hover:bg-white/5"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -382,21 +297,21 @@ export default function Navbar() {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="absolute start-0 top-0 flex h-full w-70 flex-col border-e border-white/6 bg-[#070b14] shadow-2xl">
-            <div className="flex h-14 items-center justify-between border-b border-white/6 px-4">
+          <aside className="absolute start-0 top-0 flex h-full w-[286px] flex-col border-e border-white/8 bg-ink-950 shadow-2xl">
+            <div className="flex h-14 items-center justify-between border-b border-white/8 px-4">
               <div className="flex items-center gap-2.5">
                 <ZeroLogo size={26} />
                 <span className="text-sm font-bold text-white" dir="ltr">
-                  Zero<span className="text-cyan-400">Plus</span>
+                  Zero<span className="text-signal-400">Plus</span>
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-white/5 hover:text-white"
+                className="flex h-8 w-8 items-center justify-center text-slate-400 hover:bg-white/5 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>
