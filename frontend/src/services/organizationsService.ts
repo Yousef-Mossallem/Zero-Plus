@@ -8,6 +8,8 @@
 
 import api from './api'
 
+export type AIModelStatus = 'NONE' | 'PENDING' | 'TRAINING' | 'READY' | 'FAILED'
+
 export interface Organization {
   id: string
   name: string
@@ -15,6 +17,15 @@ export interface Organization {
   isActive: boolean
   createdAt: string
   updatedAt: string
+  sizeProfile: string | null
+
+  // AI Model fields
+  aiModelStatus: AIModelStatus
+  aiModelRequestedAt: string | null
+  aiModelReadyAt: string | null
+  aiModelLastError: string | null
+  aiModelAttempts: number
+
   /** بيجي من GET بس (مش من PATCH) */
   _count?: {
     users: number

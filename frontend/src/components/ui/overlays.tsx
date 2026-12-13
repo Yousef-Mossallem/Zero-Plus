@@ -2,6 +2,7 @@
 // Modal (مركزي) و Drawer (جانبي)
 
 import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -61,10 +62,10 @@ export function Modal({
   if (!open) return null
   const contentDir = i18n.dir(i18n.language)
 
-  return (
-    <div dir="ltr" className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4">
+  return createPortal(
+    <div dir="ltr" className="fixed inset-0 z-60 flex items-center justify-center overflow-y-auto p-3 sm:p-4">
       <div
-        className="zp-anim-fade-in absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="zp-anim-fade-in absolute inset-0 bg-black/65 backdrop-blur-sm"
         onClick={onClose}
       />
       <div
@@ -72,14 +73,14 @@ export function Modal({
         aria-modal="true"
         dir={contentDir}
         className={cn(
-          'zp-anim-scale-in zp-panel relative flex w-full max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-xl sm:max-h-[calc(100dvh-2rem)]',
+          'zp-anim-scale-in zp-panel relative my-auto flex w-full min-h-0 max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-xl bg-ink-850 text-slate-100 shadow-2xl shadow-black/80 ring-1 ring-white/10 sm:max-h-[calc(100dvh-2rem)]',
           width,
         )}
       >
         <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-signal-400/70 to-transparent" />
 
         {/* الهيدر: ثابت */}
-        <div className="flex shrink-0 items-start gap-3 p-5 pb-4 sm:p-6 sm:pb-4">
+        <div className="flex shrink-0 items-start gap-3 border-b border-white/10 bg-ink-850 p-5 pb-4 sm:p-6 sm:pb-4">
           {Icon && (
             <div
               className={cn(
@@ -110,19 +111,20 @@ export function Modal({
 
         {/* الجسم: هو اللي بيعمل scroll */}
         {children && (
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-4 sm:px-6">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-ink-850 px-5 pb-4 pt-4 sm:px-6">
             {children}
           </div>
         )}
 
         {/* الفوتر: ثابت */}
         {footer && (
-          <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-white/6 bg-black/20 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+          <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-white/10 bg-ink-900 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
             {footer}
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -145,7 +147,7 @@ export function Drawer({
   // الغلاف ثابت LTR (الدراور ملزوق يمين)، لكن المحتوى بيتبع اتجاه اللغة
   const contentDir = i18n.dir(i18n.language)
 
-  return (
+  return createPortal(
     <div dir="ltr" className="fixed inset-0 z-60">
       <div
         className="zp-anim-fade-in absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -170,6 +172,7 @@ export function Drawer({
           {children}
         </div>
       </aside>
-    </div>
+    </div>,
+    document.body,
   )
 }

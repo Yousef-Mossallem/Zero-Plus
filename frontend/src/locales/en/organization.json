@@ -54,5 +54,37 @@
     "slugMin": "Slug must be at least 2 characters",
     "slugMax": "Slug must be at most 100 characters",
     "slugFormat": "Lowercase letters, numbers and single dashes only"
+  },
+  "aiModel": {
+    "title": "AI Model",
+    "status": {
+      "NONE": "Not provisioned",
+      "PENDING": "Preparing",
+      "TRAINING": "Training",
+      "READY": "Ready",
+      "FAILED": "Failed"
+    },
+    "statusLabels": {
+      "NONE": "AI Model not provisioned",
+      "PENDING": "AI Model provisioning requested",
+      "TRAINING": "AI Model training in progress",
+      "READY": "AI Model ready",
+      "FAILED": "AI Model setup failed"
+    },
+    "retraining": "Retraining",
+    "modelReady": "Model ready",
+    "modelNotReady": "Model not ready",
+    "version": "Version",
+    "trainedAt": "Last trained",
+    "trainingSource": "Training source",
+    "lastError": "Last error",
+    "attempts": "Attempts",
+    "requestedAt": "Requested at",
+    "readyAt": "Ready at",
+    "noError": "No error",
+    "initialTraining": "Initial training",
+    "retrainingInProgress": "Retraining in progress — current model still active",
+    "modelActive": "Current model is active",
+    "modelInactive": "No active model"
   }
 }

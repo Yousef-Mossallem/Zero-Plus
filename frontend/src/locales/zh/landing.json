@@ -1,133 +1,213 @@
 {
   "home": {
     "hero": {
-      "titleLine": "捍卫您的业务免受 DDoS 攻击",
-      "titleHighlight": "基于信誉记忆的智能防护网关",
-      "description": "Zero Plus 作为反向代理守护在访客与真实源站之间。它拒绝“一刀切”式拦截，而是为访问设备建立动态信誉记忆，让正常访客零感直通，精准深检潜在威胁。",
-      "learnMore": "了解架构原理",
-      "ctaStart": "立即接入防护",
-      "ctaDashboard": "进入控制台"
+      "eyebrow": "智能应用安全",
+      "titleLine": "您的应用。",
+      "titleHighlight": "由智能技术守护。",
+      "description": "Zero Plus 是一款自适应应用安全平台，将智能第七层防护、组织专属 AI 异常检测、可选行为信号、私有源站连接及实时基础设施可视化整合到一个仪表板中。",
+      "learnMore": "探索平台",
+      "ctaStart": "保护您的应用",
+      "ctaDashboard": "前往仪表板"
     },
-    "demo": {
-      "title": "引擎实时决策示例",
-      "active": "防护已就绪",
-      "allow": "放行",
-      "block": "拦截",
-      "rows": {
-        "newVisitor": "新访客 · 静默 JS 挑战通过",
-        "lowReputation": "设备信誉分 2 · 轻量检查",
-        "datacenterIp": "数据中心机房 IP · 异常 JA3 指纹",
-        "federated": "命中联合记忆库已知黑名单指纹"
-      }
+    "preview": {
+      "title": "Zero Plus 平台",
+      "label": "界面示意",
+      "activity": "安全与基础设施活动",
+      "decisions": "请求处理结果示例",
+      "disclaimer": "此处仅为界面示意。登录后可在仪表板查看组织的实际数据。"
     },
-    "stats": {
-      "title": "DDoS 威胁逐年呈指数级蔓延",
-      "description": "家用智能电视、网络摄像头等物联网设备随时可能被恶意团伙沦为肉鸡发起猛攻。传统防护要么价格昂贵，要么充斥繁琐的验证码严重伤害用户体验。",
+    "valueProps": {
+      "eyebrow": "一体化平台",
+      "title": "在同一平台中整合应用安全与基础设施可视化",
+      "description": "保护应用、了解流量、保障源站连接，并集中管理访问权限。",
       "items": {
-        "attacks": "Cloudflare 2025 年监测到的全球攻击次数",
-        "increase": "攻击频率同比去年暴涨比例",
-        "largest": "互联网历史上破纪录的峰值攻击（2025 年 12 月）",
-        "passRate": "真实合法访客通过轻量检查的顺畅比例"
+        "layer7": "AI 辅助的第七层威胁检测与基于策略的防护。",
+        "adaptiveAI": "为每个组织隔离部署的自适应 AI 异常检测模型。",
+        "behavior": "可选的行为分析与设备信誉信号。",
+        "origin": "通过加密 WireGuard 隧道建立私有源站连接。",
+        "visibility": "实时查看安全事件、服务器健康与隧道状态。",
+        "access": "精细的团队权限管理与权限感知 AI 助手。"
       }
     },
     "features": {
-      "title": "Zero Plus 核心防御优势",
-      "description": "以更低的计算开销实现更强防御，告别黑盒盲猜，拥抱可解释的清晰防御逻辑。",
+      "eyebrow": "平台能力",
+      "title": "多层防护，由一个平台统一协同",
+      "description": "检测信号为确定性的策略引擎提供依据；组织设置决定请求的处理方式。",
       "items": {
-        "tiered": {
-          "title": "分级梯队检测 (Tiered Detection)",
-          "desc": "新访客享受极速轻量放行；可疑设备逐步升级深检。计算资源只倾斜在真正需要的地方。"
+        "applicationSecurity": {
+          "title": "智能第七层安全",
+          "desc": "评估请求频率、IP 与 ASN 信誉、JA4 指纹、设备信誉及可用的 AI 信号。"
         },
-        "reputation": {
-          "title": "1–10 阶动态信誉分",
-          "desc": "基于真实异常事件的累积信誉档案。正常设备不记录，新访客均享有公平机会。"
+        "adaptiveAI": {
+          "title": "组织专属 AI",
+          "desc": "隔离模型学习各组织的流量模式并检测异常。是否执行防护由策略引擎决定，而非模型本身。"
         },
-        "silent": {
-          "title": "静默零感验证（无烦人验证码）",
-          "desc": "在浏览器后台静默执行 JS 挑战，正常用户毫无感知，威胁升高时动态收紧防御。"
+        "behavioralIntelligence": {
+          "title": "可选行为分析",
+          "desc": "启用后，符合条件且有效的隐私友好遥测数据可补充交互行为背景。"
         },
-        "federated": {
-          "title": "联合威胁免疫记忆",
-          "desc": "当全网首家客户遭受新型攻击，系统瞬间提取脱敏指纹同步至全局，让其他客户即刻免疫。"
+        "deviceReputation": {
+          "title": "多信号设备信誉",
+          "desc": "结合设备历史和威胁信号与 IP 信誉，降低仅依赖 IP 判断的局限。"
         },
-        "isolation": {
-          "title": "严格多租户数据强隔离",
-          "desc": "每个租户拥有独立的数据沙箱与专用加密密钥。单点风险绝不向其他企业蔓延。"
+        "privateOrigin": {
+          "title": "私有源站连接",
+          "desc": "在 Guard 模式下，网关通过加密 WireGuard 隧道连接客户 Agent。"
         },
-        "reports": {
-          "title": "自然语言可读报告",
-          "desc": "告别晦涩的技术日志，自动生成通俗易懂的威胁事件摘要，并在突发紧急情况时即时推送。"
+        "infrastructure": {
+          "title": "基础设施监控",
+          "desc": "客户侧 Agent 报告资源使用率、源站健康与隧道状态。"
+        },
+        "teamAccess": {
+          "title": "精细团队访问控制",
+          "desc": "管理组织成员、权限组以及各页面的操作能力。"
+        },
+        "assistant": {
+          "title": "报告与 AI 助手",
+          "desc": "组织感知报告与权限感知助手帮助理解安全和基础设施信息。"
         }
       }
     },
-    "pipeline": {
-      "title": "九大防护流水线，各司其职",
-      "description": "每个网络请求顺序经过专门的防御节点，逐级过滤沉淀，确保高强度深度检测仅作用于高危流量。",
-      "roles": {
-        "intake": "流量接入分类：新访客还是已知历史设备？",
-        "baseline": "静默 JS 挑战：针对首访设备的基础环境校验",
-        "ipScanner": "IP 属性嗅探：快速标记来自数据中心的代理流量",
-        "similarity": "多维指纹比对：比对 IP + 硬件指纹 + 地理位置",
-        "deep": "深度特征比对：针对初检存疑流量启动二次核验",
-        "fingerprint": "协议指纹审计：仅对可疑设备执行 TLS/JA3/JA4 校验",
-        "orchestrator": "流量调度总线：将清洗后的纯净请求回源至源站",
-        "dashboard": "自适应控制台：契合多角色工作流的安全管理面板",
-        "isolation": "租户隔离与全网威胁联防总控"
+    "problem": {
+      "eyebrow": "我们应对的挑战",
+      "title": "现代应用安全不能只依赖 IP 过滤",
+      "description": "安全团队需要理解决策依据、保护源站，并掌握支撑应用运行的基础设施状态。",
+      "items": {
+        "applicationAttacks": {
+          "title": "应用层攻击",
+          "description": "恶意请求可能模仿正常流量，需要结合基础网络过滤之外的信号进行识别。"
+        },
+        "rigidRules": {
+          "title": "僵化的安全规则",
+          "description": "静态规则可能造成误报，也需要持续人工调优。"
+        },
+        "blindDecisions": {
+          "title": "决策过程不透明",
+          "description": "团队需要了解流量为何被允许、限速或拦截。"
+        },
+        "ipLimitations": {
+          "title": "IP 信誉的局限",
+          "description": "共享网络和运营商级 NAT 会降低仅依据 IP 判断的准确性。"
+        },
+        "exposedOrigin": {
+          "title": "源站暴露风险",
+          "description": "若公开源站地址被发现，攻击者可能绕过安全网关直接访问。"
+        },
+        "fragmentedTools": {
+          "title": "运维工具分散",
+          "description": "安全监控、服务器健康、访问管理与分析往往分布在不同工具中。"
+        }
       }
     },
-    "flow": {
-      "title": "流量路径如何平滑演进？",
-      "description": "源站无需安装任何复杂应用。只需修改一条 DNS 解析记录——底层防护基建全部由我们承载。",
-      "before": "接入 Zero Plus 之前",
-      "after": "接入 Zero Plus 之后",
-      "internet": "外部互联网",
-      "server": "企业源站服务器",
-      "direct": "公网流量毫无防御直达源站"
+    "demo": {
+      "eyebrow": "请求处理",
+      "title": "安全结果由策略引擎决定",
+      "exampleOnly": "示意示例",
+      "active": "仅为示例",
+      "allow": "允许",
+      "rateLimit": "限速",
+      "block": "拦截",
+      "rows": {
+        "legitimate": "请求符合组织策略",
+        "unusualRate": "请求频率异常偏高",
+        "suspicious": "请求违反已配置的安全策略"
+      }
+    },
+    "pipeline": {
+      "eyebrow": "请求评估流程",
+      "title": "从边缘到源站，信号驱动策略执行",
+      "description": "网关评估可用信号、计算风险并执行组织策略。只有在启用且数据有效时，行为分析才会参与。",
+      "stages": {
+        "visitorRequest": {
+          "title": "访客请求",
+          "description": "访客向受保护的应用发送请求。"
+        },
+        "networkEdge": {
+          "title": "网络边缘",
+          "description": "已配置的边缘基础设施可提供 L3/L4 防护。"
+        },
+        "nginxFiltering": {
+          "title": "NGINX 过滤",
+          "description": "网关执行 TLS 终止与早期请求过滤。"
+        },
+        "fastChecks": {
+          "title": "快速安全检查",
+          "description": "检查相关封禁、通行凭证与速率控制状态。"
+        },
+        "parallelDetection": {
+          "title": "并行检测信号",
+          "description": "评估网络信誉、指纹、请求频率和设备信号。"
+        },
+        "aiAnalysis": {
+          "title": "AI 分析",
+          "description": "条件允许时，组织专属模型提供异常评估。"
+        },
+        "behaviorAnalysis": {
+          "title": "行为分析",
+          "description": "启用且数据有效时，可选遥测信号会补充行为背景。"
+        },
+        "riskEvaluation": {
+          "title": "风险评估",
+          "description": "可用信号共同形成风险评分。"
+        },
+        "policyEnforcement": {
+          "title": "策略执行",
+          "description": "组织策略决定请求的处理结果。"
+        },
+        "originForwarding": {
+          "title": "转发至源站",
+          "description": "符合条件的请求到达源站；Guard 流量通过加密隧道传输。"
+        },
+        "auditVisibility": {
+          "title": "审计与可视化",
+          "description": "相关事件和遥测信息会显示在仪表板中。"
+        }
+      }
     },
     "steps": {
-      "title": "只需五步，全面开启源站防护",
+      "eyebrow": "快速开始",
+      "title": "通过清晰步骤接入应用",
       "items": {
         "create": {
-          "title": "创建企业账号",
-          "desc": "初始化专属组织环境并分配首位管理员。"
+          "title": "创建工作区",
+          "desc": "为您的账户创建组织工作区。"
         },
         "addServer": {
-          "title": "添加受保护服务器",
-          "desc": "输入网站域名、源站真实 IP 及监听端口。"
+          "title": "添加应用",
+          "desc": "根据所选连接模式添加域名和所需的源站信息。"
         },
         "dns": {
-          "title": "更新 DNS 解析",
-          "desc": "获取专属 CNAME / A 记录将域名指向安全网关。"
+          "title": "选择连接模式",
+          "desc": "Origin 模式直连源站；Guard 模式通过私有隧道连接。"
         },
         "verify": {
-          "title": "全自动连通性验证",
-          "desc": "系统自动校验网关路由与源站可达性。"
+          "title": "完成接入配置",
+          "desc": "按照 DNS 指引操作；Guard 模式还需安装 Agent 并验证域名所有权。"
         },
         "live": {
-          "title": "防护全天候上线",
-          "desc": "所有公网流量均由网关深度清洗后安全回源。"
+          "title": "监控防护状态",
+          "desc": "在仪表板查看安全事件、服务器健康及受支持的实时更新。"
         }
       }
     },
     "cta": {
-      "title": "准备好为您的服务器筑起防线了吗？",
-      "description": "立即注册账号接入首台服务器，或联系我们的专家团队获取量身定制的防护方案。",
-      "contact": "联系安全专家"
+      "title": "让安全真正理解您的应用。",
+      "description": "保护应用、保障源站连接，并在一个仪表板中掌握安全与基础设施信息。",
+      "contact": "联系我们"
     },
     "globalMap": {
-      "badge": "全球威胁遥测",
-      "title": "全球边缘负载，实时",
-      "description": "Zero Plus 任播网络上的流量与缓解压力，每几秒刷新一次。",
-      "cardTitle": "各区域边缘流量",
-      "cardSubtitle": "Zero Plus 任播网络上的 L3/L4/L7 实时负载",
-      "liveBadge": "实时直播",
+      "badge": "外部威胁情报来源",
+      "title": "来自外部数据源的公开视图",
+      "description": "此威胁地图由 NETSCOUT 提供，展示的是外部威胁遥测数据，并非 Zero Plus 网络或客户流量。",
+      "cardTitle": "外部威胁地图",
+      "liveBadge": "外部来源",
+      "openExternal": "打开 NETSCOUT 地图",
+      "sourceNote": "来源：NETSCOUT Cyber Threat Horizon（外部来源）",
+      "fallbackHint": "打开外部地图 →",
+      "loading": "正在打开外部威胁地图...",
       "reload": "重新加载",
       "expand": "展开",
-      "collapse": "收起",
-      "openExternal": "打开完整地图",
-      "loading": "正在连接全球威胁遥测...",
-      "sourceNote": "数据来源：NETSCOUT Cyber Threat Horizon (horizon.netscout.com)",
-      "fallbackHint": "打开公开地图 →"
+      "collapse": "收起"
     }
   },
   "about": {

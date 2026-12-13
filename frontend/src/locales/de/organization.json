@@ -52,5 +52,37 @@
     "slugMin": "Der Slug muss mindestens 2 Zeichen lang sein",
     "slugMax": "Der Slug darf höchstens 100 Zeichen lang sein",
     "slugFormat": "Nur Kleinbuchstaben, Zahlen und einzelne Bindestriche erlaubt"
+  },
+  "aiModel": {
+    "title": "KI-Modell",
+    "status": {
+      "NONE": "Nicht bereitgestellt",
+      "PENDING": "Wird vorbereitet",
+      "TRAINING": "Training läuft",
+      "READY": "Bereit",
+      "FAILED": "Fehlgeschlagen"
+    },
+    "statusLabels": {
+      "NONE": "KI-Modell nicht bereitgestellt",
+      "PENDING": "KI-Modell-Bereitstellung angefordert",
+      "TRAINING": "KI-Modell-Training läuft",
+      "READY": "KI-Modell bereit",
+      "FAILED": "KI-Modell-Einrichtung fehlgeschlagen"
+    },
+    "retraining": "Neutraining",
+    "modelReady": "Modell bereit",
+    "modelNotReady": "Modell nicht bereit",
+    "version": "Version",
+    "trainedAt": "Zuletzt trainiert",
+    "trainingSource": "Trainingsquelle",
+    "lastError": "Letzter Fehler",
+    "attempts": "Versuche",
+    "requestedAt": "Angefordert am",
+    "readyAt": "Bereit seit",
+    "noError": "Kein Fehler",
+    "initialTraining": "Ersttraining",
+    "retrainingInProgress": "Neutraining läuft — aktuelles Modell bleibt aktiv",
+    "modelActive": "Aktuelles Modell ist aktiv",
+    "modelInactive": "Kein aktives Modell"
   }
 }

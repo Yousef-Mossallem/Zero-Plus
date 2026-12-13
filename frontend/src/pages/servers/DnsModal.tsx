@@ -91,7 +91,7 @@ function RecordCard({ rec, badge }: { rec: DnsRecordInstruction; badge?: string 
             key={f.key}
             className="flex items-center justify-between gap-2 border-t border-white/5 py-2 first:border-0 first:pt-0"
           >
-            <span className="w-14 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <span className="w-14 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               {label}
             </span>
             <code dir="ltr" className="min-w-0 flex-1 break-all text-start font-mono text-xs text-slate-200">
@@ -106,7 +106,7 @@ function RecordCard({ rec, badge }: { rec: DnsRecordInstruction; badge?: string 
         )
       })}
       {rec.note && (
-        <p dir="auto" className="mt-2 text-xs text-slate-500">
+        <p dir="auto" className="mt-2 text-xs text-slate-400">
           <DynamicText text={rec.note} />
         </p>
       )}
@@ -132,7 +132,7 @@ function CheckResult({ label, check }: { label: string; check: DnsCheckResult })
           <XCircle className="h-4 w-4 text-rose-400" />
         )}
         {label}
-        <span className="ms-auto text-[11px] font-normal text-slate-500">
+        <span className="ms-auto text-[11px] font-normal text-slate-400">
           {new Date(check.checkedAt).toLocaleTimeString(`${lng}-u-nu-latn`)}
         </span>
       </p>
@@ -146,11 +146,11 @@ function CheckResult({ label, check }: { label: string; check: DnsCheckResult })
       {!check.verified && (
         <div dir="ltr" className="mt-2 space-y-1.5 text-start font-mono text-[11px]">
           <p className="break-all text-slate-400">
-            <span className="text-slate-500">{t('dns.expected')}</span>{' '}
+            <span className="text-slate-400">{t('dns.expected')}</span>{' '}
             {check.expected.length > 0 ? check.expected.join(', ') : '—'}
           </p>
           <p className="break-all text-slate-400">
-            <span className="text-slate-500">{t('dns.found')}</span>{' '}
+            <span className="text-slate-400">{t('dns.found')}</span>{' '}
             {check.found.length > 0 ? check.found.join(', ') : t('dns.nothingFound')}
           </p>
         </div>
@@ -364,7 +364,7 @@ export function DnsModal({
             <h4 className="flex items-center gap-2 text-sm font-semibold text-white">
               <Badge tone="cyan">{t('dns.step1.badge')}</Badge> {t('dns.step1.title')}
             </h4>
-            <p className="text-xs leading-relaxed text-slate-500">{t('dns.step1.text')}</p>
+            <p className="text-xs leading-relaxed text-slate-400">{t('dns.step1.text')}</p>
             <RecordCard rec={dns.ownership} />
           </section>
 
@@ -381,7 +381,7 @@ export function DnsModal({
               </div>
             ) : (
               <>
-                <p className="text-xs leading-relaxed text-slate-500">
+                <p className="text-xs leading-relaxed text-slate-400">
                   {dns.routing.length > 1 ? t('dns.routingMulti') : t('dns.routingSingle')}
                 </p>
                 <div className="space-y-3">
@@ -436,12 +436,12 @@ export function DnsModal({
           )}
 
           {cooldown > 0 && (
-            <p className="flex items-center gap-1.5 text-xs text-slate-500">
+            <p className="flex items-center gap-1.5 text-xs text-slate-400">
               <Clock className="h-3.5 w-3.5" /> {t('dns.cooldown', { s: cooldown })}
             </p>
           )}
 
-          {!canManage && <p className="text-xs text-slate-600">{t('dns.ownerOnly')}</p>}
+          {!canManage && <p className="text-xs text-slate-400">{t('dns.ownerOnly')}</p>}
         </div>
       )}
     </Modal>
