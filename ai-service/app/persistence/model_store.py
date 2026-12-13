@@ -205,7 +205,8 @@ class ModelStore:
                 meta["blob_size"] = blob_path.stat().st_size if blob_path.exists() else 0
                 if blob_hash:
                     meta["blob_hash"] = blob_hash
-                self._atomic_json_dump(meta, self.meta_path(org_id, kind))
+                if not self._atomic_json_dump(meta, self.meta_path(org_id, kind)):
+                    return False
                 self._touch_index(
                     org_id, kind, meta,
                     blob_hash=blob_hash,
@@ -431,6 +432,71 @@ class ModelStore:
                 return False, reason
 
         return True, "ok"
+
+    # ------------------------------------------------------------------
+    # Training-run bookkeeping (model versioning)
+    # ------------------------------------------------------------------
+
+    def read_index(self, org_id: str) -> Dict[str, Any]:
+        """Return the org index document, or an empty dict when missing/corrupt."""
+        path = self.index_path(org_id)
+        if not path.exists():
+            return {}
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            logger.warning("index read failed %s: %s", path, exc)
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def model_version(self, org_id: str) -> Optional[int]:
+        """Current model version for the org, or None when never trained."""
+        raw = self.read_index(org_id).get("version")
+        try:
+            version = int(raw)
+        except (TypeError, ValueError):
+            return None
+        return version if version > 0 else None
+
+    def record_training_run(
+        self,
+        org_id: str,
+        *,
+        source: str,
+        samples_used: int = 0,
+        size_profile: Optional[str] = None,
+    ) -> Optional[int]:
+        """
+        Register a completed training run and bump the organization model version.
+
+        Returns the new version, or None when the index could not be written.
+        The version is monotonic per organization and is what the admin status
+        API reports to the backend.
+        """
+        with self._lock:
+            try:
+                index = self.read_index(org_id)
+                try:
+                    current = int(index.get("version", 0))
+                except (TypeError, ValueError):
+                    current = 0
+
+                version = current + 1
+                index["org_id"] = org_id
+                index["version"] = version
+                index["trained_at"] = time.time()
+                index["training_source"] = source
+                index["samples_used"] = int(samples_used)
+                index["updated_at"] = time.time()
+                if size_profile:
+                    index["size_profile"] = size_profile
+
+                if not self._atomic_json_dump(index, self.index_path(org_id)):
+                    return None
+                return version
+            except Exception as exc:
+                logger.exception("record_training_run failed org=%s: %s", org_id, exc)
+                return None
 
     # ------------------------------------------------------------------
     # Template provisioning

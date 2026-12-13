@@ -70,6 +70,16 @@ export interface EnsureOrganizationAIModelResult {
   error?: string
 }
 
+/**
+ * بيتنادى بعد أي كتابة ناجحة على حالة الموديل في قاعدة البيانات، عشان الـ
+ * realtime يتحدّث. ما بيتنادىش لو مفيش كتابة (ready / in_progress / …).
+ * المستمع اختياري: المستدعين الحاليين مش ملزمين يمرّروه.
+ */
+export type OrganizationAiStatusListener = (
+  organizationId: string,
+  status: AIModelStatus,
+) => void
+
 export interface EnsureOrganizationAIModelOptions {
   organizationId: string
   /** الـ root Prisma client — مش TransactionClient */
@@ -79,6 +89,27 @@ export interface EnsureOrganizationAIModelOptions {
   trigger?: string
   /** للاختبارات — الافتراضي هو الـ aiClient المركزي */
   client?: Pick<AIClient, 'requestProvisioning'>
+  /** إشعار اختياري بتغيّر الحالة (بيتنفّذ بعد نجاح الكتابة في الـ DB) */
+  onStatusChange?: OrganizationAiStatusListener
+}
+
+function notifyStatusChange(
+  listener: OrganizationAiStatusListener | undefined,
+  organizationId: string,
+  status: AIModelStatus,
+  log: FastifyBaseLogger,
+): void {
+  if (!listener) return
+
+  try {
+    listener(organizationId, status)
+  } catch (error) {
+    // المستمع ما يقدرش يكسر دورة حياة التجهيز
+    log.warn(
+      { err: error, organizationId },
+      'Organization AI status listener failed',
+    )
+  }
 }
 
 function toAIModelSize(
@@ -185,6 +216,7 @@ export async function ensureOrganizationAIModel(
     }
 
     claimed = true
+    notifyStatusChange(options.onStatusChange, organizationId, 'PENDING', log)
     const size = toAIModelSize(organization.sizeProfile)
 
     try {
@@ -251,6 +283,11 @@ export async function ensureOrganizationAIModel(
         },
         'Organization AI provisioning request failed; organization marked FAILED',
       )
+
+      // ما نبلّغش بـ FAILED إلا لو كتابتنا هي اللي عدّلت الصف فعلًا
+      if (rollback.count === 1) {
+        notifyStatusChange(options.onStatusChange, organizationId, 'FAILED', log)
+      }
 
       return {
         organizationId,

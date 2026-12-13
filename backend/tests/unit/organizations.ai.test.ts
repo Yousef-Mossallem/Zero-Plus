@@ -214,6 +214,51 @@ describe('Step 73 — ensureOrganizationAIModel', () => {
     assert.equal(calls.length, 1)
   })
 
+  test('status listener observes PENDING only after the claim is committed', async () => {
+    const row = org()
+    const db = createFakePrisma(row)
+    const { log } = createLogger()
+    const events: Array<{ status: Status; rowStatus: Status }> = []
+    const { client } = createClient()
+
+    await ensureOrganizationAIModel({
+      organizationId: ORG_ID,
+      prisma: db.prisma,
+      log,
+      client,
+      onStatusChange: (_organizationId, status) => {
+        events.push({ status, rowStatus: row.aiModelStatus })
+      },
+    })
+
+    assert.deepEqual(events, [{ status: 'PENDING', rowStatus: 'PENDING' }])
+  })
+
+  test('a throwing status listener never breaks provisioning', async () => {
+    const row = org()
+    const db = createFakePrisma(row)
+    const { log, warns } = createLogger()
+    const { client, calls } = createClient()
+
+    const result = await ensureOrganizationAIModel({
+      organizationId: ORG_ID,
+      prisma: db.prisma,
+      log,
+      client,
+      onStatusChange: () => {
+        throw new Error('listener exploded')
+      },
+    })
+
+    assert.equal(result.outcome, 'requested')
+    assert.equal(row.aiModelStatus, 'PENDING')
+    assert.equal(calls.length, 1)
+    assert.ok(
+      warns.some((entry) => entry.msg.includes('listener failed')),
+      'the listener failure must be logged',
+    )
+  })
+
   test('FAILED organization can be claimed for a new attempt', async () => {
     const row = org({
       aiModelStatus: 'FAILED',
@@ -431,6 +476,53 @@ describe('Step 73 — ensureOrganizationAIModel', () => {
     assert.ok(rollback.where.aiModelRequestedAt instanceof Date)
     assert.equal(rollback.data.aiModelStatus, 'FAILED')
     assert.equal(rollback.data.aiModelAttempts, undefined)
+  })
+
+  test('status listener sees FAILED after a successful rollback', async () => {
+    const row = org()
+    const db = createFakePrisma(row)
+    const { log } = createLogger()
+    const events: Array<{ status: Status; rowStatus: Status }> = []
+    const { client } = createClient(async () => {
+      throw new AIClientError('AI_CONNECTION_ERROR', 'Failed to connect')
+    })
+
+    await ensureOrganizationAIModel({
+      organizationId: ORG_ID,
+      prisma: db.prisma,
+      log,
+      client,
+      onStatusChange: (_organizationId, status) => {
+        events.push({ status, rowStatus: row.aiModelStatus })
+      },
+    })
+
+    assert.deepEqual(events, [
+      { status: 'PENDING', rowStatus: 'PENDING' },
+      { status: 'FAILED', rowStatus: 'FAILED' },
+    ])
+  })
+
+  test('no FAILED event is emitted when the rollback loses the race', async () => {
+    const row = org()
+    const db = createFakePrisma(row)
+    const { log } = createLogger()
+    const events: Status[] = []
+    const { client } = createClient(async () => {
+      row.aiModelStatus = 'READY'
+      row.aiModelRequestedAt = new Date('2030-01-01T00:00:00.000Z')
+      throw new AIClientError('AI_CONNECTION_ERROR', 'Failed to connect')
+    })
+
+    await ensureOrganizationAIModel({
+      organizationId: ORG_ID,
+      prisma: db.prisma,
+      log,
+      client,
+      onStatusChange: (_organizationId, status) => events.push(status),
+    })
+
+    assert.deepEqual(events, ['PENDING'])
   })
 
   test('failure handling does not overwrite a newer state', async () => {

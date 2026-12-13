@@ -886,6 +886,7 @@ def trigger_provisioning_async(
     *,
     settings: Optional[Settings] = None,
     force: bool = False,
+    traffic: bool = False,
 ) -> ProvisioningDispatch:
     """
     Start a provisioning worker for an organization.
@@ -893,6 +894,9 @@ def trigger_provisioning_async(
     The lock is the single mutual-exclusion point: the state is written before
     the lock is taken, so a lock held while the state is inactive can only be
     an orphan and is cleared instead of blocking recovery.
+
+    `traffic=True` asks the worker to train on the traffic samples collected
+    for this organization (retraining) instead of only the synthetic baseline.
 
     Returns a ProvisioningDispatch describing why a worker was or was not started.
     """
@@ -945,6 +949,8 @@ def trigger_provisioning_async(
     ]
     if force:
         cmd.append("--force")
+    if traffic:
+        cmd.append("--traffic")
 
     try:
         # stdout/stderr are inherited on purpose: a pipe that nobody drains

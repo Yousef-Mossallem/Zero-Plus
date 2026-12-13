@@ -306,7 +306,6 @@ export async function buildApp() {
   await app.register(behaviorInternalRoutes, {
     prefix: '/internal/gateway/behavior',
   })
-
   // ================================================================
   // 6. Background jobs (اختياري)
   // ================================================================

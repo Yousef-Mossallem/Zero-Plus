@@ -97,6 +97,36 @@ class Settings(BaseSettings):
     # ---------- Initial training ----------
     default_org_size: str = Field(default="medium", description="small | medium | large")
 
+    # ---------- Traffic-driven retraining ----------
+    retraining_enabled: bool = Field(
+        default=True,
+        description="Run the background scheduler that retrains organization models from collected traffic.",
+    )
+    retraining_check_interval_sec: int = Field(
+        default=300, ge=30, le=86_400,
+        description="How often the retraining scheduler evaluates organizations.",
+    )
+    retraining_min_new_samples: int = Field(
+        default=200, ge=10, le=100_000,
+        description="Minimum traffic samples collected since the last training run before retraining is eligible.",
+    )
+    retraining_cooldown_sec: int = Field(
+        default=21_600, ge=60, le=2_592_000,
+        description="Minimum seconds between two training runs for the same organization.",
+    )
+    retraining_buffer_size: int = Field(
+        default=1000, ge=50, le=50_000,
+        description="Maximum number of traffic samples retained per organization.",
+    )
+    retraining_buffer_ttl_sec: int = Field(
+        default=604_800, ge=600, le=2_592_000,
+        description="How long collected traffic samples survive without new traffic.",
+    )
+    retraining_max_orgs_per_cycle: int = Field(
+        default=25, ge=1, le=500,
+        description="Maximum organizations evaluated by the scheduler in one cycle.",
+    )
+
     # ---------- Optional Backend ----------
     backend_base_url: str = Field(default="http://127.0.0.1:3000")
     backend_internal_token: str = Field(default="")

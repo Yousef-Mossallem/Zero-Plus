@@ -23,6 +23,7 @@ import {
   type AIClient,
   type AIProvisioningStatusResponse,
 } from '../../lib/ai.client.js'
+import { SocketEvents } from '../../plugins/socket.plugin.js'
 import { ensureOrganizationAIModel } from './organizations.ai.js'
 
 // ------------------------------------------------------------------
@@ -187,11 +188,18 @@ export type AiModelSweepDecision =
   | { action: 'none'; reason: string }
   | { action: 'set_training'; reason: string }
   | { action: 'set_ready'; reason: string }
+  /**
+   * إعادة تدريب فشلت/تعطّلت والموديل السابق لسه صالح: نرجّع READY بدل ما
+   * نمسح موديل شغّال. ما فيش retry: إعادة التدريب responsibility الـ AI service.
+   */
+  | { action: 'restore_ready'; reason: string; error: string }
   | { action: 'set_failed'; reason: string; error: string; retry: boolean }
 
 export interface AiModelSweepDecisionInput {
   dbStatus: AIModelStatus
   requestedAt: Date | null
+  /** وقت ما الموديل بقى جاهز قبل كده (null = لسه مفيش موديل صالح) */
+  readyAt?: Date | null
   attempts: number
   ai: AIProvisioningStatusResponse
   now: Date
@@ -231,12 +239,17 @@ function resolveAiUpdatedAtMs(
  *   - failed → FAILED قاطع
  *   - training / requested / accepted → تقدّم؛ لا نرجّع TRAINING لـ PENDING
  *   - stale = آخر تقدّم (requestedAt أو updatedAt من الـ AI) أقدم من المهلة
+ *   - منظمة عندها موديل صالح قبل كده (readyAt ≠ null) ما تفقدش الموديل بسبب
+ *     إعادة تدريب فشلت: نرجّع READY طالما الـ AI service لسه بيأكد إن الموديل
+ *     متاح (model_ready). ما فيش retry من هنا — الـ AI service هو اللي بيعيد.
  */
 export function decideAiModelSweep(
   input: AiModelSweepDecisionInput,
 ): AiModelSweepDecision {
   const { dbStatus, requestedAt, attempts, ai, now, staleAfterMs, maxAttempts } =
     input
+  const readyAt = input.readyAt ?? null
+  const hasUsableModel = readyAt !== null
 
   const nowMs = now.getTime()
   const aiUpdatedMs = resolveAiUpdatedAtMs(ai.updatedAt, nowMs)
@@ -245,6 +258,53 @@ export function decideAiModelSweep(
   const canRetry = attempts < maxAttempts
 
   const aiStatus = ai.status
+
+  const failOrProtect = (reason: string, error: string): AiModelSweepDecision => {
+    // readyAt يثبت إن الموديل كان شغّال قبل كده، لكن ai.modelReady هو اللي
+    // بيأكد إنه لسه موجود على القرص دلوقتي. لو الـ AI service بيقول إن الموديل
+    // مش موجود، ما ينفعش نفضل في READY على أساس تاريخ قديم.
+    if (!hasUsableModel || !ai.modelReady) {
+      return { action: 'set_failed', reason, error, retry: canRetry }
+    }
+
+    // الموديل السابق لسه شغّال: ما نمسحوش.
+    if (dbStatus === 'READY') {
+      return { action: 'none', reason: `${reason}_model_intact` }
+    }
+
+    return { action: 'restore_ready', reason: `${reason}_model_intact`, error }
+  }
+
+  const inFlight = aiStatus === 'training' ||
+    aiStatus === 'requested' ||
+    aiStatus === 'accepted'
+
+  // منظمة جاهزة في الـ DB: أي حالة تخص إعادة تدريب شغّالة من الـ AI service.
+  if (dbStatus === 'READY') {
+    if (
+      aiStatus === 'ready' ||
+      ((aiStatus === 'not_started' || aiStatus === 'none') && ai.modelReady)
+    ) {
+      return { action: 'none', reason: 'already_ready' }
+    }
+
+    if (inFlight) {
+      return isStale
+        ? failOrProtect('stale_retraining', STALE_ERROR)
+        : { action: 'set_training', reason: 'retraining_in_progress' }
+    }
+
+    if (aiStatus === 'failed') {
+      return failOrProtect('ai_status_failed', safeAiErrorMessage(ai.error))
+    }
+
+    // مفيش حالة ومفيش موديل صالح: الموديل ضاع فعلًا.
+    if (isStale) {
+      return failOrProtect('stale_without_progress', STALE_ERROR)
+    }
+
+    return { action: 'none', reason: `no_progress_status_${aiStatus}` }
+  }
 
   if (aiStatus === 'ready') {
     return { action: 'set_ready', reason: 'ai_status_ready' }
@@ -257,22 +317,12 @@ export function decideAiModelSweep(
   }
 
   if (aiStatus === 'failed') {
-    return {
-      action: 'set_failed',
-      reason: 'ai_status_failed',
-      error: safeAiErrorMessage(ai.error),
-      retry: canRetry,
-    }
+    return failOrProtect('ai_status_failed', safeAiErrorMessage(ai.error))
   }
 
   if (aiStatus === 'training') {
     if (isStale) {
-      return {
-        action: 'set_failed',
-        reason: 'stale_training',
-        error: STALE_ERROR,
-        retry: canRetry,
-      }
+      return failOrProtect('stale_training', STALE_ERROR)
     }
     return dbStatus === 'TRAINING'
       ? { action: 'none', reason: 'training_unchanged' }
@@ -281,12 +331,7 @@ export function decideAiModelSweep(
 
   if (aiStatus === 'requested' || aiStatus === 'accepted') {
     if (isStale) {
-      return {
-        action: 'set_failed',
-        reason: 'stale_requested',
-        error: STALE_ERROR,
-        retry: canRetry,
-      }
+      return failOrProtect('stale_requested', STALE_ERROR)
     }
     // ما نرجّعش TRAINING لـ PENDING: نتيجة polling أقدم ما تدهس حالة أحدث
     return { action: 'none', reason: 'request_in_progress' }
@@ -294,12 +339,7 @@ export function decideAiModelSweep(
 
   // not_started / none / unknown بدون model_ready
   if (isStale) {
-    return {
-      action: 'set_failed',
-      reason: 'stale_without_progress',
-      error: STALE_ERROR,
-      retry: canRetry,
-    }
+    return failOrProtect('stale_without_progress', STALE_ERROR)
   }
 
   return { action: 'none', reason: `no_progress_status_${aiStatus}` }
@@ -313,6 +353,7 @@ export type AiModelSweepOrgAction =
   | 'none'
   | 'set_training'
   | 'set_ready'
+  | 'restore_ready'
   | 'set_failed'
   | 'skipped_unavailable'
   | 'skipped_config'
@@ -335,16 +376,46 @@ export interface AiModelSweepResult {
   results: AiModelSweepOrgResult[]
 }
 
+/**
+ * عميل الـ AI service اللي الـ sweeper بيستخدمه. `listActiveProvisioning`
+ * اختياري عشان الـ fakes/tests القديمة تفضل شغّالة، ولما يكون متاح الـ sweeper
+ * بيوسّع نطاق المسح ليشمل إعادة التدريب اللي الـ AI service بدأها من نفسه.
+ */
+export type SweeperAiClient = Pick<
+  AIClient,
+  'getProvisioningStatus' | 'requestProvisioning'
+> & {
+  listActiveProvisioning?: () => Promise<string[]>
+}
+
+/** حمولة حدث realtime لحالة موديل الـ AI (من غير أي secrets) */
+export interface AiModelStatusEventPayload {
+  organizationId: string
+  status: AIModelStatus
+  /** true = إعادة تدريب لموديل شغّال بالفعل (TRAINING + readyAt ≠ null) */
+  retraining: boolean
+  modelReady: boolean
+  modelVersion: number | null
+  /** ISO — وقت آخر تدريب ناجح حسب الـ AI service */
+  trainedAt: string | null
+  trainingSource: string | null
+  error: string | null
+  /** ISO */
+  at: string
+}
+
 export interface SweepAiModelStatusOptions {
   prisma: PrismaClient
   log: FastifyBaseLogger
-  client?: Pick<AIClient, 'getProvisioningStatus' | 'requestProvisioning'>
+  client?: SweeperAiClient
   now?: Date
   batchSize?: number
   maxAttempts?: number
   staleAfterMs?: number
   /** يسمح بإيقاف الكتابة أثناء الإغلاق */
   shouldStop?: () => boolean
+  /** بيتنادى بعد نجاح أي كتابة على حالة الموديل في قاعدة البيانات */
+  onStatusChange?: (payload: AiModelStatusEventPayload) => void
 }
 
 interface SweptOrganization {
@@ -367,8 +438,66 @@ function describeClientError(error: unknown): string {
   return 'UNKNOWN_ERROR'
 }
 
+const ORGANIZATION_SELECT = {
+  id: true,
+  aiModelStatus: true,
+  aiModelRequestedAt: true,
+  aiModelReadyAt: true,
+  aiModelAttempts: true,
+} as const
+
 /**
- * دورة مسح واحدة على المنظمات اللي حالتها PENDING/TRAINING.
+ * المنظمات اللي الـ AI service بيقول إن عندها عملية تجهيز/إعادة تدريب شغّالة
+ * فعلًا. فشل القراءة هنا ما يوقفش الدورة: المسح الأساسي يكمل.
+ */
+async function readActiveOrganizationIds(
+  client: SweeperAiClient,
+  log: FastifyBaseLogger,
+): Promise<string[]> {
+  if (typeof client.listActiveProvisioning !== 'function') return []
+
+  try {
+    const ids = await client.listActiveProvisioning()
+    if (!Array.isArray(ids)) return []
+    const unique: string[] = []
+    for (const id of ids) {
+      if (typeof id !== 'string' || id.length === 0) continue
+      if (!unique.includes(id)) unique.push(id)
+    }
+    return unique
+  } catch (error) {
+    log.warn(
+      { err: error },
+      'AI model sweep could not read organizations with an active AI run',
+    )
+    return []
+  }
+}
+
+function buildStatusEvent(
+  organization: SweptOrganization,
+  status: AIModelStatus,
+  ai: AIProvisioningStatusResponse,
+  error: string | null,
+  now: Date,
+): AiModelStatusEventPayload {
+  return {
+    organizationId: organization.id,
+    status,
+    retraining: status === 'TRAINING' && organization.aiModelReadyAt !== null,
+    modelReady: ai.modelReady,
+    modelVersion: ai.modelVersion,
+    trainedAt:
+      ai.trainedAt === null ? null : new Date(ai.trainedAt * 1000).toISOString(),
+    trainingSource: ai.trainingSource,
+    error,
+    at: now.toISOString(),
+  }
+}
+
+/**
+ * دورة مسح واحدة على المنظمات اللي حالتها PENDING/TRAINING، بالإضافة لأي منظمة
+ * عندها عملية شغّالة في الـ AI service (إعادة تدريب).
  * ما بترميش: أي خطأ بيتسجل وبتتكمّل الدورة.
  */
 export async function sweepAiModelStatus(
@@ -382,6 +511,20 @@ export async function sweepAiModelStatus(
   const staleAfterMs =
     options.staleAfterMs ?? AI_MODEL_SWEEPER_DEFAULTS.staleAfterMs
   const shouldStop = options.shouldStop ?? (() => false)
+  const onStatusChange = options.onStatusChange
+
+  const emitStatusChange = (payload: AiModelStatusEventPayload): void => {
+    if (!onStatusChange) return
+    try {
+      onStatusChange(payload)
+    } catch (error) {
+      // الـ realtime ما يقدرش يكسر دورة المسح
+      log.warn(
+        { err: error, organizationId: payload.organizationId },
+        'AI model status listener failed',
+      )
+    }
+  }
 
   const result: AiModelSweepResult = {
     examined: 0,
@@ -397,19 +540,44 @@ export async function sweepAiModelStatus(
   try {
     organizations = await prisma.organization.findMany({
       where: { aiModelStatus: { in: [...IN_PROGRESS_STATUSES] } },
-      select: {
-        id: true,
-        aiModelStatus: true,
-        aiModelRequestedAt: true,
-        aiModelReadyAt: true,
-        aiModelAttempts: true,
-      },
+      select: ORGANIZATION_SELECT,
       orderBy: { aiModelRequestedAt: 'asc' },
       take: batchSize,
     })
   } catch (error) {
     log.warn({ err: error }, 'AI model sweep could not read organizations')
     return result
+  }
+
+  // إعادة التدريب اللي الـ AI service بدأها من نفسه ما بتظهرش في الحالة
+  // المخزّنة (READY)، فبنضيف المنظمات اللي عندها عملية شغّالة فعلًا.
+  const activeIds = await readActiveOrganizationIds(client, log)
+
+  if (activeIds.length > 0) {
+    const knownIds = new Set(organizations.map((row) => row.id))
+    const extraIds = activeIds
+      .filter((id) => !knownIds.has(id))
+      .slice(0, batchSize)
+
+    if (extraIds.length > 0) {
+      try {
+        const extra = await prisma.organization.findMany({
+          where: { id: { in: extraIds } },
+          select: ORGANIZATION_SELECT,
+        })
+
+        for (const row of extra) {
+          if (knownIds.has(row.id)) continue
+          knownIds.add(row.id)
+          organizations.push(row)
+        }
+      } catch (error) {
+        log.warn(
+          { err: error },
+          'AI model sweep could not read organizations with an active AI run',
+        )
+      }
+    }
   }
 
   for (const organization of organizations) {
@@ -452,6 +620,7 @@ export async function sweepAiModelStatus(
     const decision = decideAiModelSweep({
       dbStatus: organization.aiModelStatus,
       requestedAt: organization.aiModelRequestedAt,
+      readyAt: organization.aiModelReadyAt,
       attempts: organization.aiModelAttempts,
       ai: aiResponse,
       now,
@@ -480,7 +649,7 @@ export async function sweepAiModelStatus(
     let updatedCount = 0
 
     try {
-      if (decision.action === 'set_ready') {
+      if (decision.action === 'set_ready' || decision.action === 'restore_ready') {
         const update = await prisma.organization.updateMany({
           where,
           data: {
@@ -538,9 +707,39 @@ export async function sweepAiModelStatus(
     const orgAction: AiModelSweepOrgAction =
       decision.action === 'set_ready'
         ? 'set_ready'
-        : decision.action === 'set_training'
-          ? 'set_training'
-          : 'set_failed'
+        : decision.action === 'restore_ready'
+          ? 'restore_ready'
+          : decision.action === 'set_training'
+            ? 'set_training'
+            : 'set_failed'
+
+    const nextStatus: AIModelStatus =
+      orgAction === 'set_ready' || orgAction === 'restore_ready'
+        ? 'READY'
+        : orgAction === 'set_training'
+          ? 'TRAINING'
+          : 'FAILED'
+
+    const eventError =
+      decision.action === 'set_failed' || decision.action === 'restore_ready'
+        ? decision.error
+        : null
+
+    if (decision.action === 'restore_ready') {
+      log.warn(
+        {
+          organizationId: organization.id,
+          reason: decision.reason,
+          error: decision.error,
+        },
+        'AI retraining did not complete; the previously ready model stays active',
+      )
+    }
+
+    // البث بعد نجاح الكتابة في الـ DB: المستمعين بيشوفوا حالة متسقة
+    emitStatusChange(
+      buildStatusEvent(organization, nextStatus, aiResponse, eventError, now),
+    )
 
     let retried = false
 
@@ -555,6 +754,17 @@ export async function sweepAiModelStatus(
         log,
         trigger: RETRY_TRIGGER,
         client,
+        onStatusChange: (organizationId, status) => {
+          emitStatusChange(
+            buildStatusEvent(
+              organization,
+              status,
+              aiResponse,
+              status === 'FAILED' ? decision.error : null,
+              now,
+            ),
+          )
+        },
       })
       retried = retry.outcome === 'requested' || retry.outcome === 'uncertain'
       if (retried) result.retried++
@@ -594,7 +804,7 @@ export interface AiModelSweeperHandle {
 
 export interface StartAiModelSweeperOptions {
   config?: AiModelSweeperConfig
-  client?: Pick<AIClient, 'getProvisioningStatus' | 'requestProvisioning'>
+  client?: SweeperAiClient
   /** للاختبارات — يشغّل دورة فورية بدل الانتظار للـ interval */
   runImmediately?: boolean
 }
@@ -634,6 +844,23 @@ export function startAiModelSweeper(
   let inFlight: Promise<unknown> | null = null
   let timer: NodeJS.Timeout | null = null
 
+  const broadcastStatusChange = (payload: AiModelStatusEventPayload): void => {
+    if (typeof fastify.broadcastToOrg !== 'function') return
+
+    try {
+      fastify.broadcastToOrg(
+        payload.organizationId,
+        SocketEvents.AI_MODEL_STATUS,
+        payload,
+      )
+    } catch (error) {
+      fastify.log.warn(
+        { err: error, organizationId: payload.organizationId },
+        'AI model status broadcast failed',
+      )
+    }
+  }
+
   const runOnce = (): Promise<unknown> => {
     if (running || stopped) return Promise.resolve(null)
     running = true
@@ -646,6 +873,7 @@ export function startAiModelSweeper(
       maxAttempts: config.maxAttempts,
       staleAfterMs: config.staleAfterMs,
       shouldStop: () => stopped,
+      onStatusChange: broadcastStatusChange,
     })
       .catch((error: unknown) => {
         fastify.log.warn({ err: error }, 'AI model sweeper cycle failed')

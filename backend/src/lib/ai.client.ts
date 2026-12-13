@@ -66,6 +66,12 @@ export interface AIProvisioningStatusResponse {
   attempts: number
   updatedAt: number | null
   error: string | null
+  /** رقم نسخة الموديل الفعلي على القرص (null لو لسه مفيش موديل) */
+  modelVersion: number | null
+  /** وقت آخر تدريب ناجح (epoch seconds) */
+  trainedAt: number | null
+  /** 'bootstrap' | 'traffic' */
+  trainingSource: string | null
 }
 
 export interface AIClientOptions {
@@ -82,6 +88,8 @@ const DEFAULT_RETRY_DELAY_MS = 250
 const MAX_RETRIES_LIMIT = 2
 const MAX_ORG_ID_LENGTH = 128
 const MAX_ERROR_DETAIL_LENGTH = 200
+const MAX_TRAINING_SOURCE_LENGTH = 32
+const MAX_ACTIVE_ORGS = 1_000
 
 const KNOWN_STATUSES: ReadonlySet<string> = new Set<AIProvisioningStatus>([
   'not_started',
@@ -153,6 +161,24 @@ function parseStatus(value: unknown, path: string): AIProvisioningStatus {
 function parseSize(value: unknown): AIModelSize | null {
   return typeof value === 'string' && KNOWN_SIZES.has(value)
     ? (value as AIModelSize)
+    : null
+}
+
+function parseModelVersion(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0
+    ? value
+    : null
+}
+
+function parseEpochSeconds(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : null
+}
+
+function parseTrainingSource(value: unknown): string | null {
+  return typeof value === 'string' && value.trim()
+    ? value.trim().slice(0, MAX_TRAINING_SOURCE_LENGTH)
     : null
 }
 
@@ -491,7 +517,41 @@ export class AIClient {
           ? raw.updated_at
           : null,
       error: typeof raw.error === 'string' ? raw.error : null,
+      modelVersion: parseModelVersion(raw.model_version),
+      trainedAt: parseEpochSeconds(raw.trained_at),
+      trainingSource: parseTrainingSource(raw.training_source),
     }
+  }
+
+  /**
+   * قائمة المنظمات اللي عندها عملية تجهيز/إعادة تدريب شغّالة فعلًا في الـ AI
+   * service (الـ lock متاح). الـ AI service بيبدأ إعادة التدريب من نفسه، فالـ
+   * Backend محتاج يعرف إن فيه عملية شغّالة حتى لو حالة المنظمة في قاعدة
+   * البيانات READY.
+   */
+  async listActiveProvisioning(): Promise<string[]> {
+    const path = '/admin/provision/active'
+
+    const raw = asRecord(await this.requestJson('GET', path))
+    const orgIds = raw?.org_ids
+
+    if (!Array.isArray(orgIds)) {
+      throw new AIClientError(
+        'AI_INVALID_RESPONSE',
+        `AI service returned an unexpected response body on ${path}`,
+        { retryable: false },
+      )
+    }
+
+    const unique: string[] = []
+    for (const value of orgIds) {
+      if (typeof value !== 'string' || !value.trim()) continue
+      if (unique.includes(value)) continue
+      unique.push(value)
+      if (unique.length >= MAX_ACTIVE_ORGS) break
+    }
+
+    return unique
   }
 }
 
