@@ -443,3 +443,53 @@ class TestNoFallback:
             _cleanup_org(registry, org_a)
             _cleanup_org(registry, org_b)
             registry.close()
+
+
+class TestRetrainingReload:
+    """Registry must reload retrained disk models and never overwrite newer versions."""
+
+    def test_reloads_when_disk_version_bumps_and_skips_stale_save(self, tmp_path):
+        settings = Settings(_env_file=None, model_store_path=str(tmp_path / "models"))
+        store = ModelStore(settings=settings, compress=0)
+        registry = init_registry(store=store, settings=settings, max_orgs_in_memory=8)
+        org_id = f"{_TEST_PREFIX}reload-org"
+
+        try:
+            # Save initial v1 model
+            a1 = build_anomaly_detector(org_id)
+            s1 = build_traffic_surge_detector(org_id)
+            a1.meta.n_learned = 25
+            a1.meta.mark_ready()
+            s1.meta.n_learned = 25
+            s1.meta.mark_ready()
+            assert store.save(a1, force=True)
+            assert store.save(s1, force=True)
+            assert store.record_training_run(org_id, source="bootstrap", samples_used=25, size_profile="small") == 1
+
+            bundle_v1 = registry.get_or_create(org_id)
+            assert bundle_v1 is not None
+            assert bundle_v1.disk_version == 1
+            assert bundle_v1.anomaly.n_learned == 25
+
+            # Simulate worker persisting v2 on disk
+            a2 = build_anomaly_detector(org_id)
+            s2 = build_traffic_surge_detector(org_id)
+            a2.meta.n_learned = 60
+            a2.meta.mark_ready()
+            s2.meta.n_learned = 60
+            s2.meta.mark_ready()
+            assert store.save(a2, force=True)
+            assert store.save(s2, force=True)
+            assert store.record_training_run(org_id, source="traffic", samples_used=60, size_profile="small") == 2
+
+            # Stale save on old bundle must NOT overwrite v2 on disk
+            registry._save_bundle_if_needed(bundle_v1, force=True)
+            assert store.load_meta(org_id, "anomaly")["n_learned"] == 60
+
+            # get_or_create reloads v2
+            bundle_v2 = registry.get_or_create(org_id)
+            assert bundle_v2 is not None
+            assert bundle_v2.disk_version == 2
+            assert bundle_v2.anomaly.n_learned == 60
+        finally:
+            registry.close()

@@ -248,6 +248,9 @@ describe('AIClient — provisioning status', () => {
         attempts: 2,
         updated_at: 1733800000.5,
         error: null,
+        model_version: 3,
+        trained_at: 1733799900.25,
+        training_source: 'traffic',
       }),
     )
 
@@ -261,6 +264,9 @@ describe('AIClient — provisioning status', () => {
       attempts: 2,
       updatedAt: 1733800000.5,
       error: null,
+      modelVersion: 3,
+      trainedAt: 1733799900.25,
+      trainingSource: 'traffic',
     })
   })
 
@@ -275,6 +281,28 @@ describe('AIClient — provisioning status', () => {
     assert.equal(result.updatedAt, null)
     assert.equal(result.size, null)
     assert.equal(result.error, null)
+    assert.equal(result.modelVersion, null)
+    assert.equal(result.trainedAt, null)
+    assert.equal(result.trainingSource, null)
+  })
+
+  test('rejects malformed model version metadata instead of trusting it', async () => {
+    stubFetch(() =>
+      jsonResponse({
+        org_id: 'org-1',
+        status: 'ready',
+        model_ready: true,
+        model_version: 0,
+        trained_at: -1,
+        training_source: '   ',
+      }),
+    )
+
+    const result = await newClient().getProvisioningStatus('org-1')
+
+    assert.equal(result.modelVersion, null)
+    assert.equal(result.trainedAt, null)
+    assert.equal(result.trainingSource, null)
   })
 
   test('maps 404 to a not-found error', async () => {
@@ -287,6 +315,51 @@ describe('AIClient — provisioning status', () => {
     assert.equal(err.code, 'AI_NOT_FOUND')
     assert.equal(err.statusCode, 404)
     assert.equal(err.retryable, false)
+  })
+})
+
+describe('AIClient — active provisioning', () => {
+  test('uses GET on /admin/provision/active with authentication', async () => {
+    const calls = stubFetch(() => jsonResponse({ org_ids: ['org-1'] }))
+
+    const result = await newClient().listActiveProvisioning()
+
+    assert.deepEqual(result, ['org-1'])
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0]!.method, 'GET')
+    assert.equal(calls[0]!.url, `${BASE_URL}/admin/provision/active`)
+    assert.equal(calls[0]!.headers['X-Admin-Key'], ADMIN_KEY)
+    assert.equal(calls[0]!.body, null)
+  })
+
+  test('deduplicates ids and drops blank or non-string entries', async () => {
+    stubFetch(() =>
+      jsonResponse({
+        org_ids: ['org-1', 'org-1', '  ', 7, null, 'org-2'],
+      }),
+    )
+
+    const result = await newClient().listActiveProvisioning()
+
+    assert.deepEqual(result, ['org-1', 'org-2'])
+  })
+
+  test('rejects a response without an org_ids array', async () => {
+    stubFetch(() => jsonResponse({ org_ids: 'org-1' }))
+
+    const err = await expectError(() => newClient().listActiveProvisioning())
+
+    assert.equal(err.code, 'AI_INVALID_RESPONSE')
+    assert.equal(err.retryable, false)
+  })
+
+  test('maps 503 to a service-unavailable error', async () => {
+    stubFetch(() => jsonResponse({ detail: 'unavailable' }, 503))
+
+    const err = await expectError(() => newClient().listActiveProvisioning())
+
+    assert.equal(err.code, 'AI_SERVICE_UNAVAILABLE')
+    assert.equal(err.retryable, true)
   })
 })
 

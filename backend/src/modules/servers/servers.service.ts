@@ -451,7 +451,12 @@ function toGatewayPayload(s: Server): GatewayServerPayload {
 
 export type SerializedServer = Omit<
   Server,
-  "memTotalBytes" | "diskTotalBytes" | "tunnelRxBytes" | "tunnelTxBytes"
+  | "agentToken"
+  | "agentTokenHash"
+  | "memTotalBytes"
+  | "diskTotalBytes"
+  | "tunnelRxBytes"
+  | "tunnelTxBytes"
 > & {
   memTotalBytes: string | null;
   diskTotalBytes: string | null;
@@ -460,8 +465,11 @@ export type SerializedServer = Omit<
 };
 
 export function serializeServer(server: Server): SerializedServer {
+  // Agent credentials never leave the backend through a Server response.
+  const { agentToken, agentTokenHash, ...publicFields } = server;
+
   return {
-    ...server,
+    ...publicFields,
     memTotalBytes:
       server.memTotalBytes !== null ? server.memTotalBytes.toString() : null,
     diskTotalBytes:

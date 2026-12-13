@@ -38,6 +38,8 @@ export const SocketEvents = {
   REPUTATION_UPDATE: 'reputation:update',
   /** تقارير Gemini: created / GENERATING / READY / FAILED / deleted */
   REPORT_STATUS: 'report:status',
+  /** حالة موديل الـ AI للمنظمة: NONE / PENDING / TRAINING / READY / FAILED */
+  AI_MODEL_STATUS: 'ai_model:status',
 
   // ----- Simulation Lab -----
   /** تحديث دوري لعدادات/حالة Run (totals, status, avgLatencyMs) */

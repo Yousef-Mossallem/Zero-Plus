@@ -381,6 +381,27 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.error("Template check error (non-fatal): %s", exc)
 
     # ------------------------------------------------------------------
+    # 3d) Traffic-driven retraining scheduler
+    # ------------------------------------------------------------------
+    try:
+        from app.training.retraining_scheduler import RetrainingScheduler
+
+        scheduler = RetrainingScheduler(
+            settings=settings,
+            store=getattr(app.state, "model_store", None),
+            redis=getattr(app.state, "redis", None),
+        )
+        app.state.retraining_scheduler = scheduler
+        if scheduler.enabled:
+            scheduler.start()
+            logger.info("Retraining scheduler enabled ✓")
+        else:
+            logger.info("Retraining scheduler disabled by configuration")
+    except Exception as exc:
+        logger.error("Retraining scheduler init error (non-fatal): %s", exc)
+        app.state.retraining_scheduler = None
+
+    # ------------------------------------------------------------------
     # 4) Clearance monitor singleton  (wire revoke callback if available)
     # ------------------------------------------------------------------
     try:
@@ -424,6 +445,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # ------------------------------------------------------------------
     logger.info("━━━ Zero Plus AI Service ━━━ shutting down …")
     app.state.startup_complete = False
+
+    # Stop dispatching new training jobs before terminating running workers
+    try:
+        scheduler = getattr(app.state, "retraining_scheduler", None)
+        if scheduler is not None:
+            await scheduler.stop()
+    except Exception as exc:
+        logger.error("Retraining scheduler shutdown error (non-fatal): %s", exc)
 
     # Step 67: Terminate active worker processes first
     try:
@@ -487,6 +516,7 @@ def create_app() -> FastAPI:
     app.state.registry         = None
     app.state.model_store      = None
     app.state.clearance_monitor = None
+    app.state.retraining_scheduler = None
 
     # ------------------------------------------------------------------
     # CORS  (الـ Gateway هو الـ caller الحقيقي)

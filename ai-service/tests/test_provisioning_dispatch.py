@@ -64,6 +64,21 @@ def _admin_key():
     settings.admin_api_key = original
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _redis_singleton():
+    """Connect the process-wide Redis singleton used by the admin endpoints.
+
+    No FastAPI lifespan on purpose: startup recovery would scan every
+    organization in Redis, which this test must not do. Without this fixture the
+    module only passed when another test module happened to connect first.
+    """
+    from app.persistence.redis_client import close_redis, init_redis
+
+    init_redis(get_settings())
+    yield
+    close_redis()
+
+
 @pytest.fixture()
 def client():
     from fastapi.testclient import TestClient
@@ -438,6 +453,45 @@ class TestStatus:
         assert resp.json()["status"] == "not_started"
         assert resp.json()["model_ready"] is False
 
+    def test_status_reports_the_recorded_model_version(self, client):
+        org_id = _unique_org("version")
+        store = ModelStore(settings=get_settings())
+        try:
+            assert store.record_training_run(
+                org_id,
+                source="traffic",
+                samples_used=42,
+                size_profile="small",
+            ) == 1
+            resp = client.get(f"/admin/provision/{org_id}/status", headers=_headers())
+            assert resp.status_code == 200
+            body = resp.json()
+            assert body["status"] == "not_started"
+            assert body["model_version"] == 1
+            assert body["training_source"] == "traffic"
+            assert isinstance(body["trained_at"], float)
+        finally:
+            store.delete(org_id)
+
+    def test_active_provisioning_lists_only_locked_runs(self, client):
+        redis = _redis()
+        active = _unique_org("active")
+        orphan = _unique_org("orphan")
+        try:
+            redis.acquire_provisioning_lock(active, ttl_sec=30)
+            redis.set_provisioning_state(active, "training")
+            # A state without a live lock is not an active run.
+            redis.set_provisioning_state(orphan, "training")
+
+            resp = client.get("/admin/provision/active", headers=_headers())
+            assert resp.status_code == 200
+            org_ids = resp.json()["org_ids"]
+            assert active in org_ids
+            assert orphan not in org_ids
+        finally:
+            _cleanup(redis, [active, orphan])
+            redis.close()
+
     def test_legacy_stage_value_is_normalized(self, client):
         """Old states stored pipeline stage names in `status`."""
         redis = _redis()
@@ -510,6 +564,188 @@ class TestRegistryNoSideEffects:
             assert not redis.is_in_provisioning_queue(org_id)
         finally:
             _cleanup(redis, [org_id])
+            redis.close()
+
+
+# =============================================================================
+# Manual & Traffic-Driven Retraining (real Redis + real worker + registry)
+# =============================================================================
+
+class TestRetrainingEndToEnd:
+
+    def test_manual_retrain_uses_org_size_and_collected_traffic_and_reloads_registry(self, client):
+        from app.models.model_registry import close_registry, init_registry
+        from app.training.initial_training import PROFILES, OrgSize, iter_bootstrap_features
+        from app.training.traffic_collector import pending_samples, record_sample
+
+        redis = _redis()
+        settings = get_settings()
+        store = ModelStore(settings=settings)
+        org_id = _unique_org("manual-retrain")
+        orig_default_size = settings.default_org_size
+        registry = init_registry(store=store, settings=settings)
+
+        try:
+            # 1. Initial provisioning with size="small"
+            resp = client.post(
+                "/admin/provision",
+                json={"org_id": org_id, "size": "small"},
+                headers=_headers(),
+            )
+            assert resp.status_code == 202
+            initial = _poll_until_ready(client, org_id)
+            assert initial["status"] == "ready"
+            assert initial["model_version"] == 1
+            assert initial["training_source"] == "bootstrap"
+
+            # Cache v1 in ModelRegistry
+            bundle_v1 = registry.get_or_create(org_id)
+            assert bundle_v1 is not None
+            assert bundle_v1.disk_version == 1
+
+            # 2. Record collected traffic samples for this org
+            for idx, (_kind, feats) in enumerate(
+                iter_bootstrap_features(org_id, PROFILES[OrgSize.SMALL], settings=settings)
+            ):
+                if idx >= 8:
+                    break
+                assert record_sample(redis, org_id, feats, settings=settings) is True
+            assert pending_samples(redis, org_id) == 8
+
+            # Override default_org_size to prove /admin/retrain uses the org's saved size ("small")
+            settings.default_org_size = "large"
+            retrain_resp = client.post(f"/admin/retrain/{org_id}", headers=_headers())
+            assert retrain_resp.status_code == 202, retrain_resp.text
+            assert retrain_resp.json()["status"] == "accepted"
+
+            retrained = _poll_until_ready(client, org_id)
+            assert retrained["status"] == "ready", retrained
+            assert retrained["model_ready"] is True
+            assert retrained["model_version"] == 2
+            assert retrained["training_source"] == "traffic"
+            assert pending_samples(redis, org_id) == 0
+
+            index = store.read_index(org_id)
+            assert index["size_profile"] == "small"
+            assert index["version"] == 2
+            assert index["training_source"] == "traffic"
+
+            # ModelRegistry must reload v2 and refuse to overwrite v2 with stale v1
+            bundle_v2 = registry.get_or_create(org_id)
+            assert bundle_v2 is not None
+            assert bundle_v2 is not bundle_v1
+            assert bundle_v2.disk_version == 2
+        finally:
+            settings.default_org_size = orig_default_size
+            close_registry()
+            redis.delete(f"zp:train:samples:{org_id}")
+            _cleanup(redis, [org_id])
+            redis.close()
+
+    def test_traffic_driven_retraining_scheduler_via_analyze_and_real_worker(self, client):
+        from app.models.model_registry import close_registry, init_registry
+        from app.training.retraining_scheduler import RetrainingScheduler
+        from app.training.traffic_collector import pending_samples
+
+        redis = _redis()
+        settings = get_settings()
+        store = ModelStore(settings=settings)
+        org_a = _unique_org("traffic-a")
+        org_b = _unique_org("traffic-b")
+
+        orig_min_samples = settings.retraining_min_new_samples
+        orig_cooldown = settings.retraining_cooldown_sec
+        orig_token = settings.ai_internal_token
+        settings.retraining_min_new_samples = 10
+        settings.retraining_cooldown_sec = 60
+        settings.ai_internal_token = ""
+
+        registry = init_registry(store=store, settings=settings)
+
+        try:
+            # 1. Provision both orgs initially
+            for oid in (org_a, org_b):
+                r = client.post(
+                    "/admin/provision",
+                    json={"org_id": oid, "size": "small"},
+                    headers=_headers(),
+                )
+                assert r.status_code == 202
+                st = _poll_until_ready(client, oid)
+                assert st["model_version"] == 1
+
+            # 2. Send real /analyze requests: >=10 for org_a, 3 for org_b
+            for i in range(10):
+                res = client.post(
+                    "/analyze",
+                    json={
+                        "phase": "post_decision",
+                        "org_id": org_a,
+                        "request_id": f"req-a-{i}",
+                        "session_id": f"sess-a-{i}",
+                        "ip": f"198.51.100.{10 + i}",
+                        "path": f"/api/items/{i}",
+                        "method": "GET",
+                        "user_agent": "Mozilla/5.0",
+                    },
+                )
+                assert res.status_code == 200, res.text
+                assert res.json()["learning"]["model_status"] == "ready"
+
+            for i in range(3):
+                res = client.post(
+                    "/analyze",
+                    json={
+                        "phase": "post_decision",
+                        "org_id": org_b,
+                        "request_id": f"req-b-{i}",
+                        "session_id": f"sess-b-{i}",
+                        "ip": f"198.51.100.{50 + i}",
+                        "path": f"/api/other/{i}",
+                        "method": "GET",
+                        "user_agent": "Mozilla/5.0",
+                    },
+                )
+                assert res.status_code == 200, res.text
+
+            assert pending_samples(redis, org_a) == 10
+            assert pending_samples(redis, org_b) == 3
+
+            # 3. Evaluate with real RetrainingScheduler (cooldown elapsed via clock)
+            scheduler = RetrainingScheduler(
+                settings=settings,
+                store=store,
+                redis=redis,
+                clock=lambda: time.time() + 120.0,
+            )
+            decisions = {d.org_id: d for d in scheduler.evaluate_once()}
+            assert decisions[org_a].eligible is True
+            assert decisions[org_a].dispatched is True
+            assert decisions[org_b].eligible is False
+            assert decisions[org_b].reason == "insufficient_samples"
+
+            # 4. Wait for real worker to complete org_a retraining
+            final_a = _poll_until_ready(client, org_a)
+            assert final_a["status"] == "ready", final_a
+            assert final_a["model_version"] == 2
+            assert final_a["training_source"] == "traffic"
+            assert pending_samples(redis, org_a) == 0
+
+            # org_b remains untouched (tenant isolation + insufficient data)
+            assert store.model_version(org_b) == 1
+            assert pending_samples(redis, org_b) == 3
+
+            # ModelRegistry reloads org_a's new version automatically
+            reloaded = registry.get_or_create(org_a)
+            assert reloaded is not None
+            assert reloaded.disk_version == 2
+        finally:
+            settings.retraining_min_new_samples = orig_min_samples
+            settings.retraining_cooldown_sec = orig_cooldown
+            settings.ai_internal_token = orig_token
+            close_registry()
+            redis.delete(f"zp:train:samples:{org_a}", f"zp:train:samples:{org_b}")
+            _cleanup(redis, [org_a, org_b])
             redis.close()
 
 

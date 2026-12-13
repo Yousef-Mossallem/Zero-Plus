@@ -64,6 +64,13 @@ class StatusResponse(BaseModel):
     updated_at: Optional[float] = None
     error: Optional[str] = None
     stage: Optional[str] = None
+    model_version: Optional[int] = None
+    trained_at: Optional[float] = None
+    training_source: Optional[str] = None
+
+
+class ActiveProvisioningResponse(BaseModel):
+    org_ids: list[str]
 
 
 class RetrainResponse(BaseModel):
@@ -154,6 +161,22 @@ def _org_model_ready(org_id: str) -> bool:
         return valid
     except Exception:
         return False
+
+
+def _org_model_index(org_id: str) -> Dict[str, Any]:
+    """Side-effect free read of the organization model index (version, size…)."""
+    try:
+        from app.persistence.model_store import get_model_store
+        index = get_model_store().read_index(org_id)
+        return index if isinstance(index, dict) else {}
+    except Exception:
+        return {}
+
+
+def _org_size_profile(org_id: str, fallback: str) -> str:
+    """The size profile this organization was provisioned with."""
+    size = str(_org_model_index(org_id).get("size_profile") or "").strip().lower()
+    return size if size in _VALID_SIZES else fallback
 
 
 def _provisioning_active(org_id: str) -> Optional[str]:
@@ -281,12 +304,26 @@ async def provisioning_status(
 
     state = _get_provisioning_state(org_id)
     model_ready = _org_model_ready(org_id)
+    index = _org_model_index(org_id)
+
+    try:
+        model_version = int(index.get("version")) if index.get("version") is not None else None
+    except (TypeError, ValueError):
+        model_version = None
+    if model_version is not None and model_version <= 0:
+        model_version = None
+
+    trained_at = index.get("trained_at")
+    training_source = index.get("training_source")
 
     if state is None:
         return StatusResponse(
             org_id=org_id,
             status="not_started",
             model_ready=model_ready,
+            model_version=model_version,
+            trained_at=trained_at if isinstance(trained_at, (int, float)) else None,
+            training_source=training_source if isinstance(training_source, str) else None,
         )
 
     return StatusResponse(
@@ -297,7 +334,52 @@ async def provisioning_status(
         updated_at=state.get("updated_at"),
         error=state.get("error"),
         stage=state.get("stage"),
+        model_version=model_version,
+        trained_at=trained_at if isinstance(trained_at, (int, float)) else None,
+        training_source=training_source if isinstance(training_source, str) else None,
     )
+
+
+# =============================================================================
+# GET /admin/provision/active — organizations with a run genuinely in flight
+# =============================================================================
+
+@router.get("/provision/active", response_model=ActiveProvisioningResponse)
+async def active_provisioning(
+    _auth: None = Depends(_verify_admin_key),
+) -> ActiveProvisioningResponse:
+    """
+    List organizations whose provisioning/retraining run is actually running.
+
+    The backend uses this to notice retraining started by the AI service for an
+    organization whose persisted status is already READY.
+    """
+    redis = get_redis()
+    if not redis.available:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Provisioning status is temporarily unavailable",
+        )
+
+    client = redis._ensure()
+    if client is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Provisioning status is temporarily unavailable",
+        )
+
+    org_ids: list[str] = []
+    cursor = 0
+    while True:
+        cursor, keys = client.scan(cursor, match="zp:prov:state:*", count=100)
+        for key in keys:
+            org_id = str(key)[len("zp:prov:state:"):]
+            if org_id and _provisioning_active(org_id):
+                org_ids.append(org_id)
+        if cursor == 0:
+            break
+
+    return ActiveProvisioningResponse(org_ids=sorted(set(org_ids)))
 
 
 # =============================================================================
@@ -312,7 +394,7 @@ async def retrain_org(
     settings: Settings = Depends(get_settings),
 ) -> RetrainResponse:
     org_id = _validate_org_id(org_id)
-    size = "medium"
+    size = _org_size_profile(org_id, (settings.default_org_size or "medium").strip().lower())
 
     # Parse optional size from query params
     size_param = request.query_params.get("size", "").strip().lower()
@@ -339,7 +421,9 @@ async def retrain_org(
     )
 
     try:
-        dispatch = trigger_provisioning_async(org_id, size, settings=settings, force=True)
+        dispatch = trigger_provisioning_async(
+            org_id, size, settings=settings, force=True, traffic=True
+        )
     except Exception as exc:
         logger.exception("Failed to trigger retraining org=%s: %s", org_id, exc)
         raise HTTPException(

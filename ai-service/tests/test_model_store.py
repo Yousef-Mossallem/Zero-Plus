@@ -337,6 +337,42 @@ class TestValidation:
 # ======================================================================
 
 
+class TestTrainingRunBookkeeping:
+    def test_versions_are_monotonic_and_metadata_is_recorded(self, tmp_path):
+        store = ModelStore(settings=_make_settings(tmp_path))
+        org_id = "bookkeeping-org"
+
+        assert store.model_version(org_id) is None
+        assert store.read_index(org_id) == {}
+
+        first = store.record_training_run(
+            org_id, source="bootstrap", samples_used=100, size_profile="small"
+        )
+        assert first == 1
+
+        index = store.read_index(org_id)
+        assert index["version"] == 1
+        assert index["training_source"] == "bootstrap"
+        assert index["samples_used"] == 100
+        assert index["size_profile"] == "small"
+        assert index["org_id"] == org_id
+        assert isinstance(index["trained_at"], float)
+
+        second = store.record_training_run(
+            org_id, source="traffic", samples_used=25, size_profile="small"
+        )
+        assert second == 2
+        assert store.model_version(org_id) == 2
+        assert store.read_index(org_id)["training_source"] == "traffic"
+
+    def test_a_failed_index_write_returns_none(self, tmp_path, monkeypatch):
+        store = ModelStore(settings=_make_settings(tmp_path))
+        monkeypatch.setattr(store, "_atomic_json_dump", lambda *args, **kwargs: False)
+
+        assert store.record_training_run("org-write-fail", source="traffic") is None
+        assert store.model_version("org-write-fail") is None
+
+
 class TestAtomicWrites:
     def test_no_temp_files_after_provision(self, tmp_path):
         settings = _make_settings(tmp_path)

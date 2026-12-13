@@ -49,6 +49,8 @@ class OrgModels:
     last_save_at:   float = 0.0
     hits:           int   = 0
     from_disk:      bool  = False
+    disk_version:   Optional[int] = None
+    disk_trained_at: Optional[float] = None
 
     def touch(self) -> None:
         self.last_access_at = time.time()
@@ -179,6 +181,48 @@ class ModelRegistry:
                 self._org_locks[org_id] = lock
             return lock
 
+    def _disk_training_marker(
+        self, org_id: str
+    ) -> Tuple[Optional[int], Optional[float]]:
+        """Read (version, trained_at) from the org's disk index, if available."""
+        read_index = getattr(self.store, "read_index", None)
+        if not callable(read_index):
+            return (None, None)
+        try:
+            index = read_index(org_id)
+        except Exception:
+            return (None, None)
+        if not isinstance(index, dict):
+            return (None, None)
+
+        raw_version = index.get("version")
+        try:
+            version = int(raw_version) if raw_version is not None else None
+        except (TypeError, ValueError):
+            version = None
+        if version is not None and version <= 0:
+            version = None
+
+        raw_trained_at = index.get("trained_at")
+        trained_at = (
+            float(raw_trained_at)
+            if isinstance(raw_trained_at, (int, float))
+            else None
+        )
+        return (version, trained_at)
+
+    def _disk_model_superseded(self, org_id: str, bundle: OrgModels) -> bool:
+        """True when a training worker persisted a newer model version on disk."""
+        if not bundle.from_disk:
+            return False
+        disk_version, disk_trained_at = self._disk_training_marker(org_id)
+        if disk_version is None and disk_trained_at is None:
+            return False
+        return (disk_version, disk_trained_at) != (
+            bundle.disk_version,
+            bundle.disk_trained_at,
+        )
+
     # ------------------------------------------------------------------
     # get_or_create (Step 66: no inline training)
     # ------------------------------------------------------------------
@@ -197,22 +241,24 @@ class ModelRegistry:
         with self._global:
             if not force_new and oid in self._orgs:
                 bundle = self._orgs[oid]
-                # Move to end (LRU)
-                self._orgs.move_to_end(oid)
-                bundle.touch()
-                self._stats["cache_hits"] += 1
-                return bundle
+                if not self._disk_model_superseded(oid, bundle):
+                    # Move to end (LRU)
+                    self._orgs.move_to_end(oid)
+                    bundle.touch()
+                    self._stats["cache_hits"] += 1
+                    return bundle
             self._stats["cache_misses"] += 1
 
-        # Cache miss - try loading or creating
+        # Cache miss or superseded by a retrained disk model — try loading
         with self._org_lock(oid):
             # Double-check after acquiring lock
             with self._global:
                 if not force_new and oid in self._orgs:
                     bundle = self._orgs[oid]
-                    self._orgs.move_to_end(oid)
-                    bundle.touch()
-                    return bundle
+                    if not self._disk_model_superseded(oid, bundle):
+                        self._orgs.move_to_end(oid)
+                        bundle.touch()
+                        return bundle
 
             bundle = self._load_or_create_org(oid)
 
@@ -277,12 +323,16 @@ class ModelRegistry:
         if self.store.exists(org_id, ModelKind.BEHAVIOR):
             behavior = self._load_behavior_from_disk(org_id)
 
+        disk_version, disk_trained_at = self._disk_training_marker(org_id)
+
         bundle = OrgModels(
             org_id=org_id,
             anomaly=anomaly,
             surge=surge,
             behavior=behavior,  # Step 80 - optional
             from_disk=from_disk,
+            disk_version=disk_version,
+            disk_trained_at=disk_trained_at,
         )
 
         return bundle
@@ -419,6 +469,16 @@ class ModelRegistry:
     def _save_bundle_if_needed(
         self, bundle: OrgModels, *, force: bool = False
     ) -> None:
+        if self._disk_model_superseded(bundle.org_id, bundle):
+            logger.info(
+                "Skipping save for superseded in-memory model org=%s",
+                bundle.org_id,
+            )
+            with self._global:
+                if self._orgs.get(bundle.org_id) is bundle:
+                    self._orgs.pop(bundle.org_id, None)
+            return
+
         saved_any = False
         # Save anomaly and surge
         for model in (bundle.anomaly, bundle.surge):
@@ -487,12 +547,13 @@ class ModelRegistry:
         bundle = self._orgs.get(org_id)
         if bundle is None:
             return
-        try:
-            self.store.save(bundle.anomaly, force=True)
-            self.store.save(bundle.surge,   force=True)
-            self._stats["saves"] += 2
-        except Exception as exc:
-            logger.warning("evict save failed org=%s: %s", org_id, exc)
+        if not self._disk_model_superseded(org_id, bundle):
+            try:
+                self.store.save(bundle.anomaly, force=True)
+                self.store.save(bundle.surge,   force=True)
+                self._stats["saves"] += 2
+            except Exception as exc:
+                logger.warning("evict save failed org=%s: %s", org_id, exc)
         self._orgs.pop(org_id, None)
         self._stats["evictions"] += 1
         logger.info("Evicted org models from memory org=%s", org_id)
@@ -505,12 +566,13 @@ class ModelRegistry:
                     return False
                 if save:
                     b = self._orgs[oid]
-                    try:
-                        self.store.save(b.anomaly, force=True)
-                        self.store.save(b.surge,   force=True)
-                        # Behavior artifacts are persisted by the training flow only.
-                    except Exception as exc:
-                        logger.warning("evict_org save: %s", exc)
+                    if not self._disk_model_superseded(oid, b):
+                        try:
+                            self.store.save(b.anomaly, force=True)
+                            self.store.save(b.surge,   force=True)
+                            # Behavior artifacts are persisted by the training flow only.
+                        except Exception as exc:
+                            logger.warning("evict_org save: %s", exc)
                 self._orgs.pop(oid, None)
                 self._stats["evictions"] += 1
                 return True

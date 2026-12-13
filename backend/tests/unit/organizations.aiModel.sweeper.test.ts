@@ -45,7 +45,10 @@ interface UpdateManyArgs {
 }
 
 interface FindManyArgs {
-  where: { aiModelStatus?: { in: string[] } }
+  where: {
+    aiModelStatus?: { in: string[] }
+    id?: { in: string[] }
+  }
   take?: number
 }
 
@@ -99,15 +102,19 @@ function createFakePrisma(rows: OrgRow[]) {
   const organization = {
     async findMany(args: FindManyArgs) {
       findManyCalls.push(args)
+      const idFilter = args.where.id?.in
       const allowed = args.where.aiModelStatus?.in ?? []
-      const selected = rows
-        .filter((row) => allowed.includes(row.aiModelStatus))
+      const filtered = rows
+        .filter((row) =>
+          idFilter ? idFilter.includes(row.id) : allowed.includes(row.aiModelStatus),
+        )
         .sort((a, b) => {
           const left = a.aiModelRequestedAt?.getTime() ?? Number.MAX_SAFE_INTEGER
           const right = b.aiModelRequestedAt?.getTime() ?? Number.MAX_SAFE_INTEGER
           return left - right
         })
-        .slice(0, args.take ?? selected.length)
+      const selected =
+        args.take === undefined ? filtered : filtered.slice(0, args.take)
 
       return selected.map((row) => ({
         id: row.id,
@@ -165,9 +172,11 @@ function createClient(
     orgId: string,
   ) => Promise<AIProvisioningStatusResponse> | AIProvisioningStatusResponse,
   provisionImpl?: (orgId: string, size?: AIModelSize) => Promise<AIProvisionResponse>,
+  activeImpl?: () => Promise<string[]>,
 ) {
   const statusCalls: string[] = []
   const provisionCalls: Array<{ orgId: string; size?: AIModelSize }> = []
+  const activeCalls: number[] = []
   let active = 0
   let maxActive = 0
 
@@ -192,12 +201,18 @@ function createClient(
         size: size ?? null,
       }
     },
+    async listActiveProvisioning() {
+      activeCalls.push(Date.now())
+      if (activeImpl) return activeImpl()
+      return []
+    },
   }
 
   return {
     client,
     statusCalls,
     provisionCalls,
+    activeCalls,
     get maxActive() {
       return maxActive
     },
@@ -228,6 +243,9 @@ function aiResponse(
     attempts: 1,
     updatedAt: null,
     error: null,
+    modelVersion: null,
+    trainedAt: null,
+    trainingSource: null,
     ...overrides,
   }
 }
@@ -404,6 +422,96 @@ describe('Step 76 — decideAiModelSweep', () => {
       }),
     })
     assert.equal(decision.action, 'set_failed')
+  })
+
+  test('a READY organization with an in-flight retraining becomes TRAINING', () => {
+    const decision = decideAiModelSweep({
+      ...base,
+      dbStatus: 'READY',
+      readyAt: new Date('2025-12-01T00:00:00.000Z'),
+      ai: aiResponse({ status: 'training', modelReady: true }),
+    })
+
+    assert.deepEqual(decision, {
+      action: 'set_training',
+      reason: 'retraining_in_progress',
+    })
+  })
+
+  test('a stalled retraining on READY keeps the model when it is still on disk', () => {
+    const decision = decideAiModelSweep({
+      ...base,
+      dbStatus: 'READY',
+      readyAt: new Date('2025-12-01T00:00:00.000Z'),
+      requestedAt: new Date('2025-12-01T00:00:00.000Z'),
+      ai: aiResponse({ status: 'training', modelReady: true }),
+    })
+
+    assert.equal(decision.action, 'none')
+    assert.match(decision.reason, /model_intact/)
+  })
+
+  test('a stalled retraining on READY fails when the model is gone', () => {
+    const decision = decideAiModelSweep({
+      ...base,
+      dbStatus: 'READY',
+      readyAt: new Date('2025-12-01T00:00:00.000Z'),
+      requestedAt: new Date('2025-12-01T00:00:00.000Z'),
+      ai: aiResponse({ status: 'training', modelReady: false }),
+    })
+
+    assert.equal(decision.action, 'set_failed')
+    assert.equal(decision.action === 'set_failed' && decision.retry, true)
+  })
+
+  test('a failed retraining restores READY when the previous model survives', () => {
+    const decision = decideAiModelSweep({
+      ...base,
+      dbStatus: 'TRAINING',
+      readyAt: new Date('2025-12-01T00:00:00.000Z'),
+      ai: aiResponse({
+        status: 'failed',
+        modelReady: true,
+        error: 'retraining crashed',
+      }),
+    })
+
+    assert.equal(decision.action, 'restore_ready')
+    assert.match(decision.action === 'restore_ready' ? decision.reason : '', /model_intact/)
+    assert.equal(
+      decision.action === 'restore_ready' ? decision.error : null,
+      'AI service reported: retraining crashed',
+    )
+  })
+
+  test('a failed retraining fails when the previous model is gone', () => {
+    const decision = decideAiModelSweep({
+      ...base,
+      dbStatus: 'TRAINING',
+      readyAt: new Date('2025-12-01T00:00:00.000Z'),
+      ai: aiResponse({ status: 'failed', modelReady: false }),
+    })
+
+    assert.equal(decision.action, 'set_failed')
+  })
+
+  test('READY with a missing model is only failed once the attempt is stale', () => {
+    const fresh = decideAiModelSweep({
+      ...base,
+      dbStatus: 'READY',
+      readyAt: new Date('2025-12-01T00:00:00.000Z'),
+      ai: aiResponse({ status: 'not_started', modelReady: false }),
+    })
+    assert.equal(fresh.action, 'none')
+
+    const stale = decideAiModelSweep({
+      ...base,
+      dbStatus: 'READY',
+      readyAt: new Date('2025-12-01T00:00:00.000Z'),
+      requestedAt: new Date('2025-12-01T00:00:00.000Z'),
+      ai: aiResponse({ status: 'not_started', modelReady: false }),
+    })
+    assert.equal(stale.action, 'set_failed')
   })
 })
 
@@ -890,6 +998,189 @@ describe('Step 76 — sweepAiModelStatus', () => {
     assert.equal(rows[0]?.aiModelStatus, 'READY')
     assert.equal(rows[1]?.aiModelStatus, 'FAILED')
     assert.equal(rows[2]?.aiModelStatus, 'PENDING')
+  })
+
+  test('a READY organization with an active AI run is included and moved to TRAINING', async () => {
+    const readyRow = org({
+      id: 'org-ready',
+      aiModelStatus: 'READY',
+      aiModelReadyAt: new Date('2025-12-01T00:00:00.000Z'),
+      aiModelRequestedAt: new Date('2025-12-01T00:00:00.000Z'),
+    })
+    const pendingRow = org({
+      id: 'org-pending',
+      aiModelStatus: 'PENDING',
+      aiModelRequestedAt: FRESH_REQUESTED_AT,
+    })
+    const db = createFakePrisma([readyRow, pendingRow])
+    const { log } = createLogger()
+    const { client, statusCalls } = createClient(
+      (orgId) =>
+        aiResponse({
+          orgId,
+          status: orgId === 'org-ready' ? 'training' : 'accepted',
+          modelReady: orgId === 'org-ready',
+          updatedAt:
+            orgId === 'org-ready' ? NOW.getTime() / 1000 - 5 : null,
+        }),
+      undefined,
+      async () => ['org-ready', 'org-ready'],
+    )
+
+    const result = await sweepAiModelStatus(sweepOptions(db, log, client))
+
+    assert.deepEqual(statusCalls.sort(), ['org-pending', 'org-ready'])
+    assert.equal(result.examined, 2)
+    assert.equal(result.updated, 1)
+    assert.equal(readyRow.aiModelStatus, 'TRAINING')
+    assert.equal(pendingRow.aiModelStatus, 'PENDING')
+    assert.deepEqual(db.findManyCalls[1]?.where.id, {
+      in: ['org-ready'],
+    })
+  })
+
+  test('a failed retraining restores READY and never issues a duplicate retry', async () => {
+    const readyAt = new Date('2025-12-01T00:00:00.000Z')
+    const row = org({
+      aiModelStatus: 'TRAINING',
+      aiModelReadyAt: readyAt,
+      aiModelRequestedAt: new Date('2025-12-30T00:00:00.000Z'),
+      aiModelAttempts: 1,
+    })
+    const db = createFakePrisma([row])
+    const { log } = createLogger()
+    const events: Array<Record<string, unknown>> = []
+    const { client, provisionCalls } = createClient(() =>
+      aiResponse({
+        status: 'failed',
+        modelReady: true,
+        error: 'retraining crashed',
+      }),
+    )
+
+    const result = await sweepAiModelStatus(
+      sweepOptions(db, log, client, {
+        onStatusChange: (payload: Record<string, unknown>) => events.push(payload),
+      }),
+    )
+
+    assert.equal(result.results[0]?.action, 'restore_ready')
+    assert.equal(row.aiModelStatus, 'READY')
+    assert.equal(row.aiModelReadyAt?.getTime(), readyAt.getTime())
+    assert.equal(row.aiModelLastError, null)
+    assert.equal(provisionCalls.length, 0)
+    assert.equal(events.length, 1)
+    assert.equal(events[0]?.status, 'READY')
+    assert.equal(events[0]?.modelReady, true)
+    assert.match(String(events[0]?.error), /retraining crashed/)
+  })
+
+  test('status events are emitted after the database write with model metadata', async () => {
+    const row = org({ aiModelStatus: 'PENDING', aiModelRequestedAt: FRESH_REQUESTED_AT })
+    const db = createFakePrisma([row])
+    const { log } = createLogger()
+    const events: Array<Record<string, unknown>> = []
+    let statusWhenEmitted: string | null = null
+    const { client } = createClient(() =>
+      aiResponse({
+        status: 'ready',
+        modelReady: true,
+        modelVersion: 5,
+        trainedAt: 1733800000,
+        trainingSource: 'traffic',
+      }),
+    )
+
+    await sweepAiModelStatus(
+      sweepOptions(db, log, client, {
+        onStatusChange: (payload: Record<string, unknown>) => {
+          statusWhenEmitted = row.aiModelStatus
+          events.push(payload)
+        },
+      }),
+    )
+
+    assert.equal(statusWhenEmitted, 'READY')
+    assert.equal(events.length, 1)
+    assert.equal(events[0]?.organizationId, 'org-1')
+    assert.equal(events[0]?.status, 'READY')
+    assert.equal(events[0]?.retraining, false)
+    assert.equal(events[0]?.modelVersion, 5)
+    assert.equal(
+      events[0]?.trainedAt,
+      new Date(1733800000 * 1000).toISOString(),
+    )
+    assert.equal(events[0]?.trainingSource, 'traffic')
+    assert.equal(events[0]?.error, null)
+  })
+
+  test('no status event is emitted when the compare-and-set update loses', async () => {
+    const row = org({ aiModelStatus: 'PENDING', aiModelRequestedAt: FRESH_REQUESTED_AT })
+    const db = createFakePrisma([row])
+    const { log } = createLogger()
+    const events: Array<Record<string, unknown>> = []
+    const { client } = createClient(() => {
+      row.aiModelStatus = 'TRAINING'
+      row.aiModelRequestedAt = new Date('2026-01-01T00:09:00.000Z')
+      return aiResponse({ status: 'ready', modelReady: true })
+    })
+
+    const result = await sweepAiModelStatus(
+      sweepOptions(db, log, client, {
+        onStatusChange: (payload: Record<string, unknown>) => events.push(payload),
+      }),
+    )
+
+    assert.equal(result.updated, 0)
+    assert.equal(result.results[0]?.reason, 'state_changed_since_read')
+    assert.equal(events.length, 0)
+  })
+
+  test('a failing status listener never breaks the sweep', async () => {
+    const row = org({ aiModelStatus: 'PENDING', aiModelRequestedAt: FRESH_REQUESTED_AT })
+    const db = createFakePrisma([row])
+    const { log, warns } = createLogger()
+    const { client } = createClient(() =>
+      aiResponse({ status: 'ready', modelReady: true }),
+    )
+
+    const result = await sweepAiModelStatus(
+      sweepOptions(db, log, client, {
+        onStatusChange: () => {
+          throw new Error('listener exploded')
+        },
+      }),
+    )
+
+    assert.equal(result.updated, 1)
+    assert.equal(row.aiModelStatus, 'READY')
+    assert.ok(
+      warns.some((entry) => entry.msg.includes('listener failed')),
+      'the listener failure must be logged',
+    )
+  })
+
+  test('an active-run lookup failure leaves the normal sweep working', async () => {
+    const row = org({ aiModelStatus: 'PENDING', aiModelRequestedAt: FRESH_REQUESTED_AT })
+    const db = createFakePrisma([row])
+    const { log, warns } = createLogger()
+    const { client } = createClient(
+      () => aiResponse({ status: 'training' }),
+      undefined,
+      async () => {
+        throw new AIClientError('AI_SERVICE_UNAVAILABLE', 'unavailable')
+      },
+    )
+
+    const result = await sweepAiModelStatus(sweepOptions(db, log, client))
+
+    assert.equal(result.updated, 1)
+    assert.equal(row.aiModelStatus, 'TRAINING')
+    assert.ok(
+      warns.some((entry) =>
+        entry.msg.includes('could not read organizations with an active AI run'),
+      ),
+    )
   })
 
   test('a database read failure never escapes the sweep', async () => {

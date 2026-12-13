@@ -421,6 +421,23 @@ async def analyze(
         behavior_score: Optional[float] = behavior_result.score
 
         # ----------------------------------------------------------------
+        # 4e) Retain the scored sample for traffic-driven retraining.
+        #     Bounded per organization and fail-open: scoring never depends on it.
+        # ----------------------------------------------------------------
+        try:
+            from app.training.traffic_collector import record_sample
+
+            record_sample(
+                get_redis(),
+                org_id,
+                features,
+                settings=settings,
+                event_ts=time.time(),
+            )
+        except Exception as exc:
+            logger.debug("Traffic sample collection skipped org=%s: %s", org_id, exc)
+
+        # ----------------------------------------------------------------
         # 5) Path sensitivity (قد تكون اتعملت جوه extractor لكن نعيدها)
         # ----------------------------------------------------------------
         path_sens = get_path_sensitivity(req.path, settings=settings)
