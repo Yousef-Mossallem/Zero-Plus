@@ -1,133 +1,213 @@
 {
   "home": {
     "hero": {
-      "titleLine": "Protect your site from DDoS",
-      "titleHighlight": "with a guard that checks every visitor by reputation",
-      "description": "Zero Plus sits as a reverse proxy between visitors and your real server. It does not treat everyone the same: it builds memory of devices it has seen and decides quickly who passes straight through and who needs a deeper check.",
-      "learnMore": "Learn about the project",
-      "ctaStart": "Start protection now",
-      "ctaDashboard": "Go to Dashboard"
+      "eyebrow": "Intelligent application security",
+      "titleLine": "Your Applications.",
+      "titleHighlight": "Protected by Intelligence.",
+      "description": "Zero Plus is an adaptive application security platform that combines intelligent Layer 7 protection, organization-specific AI detection, behavioral signals, private origin connectivity, and real-time infrastructure visibility in one dashboard.",
+      "learnMore": "Explore the platform",
+      "ctaStart": "Protect your application",
+      "ctaDashboard": "Go to dashboard"
     },
-    "demo": {
-      "title": "Engine decisions (example)",
-      "active": "Protection Active",
-      "allow": "Allow",
-      "block": "Block",
-      "rows": {
-        "newVisitor": "New visitor · JS Challenge passed",
-        "lowReputation": "Device reputation 2 · light check",
-        "datacenterIp": "Data-center IP · suspicious JA3 fingerprint",
-        "federated": "Known fingerprint from federated memory"
-      }
+    "preview": {
+      "title": "Zero Plus platform",
+      "label": "Illustrative preview",
+      "activity": "Security and infrastructure activity",
+      "decisions": "Example request outcomes",
+      "disclaimer": "Illustrative interface only. Organization data appears in the authenticated dashboard."
     },
-    "stats": {
-      "title": "The problem grows every year",
-      "description": "Any cheap, insecure IoT device in a home can become a weapon for a third party without the owner knowing. Traditional solutions are either very expensive or annoy visitors with CAPTCHAs.",
+    "valueProps": {
+      "eyebrow": "One integrated platform",
+      "title": "Application security and infrastructure visibility, together",
+      "description": "Protect applications, understand traffic, secure origins, and manage access from one place.",
       "items": {
-        "attacks": "DDoS attacks observed by Cloudflare in 2025",
-        "increase": "Increase in attacks vs. the previous year",
-        "largest": "Largest recorded attack in internet history (Dec 2025)",
-        "passRate": "Of legitimate visitors pass a light, fast check"
+        "layer7": "AI-assisted Layer 7 threat detection and policy-based enforcement.",
+        "adaptiveAI": "Organization-specific AI models for adaptive anomaly detection.",
+        "behavior": "Optional behavioral intelligence and device reputation signals.",
+        "origin": "Private origin connectivity through encrypted WireGuard tunnels.",
+        "visibility": "Real-time security events, server health, and tunnel visibility.",
+        "access": "Granular team permissions and a permission-aware AI assistant."
       }
     },
     "features": {
-      "title": "What does Zero Plus offer?",
-      "description": "Smarter protection that uses fewer resources, with clear, explainable logic instead of a black box.",
+      "eyebrow": "Platform capabilities",
+      "title": "Multiple security layers. One coordinated platform.",
+      "description": "Detection signals inform a deterministic policy engine; organization settings control how requests are handled.",
       "items": {
-        "tiered": {
-          "title": "Tiered Detection",
-          "desc": "New devices get a light check; devices with a bad history get deeper inspection. Heavy checks are spent only where needed."
+        "applicationSecurity": {
+          "title": "Intelligent Layer 7 security",
+          "desc": "Evaluate request velocity, IP and ASN reputation, JA4 fingerprints, device reputation, and available AI signals."
         },
-        "reputation": {
-          "title": "Reputation Score 1–10",
-          "desc": "Cumulative reputation per device based only on real bad events, so new devices get a fair chance."
+        "adaptiveAI": {
+          "title": "Organization-specific AI",
+          "desc": "Isolated models learn organization traffic patterns and report anomalies. The policy engine—not the model—determines enforcement."
         },
-        "silent": {
-          "title": "Silent verification (no CAPTCHA)",
-          "desc": "A JS Challenge runs in the browser without bothering real visitors, and tightens as suspicion rises."
+        "behavioralIntelligence": {
+          "title": "Optional behavioral intelligence",
+          "desc": "Privacy-conscious telemetry can add interaction context when enabled and when valid signals are available."
         },
-        "federated": {
-          "title": "Federated Threat Memory",
-          "desc": "The first customer hit by an attack immediately hardens the rest by sharing only the attacker device fingerprint—no sensitive data."
+        "deviceReputation": {
+          "title": "Multi-signal device reputation",
+          "desc": "Use device history and threat signals alongside IP reputation to reduce reliance on IP-only decisions."
         },
-        "isolation": {
-          "title": "Strict Tenant Isolation",
-          "desc": "Each company lives in its own data environment with its own encryption keys. A breach of one tenant does not spread to others."
+        "privateOrigin": {
+          "title": "Private origin connectivity",
+          "desc": "In Guard mode, the gateway reaches the customer agent through an encrypted WireGuard tunnel."
         },
-        "reports": {
-          "title": "Human-readable reports",
-          "desc": "Clear text summaries for every security event, not just raw numbers—plus instant alerts when something urgent happens."
+        "infrastructure": {
+          "title": "Infrastructure monitoring",
+          "desc": "The customer-side agent reports resource utilization, origin health, and tunnel status."
+        },
+        "teamAccess": {
+          "title": "Granular team access",
+          "desc": "Manage members, permission groups, and page-level capabilities for your organization."
+        },
+        "assistant": {
+          "title": "Reports and AI assistance",
+          "desc": "Use organization-aware reports and a permission-aware assistant to understand security and infrastructure information."
         }
       }
     },
-    "pipeline": {
-      "title": "Nine stages, one job each",
-      "description": "Every request passes through sequential stages. Each stage only advances who deserves the next level—so heavy checks stay rare and targeted.",
-      "roles": {
-        "intake": "Classifies the request: new device or known history?",
-        "baseline": "Silent JS Challenge for first-time visitors",
-        "ipScanner": "Flags traffic coming from data centers",
-        "similarity": "Compares IP + device fingerprint + location to history",
-        "deep": "Deeper match when an initial similarity is found",
-        "fingerprint": "TLS/JA3/JA4 checks only for suspicious devices",
-        "orchestrator": "Routes safe requests to your origin servers",
-        "dashboard": "UI that adapts to each user’s workflow",
-        "isolation": "Data isolation and shared threat immunity"
+    "problem": {
+      "eyebrow": "The challenges we address",
+      "title": "Modern application security needs more than IP filtering",
+      "description": "Security teams need context for decisions, protection for origins, and visibility across the infrastructure supporting their applications.",
+      "items": {
+        "applicationAttacks": {
+          "title": "Application-layer attacks",
+          "description": "Malicious requests can imitate legitimate traffic and require signals beyond basic network filtering."
+        },
+        "rigidRules": {
+          "title": "Rigid security rules",
+          "description": "Static rules can create false positives and demand ongoing manual tuning."
+        },
+        "blindDecisions": {
+          "title": "Limited decision visibility",
+          "description": "Teams need to understand why traffic was allowed, rate-limited, or blocked."
+        },
+        "ipLimitations": {
+          "title": "IP reputation limitations",
+          "description": "Shared networks and Carrier-Grade NAT make IP-only decisions less precise."
+        },
+        "exposedOrigin": {
+          "title": "Exposed origin infrastructure",
+          "description": "A publicly reachable origin can provide a path around a security gateway if its address is discovered."
+        },
+        "fragmentedTools": {
+          "title": "Fragmented operations",
+          "description": "Security monitoring, server health, access management, and analytics often live in separate tools."
+        }
       }
     },
-    "flow": {
-      "title": "How does the request path change?",
-      "description": "No software to install. Change DNS only—we run the infrastructure.",
-      "before": "Before Zero Plus",
-      "after": "After Zero Plus",
-      "internet": "Internet",
-      "server": "Company Server",
-      "direct": "Anyone reaches you directly"
+    "demo": {
+      "eyebrow": "Request handling",
+      "title": "Security outcomes are guided by policy",
+      "exampleOnly": "Illustrative examples",
+      "active": "Example only",
+      "allow": "Allow",
+      "rateLimit": "Rate limit",
+      "block": "Block",
+      "rows": {
+        "legitimate": "Request matches the organization policy",
+        "unusualRate": "Unusually frequent request pattern",
+        "suspicious": "Request violates the configured security policy"
+      }
+    },
+    "pipeline": {
+      "eyebrow": "How a request is evaluated",
+      "title": "Signals inform policy—from edge to origin",
+      "description": "The gateway evaluates available signals, calculates risk, and applies the organization policy. Behavioral analysis contributes only when enabled and available.",
+      "stages": {
+        "visitorRequest": {
+          "title": "Visitor request",
+          "description": "A visitor sends a request to a protected application."
+        },
+        "networkEdge": {
+          "title": "Network edge",
+          "description": "Configured edge infrastructure can provide L3/L4 protection."
+        },
+        "nginxFiltering": {
+          "title": "NGINX filtering",
+          "description": "TLS termination and early request filtering take place at the gateway."
+        },
+        "fastChecks": {
+          "title": "Fast security checks",
+          "description": "Relevant ban, clearance, and rate-control state is checked."
+        },
+        "parallelDetection": {
+          "title": "Detection signals",
+          "description": "Network reputation, fingerprints, velocity, and device signals are evaluated."
+        },
+        "aiAnalysis": {
+          "title": "AI analysis",
+          "description": "The organization model contributes an anomaly assessment when available."
+        },
+        "behaviorAnalysis": {
+          "title": "Behavioral analysis",
+          "description": "Optional behavioral telemetry adds context when enabled and valid."
+        },
+        "riskEvaluation": {
+          "title": "Risk evaluation",
+          "description": "Available signals contribute to a risk score."
+        },
+        "policyEnforcement": {
+          "title": "Policy enforcement",
+          "description": "Organization policy determines the request outcome."
+        },
+        "originForwarding": {
+          "title": "Origin forwarding",
+          "description": "Eligible requests reach the origin; Guard traffic uses the encrypted tunnel."
+        },
+        "auditVisibility": {
+          "title": "Audit and visibility",
+          "description": "Relevant events and telemetry become available in the dashboard."
+        }
+      }
     },
     "steps": {
-      "title": "From signup to protection in five steps",
+      "eyebrow": "Getting started",
+      "title": "Connect an application in a few clear steps",
       "items": {
         "create": {
-          "title": "Create your account",
-          "desc": "An Organization is created with an Admin user."
+          "title": "Create your workspace",
+          "desc": "Your organization workspace is created for your account."
         },
         "addServer": {
-          "title": "Add a server",
-          "desc": "Enter the domain, origin server address, and port."
+          "title": "Add an application",
+          "desc": "Add the domain and the origin details required by your selected connection mode."
         },
         "dns": {
-          "title": "Update DNS",
-          "desc": "We give you the records so your domain points to Zero Plus."
+          "title": "Choose a connection mode",
+          "desc": "Use Origin mode for a direct origin route or Guard mode for private tunnel connectivity."
         },
         "verify": {
-          "title": "We verify setup",
-          "desc": "We confirm both the Gateway and Origin are reachable."
+          "title": "Complete the displayed setup",
+          "desc": "Follow the DNS instructions and, for Guard, install the agent and verify domain ownership."
         },
         "live": {
-          "title": "Protection is live",
-          "desc": "All traffic passes through Zero Plus before your server."
+          "title": "Monitor protection",
+          "desc": "Review security events, server health, and supported real-time updates in the dashboard."
         }
       }
     },
     "cta": {
-      "title": "Ready to protect your server?",
-      "description": "Create an account and add your first protected server, or contact us if you have any questions.",
+      "title": "Security that understands your application.",
+      "description": "Protect applications, secure origin connectivity, and see security and infrastructure information from one dashboard.",
       "contact": "Contact us"
     },
     "globalMap": {
-      "badge": "Global Threat Telemetry",
-      "title": "Global edge load, live",
-      "description": "Traffic and mitigation pressure across the Zero Plus anycast mesh, refreshed every few seconds.",
-      "cardTitle": "Edge traffic by region",
-      "cardSubtitle": "Live L3/L4/L7 load across the Zero Plus anycast mesh",
-      "liveBadge": "Live Stream",
+      "badge": "External threat intelligence",
+      "title": "A public view from an external data source",
+      "description": "The linked threat map is provided by NETSCOUT. It represents external threat telemetry, not Zero Plus network or customer traffic.",
+      "cardTitle": "External threat map",
+      "liveBadge": "External source",
+      "openExternal": "Open NETSCOUT map",
+      "sourceNote": "Source: NETSCOUT Cyber Threat Horizon (external)",
+      "fallbackHint": "Open the external map →",
+      "loading": "Opening the external threat map...",
       "reload": "Reload",
       "expand": "Expand",
-      "collapse": "Collapse",
-      "openExternal": "Open Full Map",
-      "loading": "Connecting to global threat telemetry...",
-      "sourceNote": "Source: NETSCOUT Cyber Threat Horizon (horizon.netscout.com)",
-      "fallbackHint": "Open the public map →"
+      "collapse": "Collapse"
     }
   },
   "about": {

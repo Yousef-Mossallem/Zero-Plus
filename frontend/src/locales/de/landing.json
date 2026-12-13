@@ -1,133 +1,213 @@
 {
   "home": {
     "hero": {
-      "titleLine": "Schützen Sie Ihre Website vor DDoS",
-      "titleHighlight": "mit einem Wächter, der jeden Besucher nach Reputation prüft",
-      "description": "Zero Plus sitzt als Reverse-Proxy zwischen Besuchern und Ihrem echten Server. Es behandelt nicht alle gleich: Es baut ein Gedächtnis für bekannte Geräte auf und entscheidet schnell, wer direkt durchkommt und wer eine tiefere Prüfung braucht.",
-      "learnMore": "Mehr über das Projekt",
-      "ctaStart": "Schutz jetzt starten",
+      "eyebrow": "Intelligente Anwendungssicherheit",
+      "titleLine": "Ihre Anwendungen.",
+      "titleHighlight": "Intelligent geschützt.",
+      "description": "Zero Plus ist eine adaptive Plattform für Anwendungssicherheit. Sie vereint intelligenten Layer-7-Schutz, organisationsspezifische KI-Erkennung, optionale Verhaltenssignale, private Origin-Konnektivität und Echtzeit-Einblicke in die Infrastruktur – in einem Dashboard.",
+      "learnMore": "Plattform entdecken",
+      "ctaStart": "Anwendung schützen",
       "ctaDashboard": "Zum Dashboard"
     },
-    "demo": {
-      "title": "Engine-Entscheidungen (Beispiel)",
-      "active": "Schutz aktiv",
-      "allow": "Erlauben",
-      "block": "Blockieren",
-      "rows": {
-        "newVisitor": "Neuer Besucher · JS Challenge bestanden",
-        "lowReputation": "Gerätereputation 2 · leichte Prüfung",
-        "datacenterIp": "Rechenzentrums-IP · verdächtiger JA3-Fingerprint",
-        "federated": "Bekannter Fingerprint aus dem föderierten Gedächtnis"
-      }
+    "preview": {
+      "title": "Zero Plus Plattform",
+      "label": "Illustrative Vorschau",
+      "activity": "Sicherheits- und Infrastrukturaktivität",
+      "decisions": "Beispiele für Anfragergebnisse",
+      "disclaimer": "Nur eine illustrative Oberfläche. Organisationsdaten erscheinen im angemeldeten Dashboard."
     },
-    "stats": {
-      "title": "Das Problem wächst jedes Jahr",
-      "description": "Jedes billige, unsichere IoT-Gerät in einem Haushalt kann ohne Wissen des Besitzers zur Waffe für Dritte werden. Herkömmliche Lösungen sind entweder sehr teuer oder nerven Besucher mit CAPTCHAs.",
+    "valueProps": {
+      "eyebrow": "Eine integrierte Plattform",
+      "title": "Anwendungssicherheit und Infrastrukturtransparenz zusammen",
+      "description": "Schützen Sie Anwendungen, verstehen Sie den Datenverkehr, sichern Sie Origins und verwalten Sie Zugriffe an einem Ort.",
       "items": {
-        "attacks": "DDoS-Angriffe, die Cloudflare 2025 beobachtet hat",
-        "increase": "Anstieg der Angriffe gegenüber dem Vorjahr",
-        "largest": "Größter aufgezeichneter Angriff der Internetgeschichte (Dez. 2025)",
-        "passRate": "der legitimen Besucher bestehen eine leichte, schnelle Prüfung"
+        "layer7": "KI-gestützte Layer-7-Erkennung und richtlinienbasierte Durchsetzung.",
+        "adaptiveAI": "Organisationsspezifische KI-Modelle zur adaptiven Anomalieerkennung.",
+        "behavior": "Optionale Verhaltensanalyse und Gerätereputationssignale.",
+        "origin": "Private Origin-Konnektivität über verschlüsselte WireGuard-Tunnel.",
+        "visibility": "Echtzeit-Einblicke in Sicherheitsereignisse, Serverzustand und Tunnel.",
+        "access": "Granulare Team-Berechtigungen und ein berechtigungsbewusster KI-Assistent."
       }
     },
     "features": {
-      "title": "Was bietet Zero Plus?",
-      "description": "Intelligenterer Schutz mit weniger Ressourcen und klarer, nachvollziehbarer Logik statt Blackbox.",
+      "eyebrow": "Plattformfunktionen",
+      "title": "Mehrere Sicherheitsebenen. Eine abgestimmte Plattform.",
+      "description": "Erkennungssignale informieren eine deterministische Policy Engine; Organisationseinstellungen steuern den Umgang mit Anfragen.",
       "items": {
-        "tiered": {
-          "title": "Gestufte Erkennung",
-          "desc": "Neue Geräte erhalten eine leichte Prüfung, Geräte mit schlechter Historie eine tiefere. Aufwendige Prüfungen werden nur dort eingesetzt, wo sie nötig sind."
+        "applicationSecurity": {
+          "title": "Intelligente Layer-7-Sicherheit",
+          "desc": "Bewertet Anfragerate, IP- und ASN-Reputation, JA4-Fingerprints, Gerätereputation und verfügbare KI-Signale."
         },
-        "reputation": {
-          "title": "Reputationswert 1–10",
-          "desc": "Kumulative Reputation pro Gerät, die nur auf echten schlechten Ereignissen basiert – so erhalten neue Geräte eine faire Chance."
+        "adaptiveAI": {
+          "title": "Organisationsspezifische KI",
+          "desc": "Isolierte Modelle lernen organisationsspezifische Traffic-Muster und erkennen Anomalien. Die Policy Engine – nicht das Modell – entscheidet über Maßnahmen."
         },
-        "silent": {
-          "title": "Stille Verifizierung (ohne CAPTCHA)",
-          "desc": "Eine JS Challenge läuft im Browser, ohne echte Besucher zu stören, und wird strenger, je größer der Verdacht ist."
+        "behavioralIntelligence": {
+          "title": "Optionale Verhaltensanalyse",
+          "desc": "Datenschutzbewusste Telemetrie kann Interaktionskontext ergänzen, wenn sie aktiviert ist und gültige Signale vorliegen."
         },
-        "federated": {
-          "title": "Föderiertes Bedrohungsgedächtnis",
-          "desc": "Der erste betroffene Kunde härtet sofort alle anderen, indem nur der Fingerprint des Angreifergeräts geteilt wird – keine sensiblen Daten."
+        "deviceReputation": {
+          "title": "Gerätereputation aus mehreren Signalen",
+          "desc": "Gerätehistorie und Bedrohungssignale ergänzen die IP-Reputation und reduzieren die Abhängigkeit von IP-only-Entscheidungen."
         },
-        "isolation": {
-          "title": "Strikte Mandantentrennung",
-          "desc": "Jedes Unternehmen lebt in einer eigenen Datenumgebung mit eigenen Schlüsseln. Ein Einbruch bei einem Mandanten greift nicht auf andere über."
+        "privateOrigin": {
+          "title": "Private Origin-Konnektivität",
+          "desc": "Im Guard-Modus erreicht das Gateway den Kunden-Agent über einen verschlüsselten WireGuard-Tunnel."
         },
-        "reports": {
-          "title": "Menschenlesbare Berichte",
-          "desc": "Klare Textzusammenfassungen zu jedem Sicherheitsereignis statt nur Rohzahlen – plus Sofortwarnungen bei dringenden Vorfällen."
+        "infrastructure": {
+          "title": "Infrastrukturüberwachung",
+          "desc": "Der Kunden-Agent meldet Ressourcennutzung, Origin-Zustand und Tunnelstatus."
+        },
+        "teamAccess": {
+          "title": "Granulare Team-Berechtigungen",
+          "desc": "Verwalten Sie Mitglieder, Berechtigungsgruppen und seitenbezogene Funktionen Ihrer Organisation."
+        },
+        "assistant": {
+          "title": "Berichte und KI-Unterstützung",
+          "desc": "Organisationsbezogene Berichte und ein berechtigungsbewusster Assistent helfen, Sicherheits- und Infrastrukturinformationen zu verstehen."
         }
       }
     },
-    "pipeline": {
-      "title": "Neun Stufen, jeweils eine Aufgabe",
-      "description": "Jede Anfrage durchläuft aufeinanderfolgende Stufen. Jede Stufe befördert nur diejenigen, die es verdienen, auf die nächste Ebene – so bleiben aufwendige Prüfungen selten und gezielt.",
-      "roles": {
-        "intake": "Klassifiziert die Anfrage: neues Gerät oder bekannte Historie?",
-        "baseline": "Stille JS Challenge für Erstbesucher",
-        "ipScanner": "Erkennt Datenverkehr aus Rechenzentren",
-        "similarity": "Vergleicht IP, Geräte-Fingerprint und Standort mit der Historie",
-        "deep": "Tieferer Abgleich, wenn eine erste Ähnlichkeit gefunden wird",
-        "fingerprint": "TLS/JA3/JA4-Prüfungen nur für verdächtige Geräte",
-        "orchestrator": "Leitet sichere Anfragen an Ihre Origin-Server weiter",
-        "dashboard": "Oberfläche, die sich am Arbeitsablauf jedes Nutzers orientiert",
-        "isolation": "Datenisolierung und gemeinsame Immunität gegen Bedrohungen"
+    "problem": {
+      "eyebrow": "Diese Herausforderungen lösen wir",
+      "title": "Moderne Anwendungssicherheit braucht mehr als IP-Filterung",
+      "description": "Sicherheitsteams benötigen Kontext für Entscheidungen, Schutz für Origins und Einblicke in die Infrastruktur ihrer Anwendungen.",
+      "items": {
+        "applicationAttacks": {
+          "title": "Angriffe auf Anwendungsebene",
+          "description": "Schädliche Anfragen können legitimen Traffic imitieren und erfordern mehr als einfache Netzwerkfilter."
+        },
+        "rigidRules": {
+          "title": "Starre Sicherheitsregeln",
+          "description": "Statische Regeln können Fehlalarme verursachen und ständige manuelle Anpassungen erfordern."
+        },
+        "blindDecisions": {
+          "title": "Wenig Transparenz bei Entscheidungen",
+          "description": "Teams müssen verstehen, warum Traffic zugelassen, begrenzt oder blockiert wurde."
+        },
+        "ipLimitations": {
+          "title": "Grenzen der IP-Reputation",
+          "description": "Geteilte Netze und Carrier-Grade NAT machen IP-only-Entscheidungen ungenauer."
+        },
+        "exposedOrigin": {
+          "title": "Offengelegte Origin-Infrastruktur",
+          "description": "Ein öffentlich erreichbarer Origin kann bei bekannt gewordener Adresse einen Weg am Gateway vorbei eröffnen."
+        },
+        "fragmentedTools": {
+          "title": "Getrennte Betriebswerkzeuge",
+          "description": "Sicherheitsüberwachung, Serverzustand, Zugriffsverwaltung und Analysen liegen oft in unterschiedlichen Tools."
+        }
       }
     },
-    "flow": {
-      "title": "Wie ändert sich der Anfrageweg?",
-      "description": "Keine Software zu installieren. Nur DNS ändern – die Infrastruktur betreiben wir.",
-      "before": "Vor Zero Plus",
-      "after": "Nach Zero Plus",
-      "internet": "Internet",
-      "server": "Firmenserver",
-      "direct": "Jeder erreicht Sie direkt"
+    "demo": {
+      "eyebrow": "Anfrageverarbeitung",
+      "title": "Sicherheitsergebnisse folgen den Richtlinien",
+      "exampleOnly": "Illustrative Beispiele",
+      "active": "Nur Beispiel",
+      "allow": "Zulassen",
+      "rateLimit": "Begrenzen",
+      "block": "Blockieren",
+      "rows": {
+        "legitimate": "Anfrage entspricht der Organisationsrichtlinie",
+        "unusualRate": "Ungewöhnlich häufiges Anfrageverhalten",
+        "suspicious": "Anfrage verstößt gegen die konfigurierte Sicherheitsrichtlinie"
+      }
+    },
+    "pipeline": {
+      "eyebrow": "So wird eine Anfrage bewertet",
+      "title": "Signale und Richtlinien – vom Edge bis zum Origin",
+      "description": "Das Gateway bewertet verfügbare Signale, berechnet Risiken und wendet die Organisationsrichtlinie an. Verhaltensanalyse fließt nur ein, wenn sie aktiviert ist und Daten vorliegen.",
+      "stages": {
+        "visitorRequest": {
+          "title": "Besucheranfrage",
+          "description": "Ein Besucher sendet eine Anfrage an eine geschützte Anwendung."
+        },
+        "networkEdge": {
+          "title": "Netzwerk-Edge",
+          "description": "Konfigurierte Edge-Infrastruktur kann Schutz auf L3/L4 bieten."
+        },
+        "nginxFiltering": {
+          "title": "NGINX-Filterung",
+          "description": "TLS-Terminierung und frühe Anfragefilterung erfolgen am Gateway."
+        },
+        "fastChecks": {
+          "title": "Schnelle Sicherheitsprüfungen",
+          "description": "Relevante Ban-, Clearance- und Rate-Control-Zustände werden geprüft."
+        },
+        "parallelDetection": {
+          "title": "Erkennungssignale",
+          "description": "Netzwerkreputation, Fingerprints, Anfragerate und Gerätesignale werden ausgewertet."
+        },
+        "aiAnalysis": {
+          "title": "KI-Analyse",
+          "description": "Das Organisationsmodell liefert, sofern verfügbar, eine Anomaliebewertung."
+        },
+        "behaviorAnalysis": {
+          "title": "Verhaltensanalyse",
+          "description": "Optionale Telemetrie ergänzt Kontext, wenn sie aktiviert und gültig ist."
+        },
+        "riskEvaluation": {
+          "title": "Risikobewertung",
+          "description": "Verfügbare Signale fließen in einen Risikowert ein."
+        },
+        "policyEnforcement": {
+          "title": "Richtliniendurchsetzung",
+          "description": "Die Organisationsrichtlinie bestimmt das Anfrageergebnis."
+        },
+        "originForwarding": {
+          "title": "Weiterleitung zum Origin",
+          "description": "Zulässige Anfragen erreichen den Origin; Guard-Traffic nutzt den verschlüsselten Tunnel."
+        },
+        "auditVisibility": {
+          "title": "Audit und Transparenz",
+          "description": "Relevante Ereignisse und Telemetrie sind im Dashboard verfügbar."
+        }
+      }
     },
     "steps": {
-      "title": "Vom Konto zum Schutz in fünf Schritten",
+      "eyebrow": "Erste Schritte",
+      "title": "Verbinden Sie eine Anwendung in klaren Schritten",
       "items": {
         "create": {
-          "title": "Konto erstellen",
-          "desc": "Eine Organisation wird mit einem Admin-Benutzer angelegt."
+          "title": "Arbeitsbereich erstellen",
+          "desc": "Für Ihr Konto wird ein Organisationsarbeitsbereich eingerichtet."
         },
         "addServer": {
-          "title": "Server hinzufügen",
-          "desc": "Geben Sie Domain, Origin-Server-Adresse und Port ein."
+          "title": "Anwendung hinzufügen",
+          "desc": "Fügen Sie Domain und die für den gewählten Verbindungsmodus erforderlichen Origin-Daten hinzu."
         },
         "dns": {
-          "title": "DNS aktualisieren",
-          "desc": "Wir geben Ihnen die Einträge, damit Ihre Domain auf Zero Plus zeigt."
+          "title": "Verbindungsmodus wählen",
+          "desc": "Origin-Modus verbindet direkt zum Origin; Guard-Modus nutzt einen privaten Tunnel."
         },
         "verify": {
-          "title": "Wir prüfen die Einrichtung",
-          "desc": "Wir bestätigen, dass Gateway und Origin erreichbar sind."
+          "title": "Einrichtung abschließen",
+          "desc": "Folgen Sie den DNS-Anweisungen und installieren Sie im Guard-Modus den Agent; anschließend Domainbesitz verifizieren."
         },
         "live": {
-          "title": "Schutz ist aktiv",
-          "desc": "Der gesamte Datenverkehr läuft über Zero Plus, bevor er Ihren Server erreicht."
+          "title": "Schutz überwachen",
+          "desc": "Prüfen Sie Sicherheitsereignisse, Serverzustand und unterstützte Echtzeit-Updates im Dashboard."
         }
       }
     },
     "cta": {
-      "title": "Bereit, Ihren Server zu schützen?",
-      "description": "Erstellen Sie ein Konto und fügen Sie Ihren ersten geschützten Server hinzu – oder kontaktieren Sie uns bei Fragen.",
+      "title": "Sicherheit, die Ihre Anwendung versteht.",
+      "description": "Schützen Sie Anwendungen, sichern Sie die Origin-Verbindung und behalten Sie Sicherheits- und Infrastrukturinformationen in einem Dashboard im Blick.",
       "contact": "Kontakt aufnehmen"
     },
     "globalMap": {
-      "badge": "Globale Bedrohungstelemetrie",
-      "title": "Globale Edge-Last, live",
-      "description": "Traffic und Mitigierungsdruck im Zero-Plus-Anycast-Netz, alle paar Sekunden aktualisiert.",
-      "cardTitle": "Edge-Traffic nach Region",
-      "cardSubtitle": "Live-Last über das Zero-Plus-Anycast-Netz (L3/L4/L7)",
-      "liveBadge": "Live",
+      "badge": "Externe Bedrohungsdaten",
+      "title": "Öffentliche Ansicht einer externen Datenquelle",
+      "description": "Die verlinkte Bedrohungskarte wird von NETSCOUT bereitgestellt. Sie zeigt externe Telemetrie, nicht das Zero-Plus-Netzwerk oder Kundentraffic.",
+      "cardTitle": "Externe Bedrohungskarte",
+      "liveBadge": "Externe Quelle",
+      "openExternal": "NETSCOUT-Karte öffnen",
+      "sourceNote": "Quelle: NETSCOUT Cyber Threat Horizon (extern)",
+      "fallbackHint": "Externe Karte öffnen →",
+      "loading": "Externe Bedrohungskarte wird geöffnet...",
       "reload": "Neu laden",
       "expand": "Vergrößern",
-      "collapse": "Verkleinern",
-      "openExternal": "Vollbild öffnen",
-      "loading": "Verbindung zur globalen Bedrohungstelemetrie...",
-      "sourceNote": "Quelle: NETSCOUT Cyber Threat Horizon (horizon.netscout.com)",
-      "fallbackHint": "Öffentliche Karte öffnen →"
+      "collapse": "Verkleinern"
     }
   },
   "about": {

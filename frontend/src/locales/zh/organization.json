@@ -52,5 +52,37 @@
     "slugMin": "标识符长度必须至少为 2 个字符",
     "slugMax": "标识符长度不能超过 100 个字符",
     "slugFormat": "仅允许小写字母、数字和单个短横线"
+  },
+  "aiModel": {
+    "title": "AI 模型",
+    "status": {
+      "NONE": "未部署",
+      "PENDING": "准备中",
+      "TRAINING": "训练中",
+      "READY": "就绪",
+      "FAILED": "失败"
+    },
+    "statusLabels": {
+      "NONE": "AI 模型未部署",
+      "PENDING": "已请求 AI 模型部署",
+      "TRAINING": "AI 模型训练进行中",
+      "READY": "AI 模型已就绪",
+      "FAILED": "AI 模型部署失败"
+    },
+    "retraining": "重新训练",
+    "modelReady": "模型就绪",
+    "modelNotReady": "模型未就绪",
+    "version": "版本",
+    "trainedAt": "最近训练时间",
+    "trainingSource": "训练来源",
+    "lastError": "最近错误",
+    "attempts": "尝试次数",
+    "requestedAt": "请求时间",
+    "readyAt": "就绪时间",
+    "noError": "无错误",
+    "initialTraining": "初始训练",
+    "retrainingInProgress": "重新训练进行中 — 当前模型仍在运行",
+    "modelActive": "当前模型处于活动状态",
+    "modelInactive": "无活动模型"
   }
 }

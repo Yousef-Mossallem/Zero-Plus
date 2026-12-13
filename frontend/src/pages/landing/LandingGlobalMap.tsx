@@ -12,15 +12,6 @@ import { AnycastBeacon3D } from './Floating3DShapes'
 
 const HORIZON_MAP_URL = 'https://horizon.netscout.com/?mapPosition=22.08~50.36~1.00'
 
-const REGIONS = [
-  { code: 'FRA', city: 'Frankfurt', load: 92, volume: '8.4 Tbps' },
-  { code: 'IAD', city: 'Virginia', load: 78, volume: '6.1 Tbps' },
-  { code: 'SIN', city: 'Singapore', load: 64, volume: '4.8 Tbps' },
-  { code: 'AMS', city: 'Amsterdam', load: 51, volume: '3.2 Tbps' },
-  { code: 'GRU', city: 'São Paulo', load: 38, volume: '2.1 Tbps' },
-  { code: 'DXB', city: 'Dubai', load: 24, volume: '1.4 Tbps' },
-]
-
 export default function LandingGlobalMap() {
   const { t } = useTranslation('landing')
 
@@ -69,34 +60,20 @@ export default function LandingGlobalMap() {
               </span>
             </div>
 
-            <ul className="divide-y divide-white/[0.05] px-6">
-              {REGIONS.map((r) => (
-                <li key={r.code} className="grid grid-cols-[1fr_auto] items-center gap-6 py-3.5">
-                  <div className="min-w-0">
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="w-8 shrink-0 font-mono text-[9px] text-slate-600">{r.code}</span>
-                      <span className="truncate text-[12.5px] text-slate-300">{r.city}</span>
-                      <span className="ms-auto font-mono text-[9.5px] tabular-nums text-slate-500">
-                        {r.load}%
-                      </span>
-                    </div>
-                    <div className="mt-2 h-0.5 w-full bg-white/[0.05]">
-                      <div
-                        className={`h-full ${
-                          r.load > 80
-                            ? 'bg-gradient-to-r from-amber-400/60 to-amber-300'
-                            : 'bg-gradient-to-r from-signal-500 to-signal-300'
-                        }`}
-                        style={{ width: `${r.load}%` }}
-                      />
-                    </div>
-                  </div>
-                  <span className="font-mono text-[10.5px] tabular-nums text-slate-400" dir="ltr">
-                    {r.volume}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className="flex min-h-40 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+              <Globe2 className="h-8 w-8 text-signal-300" />
+              <p className="max-w-xl text-sm leading-relaxed text-slate-300">
+                {t('home.globalMap.description')}
+              </p>
+              <a
+                href={HORIZON_MAP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-medium text-signal-300 hover:text-signal-200"
+              >
+                {t('home.globalMap.fallbackHint')}
+              </a>
+            </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-6 py-3 text-[10px] text-slate-600">
               <span>{t('home.globalMap.sourceNote')}</span>

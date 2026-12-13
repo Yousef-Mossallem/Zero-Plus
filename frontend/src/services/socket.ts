@@ -20,6 +20,8 @@ export const SocketEvents = {
   REPUTATION_UPDATE: 'reputation:update',
   SIMULATION_UPDATE: 'simulation:update',
   SIMULATION_STATUS: 'simulation:status',
+  // Organization AI Model Status (الاسم الدقيق للحدث بيحتاج تأكيد من الباكيند)
+  AI_MODEL_STATUS: 'ai_model:status',
   PING: 'ping',
   SUBSCRIBE_TRAFFIC: 'subscribe:traffic',
   SUBSCRIBE_SIMULATION: 'subscribe:simulation',

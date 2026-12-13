@@ -9,14 +9,18 @@ import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
   ArrowUpRight,
-  Layers,
-  Fingerprint,
-  Network,
-  LockKeyhole,
-  Zap,
-  FileText,
-  Check,
+  Activity,
   Ban,
+  Brain,
+  Bot,
+  Check,
+  Eye,
+  Fingerprint,
+  LockKeyhole,
+  Route,
+  Server,
+  ShieldCheck,
+  Users,
 } from 'lucide-react'
 
 import { toSupported } from '../../i18n/languages'
@@ -25,52 +29,64 @@ import { useAuthStore, selectIsAuthenticated } from '../../store/authStore'
 import LandingLayout from './LandingLayout'
 import { GradientText, Reveal } from './LandingShared'
 import { useInView } from '../../hooks/useInView'
-import LandingGlobalMap from './LandingGlobalMap'
 import GeminiAura from './GeminiAura'
 import Hero3DScene from './Hero3DScene'
 import { DefenseLayers3D, DnsBridge3D, PipelineHelix3D, ShieldVault3D } from './Floating3DShapes'
 import Tilt3DCard from '../../components/ui/Tilt3DCard'
 import MagneticWrapper from '../../components/ui/MagneticButton'
-import RollingNumber from '../../components/ui/RollingNumber'
 
 // ============================================================
-// Data (copy only — no decorative assets)
+// Content keys — all customer-facing copy is localized.
 // ============================================================
-const STATS = [
-  { key: 'attacks', num: 47.1, decimals: 1, prefix: '', suffix: 'M' },
-  { key: 'increase', num: 121, decimals: 0, prefix: '+', suffix: '%' },
-  { key: 'largest', num: 31.4, decimals: 1, prefix: '', suffix: ' Tbps' },
-  { key: 'passRate', num: 90, decimals: 0, prefix: '~', suffix: '%' },
+const VALUE_PROPS = [
+  { key: 'layer7', icon: ShieldCheck },
+  { key: 'adaptiveAI', icon: Brain },
+  { key: 'behavior', icon: Activity },
+  { key: 'origin', icon: Route },
+  { key: 'visibility', icon: Eye },
+  { key: 'access', icon: Users },
+] as const
+
+const PROBLEMS = [
+  'applicationAttacks',
+  'rigidRules',
+  'blindDecisions',
+  'ipLimitations',
+  'exposedOrigin',
+  'fragmentedTools',
 ] as const
 
 const FEATURES = [
-  { key: 'tiered', icon: Layers },
-  { key: 'reputation', icon: Fingerprint },
-  { key: 'silent', icon: Zap },
-  { key: 'federated', icon: Network },
-  { key: 'isolation', icon: LockKeyhole },
-  { key: 'reports', icon: FileText },
+  { key: 'applicationSecurity', icon: ShieldCheck },
+  { key: 'adaptiveAI', icon: Brain },
+  { key: 'behavioralIntelligence', icon: Activity },
+  { key: 'deviceReputation', icon: Fingerprint },
+  { key: 'privateOrigin', icon: Route },
+  { key: 'infrastructure', icon: Server },
+  { key: 'teamAccess', icon: LockKeyhole },
+  { key: 'assistant', icon: Bot },
 ] as const
 
 const PIPELINE = [
-  { key: 'intake', name: 'Intake Classifier' },
-  { key: 'baseline', name: 'Baseline Verifier' },
-  { key: 'ipScanner', name: 'IP Reputation Scanner' },
-  { key: 'similarity', name: 'Similarity Matcher' },
-  { key: 'deep', name: 'Deep Comparison Engine' },
-  { key: 'fingerprint', name: 'Fingerprint Authenticator' },
-  { key: 'orchestrator', name: 'Traffic Orchestrator' },
-  { key: 'dashboard', name: 'Adaptive Dashboard Engine' },
-  { key: 'isolation', name: 'Isolation & Immunity Manager' },
+  'visitorRequest',
+  'networkEdge',
+  'nginxFiltering',
+  'fastChecks',
+  'parallelDetection',
+  'aiAnalysis',
+  'behaviorAnalysis',
+  'riskEvaluation',
+  'policyEnforcement',
+  'originForwarding',
+  'auditVisibility',
 ] as const
 
 const STEPS = ['create', 'addServer', 'dns', 'verify', 'live'] as const
 
 const DEMO_ROWS = [
-  { key: 'newVisitor', allowed: true },
-  { key: 'lowReputation', allowed: true },
-  { key: 'datacenterIp', allowed: false },
-  { key: 'federated', allowed: false },
+  { key: 'legitimate', action: 'allow' },
+  { key: 'unusualRate', action: 'rateLimit' },
+  { key: 'suspicious', action: 'block' },
 ] as const
 
 // ============================================================
@@ -82,23 +98,22 @@ function ProductFrame() {
   return (
     <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-900 shadow-[0_60px_140px_-80px_rgba(0,0,0,1)]">
       <div className="flex h-11 items-center justify-between border-b border-white/[0.06] px-5">
-        <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500">
-          Zero Plus edge
+        <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-400">
+          {t('home.preview.title')}
         </span>
-        <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-emerald-400/90">
-          <span className="h-1 w-1 rounded-full bg-emerald-400" />
-          live
+        <span className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">
+          {t('home.preview.label')}
         </span>
       </div>
 
       <div className="grid lg:grid-cols-[1.35fr_1fr]">
-        {/* chart */}
+        {/* illustrative activity chart; no live metrics are implied */}
         <div className="p-6 sm:p-8">
-          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500">
-            requests / minute
+          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-400">
+            {t('home.preview.activity')}
           </p>
           <p className="mt-2 font-display text-[34px] font-normal leading-none tracking-[-0.03em] text-white sm:text-[42px]" dir="ltr">
-            <RollingNumber value={2418905} durationMs={1100} />
+            —
           </p>
 
           <svg viewBox="0 0 360 90" className="mt-8 h-24 w-full" preserveAspectRatio="none" aria-hidden="true">
@@ -130,28 +145,28 @@ function ProductFrame() {
 
         {/* decisions */}
         <div className="border-t border-white/[0.06] p-6 sm:p-8 lg:border-s lg:border-t-0">
-          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500">
-            latest decisions
+          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-400">
+            {t('home.preview.decisions')}
           </p>
           <ul className="mt-4 space-y-3">
-            {DEMO_ROWS.slice(0, 3).map((row) => (
+            {DEMO_ROWS.map((row) => (
               <li key={row.key} className="flex items-center justify-between gap-3">
                 <span className="truncate text-[12px] text-slate-300">
                   {t(`home.demo.rows.${row.key}` as never)}
                 </span>
                 <span
                   className={`flex shrink-0 items-center gap-1 font-mono text-[9px] font-semibold uppercase ${
-                    row.allowed ? 'text-emerald-400' : 'text-rose-400'
+                    row.action === 'allow' ? 'text-emerald-400' : row.action === 'rateLimit' ? 'text-amber-300' : 'text-rose-400'
                   }`}
                 >
-                  {row.allowed ? <Check className="h-3 w-3" /> : <Ban className="h-3 w-3" />}
-                  {row.allowed ? t('home.demo.allow') : t('home.demo.block')}
+                  {row.action === 'allow' ? <Check className="h-3 w-3" /> : row.action === 'rateLimit' ? <Activity className="h-3 w-3" /> : <Ban className="h-3 w-3" />}
+                  {t(`home.demo.${row.action}` as never)}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-6 font-mono text-[10px] text-slate-600" dir="ltr">
-            18,204 blocked · 1,942 challenged · 0.8 ms p50
+          <p className="mt-6 text-[10px] leading-relaxed text-slate-400">
+            {t('home.preview.disclaimer')}
           </p>
         </div>
       </div>
@@ -181,7 +196,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-3xl text-center">
           <p className="zp-hero-rise inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-signal-300" />
-            Edge DDoS protection
+            {t('home.hero.eyebrow')}
           </p>
 
           <h1 className="zp-hero-rise zp-stagger-1 mt-6 font-display text-[40px] font-normal leading-[1.06] tracking-[-0.04em] text-white sm:text-[56px] xl:text-[64px]">
@@ -204,7 +219,7 @@ export default function LandingPage() {
               </Link>
             </MagneticWrapper>
             <Link
-              to={landingPath(lng, 'about')}
+              to={`${landingPath(lng)}#platform`}
               className="group flex items-center gap-2 rounded-lg border border-white/[0.1] px-6 py-3.5 text-[12.5px] font-medium text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.04]"
             >
               {t('home.hero.learnMore')}
@@ -221,28 +236,39 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ============ STATS — a quiet band ============ */}
+      {/* ============ VALUE PROPOSITIONS ============ */}
       <section className="border-y border-white/[0.06]">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-6 py-14 lg:grid-cols-4">
-          {STATS.map((s, i) => (
-            <Reveal key={s.key} delay={i * 70}>
-              <Tilt3DCard maxTilt={5} className="h-full rounded-2xl">
-                <div className="zp-card-interactive h-full rounded-2xl border border-white/[0.06] bg-white/[0.015] p-5">
-                  <p className="font-display text-[28px] font-normal leading-none tracking-[-0.02em] text-white sm:text-[34px]" dir="ltr">
-                    <RollingNumber value={s.num} decimals={s.decimals} prefix={s.prefix} suffix={s.suffix} />
-                  </p>
-                  <p className="mt-3 max-w-[15rem] text-[11.5px] leading-relaxed text-slate-400">
-                    {t(`home.stats.items.${s.key}` as never)}
+        <div className="mx-auto max-w-6xl px-6 py-16">
+          <Reveal>
+            <div className="mb-8 max-w-2xl">
+              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
+                {t('home.valueProps.eyebrow')}
+              </p>
+              <h2 className="mt-3 font-display text-[28px] font-normal leading-[1.12] text-white sm:text-[34px]">
+                {t('home.valueProps.title')}
+              </h2>
+              <p className="mt-3 text-[13px] leading-[1.8] text-slate-400">
+                {t('home.valueProps.description')}
+              </p>
+            </div>
+          </Reveal>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {VALUE_PROPS.map(({ key, icon: Icon }, i) => (
+              <Reveal key={key} delay={i * 45}>
+                <div className="flex h-full items-start gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-signal-300" />
+                  <p className="text-[12.5px] leading-relaxed text-slate-300">
+                    {t(`home.valueProps.items.${key}` as never)}
                   </p>
                 </div>
-              </Tilt3DCard>
-            </Reveal>
-          ))}
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* ============ FEATURES — heading on the left, list on the right ============ */}
-      <section className="mx-auto max-w-6xl px-6 py-24">
+      {/* ============ PLATFORM CAPABILITIES ============ */}
+      <section id="platform" className="mx-auto max-w-6xl px-6 py-24">
         <div className="grid gap-14 lg:grid-cols-[0.82fr_1.18fr] lg:gap-20">
           <div
             ref={featureHeading}
@@ -251,7 +277,7 @@ export default function LandingPage() {
             }`}
           >
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
-              Capabilities
+              {t('home.features.eyebrow')}
             </p>
             <h2 className="mt-4 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.03em] text-white sm:text-[42px]">
               {t('home.features.title')}
@@ -286,8 +312,38 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ============ GLOBAL TELEMETRY ============ */}
-      <LandingGlobalMap />
+      {/* ============ PROBLEMS WE SOLVE ============ */}
+      <section className="border-y border-white/[0.06] bg-white/[0.01]">
+        <div className="mx-auto max-w-6xl px-6 py-20">
+          <Reveal>
+            <div className="max-w-2xl">
+              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
+                {t('home.problem.eyebrow')}
+              </p>
+              <h2 className="mt-3 font-display text-[28px] font-normal leading-[1.12] text-white sm:text-[36px]">
+                {t('home.problem.title')}
+              </h2>
+              <p className="mt-4 text-[13px] leading-[1.8] text-slate-400">
+                {t('home.problem.description')}
+              </p>
+            </div>
+          </Reveal>
+          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {PROBLEMS.map((key, i) => (
+              <Reveal key={key} delay={(i % 3) * 55}>
+                <li className="h-full rounded-xl border border-white/[0.07] bg-ink-900/80 p-5">
+                  <h3 className="text-[14px] font-semibold text-white">
+                    {t(`home.problem.items.${key}.title` as never)}
+                  </h3>
+                  <p className="mt-2 text-[12px] leading-relaxed text-slate-400">
+                    {t(`home.problem.items.${key}.description` as never)}
+                  </p>
+                </li>
+              </Reveal>
+            ))}
+          </ul>
+        </div>
+      </section>
 
       {/* ============ DECISIONS — one wide panel ============ */}
       <section className="mx-auto max-w-6xl px-6 py-24">
@@ -296,15 +352,14 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.06] px-6 py-6 sm:px-8">
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
-                  Real-time telemetry
+                  {t('home.demo.eyebrow')}
                 </p>
                 <h2 className="mt-3 font-display text-[26px] font-normal leading-tight text-white sm:text-[32px]">
                   {t('home.demo.title')}
                 </h2>
               </div>
-              <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-emerald-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                {t('home.demo.active')}
+              <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate-400">
+                {t('home.demo.exampleOnly')}
               </span>
             </div>
 
@@ -319,11 +374,11 @@ export default function LandingPage() {
                   </span>
                   <span
                     className={`flex shrink-0 items-center gap-1.5 font-mono text-[10px] font-semibold uppercase ${
-                      row.allowed ? 'text-emerald-400' : 'text-rose-400'
+                      row.action === 'allow' ? 'text-emerald-400' : row.action === 'rateLimit' ? 'text-amber-300' : 'text-rose-400'
                     }`}
                   >
-                    {row.allowed ? <Check className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
-                    {row.allowed ? t('home.demo.allow') : t('home.demo.block')}
+                    {row.action === 'allow' ? <Check className="h-3.5 w-3.5" /> : row.action === 'rateLimit' ? <Activity className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
+                    {t(`home.demo.${row.action}` as never)}
                   </span>
                 </li>
               ))}
@@ -338,7 +393,7 @@ export default function LandingPage() {
           <div className="flex flex-wrap items-center justify-between gap-6">
             <div className="max-w-2xl">
               <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
-                Detection pipeline
+                {t('home.pipeline.eyebrow')}
               </p>
               <h2 className="mt-3 font-display text-[30px] font-normal leading-[1.1] tracking-[-0.03em] text-white sm:text-[38px]">
                 {t('home.pipeline.title')}
@@ -352,19 +407,19 @@ export default function LandingPage() {
         </Reveal>
 
         <ol className="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-          {PIPELINE.map((stage, i) => (
-            <Reveal key={stage.key} delay={(i % 3) * 60}>
+          {PIPELINE.map((key, i) => (
+            <Reveal key={key} delay={(i % 3) * 60}>
               <li className="list-none">
                 <Tilt3DCard maxTilt={4} className="h-full rounded-xl">
                   <div className="zp-card-interactive group h-full rounded-xl border border-white/[0.07] bg-white/[0.015] p-5 hover:bg-white/[0.035]">
                     <span className="font-mono text-[10px] tabular-nums text-signal-300/75">
                       {String(i + 1).padStart(2, '0')}
                     </span>
-                    <h3 className="mt-2 font-display text-[14px] font-normal text-white" dir="ltr">
-                      {stage.name}
+                    <h3 className="mt-2 font-display text-[14px] font-normal text-white">
+                      {t(`home.pipeline.stages.${key}.title` as never)}
                     </h3>
                     <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-400">
-                      {t(`home.pipeline.roles.${stage.key}` as never)}
+                      {t(`home.pipeline.stages.${key}.description` as never)}
                     </p>
                   </div>
                 </Tilt3DCard>
@@ -381,7 +436,7 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-center justify-between gap-6">
               <div className="max-w-xl">
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
-                  Quick setup
+                  {t('home.steps.eyebrow')}
                 </p>
                 <h2 className="mt-3 font-display text-[28px] font-normal leading-[1.12] tracking-[-0.03em] text-white sm:text-[34px]">
                   {t('home.steps.title')}

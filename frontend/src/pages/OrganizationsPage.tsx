@@ -21,9 +21,12 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
+  ArrowUpRight,
+  Brain,
   Building2,
   CalendarDays,
   ChevronRight,
+  Circle,
   Copy,
   FileText,
   Hash,
@@ -54,11 +57,13 @@ import { parseApiError } from '../services/apiError'
 import {
   getMyOrganization,
   updateMyOrganization,
+  type AIModelStatus,
   type Organization,
   type UpdateOrganizationInput,
 } from '../services/organizationsService'
 import { selectUserRole, useAuthStore } from '../store/authStore'
 import { formatDateTime, formatNumber, timeAgo } from '../utils/format'
+import { useOrganizationAISocket } from './organizations/useOrganizationAISocket'
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
@@ -80,6 +85,71 @@ function initials(name: string): string {
     .map((w) => w.charAt(0).toUpperCase())
     .join('')
   return letters || 'Z'
+}
+
+// ==================================================================
+// AI Model Status Badge
+// ==================================================================
+
+interface StatusBadgeProps {
+  status: AIModelStatus
+  retraining: boolean
+  modelReady: boolean
+}
+
+function StatusBadge({ status, retraining, modelReady }: StatusBadgeProps) {
+  const { t } = useTranslation('organization')
+
+  const getStatusLabel = (): string => {
+    switch (status) {
+      case 'NONE':
+        return t('aiModel.status.NONE')
+      case 'PENDING':
+        return t('aiModel.status.PENDING')
+      case 'TRAINING':
+        return retraining ? t('aiModel.retraining') : t('aiModel.status.TRAINING')
+      case 'READY':
+        return t('aiModel.status.READY')
+      case 'FAILED':
+        return t('aiModel.status.FAILED')
+    }
+  }
+
+  const getStatusConfig = (): { tone: 'emerald' | 'cyan' | 'amber' | 'rose' | 'slate'; icon: IconType } => {
+    switch (status) {
+      case 'NONE':
+        return { tone: 'slate', icon: Circle }
+      case 'PENDING':
+        return { tone: 'cyan', icon: Brain }
+      case 'TRAINING':
+        return { tone: 'amber', icon: Brain }
+      case 'READY':
+        return { tone: 'emerald', icon: Brain }
+      case 'FAILED':
+        return { tone: 'rose', icon: AlertTriangle }
+    }
+  }
+
+  const { tone, icon: Icon } = getStatusConfig()
+  const label = getStatusLabel()
+
+  return (
+    <Badge tone={tone} dot>
+      <Icon className="h-3.5 w-3.5" />
+      {label}
+      {status === 'READY' && modelReady && (
+        <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          {t('aiModel.modelReady')}
+        </span>
+      )}
+      {status === 'TRAINING' && !retraining && !modelReady && (
+        <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+          {t('aiModel.modelNotReady')}
+        </span>
+      )}
+    </Badge>
+  )
 }
 
 // ==================================================================
@@ -133,6 +203,46 @@ export default function OrganizationsPage() {
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
+
+  // AI Model Socket State
+  const [aiSocketData, setAiSocketData] = useState<{
+    retraining: boolean
+    modelReady: boolean
+    modelVersion: number | null
+    trainedAt: string | null
+    trainingSource: string | null
+    error: string | null
+    at: string
+  } | null>(null)
+
+  // Socket.IO listener for AI Model status
+  useOrganizationAISocket({
+    organizationId: org?.id ?? null,
+    enabled: !!org?.id,
+    onStatusUpdate: (payload) => {
+      // Update AI model status from socket
+      setOrg((prev) =>
+        prev
+          ? {
+              ...prev,
+              aiModelStatus: payload.status,
+              aiModelLastError: payload.error,
+              aiModelReadyAt: payload.modelReady ? payload.at : prev.aiModelReadyAt,
+            }
+          : null,
+      )
+      // Store additional socket data
+      setAiSocketData({
+        retraining: payload.retraining,
+        modelReady: payload.modelReady,
+        modelVersion: payload.modelVersion,
+        trainedAt: payload.trainedAt,
+        trainingSource: payload.trainingSource,
+        error: payload.error,
+        at: payload.at,
+      })
+    },
+  })
 
   // ---------------- Load ----------------
   const load = useCallback(async () => {
@@ -439,6 +549,115 @@ export default function OrganizationsPage() {
                     <KeyValue label={t('sidebar.created')}>{formatDateTime(org.createdAt)}</KeyValue>
                     <KeyValue label={t('sidebar.updated')}>{formatDateTime(org.updatedAt)}</KeyValue>
                   </>
+                )}
+              </Card>
+
+              {/* ---------- AI Model Status ---------- */}
+              <Card className="p-6" delay={240}>
+                <h2 className="mb-4 text-base font-semibold text-white flex items-center gap-2">
+                  <Brain className="h-4 w-4 text-cyan-400" />
+                  {t('aiModel.title')}
+                </h2>
+                {loading || !org ? (
+                  <div className="space-y-3">
+                    {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-5 w-full" />)}
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {/* Status Badge */}
+                    <div className="flex items-center gap-3">
+                      <StatusBadge status={org.aiModelStatus} retraining={aiSocketData?.retraining ?? false} modelReady={aiSocketData?.modelReady ?? false} />
+                    </div>
+
+                    {/* Details Grid */}
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      {org.aiModelRequestedAt && (
+                        <div className="rounded-lg bg-white/3 p-3">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{t('aiModel.requestedAt')}</p>
+                          <p className="mt-0.5 font-mono text-slate-200">{formatDateTime(org.aiModelRequestedAt)}</p>
+                        </div>
+                      )}
+                      {org.aiModelReadyAt && (
+                        <div className="rounded-lg bg-white/3 p-3">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{t('aiModel.readyAt')}</p>
+                          <p className="mt-0.5 font-mono text-slate-200">{formatDateTime(org.aiModelReadyAt)}</p>
+                        </div>
+                      )}
+                      {aiSocketData?.modelVersion !== null && aiSocketData?.modelVersion !== undefined && (
+                        <div className="rounded-lg bg-white/3 p-3">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{t('aiModel.version')}</p>
+                          <p className="mt-0.5 font-mono text-slate-200">v{aiSocketData.modelVersion}</p>
+                        </div>
+                      )}
+                      {aiSocketData?.trainedAt && (
+                        <div className="rounded-lg bg-white/3 p-3">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{t('aiModel.trainedAt')}</p>
+                          <p className="mt-0.5 font-mono text-slate-200">{formatDateTime(aiSocketData.trainedAt)}</p>
+                        </div>
+                      )}
+                      <div className="rounded-lg bg-white/3 p-3">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{t('aiModel.attempts')}</p>
+                        <p className="mt-0.5 font-mono text-slate-200">{org.aiModelAttempts}</p>
+                      </div>
+                      {aiSocketData?.trainingSource && (
+                        <div className="rounded-lg bg-white/3 p-3 col-span-2">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{t('aiModel.trainingSource')}</p>
+                          <p className="mt-0.5 font-mono text-slate-200 truncate">{aiSocketData.trainingSource}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Last Error */}
+                    {org.aiModelStatus === 'FAILED' && org.aiModelLastError && (
+                      <div className="rounded-xl border border-rose-500/25 bg-rose-500/5 p-4">
+                        <div className="flex items-center gap-2 text-sm font-medium text-rose-300">
+                          <AlertTriangle className="h-4 w-4" />
+                          {t('aiModel.lastError')}
+                        </div>
+                        <p className="mt-2 text-xs text-slate-300 font-mono break-all">{org.aiModelLastError}</p>
+                        {aiSocketData?.error && aiSocketData.error !== org.aiModelLastError && (
+                          <p className="mt-1 text-xs text-slate-500">
+                            <span className="font-medium">{t('aiModel.lastError')} (Socket):</span> {aiSocketData.error}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Retraining Notice */}
+                    {aiSocketData?.retraining && org.aiModelStatus === 'TRAINING' && aiSocketData?.modelReady && (
+                      <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4">
+                        <div className="flex items-center gap-2 text-sm font-medium text-amber-300">
+                          <ArrowUpRight className="h-4 w-4" />
+                          {t('aiModel.retrainingInProgress')}
+                        </div>
+                        <p className="mt-1 text-xs text-slate-400">{t('aiModel.modelActive')}</p>
+                      </div>
+                    )}
+
+                    {/* Model Ready State */}
+                    {org.aiModelStatus === 'READY' && (
+                      <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
+                        <div className="flex items-center gap-2 text-sm font-medium text-emerald-300">
+                          <Circle className="h-4 w-4" />
+                          {t('aiModel.modelReady')}
+                        </div>
+                        {aiSocketData?.modelVersion !== null && aiSocketData?.modelVersion !== undefined && (
+                          <p className="mt-1 text-xs text-slate-400">
+                            {t('aiModel.version')} v{aiSocketData.modelVersion}
+                            {aiSocketData?.trainedAt && ` • ${t('aiModel.trainedAt')} ${timeAgo(aiSocketData.trainedAt)}`}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* NONE State */}
+                    {org.aiModelStatus === 'NONE' && (
+                      <div className="rounded-xl border border-slate-500/20 bg-slate-500/5 p-4 text-center">
+                        <Brain className="mx-auto h-8 w-8 text-slate-500" />
+                        <p className="mt-2 text-sm text-slate-400">{t('aiModel.statusLabels.NONE')}</p>
+                      </div>
+                    )}
+                  </div>
                 )}
               </Card>
 
