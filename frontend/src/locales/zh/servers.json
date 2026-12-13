@@ -112,6 +112,7 @@
     },
     "details": "详情",
     "dns": "DNS 配置",
+    "proveOwnership": "验证域名所有权",
     "finishSetup": "完成接入",
     "remeasure": "重新测算",
     "measure": "测算",

@@ -117,6 +117,7 @@
     },
     "details": "Details",
     "dns": "DNS",
+    "proveOwnership": "Prove ownership",
     "finishSetup": "Finish setup",
     "remeasure": "Re-measure",
     "measure": "Measure",

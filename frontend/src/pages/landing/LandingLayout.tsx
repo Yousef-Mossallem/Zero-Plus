@@ -81,7 +81,6 @@ export default function LandingLayout({ children }: { children: ReactNode }) {
   const { t, i18n } = useTranslation('nav')
   const isAuthenticated = useAuthStore(selectIsAuthenticated)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
 
   const lng = toSupported(i18n.resolvedLanguage ?? i18n.language)
   const homePath = landingPath(lng)
@@ -91,24 +90,11 @@ export default function LandingLayout({ children }: { children: ReactNode }) {
     setMenuOpen(false)
   }, [pathname])
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden bg-ink-950 text-white">
       <Scene />
 
-      {/* Header */}
-      <header
-        className={`sticky top-0 z-40 border-b transition-colors duration-300 ${
-          scrolled
-            ? 'border-white/[0.07] bg-ink-950/85 backdrop-blur-xl'
-            : 'border-transparent bg-transparent'
-        }`}
-      >
+      <header className="absolute inset-x-0 top-0 z-40 bg-transparent">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
           <Logo to={homePath} />
 

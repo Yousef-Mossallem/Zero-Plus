@@ -436,25 +436,14 @@ export function ServerCard({
             </Button>
           )}
 
-          {/* تفعيل / إدارة النفق */}
-          {isGuard && canManage && onTunnel && (
-            <Button
-              size="sm"
-              variant={server.tunnelUp ? 'outline' : 'ghost'}
-              icon={Shield}
-              onClick={onTunnel}
-              className={cn(server.tunnelUp && 'border-emerald-500/30 text-emerald-300')}
-            >
-              {server.tunnelUp
-                ? t('card.tunnelActive')
-                : server.agentToken
-                ? t('card.tunnelCommand')
-                : t('card.enableTunnel')}
+          {isGuard && (
+            <Button size="sm" variant={server.dnsVerified ? 'outline' : 'primary'} icon={Globe} onClick={onDns}>
+              {t('card.proveOwnership')}
             </Button>
           )}
 
           {/* تفعيل / إدارة النفق */}
-          {canManage && onTunnel && (
+          {isGuard && canManage && onTunnel && (
             <Button
               size="sm"
               variant={server.tunnelUp ? 'outline' : 'ghost'}

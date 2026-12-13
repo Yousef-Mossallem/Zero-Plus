@@ -286,7 +286,7 @@ export function DnsModal({
       icon={Globe}
       width="max-w-2xl"
       footer={
-        canManage && server?.setupMode !== 'GUARD' ? (
+        canManage ? (
           <>
             <Button variant="ghost" onClick={onClose}>
               {t('actions.close', { ns: 'common' })}
@@ -299,23 +299,27 @@ export function DnsModal({
             >
               {`${t('dns.verifyOwnership')}${cooldownSuffix}`}
             </Button>
-            <Button
-              icon={Route}
-              loading={verifying === 'routing'}
-              disabled={blocked || !dns}
-              onClick={() => void verify('routing')}
-            >
-              {`${t('dns.verifyRouting')}${cooldownSuffix}`}
-            </Button>
-            <Button
-              variant="primary"
-              icon={Zap}
-              loading={verifying === 'all'}
-              disabled={blocked || !dns}
-              onClick={() => void verify('all')}
-            >
-              {`${t('dns.verifyAll')}${cooldownSuffix}`}
-            </Button>
+            {server?.setupMode !== 'GUARD' && (
+              <>
+                <Button
+                  icon={Route}
+                  loading={verifying === 'routing'}
+                  disabled={blocked || !dns}
+                  onClick={() => void verify('routing')}
+                >
+                  {`${t('dns.verifyRouting')}${cooldownSuffix}`}
+                </Button>
+                <Button
+                  variant="primary"
+                  icon={Zap}
+                  loading={verifying === 'all'}
+                  disabled={blocked || !dns}
+                  onClick={() => void verify('all')}
+                >
+                  {`${t('dns.verifyAll')}${cooldownSuffix}`}
+                </Button>
+              </>
+            )}
           </>
         ) : (
           <Button variant="ghost" onClick={onClose}>

@@ -125,7 +125,7 @@ export default function Hero3DScene({ fullPage = false }: { fullPage?: boolean }
       ctx.clearRect(0, 0, w, h)
 
       const cx = w * 0.5
-      const cy = fullPage ? h * 0.44 : Math.min(h * 0.35, 275)
+      const cy = fullPage ? h * 0.44 : Math.min(h * 0.4, 310)
       const baseRadius = fullPage ? Math.min(w * 0.24, h * 0.34, 290) : Math.min(w * 0.27, 250)
 
       // 1. Subtle 3D Perspective Floor Grid
