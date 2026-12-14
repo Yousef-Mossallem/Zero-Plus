@@ -259,6 +259,203 @@ export function DefenseLayers3D({
 }
 
 /**
+ * مجسم ثلاثي الأبعاد لتطبيق محمي: واجهة تطبيق داخل منشور زجاجي مع مدار أمني.
+ */
+export function ApplicationCore3D({
+  size = 150,
+  className,
+}: {
+  size?: number
+  className?: string
+}) {
+  const ref = useCanvas3D((ctx, w, h, t, mx, my) => {
+    const cx = w * 0.5
+    const cy = h * 0.5
+    const unit = Math.min(w, h) * 0.34
+    const tiltX = 0.22 + my * 0.18
+    const spin = t * 0.22 + mx * 0.3
+    const transform = (v: Vec3) => project3D(rotX(rotY(v, spin), tiltX), cx, cy, unit)
+
+    const aura = ctx.createRadialGradient(cx, cy, 2, cx, cy, unit * 1.5)
+    aura.addColorStop(0, 'rgba(63,193,209,0.2)')
+    aura.addColorStop(0.55, 'rgba(66,133,244,0.07)')
+    aura.addColorStop(1, 'rgba(13,16,19,0)')
+    ctx.fillStyle = aura
+    ctx.beginPath()
+    ctx.arc(cx, cy, unit * 1.5, 0, Math.PI * 2)
+    ctx.fill()
+
+    // Cuboid application window
+    const front = [
+      { x: -0.62, y: -0.48, z: 0.32 },
+      { x: 0.62, y: -0.48, z: 0.32 },
+      { x: 0.62, y: 0.48, z: 0.32 },
+      { x: -0.62, y: 0.48, z: 0.32 },
+    ].map(transform)
+    const back = [
+      { x: -0.62, y: -0.48, z: -0.28 },
+      { x: 0.62, y: -0.48, z: -0.28 },
+      { x: 0.62, y: 0.48, z: -0.28 },
+      { x: -0.62, y: 0.48, z: -0.28 },
+    ].map(transform)
+
+    ctx.fillStyle = 'rgba(15,35,48,0.4)'
+    ctx.beginPath()
+    front.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)))
+    ctx.closePath()
+    ctx.fill()
+
+    const strokePath = (points: ReturnType<typeof project3D>[], color: string, width: number) => {
+      ctx.strokeStyle = color
+      ctx.lineWidth = width
+      ctx.beginPath()
+      points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)))
+      ctx.closePath()
+      ctx.stroke()
+    }
+
+    strokePath(front, 'rgba(103,232,249,0.82)', 1.35)
+    strokePath(back, 'rgba(66,133,244,0.36)', 0.9)
+    for (let i = 0; i < 4; i++) {
+      ctx.strokeStyle = 'rgba(63,193,209,0.46)'
+      ctx.lineWidth = 0.9
+      ctx.beginPath()
+      ctx.moveTo(front[i].x, front[i].y)
+      ctx.lineTo(back[i].x, back[i].y)
+      ctx.stroke()
+    }
+
+    // Application header and content lines on the front face
+    const lineRows = [-0.16, 0.04, 0.24]
+    for (let i = 0; i < lineRows.length; i++) {
+      const y = lineRows[i]
+      const a = transform({ x: -0.42, y, z: 0.34 })
+      const b = transform({ x: i === 0 ? 0.38 : 0.15, y, z: 0.34 })
+      ctx.strokeStyle = i === 0 ? 'rgba(63,193,209,0.76)' : 'rgba(148,205,220,0.32)'
+      ctx.lineWidth = i === 0 ? 1.8 : 1.2
+      ctx.beginPath()
+      ctx.moveTo(a.x, a.y)
+      ctx.lineTo(b.x, b.y)
+      ctx.stroke()
+    }
+
+    // Protective orbit around the application
+    const orbit: ReturnType<typeof project3D>[] = []
+    for (let i = 0; i <= 48; i++) {
+      const a = (i / 48) * Math.PI * 2
+      orbit.push(transform({ x: Math.cos(a) * 1.08, y: Math.sin(a) * 0.72, z: 0.03 }))
+    }
+    ctx.strokeStyle = 'rgba(0,245,160,0.44)'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    orbit.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)))
+    ctx.stroke()
+
+    const pulse = orbit[Math.floor(((t * 0.08) % 1) * (orbit.length - 1))]
+    ctx.fillStyle = '#a7f3d0'
+    ctx.beginPath()
+    ctx.arc(pulse.x, pulse.y, 3.1, 0, Math.PI * 2)
+    ctx.fill()
+  })
+
+  return (
+    <div
+      aria-hidden="true"
+      className={cn('pointer-events-none relative flex items-center justify-center', className)}
+      style={{ width: size, height: size }}
+    >
+      <canvas ref={ref} className="h-full w-full" />
+    </div>
+  )
+}
+
+/**
+ * إشارات أمنية متعددة تتجمع في نواة تقييم وسياسة واحدة.
+ */
+export function SignalConvergence3D({
+  size = 250,
+  className,
+}: {
+  size?: number
+  className?: string
+}) {
+  const ref = useCanvas3D((ctx, w, h, t, mx, my) => {
+    const cx = w * 0.5
+    const cy = h * 0.5
+    const unit = Math.min(w, h) * 0.35
+    const tilt = 0.26 + my * 0.18
+    const spin = t * 0.18 + mx * 0.2
+    const center = project3D(rotX(rotY({ x: 0, y: 0, z: 0.12 }, spin), tilt), cx, cy, unit)
+
+    const aura = ctx.createRadialGradient(center.x, center.y, 1, center.x, center.y, unit * 1.3)
+    aura.addColorStop(0, 'rgba(63,193,209,0.22)')
+    aura.addColorStop(0.55, 'rgba(66,133,244,0.08)')
+    aura.addColorStop(1, 'rgba(13,16,19,0)')
+    ctx.fillStyle = aura
+    ctx.beginPath()
+    ctx.arc(center.x, center.y, unit * 1.3, 0, Math.PI * 2)
+    ctx.fill()
+
+    const signals = Array.from({ length: 7 }, (_, i) => {
+      const angle = (i / 7) * Math.PI * 2 + spin
+      const depth = Math.sin(angle * 2 + t * 0.18) * 0.28
+      return project3D(
+        rotX(rotY({ x: Math.cos(angle) * 1.05, y: Math.sin(angle) * 0.86, z: depth }, spin * 0.28), tilt),
+        cx,
+        cy,
+        unit,
+      )
+    })
+
+    signals.forEach((point, i) => {
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(63,193,209,0.38)' : 'rgba(66,133,244,0.32)'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(point.x, point.y)
+      ctx.lineTo(center.x, center.y)
+      ctx.stroke()
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(0,245,160,0.9)' : 'rgba(103,232,249,0.82)'
+      ctx.beginPath()
+      ctx.arc(point.x, point.y, i % 3 === 0 ? 3 : 2.2, 0, Math.PI * 2)
+      ctx.fill()
+    })
+
+    // A compact rotating decision core
+    const radius = 0.26
+    const core = Array.from({ length: 6 }, (_, i) => {
+      const angle = (i / 6) * Math.PI * 2 + t * 0.22
+      return project3D(rotX(rotY({ x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, z: 0.1 }, spin), tilt), cx, cy, unit)
+    })
+    ctx.fillStyle = 'rgba(63,193,209,0.12)'
+    ctx.beginPath()
+    core.forEach((point, i) => (i === 0 ? ctx.moveTo(point.x, point.y) : ctx.lineTo(point.x, point.y)))
+    ctx.closePath()
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(165,243,252,0.86)'
+    ctx.lineWidth = 1.25
+    ctx.beginPath()
+    core.forEach((point, i) => (i === 0 ? ctx.moveTo(point.x, point.y) : ctx.lineTo(point.x, point.y)))
+    ctx.closePath()
+    ctx.stroke()
+
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.arc(center.x, center.y, 2.3, 0, Math.PI * 2)
+    ctx.fill()
+  })
+
+  return (
+    <div
+      aria-hidden="true"
+      className={cn('pointer-events-none relative flex items-center justify-center', className)}
+      style={{ width: size, height: size }}
+    >
+      <canvas ref={ref} className="h-full w-full" />
+    </div>
+  )
+}
+
+/**
  * مجسم 3D لحلزون مراحل الفحص التسع (Detection Pipeline - 9 stages)
  */
 export function PipelineHelix3D({

@@ -208,6 +208,52 @@
       "reload": "Neu laden",
       "expand": "Vergrößern",
       "collapse": "Verkleinern"
+    },
+    "detailSections": {
+      "requestContext": {
+        "eyebrow": "Mehr als die einzelne Anfrage",
+        "title": "Sicherheitsentscheidungen berücksichtigen Kontext statt nur ein Signal",
+        "description": "Das Gateway wertet verfügbare Anfrage- und Gerätesignale gemeinsam aus. Die Risk Engine berechnet einen Wert; die Organisationsrichtlinie bestimmt die Maßnahme.",
+        "items": [
+          "IP- und ASN-Reputation mit Gerätehistorie und Fingerprint-Signalen kombinieren.",
+          "Anfragerate und TLS-Fingerprints wie JA4 auswerten, sofern verfügbar.",
+          "KI-Anomalieergebnisse und optionale Verhaltenssignale einbeziehen, wenn aktiviert und verfügbar.",
+          "Konfigurierte Schwellen und Richtlinien für Zulassen, Begrenzen, Blockieren oder abgestufte Verifizierung anwenden."
+        ]
+      },
+      "permissions": {
+        "eyebrow": "Team- und Zugriffskontrolle",
+        "title": "Jede Person erhält nur die benötigten Berechtigungen",
+        "description": "Verwalten Sie Teamzugriffe über organisationsbezogene Gruppen, seitenbezogene Fähigkeiten und individuelle Ausnahmen.",
+        "items": [
+          "Ansichts-, Erstellungs-, Bearbeitungs-, Lösch- oder Verwaltungsrechte pro Seite festlegen.",
+          "Berechtigungsgruppen passend zu den Aufgaben Ihres Teams erstellen.",
+          "Individuelle Ausnahmen vergeben, wenn Mitglieder andere Rechte als ihre Gruppe benötigen.",
+          "Das Backend prüft die effektiven Berechtigungen für geschützte Aktionen."
+        ]
+      },
+      "reputation": {
+        "eyebrow": "Gerätereputation",
+        "title": "Reputation geht über IP-Adressen hinaus",
+        "description": "Geteilte Netze und Carrier-Grade NAT erschweren IP-only-Entscheidungen. Zero Plus kann Gerätehistorie mit weiteren verfügbaren Sicherheitssignalen kombinieren.",
+        "items": [
+          "Frühere verdächtige Aktivitäten, Bot-Prüfungen und Umgehungsindikatoren als Reputationssignale nutzen.",
+          "Geräte-Fingerprints mit beobachteter Historie korrelieren, statt sich nur auf IPs zu verlassen.",
+          "Teilnehmende Organisationen können anonymisierte Fingerprint-Hashes für gemeinsame Bedrohungsinformationen teilen.",
+          "Roher Kundentraffic und organisationsspezifische Richtlinien bleiben isoliert."
+        ]
+      },
+      "protectionStatus": {
+        "eyebrow": "Sicherheits- und Infrastrukturtransparenz",
+        "title": "Behalten Sie den Zustand Ihrer geschützten Systeme im Blick",
+        "description": "Überwachen Sie Anwendungssicherheit und Origin-Infrastruktur im Dashboard mit Echtzeit-Updates für unterstützte Ereignisse.",
+        "items": [
+          "Serververbindung, Agent-Heartbeat, Tunnelstatus und Origin-Zustand prüfen.",
+          "Vom Agent gemeldete CPU-, Speicher-, Festplatten- und Systemlastdaten einsehen.",
+          "Bereitstellung, Training, Bereitschaft und gemeldete Fehler des KI-Modells verfolgen.",
+          "Sicherheitsereignisse, Anfrageergebnisse und gespeicherte Infrastrukturhistorie prüfen, sofern verfügbar."
+        ]
+      }
     }
   },
   "about": {

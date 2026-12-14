@@ -4,6 +4,7 @@
 // مساحة أكبر، عناصر أقل، ونصوص في أماكن جديدة. لا رسوم زائدة.
 // ==================================================================
 
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -31,7 +32,16 @@ import { GradientText, Reveal } from './LandingShared'
 import { useInView } from '../../hooks/useInView'
 import GeminiAura from './GeminiAura'
 import Hero3DScene from './Hero3DScene'
-import { DefenseLayers3D, DnsBridge3D, PipelineHelix3D, ShieldVault3D } from './Floating3DShapes'
+import {
+  AnycastBeacon3D,
+  ApplicationCore3D,
+  ComplianceSeal3D,
+  DnsBridge3D,
+  Gyro3DRings,
+  PipelineHelix3D,
+  SignalConvergence3D,
+  SignalTower3D,
+} from './Floating3DShapes'
 import Tilt3DCard from '../../components/ui/Tilt3DCard'
 import MagneticWrapper from '../../components/ui/MagneticButton'
 
@@ -151,7 +161,7 @@ function ProductFrame() {
           <ul className="mt-4 space-y-3">
             {DEMO_ROWS.map((row) => (
               <li key={row.key} className="flex items-center justify-between gap-3">
-                <span className="truncate text-[12px] text-slate-300">
+                <span className="truncate text-sm text-slate-300">
                   {t(`home.demo.rows.${row.key}` as never)}
                 </span>
                 <span
@@ -175,6 +185,55 @@ function ProductFrame() {
 }
 
 // ============================================================
+// Deep-dive product sections with the same restrained 3D language.
+// ============================================================
+type DetailSectionKey = 'requestContext' | 'permissions' | 'reputation' | 'protectionStatus'
+
+function DetailSection({
+  sectionKey,
+  visual,
+  reverse = false,
+}: {
+  sectionKey: DetailSectionKey
+  visual: ReactNode
+  reverse?: boolean
+}) {
+  const { t } = useTranslation('landing')
+
+  return (
+    <section className="border-y border-white/[0.055]">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-16 sm:gap-10 sm:py-20 md:grid-cols-2 md:gap-12 lg:gap-16">
+        <div className={reverse ? 'md:order-2' : 'md:order-1'}>
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-signal-300 sm:text-xs">
+            {t(`home.detailSections.${sectionKey}.eyebrow` as never)}
+          </p>
+          <h2 className="mt-3 font-display text-[28px] font-normal leading-[1.14] text-white sm:text-[36px] lg:text-[40px]">
+            {t(`home.detailSections.${sectionKey}.title` as never)}
+          </h2>
+          <p className="mt-4 text-[15px] leading-[1.85] text-slate-300 sm:text-base">
+            {t(`home.detailSections.${sectionKey}.description` as never)}
+          </p>
+          <ul className="mt-6 space-y-3">
+            {[0, 1, 2, 3].map((item) => (
+              <li key={item} className="flex items-start gap-3 rounded-xl border border-white/[0.07] bg-white/[0.018] px-4 py-3 text-sm leading-relaxed text-slate-300 transition-colors hover:border-white/[0.12] hover:bg-white/[0.03] sm:text-[15px]">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-signal-300" />
+                <span>{t(`home.detailSections.${sectionKey}.items.${item}` as never)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className={reverse ? 'md:order-1' : 'md:order-2'}>
+          <div className="relative mx-auto flex min-h-60 w-full items-center justify-center sm:min-h-72">
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(63,193,209,0.08),transparent_64%)]" />
+            <div className="relative z-10">{visual}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ============================================================
 // Main page
 // ============================================================
 export default function LandingPage() {
@@ -188,52 +247,57 @@ export default function LandingPage() {
 
   return (
     <LandingLayout>
-      {/* ============ HERO — full-width 3D globe pinned at top ============ */}
-      <section className="relative w-full overflow-x-clip pb-20 pt-20 sm:pt-28">
+      {/* ============ FULL-SCREEN HERO ============ */}
+      <section className="relative isolate flex min-h-[100svh] w-full flex-col justify-center overflow-hidden px-5 pb-12 pt-24 sm:px-8 sm:pt-28">
         <Hero3DScene />
         <GeminiAura />
-        <div className="relative z-10 mx-auto max-w-6xl px-6">
-          <div className="mx-auto max-w-3xl text-center">
-          <p className="zp-hero-rise inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-signal-300" />
-            {t('home.hero.eyebrow')}
-          </p>
+        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col items-center text-center">
+          <div className="max-w-6xl">
+            <p className="zp-hero-rise inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-signal-300 sm:text-sm">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-signal-300" />
+              {t('home.hero.eyebrow')}
+            </p>
 
-          <h1 className="zp-hero-rise zp-stagger-1 mt-6 font-display text-[40px] font-normal leading-[1.06] tracking-[-0.04em] text-white sm:text-[56px] xl:text-[64px]">
-            {t('home.hero.titleLine')}{' '}
-            <GradientText>{t('home.hero.titleHighlight')}</GradientText>
-          </h1>
+            <h1 className="zp-hero-rise zp-stagger-1 mx-auto mt-6 max-w-6xl font-display text-[clamp(2.75rem,5.2vw,5.25rem)] font-normal leading-[1.08] tracking-[-0.035em] text-white">
+              {t('home.hero.titleLine')}{' '}
+              <GradientText>{t('home.hero.titleHighlight')}</GradientText>
+            </h1>
 
-          <p className="zp-hero-rise zp-stagger-2 mx-auto mt-6 max-w-xl text-[14px] leading-[1.8] text-slate-400">
-            {t('home.hero.description')}
-          </p>
+            <p className="zp-hero-rise zp-stagger-2 mx-auto mt-6 max-w-3xl text-base leading-[1.85] text-slate-300 sm:text-lg">
+              {t('home.hero.description')}
+            </p>
 
-          <div className="zp-hero-rise zp-stagger-3 mt-9 flex flex-wrap items-center justify-center gap-3">
-            <MagneticWrapper>
-              <Link
-                to={ctaTo}
-                className="group flex items-center gap-2 rounded-lg bg-signal-400 px-6 py-3.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-signal-500"
-              >
-                {ctaLabel}
-                <ArrowRight className="h-4 w-4 transition-transform rtl:rotate-180 ltr:group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
-              </Link>
-            </MagneticWrapper>
-            <Link
-              to={`${landingPath(lng)}#platform`}
-              className="group flex items-center gap-2 rounded-lg border border-white/[0.1] px-6 py-3.5 text-[12.5px] font-medium text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.04]"
-            >
-              {t('home.hero.learnMore')}
-              <ArrowUpRight className="h-4 w-4 text-slate-500 transition-colors group-hover:text-signal-300" />
-            </Link>
+            <div className="zp-hero-rise zp-stagger-3 mt-9 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+              <MagneticWrapper>
+                <Link
+                  to={ctaTo}
+                  className="group flex items-center gap-2 rounded-lg bg-signal-400 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-signal-500 sm:px-7 sm:text-base"
+                >
+                  {ctaLabel}
+                  <ArrowRight className="h-4 w-4 transition-transform rtl:rotate-180 ltr:group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
+                </Link>
+              </MagneticWrapper>
+              <MagneticWrapper>
+                <Link
+                  to={`${landingPath(lng)}#platform`}
+                  className="group flex items-center gap-2 rounded-lg border border-white/[0.14] px-6 py-3.5 text-sm font-medium text-slate-100 transition-colors hover:border-white/25 hover:bg-white/[0.05] sm:px-7 sm:text-base"
+                >
+                  {t('home.hero.learnMore')}
+                  <ArrowUpRight className="h-4 w-4 text-slate-400 transition-[color,transform] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-signal-300" />
+                </Link>
+              </MagneticWrapper>
+            </div>
           </div>
         </div>
+      </section>
 
-          <Reveal className="relative z-10 mx-auto mt-16 max-w-5xl">
-            <Tilt3DCard maxTilt={5} className="rounded-2xl">
-              <ProductFrame />
-            </Tilt3DCard>
-          </Reveal>
-        </div>
+      {/* Dashboard preview follows the full-screen hero */}
+      <section className="border-y border-white/[0.06] px-5 py-12 sm:px-8 sm:py-16">
+        <Reveal className="mx-auto max-w-5xl">
+          <Tilt3DCard maxTilt={4} className="rounded-2xl">
+            <ProductFrame />
+          </Tilt3DCard>
+        </Reveal>
       </section>
 
       {/* ============ VALUE PROPOSITIONS ============ */}
@@ -247,7 +311,7 @@ export default function LandingPage() {
               <h2 className="mt-3 font-display text-[28px] font-normal leading-[1.12] text-white sm:text-[34px]">
                 {t('home.valueProps.title')}
               </h2>
-              <p className="mt-3 text-[13px] leading-[1.8] text-slate-400">
+              <p className="mt-3 text-[15px] leading-[1.8] text-slate-400">
                 {t('home.valueProps.description')}
               </p>
             </div>
@@ -257,7 +321,7 @@ export default function LandingPage() {
               <Reveal key={key} delay={i * 45}>
                 <div className="flex h-full items-start gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
                   <Icon className="mt-0.5 h-4 w-4 shrink-0 text-signal-300" />
-                  <p className="text-[12.5px] leading-relaxed text-slate-300">
+                  <p className="text-sm leading-relaxed text-slate-300">
                     {t(`home.valueProps.items.${key}` as never)}
                   </p>
                 </div>
@@ -282,11 +346,11 @@ export default function LandingPage() {
             <h2 className="mt-4 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.03em] text-white sm:text-[42px]">
               {t('home.features.title')}
             </h2>
-            <p className="mt-4 max-w-sm text-[13px] leading-[1.8] text-slate-400">
+            <p className="mt-4 max-w-sm text-[15px] leading-[1.8] text-slate-400">
               {t('home.features.description')}
             </p>
             <div className="mt-8 flex justify-center lg:justify-start">
-              <DefenseLayers3D size={280} />
+              <SignalConvergence3D size={260} />
             </div>
           </div>
 
@@ -300,7 +364,7 @@ export default function LandingPage() {
                       <h3 className="font-display text-[16px] font-normal text-white">
                         {t(`home.features.items.${key}.title` as never)}
                       </h3>
-                      <p className="mt-1.5 max-w-xl text-[12.5px] leading-relaxed text-slate-400">
+                      <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-slate-400">
                         {t(`home.features.items.${key}.desc` as never)}
                       </p>
                     </div>
@@ -311,6 +375,32 @@ export default function LandingPage() {
           </ul>
         </div>
       </section>
+
+      {/* ============ REQUEST CONTEXT ============ */}
+      <DetailSection
+        sectionKey="requestContext"
+        visual={<SignalTower3D size={210} />}
+      />
+
+      {/* ============ TEAM PERMISSIONS ============ */}
+      <DetailSection
+        sectionKey="permissions"
+        visual={<ComplianceSeal3D size={198} />}
+        reverse
+      />
+
+      {/* ============ DEVICE REPUTATION ============ */}
+      <DetailSection
+        sectionKey="reputation"
+        visual={<AnycastBeacon3D size={210} />}
+      />
+
+      {/* ============ PROTECTION STATUS ============ */}
+      <DetailSection
+        sectionKey="protectionStatus"
+        visual={<Gyro3DRings size={198} />}
+        reverse
+      />
 
       {/* ============ PROBLEMS WE SOLVE ============ */}
       <section className="border-y border-white/[0.06] bg-white/[0.01]">
@@ -323,7 +413,7 @@ export default function LandingPage() {
               <h2 className="mt-3 font-display text-[28px] font-normal leading-[1.12] text-white sm:text-[36px]">
                 {t('home.problem.title')}
               </h2>
-              <p className="mt-4 text-[13px] leading-[1.8] text-slate-400">
+              <p className="mt-4 text-[15px] leading-[1.8] text-slate-400">
                 {t('home.problem.description')}
               </p>
             </div>
@@ -332,10 +422,10 @@ export default function LandingPage() {
             {PROBLEMS.map((key, i) => (
               <Reveal key={key} delay={(i % 3) * 55}>
                 <li className="h-full rounded-xl border border-white/[0.07] bg-ink-900/80 p-5">
-                  <h3 className="text-[14px] font-semibold text-white">
+                  <h3 className="text-base font-semibold text-white">
                     {t(`home.problem.items.${key}.title` as never)}
                   </h3>
-                  <p className="mt-2 text-[12px] leading-relaxed text-slate-400">
+                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
                     {t(`home.problem.items.${key}.description` as never)}
                   </p>
                 </li>
@@ -369,7 +459,7 @@ export default function LandingPage() {
                   key={row.key}
                   className="flex items-center justify-between gap-4 px-6 py-4 sm:px-8"
                 >
-                  <span className="truncate text-[13px] text-slate-300">
+                  <span className="truncate text-[15px] text-slate-300">
                     {t(`home.demo.rows.${row.key}` as never)}
                   </span>
                   <span
@@ -398,7 +488,7 @@ export default function LandingPage() {
               <h2 className="mt-3 font-display text-[30px] font-normal leading-[1.1] tracking-[-0.03em] text-white sm:text-[38px]">
                 {t('home.pipeline.title')}
               </h2>
-              <p className="mt-4 text-[13px] leading-[1.8] text-slate-400">
+              <p className="mt-4 text-[15px] leading-[1.8] text-slate-400">
                 {t('home.pipeline.description')}
               </p>
             </div>
@@ -415,10 +505,10 @@ export default function LandingPage() {
                     <span className="font-mono text-[10px] tabular-nums text-signal-300/75">
                       {String(i + 1).padStart(2, '0')}
                     </span>
-                    <h3 className="mt-2 font-display text-[14px] font-normal text-white">
+                    <h3 className="mt-2 font-display text-base font-normal text-white">
                       {t(`home.pipeline.stages.${key}.title` as never)}
                     </h3>
-                    <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-400">
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
                       {t(`home.pipeline.stages.${key}.description` as never)}
                     </p>
                   </div>
@@ -455,10 +545,10 @@ export default function LandingPage() {
                       <span className="font-mono text-[10px] tabular-nums text-signal-300/75">
                         {String(i + 1).padStart(2, '0')}
                       </span>
-                      <h3 className="mt-2 font-display text-[14px] font-normal text-white">
+                      <h3 className="mt-2 font-display text-base font-normal text-white">
                         {t(`home.steps.items.${key}.title` as never)}
                       </h3>
-                      <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-400">
+                      <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
                         {t(`home.steps.items.${key}.desc` as never)}
                       </p>
                     </div>
@@ -474,30 +564,33 @@ export default function LandingPage() {
       <section className="mx-auto max-w-4xl px-6 py-24 text-center">
         <Reveal>
           <div className="mx-auto mb-6 flex justify-center">
-            <ShieldVault3D size={114} />
+            <ApplicationCore3D size={300} />
           </div>
           <h2 className="font-display text-[32px] font-normal leading-[1.1] tracking-[-0.03em] text-white sm:text-[44px]">
             {t('home.cta.title')}
           </h2>
-          <p className="mx-auto mt-4 max-w-lg text-[13px] leading-[1.8] text-slate-400">
+          <p className="mx-auto mt-4 max-w-lg text-[15px] leading-[1.8] text-slate-400">
             {t('home.cta.description')}
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <MagneticWrapper>
               <Link
                 to={ctaTo}
-                className="group flex items-center gap-2 rounded-lg bg-signal-400 px-6 py-3.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-signal-500"
+                className="group flex items-center gap-2 rounded-lg bg-signal-400 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-signal-500"
               >
                 {ctaLabel}
                 <ArrowRight className="h-4 w-4 transition-transform rtl:rotate-180 ltr:group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
               </Link>
             </MagneticWrapper>
-            <Link
-              to={landingPath(lng, 'contact')}
-              className="rounded-lg border border-white/[0.12] px-6 py-3.5 text-[12.5px] font-medium text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.04]"
-            >
-              {t('home.cta.contact')}
-            </Link>
+            <MagneticWrapper>
+              <Link
+                to={landingPath(lng, 'contact')}
+                className="group flex items-center gap-2 rounded-lg border border-white/[0.12] px-6 py-3.5 text-sm font-medium text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.04]"
+              >
+                {t('home.cta.contact')}
+                <ArrowUpRight className="h-4 w-4 text-slate-400 transition-[color,transform] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-signal-300" />
+              </Link>
+            </MagneticWrapper>
           </div>
         </Reveal>
       </section>

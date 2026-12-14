@@ -125,7 +125,7 @@ export default function Hero3DScene({ fullPage = false }: { fullPage?: boolean }
       ctx.clearRect(0, 0, w, h)
 
       const cx = w * 0.5
-      const cy = fullPage ? h * 0.44 : Math.min(h * 0.4, 310)
+      const cy = fullPage ? h * 0.44 : Math.min(h * 0.47, 350)
       const baseRadius = fullPage ? Math.min(w * 0.24, h * 0.34, 290) : Math.min(w * 0.27, 250)
 
       // 1. Subtle 3D Perspective Floor Grid
@@ -294,7 +294,7 @@ export default function Hero3DScene({ fullPage = false }: { fullPage?: boolean }
       className={
         fullPage
           ? 'pointer-events-none fixed inset-0 z-0 overflow-hidden'
-          : 'pointer-events-none absolute inset-x-0 -top-16 h-[740px] overflow-hidden sm:h-[820px]'
+          : 'pointer-events-none absolute inset-x-0 -top-8 h-[740px] overflow-hidden sm:h-[820px]'
       }
     >
       <canvas
@@ -304,10 +304,10 @@ export default function Hero3DScene({ fullPage = false }: { fullPage?: boolean }
           opacity: fullPage ? 0.85 : 1,
           maskImage: fullPage
             ? 'radial-gradient(ellipse 95% 90% at 50% 45%, black 35%, transparent 100%)'
-            : 'radial-gradient(ellipse 88% 82% at 50% 42%, black 42%, transparent 98%)',
+            : 'radial-gradient(ellipse 88% 82% at 50% 48%, black 42%, transparent 98%)',
           WebkitMaskImage: fullPage
             ? 'radial-gradient(ellipse 95% 90% at 50% 45%, black 35%, transparent 100%)'
-            : 'radial-gradient(ellipse 88% 82% at 50% 42%, black 42%, transparent 98%)',
+            : 'radial-gradient(ellipse 88% 82% at 50% 48%, black 42%, transparent 98%)',
         }}
       />
     </div>

@@ -208,6 +208,52 @@
       "reload": "Reload",
       "expand": "Expand",
       "collapse": "Collapse"
+    },
+    "detailSections": {
+      "requestContext": {
+        "eyebrow": "Beyond the request itself",
+        "title": "Security decisions use context—not a single signal",
+        "description": "The gateway evaluates available request and device signals together. The Risk Engine calculates a score, while your organization policy determines the action.",
+        "items": [
+          "Combine IP and ASN reputation with device history and fingerprint signals.",
+          "Evaluate request velocity and TLS fingerprints such as JA4 where available.",
+          "Include organization-specific AI anomaly results and optional behavioral signals when enabled and available.",
+          "Apply configured thresholds and policies to allow, rate-limit, block, or request graduated verification."
+        ]
+      },
+      "permissions": {
+        "eyebrow": "Team and access control",
+        "title": "Give every person only the access they need",
+        "description": "Manage team access through organization-scoped groups, page-level capabilities, and individual permission overrides.",
+        "items": [
+          "Assign view, create, edit, delete, or manage capabilities by page.",
+          "Create permission groups that reflect your team responsibilities.",
+          "Use individual overrides when a member needs different access from their group.",
+          "The backend evaluates effective permissions for protected actions."
+        ]
+      },
+      "reputation": {
+        "eyebrow": "Device reputation",
+        "title": "Reputation that goes beyond IP addresses",
+        "description": "Shared networks and Carrier-Grade NAT make IP-only decisions difficult. Zero Plus can combine device-level history with other available security signals.",
+        "items": [
+          "Use prior suspicious activity, bot checks, and evasion indicators as reputation signals.",
+          "Correlate device fingerprints with observed history instead of relying on IP alone.",
+          "Participating organizations can share anonymized fingerprint hashes for collective threat intelligence.",
+          "Raw customer traffic and organization-specific policies remain isolated."
+        ]
+      },
+      "protectionStatus": {
+        "eyebrow": "Security and infrastructure visibility",
+        "title": "Know the status of what you protect",
+        "description": "Review application security and origin infrastructure from the dashboard, with real-time updates for supported events.",
+        "items": [
+          "See server connectivity, agent heartbeat, tunnel status, and origin health.",
+          "Review reported CPU, memory, disk, and system load information from the agent.",
+          "Follow AI model provisioning, training, readiness, and reported errors.",
+          "Inspect security events, request outcomes, and persisted infrastructure history where available."
+        ]
+      }
     }
   },
   "about": {
