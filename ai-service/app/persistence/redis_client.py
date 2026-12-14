@@ -417,6 +417,7 @@ class RedisClient:
             "attempts": attempts,
             "stage": data.get("stage"),
             "error": data.get("error"),
+            "size": data.get("size"),
         }
 
     def set_provisioning_state(
@@ -426,20 +427,24 @@ class RedisClient:
         *,
         stage: Optional[str] = None,
         error: Optional[str] = None,
+        size: Optional[str] = None,
     ) -> bool:
         """
         Set the provisioning state for an org.
-        Preserves the existing attempt count; clears any previous error unless
-        the new status is FAILED.
+        Preserves the existing attempt count and size; clears any previous error
+        unless the new status is FAILED.
         """
         status_val = status.value if isinstance(status, ProvisioningStatus) else str(status)
         existing = self.get_provisioning_state(org_id) or {}
+        resolved_size = size if size is not None else existing.get("size")
         state = {
             "status": status_val,
             "updated_at": time.time(),
             "attempts": existing.get("attempts", 0),
             "stage": stage if stage is not None else existing.get("stage"),
         }
+        if resolved_size:
+            state["size"] = resolved_size
         if status_val == ProvisioningStatus.FAILED.value:
             state["error"] = error if error is not None else existing.get("error")
         else:

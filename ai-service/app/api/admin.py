@@ -222,7 +222,7 @@ async def provision_org(
             org_id=org_id,
             status="ready",
             message="Organization model is already provisioned and ready",
-            size=size,
+            size=_org_size_profile(org_id, size),
         )
 
     # Case 2: A worker is genuinely running for this org
@@ -315,25 +315,42 @@ async def provisioning_status(
 
     trained_at = index.get("trained_at")
     training_source = index.get("training_source")
+    index_size = str(index.get("size_profile") or "").strip().lower()
+    state_size = str((state or {}).get("size") or "").strip().lower()
+    resolved_size = (
+        index_size
+        if index_size in _VALID_SIZES
+        else (state_size if state_size in _VALID_SIZES else None)
+    )
 
     if state is None:
         return StatusResponse(
             org_id=org_id,
             status="not_started",
             model_ready=model_ready,
+            size=resolved_size,
             model_version=model_version,
             trained_at=trained_at if isinstance(trained_at, (int, float)) else None,
             training_source=training_source if isinstance(training_source, str) else None,
         )
 
+    normalized_status = _normalize_status(state.get("status"))
+    error_value = state.get("error")
+    stage_value = state.get("stage")
+    if normalized_status == ProvisioningStatus.READY.value and not model_ready:
+        normalized_status = ProvisioningStatus.FAILED.value
+        stage_value = "failed"
+        error_value = error_value or "provisioned model artifacts are missing or invalid"
+
     return StatusResponse(
         org_id=org_id,
-        status=_normalize_status(state.get("status")),
+        status=normalized_status,
         model_ready=model_ready,
+        size=resolved_size,
         attempts=state.get("attempts", 0),
         updated_at=state.get("updated_at"),
-        error=state.get("error"),
-        stage=state.get("stage"),
+        error=error_value,
+        stage=stage_value,
         model_version=model_version,
         trained_at=trained_at if isinstance(trained_at, (int, float)) else None,
         training_source=training_source if isinstance(training_source, str) else None,
@@ -371,9 +388,9 @@ async def active_provisioning(
     org_ids: list[str] = []
     cursor = 0
     while True:
-        cursor, keys = client.scan(cursor, match="zp:prov:state:*", count=100)
+        cursor, keys = client.scan(cursor, match="zp:prov:lock:*", count=100)
         for key in keys:
-            org_id = str(key)[len("zp:prov:state:"):]
+            org_id = str(key)[len("zp:prov:lock:"):]
             if org_id and _provisioning_active(org_id):
                 org_ids.append(org_id)
         if cursor == 0:

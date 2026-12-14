@@ -334,6 +334,35 @@ describe('Step 76 — decideAiModelSweep', () => {
     assert.equal(decision.action, 'set_ready')
   })
 
+  test('ready with model_ready=false never produces READY', () => {
+    const decision = decideAiModelSweep({
+      ...base,
+      dbStatus: 'TRAINING',
+      ai: aiResponse({ status: 'ready', modelReady: false }),
+    })
+    assert.equal(decision.action, 'set_failed')
+    assert.equal(decision.action === 'set_failed' && decision.reason, 'ai_ready_without_model')
+  })
+
+  test('READY with status=ready and model_ready=false fails once stale', () => {
+    const fresh = decideAiModelSweep({
+      ...base,
+      dbStatus: 'READY',
+      readyAt: new Date('2025-12-01T00:00:00.000Z'),
+      ai: aiResponse({ status: 'ready', modelReady: false }),
+    })
+    assert.equal(fresh.action, 'none')
+
+    const stale = decideAiModelSweep({
+      ...base,
+      dbStatus: 'READY',
+      readyAt: new Date('2025-12-01T00:00:00.000Z'),
+      requestedAt: new Date('2025-12-01T00:00:00.000Z'),
+      ai: aiResponse({ status: 'ready', modelReady: false }),
+    })
+    assert.equal(stale.action, 'set_failed')
+  })
+
   test('model_ready with no provisioning state produces READY', () => {
     for (const status of ['not_started', 'none'] as const) {
       const decision = decideAiModelSweep({
@@ -741,7 +770,9 @@ describe('Step 76 — sweepAiModelStatus', () => {
     const row = org({ aiModelStatus: 'TRAINING', aiModelReadyAt: existing })
     const db = createFakePrisma([row])
     const { log } = createLogger()
-    const { client } = createClient(() => aiResponse({ status: 'ready' }))
+    const { client } = createClient(() =>
+      aiResponse({ status: 'ready', modelReady: true }),
+    )
 
     await sweepAiModelStatus(sweepOptions(db, log, client))
 
@@ -904,10 +935,11 @@ describe('Step 76 — sweepAiModelStatus', () => {
     assert.equal(row.aiModelAttempts, 2)
   })
 
-  test('a failed retry request is recorded without throwing', async () => {
+  test('a failed retry request is recorded without throwing and emits the retry error', async () => {
     const row = org({ aiModelStatus: 'TRAINING', aiModelAttempts: 1 })
     const db = createFakePrisma([row])
     const { log } = createLogger()
+    const events: Array<Record<string, unknown>> = []
     const { client } = createClient(
       () => aiResponse({ status: 'failed', error: 'worker crashed' }),
       async () => {
@@ -915,12 +947,20 @@ describe('Step 76 — sweepAiModelStatus', () => {
       },
     )
 
-    const result = await sweepAiModelStatus(sweepOptions(db, log, client))
+    const result = await sweepAiModelStatus(
+      sweepOptions(db, log, client, {
+        onStatusChange: (payload: Record<string, unknown>) => events.push(payload),
+      }),
+    )
 
     assert.equal(result.updated, 1)
     assert.equal(result.retried, 0)
     assert.equal(row.aiModelStatus, 'FAILED')
     assert.match(row.aiModelLastError ?? '', /AI_CONNECTION_ERROR/)
+    assert.equal(events.length, 3)
+    assert.equal(events[1]?.status, 'PENDING')
+    assert.equal(events[2]?.status, 'FAILED')
+    assert.match(String(events[2]?.error), /AI_CONNECTION_ERROR/)
   })
 
   test('an uncertain retry outcome keeps the organization PENDING', async () => {
@@ -986,7 +1026,7 @@ describe('Step 76 — sweepAiModelStatus', () => {
     const db = createFakePrisma(rows)
     const { log } = createLogger()
     const { client, statusCalls } = createClient((orgId) => {
-      if (orgId === 'org-ready') return aiResponse({ status: 'ready' })
+      if (orgId === 'org-ready') return aiResponse({ status: 'ready', modelReady: true })
       if (orgId === 'org-failed') return aiResponse({ status: 'failed', error: 'boom' })
       return aiResponse({ status: 'accepted' })
     })
@@ -1160,6 +1200,48 @@ describe('Step 76 — sweepAiModelStatus', () => {
     )
   })
 
+  test('a 404 on active-run lookup degrades safely without failing the sweep', async () => {
+    const row = org({ aiModelStatus: 'PENDING', aiModelRequestedAt: FRESH_REQUESTED_AT })
+    const db = createFakePrisma([row])
+    const { log, warns } = createLogger()
+    const { client } = createClient(
+      () => aiResponse({ status: 'ready', modelReady: true }),
+      undefined,
+      async () => {
+        throw new AIClientError(
+          'AI_NOT_FOUND',
+          'AI service resource not found (404) on /admin/provision/active',
+          { statusCode: 404, retryable: false },
+        )
+      },
+    )
+
+    const result = await sweepAiModelStatus(sweepOptions(db, log, client))
+
+    assert.equal(result.updated, 1)
+    assert.equal(row.aiModelStatus, 'READY')
+    assert.ok(
+      warns.some((entry) =>
+        entry.msg.includes('/admin/provision/active is not available'),
+      ),
+    )
+  })
+
+  test('missing organization in active-run list is ignored safely', async () => {
+    const db = createFakePrisma([])
+    const { log } = createLogger()
+    const { client, statusCalls } = createClient(
+      () => aiResponse({ status: 'training' }),
+      undefined,
+      async () => ['deleted-org'],
+    )
+
+    const result = await sweepAiModelStatus(sweepOptions(db, log, client))
+
+    assert.equal(result.examined, 0)
+    assert.equal(statusCalls.length, 0)
+  })
+
   test('an active-run lookup failure leaves the normal sweep working', async () => {
     const row = org({ aiModelStatus: 'PENDING', aiModelRequestedAt: FRESH_REQUESTED_AT })
     const db = createFakePrisma([row])
@@ -1210,7 +1292,9 @@ describe('Step 76 — sweepAiModelStatus', () => {
     const rows = [org({ id: 'org-1' }), org({ id: 'org-2' })]
     const db = createFakePrisma(rows)
     const { log } = createLogger()
-    const { client } = createClient(() => aiResponse({ status: 'ready' }))
+    const { client } = createClient(() =>
+      aiResponse({ status: 'ready', modelReady: true }),
+    )
 
     const original = db.prisma.organization.updateMany
     ;(db.prisma.organization as { updateMany: unknown }).updateMany =
@@ -1396,5 +1480,41 @@ describe('Step 76 — startAiModelSweeper', () => {
 
     assert.ok(calls >= 2, `expected repeated cycles, saw ${calls}`)
     assert.ok(warns.length >= 1)
+  })
+
+  test('temporary database ETIMEDOUT on findMany does not stop future sweeps', async () => {
+    const row = org({ aiModelStatus: 'PENDING', aiModelRequestedAt: FRESH_REQUESTED_AT })
+    const db = createFakePrisma([row])
+    const { fastify, warns } = createFakeFastify(db)
+    const { client } = createClient(() =>
+      aiResponse({ status: 'ready', modelReady: true }),
+    )
+
+    let dbCalls = 0
+    const origFindMany = db.prisma.organization.findMany
+    ;(db.prisma.organization as { findMany: unknown }).findMany = async (
+      args: FindManyArgs,
+    ) => {
+      dbCalls++
+      if (dbCalls === 1) {
+        throw Object.assign(new Error('connect ETIMEDOUT'), { code: 'ETIMEDOUT' })
+      }
+      return origFindMany(args)
+    }
+
+    const handle = startAiModelSweeper(fastify, {
+      config: enabledConfig({ intervalMs: 5 }),
+      client,
+    })
+
+    const deadline = Date.now() + 2_000
+    while (Date.now() < deadline && row.aiModelStatus !== 'READY') {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    await handle.stop()
+
+    assert.ok(dbCalls >= 2, `expected sweeper to recover after ETIMEDOUT, saw ${dbCalls}`)
+    assert.equal(row.aiModelStatus, 'READY')
+    assert.ok(warns.some((entry) => entry.msg.includes('could not read organizations')))
   })
 })

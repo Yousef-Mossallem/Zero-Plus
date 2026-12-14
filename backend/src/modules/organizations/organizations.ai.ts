@@ -78,6 +78,7 @@ export interface EnsureOrganizationAIModelResult {
 export type OrganizationAiStatusListener = (
   organizationId: string,
   status: AIModelStatus,
+  error?: string | null,
 ) => void
 
 export interface EnsureOrganizationAIModelOptions {
@@ -98,15 +99,16 @@ function notifyStatusChange(
   organizationId: string,
   status: AIModelStatus,
   log: FastifyBaseLogger,
+  error?: string | null,
 ): void {
   if (!listener) return
 
   try {
-    listener(organizationId, status)
-  } catch (error) {
+    listener(organizationId, status, error)
+  } catch (err) {
     // المستمع ما يقدرش يكسر دورة حياة التجهيز
     log.warn(
-      { err: error, organizationId },
+      { err, organizationId },
       'Organization AI status listener failed',
     )
   }
@@ -286,7 +288,13 @@ export async function ensureOrganizationAIModel(
 
       // ما نبلّغش بـ FAILED إلا لو كتابتنا هي اللي عدّلت الصف فعلًا
       if (rollback.count === 1) {
-        notifyStatusChange(options.onStatusChange, organizationId, 'FAILED', log)
+        notifyStatusChange(
+          options.onStatusChange,
+          organizationId,
+          'FAILED',
+          log,
+          message,
+        )
       }
 
       return {

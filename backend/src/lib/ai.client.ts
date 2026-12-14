@@ -74,6 +74,14 @@ export interface AIProvisioningStatusResponse {
   trainingSource: string | null
 }
 
+export type AIRetrainStatus = 'accepted' | 'already_training'
+
+export interface AIRetrainResponse {
+  orgId: string
+  status: AIRetrainStatus
+  message: string
+}
+
 export interface AIClientOptions {
   baseUrl?: string
   adminKey?: string
@@ -100,6 +108,11 @@ const KNOWN_STATUSES: ReadonlySet<string> = new Set<AIProvisioningStatus>([
   'ready',
   'failed',
   'unknown',
+])
+
+const KNOWN_RETRAIN_STATUSES: ReadonlySet<string> = new Set<AIRetrainStatus>([
+  'accepted',
+  'already_training',
 ])
 
 const KNOWN_SIZES: ReadonlySet<string> = new Set<AIModelSize>([
@@ -520,6 +533,55 @@ export class AIClient {
       modelVersion: parseModelVersion(raw.model_version),
       trainedAt: parseEpochSeconds(raw.trained_at),
       trainingSource: parseTrainingSource(raw.training_source),
+    }
+  }
+
+  /**
+   * Request manual retraining for an organization's existing model.
+   */
+  async requestRetraining(
+    orgId: string,
+    size?: AIModelSize,
+  ): Promise<AIRetrainResponse> {
+    const id = assertOrgId(orgId)
+    const validSize = assertSize(size)
+    const query = validSize ? `?size=${encodeURIComponent(validSize)}` : ''
+    const path = `/admin/retrain/${encodeURIComponent(id)}${query}`
+
+    const raw = asRecord(await this.requestJson('POST', path))
+
+    if (!raw) {
+      throw new AIClientError(
+        'AI_INVALID_RESPONSE',
+        `AI service returned an unexpected response body on ${path}`,
+        { retryable: false },
+      )
+    }
+
+    const responseOrgId = parseOrgId(raw.org_id, path)
+    if (responseOrgId !== id) {
+      throw new AIClientError(
+        'AI_INVALID_RESPONSE',
+        `AI service responded for a different organization on ${path}`,
+        { retryable: false },
+      )
+    }
+
+    if (
+      typeof raw.status !== 'string' ||
+      !KNOWN_RETRAIN_STATUSES.has(raw.status)
+    ) {
+      throw new AIClientError(
+        'AI_INVALID_RESPONSE',
+        `AI service returned an unexpected retraining status on ${path}`,
+        { retryable: false },
+      )
+    }
+
+    return {
+      orgId: responseOrgId,
+      status: raw.status as AIRetrainStatus,
+      message: typeof raw.message === 'string' ? raw.message : '',
     }
   }
 

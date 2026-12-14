@@ -282,10 +282,21 @@ export function decideAiModelSweep(
   // منظمة جاهزة في الـ DB: أي حالة تخص إعادة تدريب شغّالة من الـ AI service.
   if (dbStatus === 'READY') {
     if (
-      aiStatus === 'ready' ||
-      ((aiStatus === 'not_started' || aiStatus === 'none') && ai.modelReady)
+      (aiStatus === 'ready' ||
+        aiStatus === 'not_started' ||
+        aiStatus === 'none') &&
+      ai.modelReady
     ) {
       return { action: 'none', reason: 'already_ready' }
+    }
+
+    if (aiStatus === 'ready' && !ai.modelReady) {
+      return isStale
+        ? failOrProtect(
+            'ready_without_model',
+            'AI service reported ready without a valid model',
+          )
+        : { action: 'none', reason: 'ready_without_model_not_stale' }
     }
 
     if (inFlight) {
@@ -307,7 +318,13 @@ export function decideAiModelSweep(
   }
 
   if (aiStatus === 'ready') {
-    return { action: 'set_ready', reason: 'ai_status_ready' }
+    if (ai.modelReady) {
+      return { action: 'set_ready', reason: 'ai_status_ready' }
+    }
+    return failOrProtect(
+      'ai_ready_without_model',
+      'AI service reported ready without a valid model',
+    )
   }
 
   // Redis state ممكن يكون انتهى والموديل نفسه موجود على القرص.
@@ -466,6 +483,13 @@ async function readActiveOrganizationIds(
     }
     return unique
   } catch (error) {
+    if (error instanceof AIClientError && error.code === 'AI_NOT_FOUND') {
+      log.warn(
+        { code: error.code, statusCode: error.statusCode },
+        'AI model sweep could not read organizations with an active AI run; endpoint /admin/provision/active is not available on AI service',
+      )
+      return []
+    }
     log.warn(
       { err: error },
       'AI model sweep could not read organizations with an active AI run',
@@ -754,13 +778,13 @@ export async function sweepAiModelStatus(
         log,
         trigger: RETRY_TRIGGER,
         client,
-        onStatusChange: (organizationId, status) => {
+        onStatusChange: (_organizationId, status, retryError) => {
           emitStatusChange(
             buildStatusEvent(
               organization,
               status,
               aiResponse,
-              status === 'FAILED' ? decision.error : null,
+              status === 'FAILED' ? (retryError ?? decision.error) : null,
               now,
             ),
           )

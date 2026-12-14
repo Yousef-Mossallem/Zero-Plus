@@ -867,10 +867,25 @@ def _service_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
-def _reap_worker(process, pid: int) -> None:
-    """Wait for a detached worker so it is untracked and never left as a zombie."""
+_dispatch_lock = threading.Lock()
+
+
+def _reap_worker(
+    process,
+    pid: int,
+    *,
+    org_id: Optional[str] = None,
+    token: Optional[str] = None,
+) -> None:
+    """Wait for a detached worker so it is untracked and never left as a zombie.
+
+    If the worker exits non-zero (or crashed) while still holding its Redis
+    provisioning lock, release the lock and mark the run failed so the
+    organization does not remain stuck until the lock TTL expires.
+    """
+    returncode = None
     try:
-        process.wait()
+        returncode = process.wait()
     except Exception:
         pass
     try:
@@ -878,6 +893,24 @@ def _reap_worker(process, pid: int) -> None:
         untrack_worker(pid)
     except Exception:
         pass
+
+    if org_id and token and returncode not in (None, 0):
+        try:
+            from app.persistence.redis_client import get_redis, ProvisioningStatus
+
+            redis = get_redis()
+            if redis.available and redis.owns_provisioning_lock(org_id, token):
+                state = redis.get_provisioning_state(org_id) or {}
+                if state.get("status") in _active_statuses():
+                    redis.set_provisioning_state(
+                        org_id,
+                        ProvisioningStatus.FAILED,
+                        stage="failed",
+                        error=f"provisioning worker exited unexpectedly (code {returncode})",
+                    )
+                redis.release_provisioning_lock(org_id, token)
+        except Exception as exc:
+            logger.warning("Worker cleanup failed org=%s pid=%s: %s", org_id, pid, exc)
 
 
 def trigger_provisioning_async(
@@ -911,35 +944,45 @@ def trigger_provisioning_async(
         logger.warning("Redis unavailable — cannot start provisioning org=%s", org_id)
         return ProvisioningDispatch(False, DISPATCH_REDIS_UNAVAILABLE)
 
-    active_statuses = _active_statuses()
-    state = redis.get_provisioning_state(org_id) or {}
-    status = state.get("status", "")
-
-    if redis.provisioning_lock_held(org_id):
-        if status in active_statuses:
-            logger.info("Provisioning already running org=%s status=%s", org_id, status)
-            return ProvisioningDispatch(False, DISPATCH_ALREADY_RUNNING, status=status)
-        logger.warning("Clearing orphaned provisioning lock org=%s status=%s", org_id, status)
-        redis.delete(f"zp:prov:lock:{org_id}")
-
-    max_concurrent = getattr(settings, "max_concurrent_training", 1)
-    active_count = _count_active_training_locks(redis)
-    if active_count >= max_concurrent:
-        logger.info("At training capacity (%s/%s), cannot start org=%s",
-                   active_count, max_concurrent, org_id)
-        return ProvisioningDispatch(False, DISPATCH_AT_CAPACITY, status=status or None)
-
-    redis.set_provisioning_state(org_id, ProvisioningStatus.REQUESTED, stage="requested")
-
-    lock_ttl = int(getattr(settings, "max_training_duration_sec", 1800)) + 60
-    token = redis.acquire_provisioning_lock(org_id, ttl_sec=lock_ttl)
-    if token is None:
-        logger.info("Could not acquire provisioning lock org=%s", org_id)
-        return ProvisioningDispatch(False, DISPATCH_ALREADY_RUNNING, status=ProvisioningStatus.REQUESTED.value)
-
-    redis.increment_provisioning_attempts(org_id)
-
     size_profile = resolve_org_size(size, settings).value
+    lock_ttl = int(getattr(settings, "max_training_duration_sec", 1800)) + 60
+
+    with _dispatch_lock:
+        active_statuses = _active_statuses()
+        state = redis.get_provisioning_state(org_id) or {}
+        status = state.get("status", "")
+
+        if redis.provisioning_lock_held(org_id):
+            if status in active_statuses:
+                logger.info("Provisioning already running org=%s status=%s", org_id, status)
+                return ProvisioningDispatch(False, DISPATCH_ALREADY_RUNNING, status=status)
+            logger.warning("Clearing orphaned provisioning lock org=%s status=%s", org_id, status)
+            redis.delete(f"zp:prov:lock:{org_id}")
+
+        max_concurrent = getattr(settings, "max_concurrent_training", 1)
+        active_count = _count_active_training_locks(redis)
+        if active_count >= max_concurrent:
+            logger.info("At training capacity (%s/%s), cannot start org=%s",
+                       active_count, max_concurrent, org_id)
+            return ProvisioningDispatch(False, DISPATCH_AT_CAPACITY, status=status or None)
+
+        token = redis.acquire_provisioning_lock(org_id, ttl_sec=lock_ttl)
+        if token is None:
+            logger.info("Could not acquire provisioning lock org=%s", org_id)
+            latest_status = (redis.get_provisioning_state(org_id) or {}).get("status")
+            return ProvisioningDispatch(
+                False,
+                DISPATCH_ALREADY_RUNNING,
+                status=latest_status or ProvisioningStatus.REQUESTED.value,
+            )
+
+        redis.set_provisioning_state(
+            org_id,
+            ProvisioningStatus.REQUESTED,
+            stage="requested",
+            size=size_profile,
+        )
+        redis.increment_provisioning_attempts(org_id)
     cmd = [
         sys.executable,
         "-m", "app.training.provisioning_worker",
@@ -981,6 +1024,7 @@ def trigger_provisioning_async(
     threading.Thread(
         target=_reap_worker,
         args=(process, process.pid),
+        kwargs={"org_id": org_id, "token": token},
         name=f"provisioning-reaper-{process.pid}",
         daemon=True,
     ).start()

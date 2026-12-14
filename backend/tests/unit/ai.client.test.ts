@@ -363,6 +363,63 @@ describe('AIClient — active provisioning', () => {
   })
 })
 
+describe('AIClient — manual retraining', () => {
+  test('sends POST to /admin/retrain/{org_id} with authentication', async () => {
+    const calls = stubFetch(() =>
+      jsonResponse(
+        {
+          org_id: 'org-1',
+          status: 'accepted',
+          message: 'Retraining has been queued',
+        },
+        202,
+      ),
+    )
+
+    const result = await newClient().requestRetraining('org-1')
+
+    assert.deepEqual(result, {
+      orgId: 'org-1',
+      status: 'accepted',
+      message: 'Retraining has been queued',
+    })
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0]!.method, 'POST')
+    assert.equal(calls[0]!.url, `${BASE_URL}/admin/retrain/org-1`)
+    assert.equal(calls[0]!.headers['X-Admin-Key'], ADMIN_KEY)
+    assert.equal(calls[0]!.body, null)
+  })
+
+  test('passes optional size query parameter and accepts already_training', async () => {
+    const calls = stubFetch(() =>
+      jsonResponse(
+        {
+          org_id: 'org-1',
+          status: 'already_training',
+          message: 'Retraining is already in progress',
+        },
+        202,
+      ),
+    )
+
+    const result = await newClient().requestRetraining('org-1', 'large')
+
+    assert.equal(result.status, 'already_training')
+    assert.equal(calls[0]!.url, `${BASE_URL}/admin/retrain/org-1?size=large`)
+  })
+
+  test('rejects unexpected retraining status values', async () => {
+    stubFetch(() =>
+      jsonResponse({ org_id: 'org-1', status: 'wat', message: 'nope' }, 202),
+    )
+
+    const err = await expectError(() => newClient().requestRetraining('org-1'))
+
+    assert.equal(err.code, 'AI_INVALID_RESPONSE')
+    assert.equal(err.retryable, false)
+  })
+})
+
 describe('AIClient — configuration', () => {
   test('fails clearly when the admin key is not configured', async () => {
     delete process.env.AI_ADMIN_API_KEY

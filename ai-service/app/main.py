@@ -191,7 +191,10 @@ def _recover_interrupted_provisioning(settings: Settings) -> None:
                     state = redis.get_json(key)
                     if not state or not isinstance(state, dict):
                         continue
-                    if state.get("status") != ProvisioningStatus.TRAINING.value:
+                    if state.get("status") not in (
+                        ProvisioningStatus.REQUESTED.value,
+                        ProvisioningStatus.TRAINING.value,
+                    ):
                         continue
 
                     org_id = key[len("zp:prov:state:"):]

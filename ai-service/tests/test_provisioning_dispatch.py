@@ -541,6 +541,79 @@ class TestStatus:
             _cleanup(redis, [org_id])
             redis.close()
 
+    def test_ready_state_without_valid_model_reports_failed(self, client):
+        redis = _redis()
+        org_id = _unique_org("missing-artifact")
+        try:
+            redis.set_provisioning_state(
+                org_id,
+                ProvisioningStatus.READY,
+                stage="ready",
+                size="small",
+            )
+            resp = client.get(f"/admin/provision/{org_id}/status", headers=_headers())
+            assert resp.status_code == 200
+            data = resp.json()
+            assert data["model_ready"] is False
+            assert data["status"] == "failed"
+            assert data["size"] == "small"
+            assert data["error"]
+        finally:
+            _cleanup(redis, [org_id])
+            redis.close()
+
+    def test_startup_recovery_recovers_abandoned_requested_state(self):
+        from app.main import _recover_interrupted_provisioning
+        from app.persistence.redis_client import init_redis
+
+        redis = _redis()
+        init_redis(get_settings())
+        org_id = _unique_org("recover-req")
+        try:
+            redis.set_provisioning_state(
+                org_id,
+                ProvisioningStatus.REQUESTED,
+                stage="requested",
+                size="small",
+            )
+            _recover_interrupted_provisioning(get_settings())
+            state = redis.get_provisioning_state(org_id)
+            assert state is not None
+            assert state["status"] == ProvisioningStatus.FAILED.value
+        finally:
+            _cleanup(redis, [org_id])
+            redis.close()
+
+    def test_reap_worker_cleans_up_crashed_worker_lock_and_state(self):
+        from app.training.initial_training import _reap_worker
+
+        redis = _redis()
+        org_id = _unique_org("crash-reap")
+        try:
+            token = redis.acquire_provisioning_lock(org_id, ttl_sec=60)
+            assert token is not None
+            redis.set_provisioning_state(
+                org_id,
+                ProvisioningStatus.TRAINING,
+                stage="training",
+                size="small",
+            )
+
+            class CrashedProcess:
+                def wait(self):
+                    return 137
+
+            _reap_worker(CrashedProcess(), 999999, org_id=org_id, token=token)
+
+            assert not redis.provisioning_lock_held(org_id)
+            state = redis.get_provisioning_state(org_id)
+            assert state is not None
+            assert state["status"] == ProvisioningStatus.FAILED.value
+            assert "exited unexpectedly" in (state.get("error") or "")
+        finally:
+            _cleanup(redis, [org_id])
+            redis.close()
+
 
 # =============================================================================
 # Registry must not touch provisioning state
