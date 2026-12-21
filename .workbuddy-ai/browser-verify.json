@@ -1,0 +1,131 @@
+{
+  "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
+  "serverId": "a53640cf-efa0-490e-ac41-1d9739d58381",
+  "orgId": "1afbe8fe-327b-41ec-8552-e99690278086",
+  "scenarios": {
+    "A": {
+      "batchesSent": 0,
+      "batchesWith2xx": 0,
+      "eventsCreated": 0,
+      "eventTypes": {},
+      "seqs": [],
+      "uniqueSeqs": 0,
+      "decodeErrors": 0,
+      "scriptResponses": [],
+      "cookieRequests": 0,
+      "docStatuses": [
+        {
+          "path": "/",
+          "status": 401,
+          "challenge": true
+        }
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "Failed to load resource: the server responded with a status of 403 ()"
+      ],
+      "trackerActive": false
+    },
+    "B": {
+      "batchesSent": 0,
+      "batchesWith2xx": 0,
+      "eventsCreated": 0,
+      "eventTypes": {},
+      "seqs": [],
+      "uniqueSeqs": 0,
+      "decodeErrors": 0,
+      "scriptResponses": [],
+      "cookieRequests": 0,
+      "docStatuses": [
+        {
+          "path": "/",
+          "status": 401,
+          "challenge": true
+        },
+        {
+          "path": "/catalog.html",
+          "status": 403,
+          "challenge": false
+        },
+        {
+          "path": "/checkout.html",
+          "status": 403,
+          "challenge": false
+        }
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "Failed to load resource: the server responded with a status of 403 ()",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ]
+    },
+    "E": {
+      "batchesSent": 0,
+      "batchesWith2xx": 0,
+      "eventsCreated": 0,
+      "eventTypes": {},
+      "seqs": [],
+      "uniqueSeqs": 0,
+      "decodeErrors": 0,
+      "scriptResponses": [],
+      "cookieRequests": 0,
+      "docStatuses": [
+        {
+          "path": "/",
+          "status": 403,
+          "challenge": false
+        },
+        {
+          "path": "/",
+          "status": 403,
+          "challenge": false
+        }
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ],
+      "firstInit": false,
+      "secondInit": false
+    }
+  },
+  "phase1": {
+    "snippetHttpStatus": 200,
+    "scriptUrl": "https://zero-plus-lab.test/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
+    "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
+    "urlContainsTrackingId": true,
+    "urlPathEndsWithTrackingId": true,
+    "scriptDelivery": {
+      "httpStatus": 200,
+      "contentType": "application/javascript; charset=utf-8",
+      "bytes": 14232,
+      "isJavaScript": true,
+      "containsTrackingId": true,
+      "containsSubmissionEndpoint": true
+    },
+    "invalidId": {
+      "httpStatus": 200,
+      "bytes": 270,
+      "isDisableAsset": true
+    }
+  },
+  "db": {
+    "baseline": {
+      "tag": "baseline",
+      "day": "2026-12-21",
+      "ingestBatches": 1,
+      "dailyStatRows": 1,
+      "pageStatRows": 1,
+      "lastSeenAt": "2026-12-21T16:26:49.354Z"
+    },
+    "after": {
+      "tag": "after",
+      "day": "2026-12-21",
+      "ingestBatches": 1,
+      "dailyStatRows": 1,
+      "pageStatRows": 1,
+      "lastSeenAt": "2026-12-21T16:26:49.354Z"
+    }
+  }
+}

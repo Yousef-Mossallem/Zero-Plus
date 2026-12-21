@@ -17,8 +17,14 @@
     "success": "已成功收到您的留言。我们很快会通过邮箱与您取得联系。",
     "name": { "label": "姓名", "placeholder": "您的全名" },
     "email": { "label": "工作邮箱", "placeholder": "you@company.com" },
-    "subject": { "label": "主题", "placeholder": "例如：关于服务器集群防护的咨询" },
-    "message": { "label": "详细内容", "placeholder": "请在此输入您的需求或咨询细节..." },
+    "subject": {
+      "label": "主题",
+      "placeholder": "例如：关于服务器集群防护的咨询"
+    },
+    "message": {
+      "label": "详细内容",
+      "placeholder": "请在此输入您的需求或咨询细节..."
+    },
     "sending": "发送中...",
     "send": "发送留言"
   },

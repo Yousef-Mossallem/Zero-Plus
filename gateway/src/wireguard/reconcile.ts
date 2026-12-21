@@ -16,9 +16,9 @@
 // Importing this module never starts a timer.
 // ======================================================
 
-import axios from 'axios';
+import axios from "axios";
 
-import { config } from '../config';
+import { config } from "../config";
 import {
   addPeer,
   listPeers,
@@ -29,7 +29,7 @@ import {
   WireGuardPeerError,
   type PeerManagerOptions,
   type WireGuardPeerRecord,
-} from './peers';
+} from "./peers";
 
 // ------------------------------------------------------
 // Shared Backend Connection Helpers
@@ -37,7 +37,7 @@ import {
 // ------------------------------------------------------
 
 export interface BackendHttpRequest {
-  method: 'GET' | 'POST';
+  method: "GET" | "POST";
   url: string;
   headers: Record<string, string>;
   timeoutMs: number;
@@ -88,18 +88,24 @@ export function readEnvInt(name: string, fallback: number): number {
 export function readEnvBool(name: string, fallback: boolean): boolean {
   const raw = process.env[name]?.trim().toLowerCase();
   if (!raw) return fallback;
-  return ['true', '1', 'yes', 'on'].includes(raw);
+  return ["true", "1", "yes", "on"].includes(raw);
 }
 
 export function createModuleLogger(prefix: string): WireGuardModuleLogger {
   return {
-    info: (message, context) => console.log(`${prefix} ${message}`, context ?? ''),
-    warn: (message, context) => console.warn(`${prefix} ${message}`, context ?? ''),
-    error: (message, context) => console.error(`${prefix} ${message}`, context ?? ''),
+    info: (message, context) =>
+      console.log(`${prefix} ${message}`, context ?? ""),
+    warn: (message, context) =>
+      console.warn(`${prefix} ${message}`, context ?? ""),
+    error: (message, context) =>
+      console.error(`${prefix} ${message}`, context ?? ""),
   };
 }
 
-export function describeWireGuardError(err: unknown): { code: string; message: string } {
+export function describeWireGuardError(err: unknown): {
+  code: string;
+  message: string;
+} {
   if (err instanceof WireGuardReconcileError) {
     return { code: err.code, message: err.message };
   }
@@ -107,14 +113,17 @@ export function describeWireGuardError(err: unknown): { code: string; message: s
     return { code: err.code, message: redactWireGuardSecrets(err.message) };
   }
   if (err instanceof Error) {
-    return { code: 'INTERNAL_ERROR', message: redactWireGuardSecrets(err.message) };
+    return {
+      code: "INTERNAL_ERROR",
+      message: redactWireGuardSecrets(err.message),
+    };
   }
-  return { code: 'INTERNAL_ERROR', message: 'Unknown error' };
+  return { code: "INTERNAL_ERROR", message: "Unknown error" };
 }
 
 /** Guarantees the shared secret cannot reach results or logs via an error message. */
 export function redactBackendSecret(text: string, secret: string): string {
-  return secret ? text.split(secret).join('[redacted-secret]') : text;
+  return secret ? text.split(secret).join("[redacted-secret]") : text;
 }
 
 /**
@@ -129,13 +138,13 @@ export function resolveBackendSharedSecret(override?: string): string {
     override ??
     process.env.WG_BACKEND_SECRET ??
     config.backend.internalSecret ??
-    ''
+    ""
   ).trim();
 
   if (!secret) {
     throw new WireGuardReconcileError(
-      'CONFIG_INVALID',
-      'Backend shared secret is not configured (GATEWAY_INTERNAL_SECRET)',
+      "CONFIG_INVALID",
+      "Backend shared secret is not configured (GATEWAY_INTERNAL_SECRET)",
     );
   }
   return secret;
@@ -146,16 +155,16 @@ export function resolveBackendBaseUrl(override?: string): string {
     override ??
     process.env.WG_BACKEND_URL ??
     config.backend.url ??
-    ''
+    ""
   ).trim();
 
   if (!url || !/^https?:\/\//i.test(url)) {
     throw new WireGuardReconcileError(
-      'CONFIG_INVALID',
-      'Backend internal URL is not configured (BACKEND_URL)',
+      "CONFIG_INVALID",
+      "Backend internal URL is not configured (BACKEND_URL)",
     );
   }
-  return url.replace(/\/+$/, '');
+  return url.replace(/\/+$/, "");
 }
 
 export const axiosBackendTransport: BackendHttpTransport = async (request) => {
@@ -166,7 +175,7 @@ export const axiosBackendTransport: BackendHttpTransport = async (request) => {
       headers: request.headers,
       data: request.body,
       timeout: request.timeoutMs,
-      responseType: 'text',
+      responseType: "text",
       // Keep the raw body so malformed JSON is detectable instead of coerced.
       transformResponse: [(data: unknown) => data],
       validateStatus: () => true,
@@ -174,32 +183,36 @@ export const axiosBackendTransport: BackendHttpTransport = async (request) => {
     });
     return {
       status: res.status,
-      bodyText: typeof res.data === 'string' ? res.data : String(res.data ?? ''),
+      bodyText:
+        typeof res.data === "string" ? res.data : String(res.data ?? ""),
     };
   } catch (err) {
     const code = (err as { code?: string })?.code;
     // Never surface the axios error object: it carries the request headers.
-    if (code === 'ECONNABORTED' || code === 'ETIMEDOUT') {
+    if (code === "ECONNABORTED" || code === "ETIMEDOUT") {
       throw new WireGuardReconcileError(
-        'BACKEND_TIMEOUT',
+        "BACKEND_TIMEOUT",
         `Backend request timed out after ${request.timeoutMs}ms`,
       );
     }
     throw new WireGuardReconcileError(
-      'BACKEND_UNAVAILABLE',
-      `Backend request failed (${code ?? 'network error'})`,
+      "BACKEND_UNAVAILABLE",
+      `Backend request failed (${code ?? "network error"})`,
     );
   }
 };
 
 export function resolveBackendConnection(
   options: BackendConnectionOptions = {},
-  loggerPrefix = '[WG]',
+  loggerPrefix = "[WG]",
 ): ResolvedBackendConnection {
   const timeoutMs = Math.max(
     MIN_BACKEND_TIMEOUT_MS,
     options.timeoutMs ??
-      readEnvInt('WG_BACKEND_TIMEOUT_MS', config.backend.timeoutMs ?? DEFAULT_BACKEND_TIMEOUT_MS),
+      readEnvInt(
+        "WG_BACKEND_TIMEOUT_MS",
+        config.backend.timeoutMs ?? DEFAULT_BACKEND_TIMEOUT_MS,
+      ),
   );
 
   return {
@@ -215,10 +228,11 @@ export function resolveWireGuardPeerOptions(
   overrides: PeerManagerOptions = {},
 ): PeerManagerOptions {
   return {
-    interfaceName: overrides.interfaceName ?? process.env.WG_INTERFACE ?? 'wg0',
+    interfaceName: overrides.interfaceName ?? process.env.WG_INTERFACE ?? "wg0",
     subnetCidr: overrides.subnetCidr ?? process.env.WG_TUNNEL_SUBNET,
     hubTunnelIp: overrides.hubTunnelIp ?? process.env.WG_HUB_TUNNEL_IP,
-    timeoutMs: overrides.timeoutMs ?? readEnvInt('WG_COMMAND_TIMEOUT_MS', 10_000),
+    timeoutMs:
+      overrides.timeoutMs ?? readEnvInt("WG_COMMAND_TIMEOUT_MS", 10_000),
     wgPath: overrides.wgPath ?? null,
     commandRunner: overrides.commandRunner,
   };
@@ -229,22 +243,22 @@ export function resolveWireGuardPeerOptions(
 // ------------------------------------------------------
 
 export type WireGuardReconcileErrorCode =
-  | 'CONFIG_INVALID'
-  | 'BACKEND_UNAVAILABLE'
-  | 'BACKEND_TIMEOUT'
-  | 'BACKEND_AUTH_FAILED'
-  | 'BACKEND_INVALID_RESPONSE'
-  | 'DESIRED_STATE_INVALID'
-  | 'WG_STATE_UNREADABLE'
-  | 'RECONCILE_BUSY'
-  | 'INTERNAL_ERROR';
+  | "CONFIG_INVALID"
+  | "BACKEND_UNAVAILABLE"
+  | "BACKEND_TIMEOUT"
+  | "BACKEND_AUTH_FAILED"
+  | "BACKEND_INVALID_RESPONSE"
+  | "DESIRED_STATE_INVALID"
+  | "WG_STATE_UNREADABLE"
+  | "RECONCILE_BUSY"
+  | "INTERNAL_ERROR";
 
 export class WireGuardReconcileError extends Error {
   public readonly code: WireGuardReconcileErrorCode;
 
   constructor(code: WireGuardReconcileErrorCode, message: string) {
     super(message);
-    this.name = 'WireGuardReconcileError';
+    this.name = "WireGuardReconcileError";
     this.code = code;
   }
 }
@@ -262,10 +276,10 @@ export interface DesiredPeer {
   registeredAt: string | null;
 }
 
-export type ReconcilePhase = 'fetch' | 'validate' | 'read' | 'add' | 'remove';
+export type ReconcilePhase = "fetch" | "validate" | "read" | "add" | "remove";
 
 export interface ReconcileOperation {
-  action: 'added' | 'removed' | 'unchanged';
+  action: "added" | "removed" | "unchanged";
   publicKey: string;
   serverId: string | null;
   allowedIp: string | null;
@@ -314,11 +328,11 @@ export interface ReconcileHandle {
 // ------------------------------------------------------
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function invalidDesired(message: string): never {
-  throw new WireGuardReconcileError('DESIRED_STATE_INVALID', message);
+  throw new WireGuardReconcileError("DESIRED_STATE_INVALID", message);
 }
 
 /**
@@ -331,16 +345,16 @@ export function parseDesiredPeers(
 ): DesiredPeer[] {
   if (!isRecord(payload) || payload.success !== true) {
     throw new WireGuardReconcileError(
-      'BACKEND_INVALID_RESPONSE',
-      'Backend peer list response is not a success envelope',
+      "BACKEND_INVALID_RESPONSE",
+      "Backend peer list response is not a success envelope",
     );
   }
 
   const data = payload.data;
   if (!isRecord(data) || !Array.isArray(data.peers)) {
     throw new WireGuardReconcileError(
-      'BACKEND_INVALID_RESPONSE',
-      'Backend peer list response is missing data.peers',
+      "BACKEND_INVALID_RESPONSE",
+      "Backend peer list response is missing data.peers",
     );
   }
 
@@ -348,16 +362,16 @@ export function parseDesiredPeers(
   const count = data.count;
   if (!Number.isInteger(count) || count !== rawPeers.length) {
     throw new WireGuardReconcileError(
-      'BACKEND_INVALID_RESPONSE',
-      'Backend peer list count does not match the returned peers (partial response)',
+      "BACKEND_INVALID_RESPONSE",
+      "Backend peer list count does not match the returned peers (partial response)",
     );
   }
 
   const subnetCidr = peerOptions.subnetCidr?.trim();
   if (!subnetCidr) {
     throw new WireGuardReconcileError(
-      'CONFIG_INVALID',
-      'WG_TUNNEL_SUBNET must be configured before reconciling peers',
+      "CONFIG_INVALID",
+      "WG_TUNNEL_SUBNET must be configured before reconciling peers",
     );
   }
 
@@ -366,21 +380,21 @@ export function parseDesiredPeers(
   const seenIps = new Map<string, string>();
 
   for (const raw of rawPeers) {
-    if (!isRecord(raw)) invalidDesired('Peer entry is not an object');
+    if (!isRecord(raw)) invalidDesired("Peer entry is not an object");
 
     const serverId = raw.serverId;
-    if (typeof serverId !== 'string' || !serverId.trim()) {
-      invalidDesired('Peer entry is missing a valid serverId');
+    if (typeof serverId !== "string" || !serverId.trim()) {
+      invalidDesired("Peer entry is missing a valid serverId");
     }
 
     const domain = raw.domain;
-    if (typeof domain !== 'string') {
+    if (typeof domain !== "string") {
       invalidDesired(`Peer ${serverId} is missing a domain`);
     }
 
     let publicKey: string;
     try {
-      publicKey = validateWireGuardKey(String(raw.publicKey ?? ''));
+      publicKey = validateWireGuardKey(String(raw.publicKey ?? ""));
     } catch {
       invalidDesired(`Peer ${serverId} has an invalid WireGuard public key`);
     }
@@ -388,7 +402,7 @@ export function parseDesiredPeers(
     let tunnelPeerIp: string;
     try {
       tunnelPeerIp = validateHostIpInSubnet(
-        String(raw.tunnelPeerIp ?? ''),
+        String(raw.tunnelPeerIp ?? ""),
         subnetCidr,
         peerOptions.hubTunnelIp,
       );
@@ -401,7 +415,8 @@ export function parseDesiredPeers(
     const registeredAt = raw.registeredAt;
     if (
       registeredAt !== null &&
-      (typeof registeredAt !== 'string' || !Number.isFinite(Date.parse(registeredAt)))
+      (typeof registeredAt !== "string" ||
+        !Number.isFinite(Date.parse(registeredAt)))
     ) {
       invalidDesired(`Peer ${serverId} has an invalid registeredAt timestamp`);
     }
@@ -455,25 +470,25 @@ async function fetchDesiredPeers(
   peerOptions: PeerManagerOptions,
 ): Promise<DesiredPeer[]> {
   const res = await connection.transport({
-    method: 'GET',
+    method: "GET",
     url: `${connection.baseUrl}/internal/gateway/peers`,
     headers: {
-      'X-Gateway-Key': connection.secret,
-      Accept: 'application/json',
-      'User-Agent': 'ZeroPlus-Gateway/1.0',
+      "X-Gateway-Key": connection.secret,
+      Accept: "application/json",
+      "User-Agent": "ZeroPlus-Gateway/1.0",
     },
     timeoutMs: connection.timeoutMs,
   });
 
   if (res.status === 401 || res.status === 403) {
     throw new WireGuardReconcileError(
-      'BACKEND_AUTH_FAILED',
+      "BACKEND_AUTH_FAILED",
       `Backend rejected the Gateway key (HTTP ${res.status})`,
     );
   }
   if (res.status !== 200) {
     throw new WireGuardReconcileError(
-      'BACKEND_UNAVAILABLE',
+      "BACKEND_UNAVAILABLE",
       `Backend peer list returned HTTP ${res.status}`,
     );
   }
@@ -483,8 +498,8 @@ async function fetchDesiredPeers(
     payload = JSON.parse(res.bodyText);
   } catch {
     throw new WireGuardReconcileError(
-      'BACKEND_INVALID_RESPONSE',
-      'Backend peer list returned invalid JSON',
+      "BACKEND_INVALID_RESPONSE",
+      "Backend peer list returned invalid JSON",
     );
   }
 
@@ -496,11 +511,11 @@ async function executeReconcile(
 ): Promise<ReconcileResult> {
   const startedAt = new Date();
   const result = emptyResult(startedAt);
-  const logger = options.logger ?? createModuleLogger('[WG-RECONCILE]');
+  const logger = options.logger ?? createModuleLogger("[WG-RECONCILE]");
   let connection: ResolvedBackendConnection | null = null;
 
   try {
-    connection = resolveBackendConnection(options, '[WG-RECONCILE]');
+    connection = resolveBackendConnection(options, "[WG-RECONCILE]");
     const peerOptions = resolveWireGuardPeerOptions(options.peerOptions);
 
     const desired = await fetchDesiredPeers(connection, peerOptions);
@@ -512,7 +527,7 @@ async function executeReconcile(
     } catch (err) {
       const described = describeWireGuardError(err);
       throw new WireGuardReconcileError(
-        'WG_STATE_UNREADABLE',
+        "WG_STATE_UNREADABLE",
         `Could not read WireGuard interface state: ${described.message}`,
       );
     }
@@ -531,7 +546,7 @@ async function executeReconcile(
         existing.allowedIps[0] === allowedIp
       ) {
         result.unchanged.push({
-          action: 'unchanged',
+          action: "unchanged",
           publicKey: peer.publicKey,
           serverId: peer.serverId,
           allowedIp,
@@ -545,7 +560,7 @@ async function executeReconcile(
           peerOptions,
         );
         result.added.push({
-          action: added.status === 'added' ? 'added' : 'unchanged',
+          action: added.status === "added" ? "added" : "unchanged",
           publicKey: added.publicKey,
           serverId: peer.serverId,
           allowedIp: added.allowedIp,
@@ -553,13 +568,13 @@ async function executeReconcile(
       } catch (err) {
         const described = describeWireGuardError(err);
         result.errors.push({
-          phase: 'add',
+          phase: "add",
           code: described.code,
           message: described.message,
           publicKey: peer.publicKey,
           serverId: peer.serverId,
         });
-        logger.warn('Failed to add WireGuard peer', {
+        logger.warn("Failed to add WireGuard peer", {
           serverId: peer.serverId,
           code: described.code,
         });
@@ -567,11 +582,11 @@ async function executeReconcile(
     }
 
     // Step 4 — remove obsolete peers, only after a clean add phase.
-    const addFailed = result.errors.some((entry) => entry.phase === 'add');
+    const addFailed = result.errors.some((entry) => entry.phase === "add");
     if (addFailed) {
       result.removalsSkipped = true;
       logger.warn(
-        'Skipping obsolete peer removal: one or more required peers could not be added',
+        "Skipping obsolete peer removal: one or more required peers could not be added",
       );
     } else {
       for (const peer of actual) {
@@ -579,7 +594,7 @@ async function executeReconcile(
         try {
           const removed = await removePeer(peer.publicKey, peerOptions);
           result.removed.push({
-            action: 'removed',
+            action: "removed",
             publicKey: removed.publicKey,
             serverId: null,
             allowedIp: peer.allowedIps[0] ?? null,
@@ -588,12 +603,12 @@ async function executeReconcile(
         } catch (err) {
           const described = describeWireGuardError(err);
           result.errors.push({
-            phase: 'remove',
+            phase: "remove",
             code: described.code,
             message: described.message,
             publicKey: peer.publicKey,
           });
-          logger.warn('Failed to remove obsolete WireGuard peer', {
+          logger.warn("Failed to remove obsolete WireGuard peer", {
             code: described.code,
           });
         }
@@ -604,19 +619,19 @@ async function executeReconcile(
   } catch (err) {
     const described = describeWireGuardError(err);
     const phase: ReconcilePhase =
-      described.code === 'WG_STATE_UNREADABLE'
-        ? 'read'
-        : described.code === 'DESIRED_STATE_INVALID' ||
-            described.code === 'CONFIG_INVALID'
-          ? 'validate'
-          : 'fetch';
+      described.code === "WG_STATE_UNREADABLE"
+        ? "read"
+        : described.code === "DESIRED_STATE_INVALID" ||
+            described.code === "CONFIG_INVALID"
+          ? "validate"
+          : "fetch";
     result.errors.push({
       phase,
       code: described.code,
-      message: redactBackendSecret(described.message, connection?.secret ?? ''),
+      message: redactBackendSecret(described.message, connection?.secret ?? ""),
     });
     result.success = false;
-    logger.error('WireGuard reconciliation failed', {
+    logger.error("WireGuard reconciliation failed", {
       code: described.code,
       phase,
     });
@@ -647,9 +662,9 @@ export async function reconcileWireGuardPeers(
     const startedAt = new Date();
     const busy = emptyResult(startedAt);
     busy.errors.push({
-      phase: 'fetch',
-      code: 'RECONCILE_BUSY',
-      message: 'A reconciliation run is already in progress',
+      phase: "fetch",
+      code: "RECONCILE_BUSY",
+      message: "A reconciliation run is already in progress",
     });
     busy.completedAt = startedAt.toISOString();
     return busy;
@@ -687,33 +702,33 @@ export function stopWireGuardReconciliation(): void {
 export function startWireGuardReconciliation(
   options: ReconcileScheduleOptions = {},
 ): ReconcileHandle {
-  const logger = options.logger ?? createModuleLogger('[WG-RECONCILE]');
+  const logger = options.logger ?? createModuleLogger("[WG-RECONCILE]");
   stopWireGuardReconciliation();
 
-  const enabled = options.enabled ?? readEnvBool('WG_RECONCILE_ENABLED', false);
+  const enabled = options.enabled ?? readEnvBool("WG_RECONCILE_ENABLED", false);
   if (!enabled) {
-    logger.info('Reconciliation disabled; no timer scheduled');
+    logger.info("Reconciliation disabled; no timer scheduled");
     return { stop: stopWireGuardReconciliation };
   }
 
   const intervalMs = Math.max(
     MIN_RECONCILE_INTERVAL_MS,
     options.intervalMs ??
-      readEnvInt('WG_RECONCILE_INTERVAL_MS', DEFAULT_RECONCILE_INTERVAL_MS),
+      readEnvInt("WG_RECONCILE_INTERVAL_MS", DEFAULT_RECONCILE_INTERVAL_MS),
   );
 
   const tick = (): void => {
     void reconcileWireGuardPeers(options)
       .then((result) => {
         if (!result.success) {
-          logger.warn('Reconciliation cycle reported errors', {
+          logger.warn("Reconciliation cycle reported errors", {
             errors: result.errors.length,
             removalsSkipped: result.removalsSkipped,
           });
         }
       })
       .catch((err: unknown) => {
-        logger.error('Reconciliation cycle crashed', {
+        logger.error("Reconciliation cycle crashed", {
           code: describeWireGuardError(err).code,
         });
       });
@@ -722,8 +737,8 @@ export function startWireGuardReconciliation(
   if (options.immediate) tick();
 
   reconcileTimer = setInterval(tick, intervalMs);
-  if (typeof reconcileTimer.unref === 'function') reconcileTimer.unref();
+  if (typeof reconcileTimer.unref === "function") reconcileTimer.unref();
 
-  logger.info('Reconciliation scheduled', { intervalMs });
+  logger.info("Reconciliation scheduled", { intervalMs });
   return { stop: stopWireGuardReconciliation };
 }

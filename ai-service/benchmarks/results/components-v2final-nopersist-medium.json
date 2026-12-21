@@ -1,0 +1,382 @@
+{
+  "label": "v2final-nopersist",
+  "generated_at": "2026-12-20T01:06:44+0200",
+  "hardware": {
+    "platform": "Windows-10-10.0.19045-SP0",
+    "python": "3.13.15",
+    "logical_cpu": 8,
+    "physical_cpu": 8
+  },
+  "config": {
+    "org_size": "medium",
+    "iterations": 1500,
+    "warmup": 150,
+    "redis_db": 2,
+    "model_store": "D:\\yprojects\\Zero-Plus\\ai-service\\benchmarks\\.bench_store\\v2final-nopersist",
+    "model_save_every_n": 50
+  },
+  "stages": {
+    "redis.ping": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.4125,
+      "mean": 0.7513,
+      "p50": 0.6858,
+      "p90": 1.1493,
+      "p95": 1.2927,
+      "p99": 1.626,
+      "max": 3.7911,
+      "stddev": 0.2884
+    },
+    "redis.get_missing": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.4127,
+      "mean": 0.7609,
+      "p50": 0.6902,
+      "p90": 1.1836,
+      "p95": 1.3295,
+      "p99": 1.5847,
+      "max": 2.0894,
+      "stddev": 0.2771
+    },
+    "cache_key": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.0139,
+      "mean": 0.0401,
+      "p50": 0.0227,
+      "p90": 0.0839,
+      "p95": 0.1151,
+      "p99": 0.1637,
+      "max": 0.2691,
+      "stddev": 0.0346
+    },
+    "cache_get": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.4447,
+      "mean": 0.8591,
+      "p50": 0.808,
+      "p90": 1.2486,
+      "p95": 1.4233,
+      "p99": 1.6419,
+      "max": 2.2914,
+      "stddev": 0.266
+    },
+    "cache_set": {
+      "n": 200,
+      "unit": "ms",
+      "min": 0.5971,
+      "mean": 0.9156,
+      "p50": 0.822,
+      "p90": 1.272,
+      "p95": 1.4755,
+      "p99": 1.7689,
+      "max": 2.796,
+      "stddev": 0.2921
+    },
+    "extract_features": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.0669,
+      "mean": 0.1179,
+      "p50": 0.1011,
+      "p90": 0.1793,
+      "p95": 0.2075,
+      "p99": 0.2678,
+      "max": 0.6445,
+      "stddev": 0.0449
+    },
+    "path_sensitivity": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.0088,
+      "mean": 0.0146,
+      "p50": 0.012,
+      "p90": 0.023,
+      "p95": 0.0269,
+      "p99": 0.0379,
+      "max": 0.0895,
+      "stddev": 0.0067
+    },
+    "session_observe": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 1.7791,
+      "mean": 4.1996,
+      "p50": 3.9367,
+      "p90": 5.8844,
+      "p95": 7.1009,
+      "p99": 8.9554,
+      "max": 37.7037,
+      "stddev": 1.6168
+    },
+    "registry_score_and_learn": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.3615,
+      "mean": 0.5244,
+      "p50": 0.4397,
+      "p90": 0.8111,
+      "p95": 0.9137,
+      "p99": 1.1738,
+      "max": 2.2451,
+      "stddev": 0.1886
+    },
+    "anomaly_score_only": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.0789,
+      "mean": 0.1311,
+      "p50": 0.0989,
+      "p90": 0.2328,
+      "p95": 0.2938,
+      "p99": 0.3793,
+      "max": 0.612,
+      "stddev": 0.068
+    },
+    "registry_get_or_create": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.2293,
+      "mean": 0.3098,
+      "p50": 0.2807,
+      "p90": 0.4157,
+      "p95": 0.4843,
+      "p99": 0.5981,
+      "max": 0.7801,
+      "stddev": 0.0816
+    },
+    "index_read_file": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.4424,
+      "mean": 0.6219,
+      "p50": 0.543,
+      "p90": 0.893,
+      "p95": 1.0124,
+      "p99": 1.2292,
+      "max": 2.0564,
+      "stddev": 0.1852
+    },
+    "index_superseded_check": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.1373,
+      "mean": 0.2017,
+      "p50": 0.1727,
+      "p90": 0.293,
+      "p95": 0.3496,
+      "p99": 0.4757,
+      "max": 0.7336,
+      "stddev": 0.0725
+    },
+    "behavior_state_and_score": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.6342,
+      "mean": 1.0568,
+      "p50": 1.0014,
+      "p90": 1.3903,
+      "p95": 1.542,
+      "p99": 1.754,
+      "max": 7.6142,
+      "stddev": 0.3022
+    },
+    "behavior_score_only": {
+      "n": 300,
+      "unit": "ms",
+      "min": 0.1003,
+      "mean": 0.1496,
+      "p50": 0.1199,
+      "p90": 0.2544,
+      "p95": 0.2922,
+      "p99": 0.3487,
+      "max": 0.3995,
+      "stddev": 0.0621
+    },
+    "decide": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.0712,
+      "mean": 0.1027,
+      "p50": 0.0855,
+      "p90": 0.1494,
+      "p95": 0.1752,
+      "p99": 0.2372,
+      "max": 0.7223,
+      "stddev": 0.0405
+    },
+    "clearance_evaluate": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.0012,
+      "mean": 0.7141,
+      "p50": 0.0017,
+      "p90": 3.4545,
+      "p95": 4.1162,
+      "p99": 5.0394,
+      "max": 6.6424,
+      "stddev": 1.4725
+    },
+    "record_sample": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 0.7008,
+      "mean": 1.1812,
+      "p50": 1.0899,
+      "p90": 1.6667,
+      "p95": 1.8499,
+      "p99": 2.305,
+      "max": 3.8855,
+      "stddev": 0.3399
+    },
+    "response_build_and_serialize": {
+      "n": 200,
+      "unit": "ms",
+      "min": 0.1168,
+      "mean": 0.1961,
+      "p50": 0.1705,
+      "p90": 0.2886,
+      "p95": 0.3321,
+      "p99": 0.3916,
+      "max": 0.416,
+      "stddev": 0.0644
+    },
+    "warm_analyze_total": {
+      "n": 1500,
+      "unit": "ms",
+      "min": 6.9076,
+      "mean": 11.2933,
+      "p50": 10.2638,
+      "p90": 14.9209,
+      "p95": 16.6048,
+      "p99": 22.6385,
+      "max": 69.9885,
+      "stddev": 3.8153
+    }
+  },
+  "model_load": {
+    "anomaly_joblib_load_import": {
+      "n": 15,
+      "unit": "ms",
+      "min": 59.744,
+      "mean": 77.3943,
+      "p50": 68.4591,
+      "p90": 94.5702,
+      "p95": 108.3643,
+      "p99": 131.8054,
+      "max": 137.6657,
+      "stddev": 19.616
+    },
+    "surge_joblib_load_import": {
+      "n": 15,
+      "unit": "ms",
+      "min": 1.544,
+      "mean": 2.221,
+      "p50": 1.7466,
+      "p90": 3.197,
+      "p95": 3.7183,
+      "p99": 4.43,
+      "max": 4.6079,
+      "stddev": 0.8363
+    },
+    "behavior_joblib_load_from_dict": {
+      "n": 15,
+      "unit": "ms",
+      "min": 52.5885,
+      "mean": 70.8814,
+      "p50": 57.8511,
+      "p90": 92.8764,
+      "p95": 123.9312,
+      "p99": 167.6578,
+      "max": 178.5894,
+      "stddev": 31.4668
+    }
+  },
+  "model_files": {
+    "_index.json": 683,
+    "anomaly.joblib": 47349,
+    "anomaly.meta.json": 1015,
+    "surge.joblib": 3896,
+    "surge.meta.json": 884,
+    "behavior.joblib(template)": 239003
+  },
+  "workload": {
+    "warm_analyze_iterations": 1500,
+    "cache_hit_count": 0,
+    "pipeline_exec_count": 1500,
+    "cache_hit_ratio": 0.0,
+    "persistence": "off"
+  },
+  "pipeline_server_reported_ms_by_request_kind": {
+    "minimal": {
+      "n": 300,
+      "unit": "ms",
+      "min": 6.9792,
+      "mean": 10.9161,
+      "p50": 9.8349,
+      "p90": 14.025,
+      "p95": 14.8177,
+      "p99": 22.6722,
+      "max": 69.9885,
+      "stddev": 4.9286
+    },
+    "rich_legit": {
+      "n": 300,
+      "unit": "ms",
+      "min": 6.9982,
+      "mean": 10.4245,
+      "p50": 9.5062,
+      "p90": 13.6504,
+      "p95": 15.0902,
+      "p99": 21.5655,
+      "max": 42.7856,
+      "stddev": 3.311
+    },
+    "rich_suspicious": {
+      "n": 300,
+      "unit": "ms",
+      "min": 6.9076,
+      "mean": 10.4553,
+      "p50": 9.8125,
+      "p90": 13.6083,
+      "p95": 14.7757,
+      "p99": 16.8967,
+      "max": 26.0078,
+      "stddev": 2.3585
+    },
+    "behavior": {
+      "n": 300,
+      "unit": "ms",
+      "min": 7.2198,
+      "mean": 10.3645,
+      "p50": 9.6485,
+      "p90": 13.6319,
+      "p95": 14.8767,
+      "p99": 18.0889,
+      "max": 20.0709,
+      "stddev": 2.2971
+    },
+    "clearance": {
+      "n": 300,
+      "unit": "ms",
+      "min": 9.9743,
+      "mean": 14.306,
+      "p50": 13.3629,
+      "p90": 17.4179,
+      "p95": 19.3965,
+      "p99": 26.406,
+      "max": 57.6958,
+      "stddev": 3.8923
+    }
+  },
+  "sequential_inprocess_throughput_req_per_sec": 88.34,
+  "process": {
+    "cpu_sec": 33.906,
+    "working_set_mb": 186.83,
+    "peak_working_set_mb": 187.31,
+    "private_mb": 608.6
+  }
+}

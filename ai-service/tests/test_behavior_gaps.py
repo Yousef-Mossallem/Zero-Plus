@@ -510,8 +510,10 @@ class TestPublishFlow:
             redis_client=redis,
             store=store,
             evaluate=True,
+            # Unattainable detection threshold: forces an evaluation failure
+            # regardless of how good the trained model is.
             max_clean_fpr=0.0,
-            min_bot_detection=1.0,
+            min_bot_detection=1.01,
         )
 
         assert second.success is False

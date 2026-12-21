@@ -37,7 +37,7 @@
  * ==================================================================
  */
 
-import { z } from 'zod'
+import { z } from "zod";
 
 // ------------------------------------------------------------------
 // قواعد مشتركة قابلة لإعادة الاستخدام
@@ -46,37 +46,37 @@ import { z } from 'zod'
 /** البريد: للعرض والتواصل وربط الحساب — مش سر الدخول */
 const emailSchema = z
   .string()
-  .min(1, 'البريد الإلكتروني مطلوب')
-  .email('صيغة البريد غير صحيحة')
-  .min(5, 'البريد قصير جدًا')
-  .max(255, 'البريد طويل جدًا')
-  .transform((val) => val.toLowerCase().trim())
+  .min(1, "البريد الإلكتروني مطلوب")
+  .email("صيغة البريد غير صحيحة")
+  .min(5, "البريد قصير جدًا")
+  .max(255, "البريد طويل جدًا")
+  .transform((val) => val.toLowerCase().trim());
 
 /** الاسم الكامل لصاحب الحساب */
 const fullNameSchema = z
   .string()
-  .min(1, 'الاسم الكامل مطلوب')
-  .min(2, 'الاسم يجب ألا يقل عن حرفين')
-  .max(100, 'الاسم طويل جدًا')
-  .trim()
+  .min(1, "الاسم الكامل مطلوب")
+  .min(2, "الاسم يجب ألا يقل عن حرفين")
+  .max(100, "الاسم طويل جدًا")
+  .trim();
 
 /** اسم الشركة / المنظمة */
 const organizationNameSchema = z
   .string()
-  .min(1, 'اسم الشركة مطلوب')
-  .min(2, 'اسم الشركة يجب ألا يقل عن حرفين')
-  .max(100, 'اسم الشركة طويل جدًا')
-  .trim()
+  .min(1, "اسم الشركة مطلوب")
+  .min(2, "اسم الشركة يجب ألا يقل عن حرفين")
+  .max(100, "اسم الشركة طويل جدًا")
+  .trim();
 
 /**
  * حجم الترافيك التقريبي
  * يُستخدم لتوجيه نقطة بداية موديل الـ AI (Organization.sizeProfile)
  */
 const sizeProfileSchema = z
-  .enum(['small', 'medium', 'large'], {
-    message: 'حجم الترافيك يجب أن يكون small أو medium أو large',
+  .enum(["small", "medium", "large"], {
+    message: "حجم الترافيك يجب أن يكون small أو medium أو large",
   })
-  .default('medium')
+  .default("medium");
 
 /**
  * اسم الجهاز للعرض في Profile
@@ -84,18 +84,18 @@ const sizeProfileSchema = z
  */
 const deviceNameSchema = z
   .string()
-  .max(120, 'اسم الجهاز طويل جدًا')
+  .max(120, "اسم الجهاز طويل جدًا")
   .trim()
-  .optional()
+  .optional();
 
 /**
  * Base64URL string — الشكل اللي WebAuthn بيبعت بيه
  */
 const base64UrlSchema = z
   .string()
-  .min(1, 'قيمة WebAuthn فارغة')
-  .max(8192, 'قيمة WebAuthn طويلة جدًا')
-  .regex(/^[A-Za-z0-9_-]+$/, 'صيغة Base64URL غير صحيحة')
+  .min(1, "قيمة WebAuthn فارغة")
+  .max(8192, "قيمة WebAuthn طويلة جدًا")
+  .regex(/^[A-Za-z0-9_-]+$/, "صيغة Base64URL غير صحيحة");
 
 /**
  * كلمة مرور اختيارية تمامًا
@@ -103,12 +103,12 @@ const base64UrlSchema = z
  */
 const optionalPasswordSchema = z
   .string()
-  .min(8, 'كلمة المرور يجب ألا تقل عن 8 أحرف')
-  .max(128, 'كلمة المرور طويلة جدًا')
-  .regex(/[a-z]/, 'يجب أن تحتوي على حرف صغير')
-  .regex(/[A-Z]/, 'يجب أن تحتوي على حرف كبير')
-  .regex(/[0-9]/, 'يجب أن تحتوي على رقم')
-  .optional()
+  .min(8, "كلمة المرور يجب ألا تقل عن 8 أحرف")
+  .max(128, "كلمة المرور طويلة جدًا")
+  .regex(/[a-z]/, "يجب أن تحتوي على حرف صغير")
+  .regex(/[A-Z]/, "يجب أن تحتوي على حرف كبير")
+  .regex(/[0-9]/, "يجب أن تحتوي على رقم")
+  .optional();
 
 // ------------------------------------------------------------------
 // WebAuthn — أشكال الـ Client Responses
@@ -121,17 +121,15 @@ const registrationResponseSchema = z
   .object({
     id: z.string().min(1),
     rawId: base64UrlSchema,
-    type: z.literal('public-key'),
-    authenticatorAttachment: z
-      .enum(['platform', 'cross-platform'])
-      .optional(),
+    type: z.literal("public-key"),
+    authenticatorAttachment: z.enum(["platform", "cross-platform"]).optional(),
     clientExtensionResults: z.record(z.string(), z.unknown()).optional(),
     response: z.object({
       clientDataJSON: base64UrlSchema,
       attestationObject: base64UrlSchema,
       transports: z
         .array(
-          z.enum(['usb', 'nfc', 'ble', 'internal', 'hybrid', 'smart-card']),
+          z.enum(["usb", "nfc", "ble", "internal", "hybrid", "smart-card"]),
         )
         .optional(),
       publicKeyAlgorithm: z.number().optional(),
@@ -139,7 +137,7 @@ const registrationResponseSchema = z
       authenticatorData: base64UrlSchema.optional(),
     }),
   })
-  .strict()
+  .strict();
 
 /**
  * بعد navigator.credentials.get() — Authentication
@@ -148,10 +146,8 @@ const authenticationResponseSchema = z
   .object({
     id: z.string().min(1),
     rawId: base64UrlSchema,
-    type: z.literal('public-key'),
-    authenticatorAttachment: z
-      .enum(['platform', 'cross-platform'])
-      .optional(),
+    type: z.literal("public-key"),
+    authenticatorAttachment: z.enum(["platform", "cross-platform"]).optional(),
     clientExtensionResults: z.record(z.string(), z.unknown()).optional(),
     response: z.object({
       clientDataJSON: base64UrlSchema,
@@ -160,7 +156,7 @@ const authenticationResponseSchema = z
       userHandle: z.string().nullable().optional(),
     }),
   })
-  .strict()
+  .strict();
 
 // ==================================================================
 // 1) REGISTER START
@@ -175,7 +171,7 @@ export const registerStartSchema = z
     sizeProfile: sizeProfileSchema,
     password: optionalPasswordSchema,
   })
-  .strict()
+  .strict();
 
 // ==================================================================
 // 2) REGISTER FINISH
@@ -188,7 +184,7 @@ export const registerFinishSchema = z
     deviceName: deviceNameSchema,
     credential: registrationResponseSchema,
   })
-  .strict()
+  .strict();
 
 // ==================================================================
 // 3) LOGIN START
@@ -199,7 +195,7 @@ export const loginStartSchema = z
   .object({
     email: emailSchema,
   })
-  .strict()
+  .strict();
 
 // ==================================================================
 // 4) LOGIN FINISH
@@ -211,7 +207,7 @@ export const loginFinishSchema = z
     email: emailSchema,
     credential: authenticationResponseSchema,
   })
-  .strict()
+  .strict();
 
 // ==================================================================
 // 5) ADD PASSKEY START (قديم — إن وُجدت routes)
@@ -222,7 +218,7 @@ export const addPasskeyStartSchema = z
   .object({})
   .strict()
   .optional()
-  .default({})
+  .default({});
 
 // ==================================================================
 // 6) ADD PASSKEY FINISH (قديم)
@@ -234,7 +230,7 @@ export const addPasskeyFinishSchema = z
     deviceName: deviceNameSchema,
     credential: registrationResponseSchema,
   })
-  .strict()
+  .strict();
 
 // ==================================================================
 // 7) REVOKE PASSKEY
@@ -243,9 +239,9 @@ export const addPasskeyFinishSchema = z
 
 export const revokePasskeySchema = z
   .object({
-    passkeyId: z.string().uuid('معرّف الـ Passkey غير صالح'),
+    passkeyId: z.string().uuid("معرّف الـ Passkey غير صالح"),
   })
-  .strict()
+  .strict();
 
 // ==================================================================
 // 8) UPDATE PROFILE
@@ -256,7 +252,7 @@ export const updateProfileSchema = z
   .object({
     fullName: fullNameSchema.optional(),
   })
-  .strict()
+  .strict();
 
 // ==================================================================
 // 9) SET OPTIONAL PASSWORD
@@ -267,13 +263,13 @@ export const setPasswordSchema = z
   .object({
     newPassword: z
       .string()
-      .min(8, 'كلمة المرور يجب ألا تقل عن 8 أحرف')
+      .min(8, "كلمة المرور يجب ألا تقل عن 8 أحرف")
       .max(128)
-      .regex(/[a-z]/, 'يجب أن تحتوي على حرف صغير')
-      .regex(/[A-Z]/, 'يجب أن تحتوي على حرف كبير')
-      .regex(/[0-9]/, 'يجب أن تحتوي على رقم'),
+      .regex(/[a-z]/, "يجب أن تحتوي على حرف صغير")
+      .regex(/[A-Z]/, "يجب أن تحتوي على حرف كبير")
+      .regex(/[0-9]/, "يجب أن تحتوي على رقم"),
   })
-  .strict()
+  .strict();
 
 // ==================================================================
 // 10) CREATE PASSKEY INVITE (جهاز إضافي)
@@ -284,7 +280,7 @@ export const createPasskeyInviteSchema = z
   .object({})
   .strict()
   .optional()
-  .default({})
+  .default({});
 
 // ==================================================================
 // 11) FINISH PASSKEY INVITE
@@ -296,7 +292,7 @@ export const finishPasskeyInviteSchema = z
     deviceName: deviceNameSchema,
     credential: registrationResponseSchema,
   })
-  .strict()
+  .strict();
 
 // ==================================================================
 // 12) ✅ جديد — TEAM INVITE ACCEPT
@@ -312,7 +308,7 @@ export const teamInviteRegisterStartSchema = z
     /** الاسم اللي هيظهر على الحساب (اختياري — الافتراضي من الإيميل) */
     fullName: fullNameSchema.optional(),
   })
-  .strict()
+  .strict();
 
 /**
  * POST /auth/team-invite/:token/finish
@@ -324,35 +320,39 @@ export const teamInviteRegisterFinishSchema = z
     deviceName: deviceNameSchema,
     credential: registrationResponseSchema,
   })
-  .strict()
+  .strict();
 
 // ==================================================================
 // Types — للاستخدام في Service و Routes
 // ==================================================================
 
-export type RegisterStartInput = z.infer<typeof registerStartSchema>
-export type RegisterFinishInput = z.infer<typeof registerFinishSchema>
-export type LoginStartInput = z.infer<typeof loginStartSchema>
-export type LoginFinishInput = z.infer<typeof loginFinishSchema>
-export type AddPasskeyFinishInput = z.infer<typeof addPasskeyFinishSchema>
-export type RevokePasskeyInput = z.infer<typeof revokePasskeySchema>
-export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
-export type SetPasswordInput = z.infer<typeof setPasswordSchema>
-export type CreatePasskeyInviteInput = z.infer<typeof createPasskeyInviteSchema>
-export type FinishPasskeyInviteInput = z.infer<typeof finishPasskeyInviteSchema>
+export type RegisterStartInput = z.infer<typeof registerStartSchema>;
+export type RegisterFinishInput = z.infer<typeof registerFinishSchema>;
+export type LoginStartInput = z.infer<typeof loginStartSchema>;
+export type LoginFinishInput = z.infer<typeof loginFinishSchema>;
+export type AddPasskeyFinishInput = z.infer<typeof addPasskeyFinishSchema>;
+export type RevokePasskeyInput = z.infer<typeof revokePasskeySchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type SetPasswordInput = z.infer<typeof setPasswordSchema>;
+export type CreatePasskeyInviteInput = z.infer<
+  typeof createPasskeyInviteSchema
+>;
+export type FinishPasskeyInviteInput = z.infer<
+  typeof finishPasskeyInviteSchema
+>;
 
 /** ✅ جديد */
 export type TeamInviteRegisterStartInput = z.infer<
   typeof teamInviteRegisterStartSchema
->
+>;
 export type TeamInviteRegisterFinishInput = z.infer<
   typeof teamInviteRegisterFinishSchema
->
+>;
 
 /** أشكال WebAuthn بعد التحويل من الفرونت */
 export type RegistrationCredentialJSON = z.infer<
   typeof registrationResponseSchema
->
+>;
 export type AuthenticationCredentialJSON = z.infer<
   typeof authenticationResponseSchema
->
+>;

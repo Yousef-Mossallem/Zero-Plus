@@ -18,21 +18,21 @@
  * ==================================================================
  */
 
-import type { FastifyInstance } from 'fastify'
-import type { Prisma } from '@prisma/client'
-import { computeUserPermissions, type Permission } from './permissions.js'
+import type { FastifyInstance } from "fastify";
+import type { Prisma } from "@prisma/client";
+import { computeUserPermissions, type Permission } from "./permissions.js";
 
 /** أي عميل Prisma: العادي أو transaction client */
-type DbClient = Prisma.TransactionClient
+type DbClient = Prisma.TransactionClient;
 
 export interface UserAuthState {
-  isActive: boolean
-  role: string
-  email: string
-  organizationId: string
-  organizationActive: boolean
-  permissions: Permission[]
-  tokenVersion: number
+  isActive: boolean;
+  role: string;
+  email: string;
+  organizationId: string;
+  organizationActive: boolean;
+  permissions: Permission[];
+  tokenVersion: number;
 }
 
 /**
@@ -59,9 +59,9 @@ export async function loadUserAuthState(
         select: { permission: true, isDeny: true },
       },
     },
-  })
+  });
 
-  if (!user) return null
+  if (!user) return null;
 
   return {
     isActive: user.isActive,
@@ -77,7 +77,7 @@ export async function loadUserAuthState(
       overrides: user.permissionOverrides,
     }),
     tokenVersion: user.tokenVersion,
-  }
+  };
 }
 
 // ------------------------------------------------------------------
@@ -92,8 +92,8 @@ export async function bumpUserTokenVersion(
   const res = await tx.user.updateMany({
     where: { id: userId },
     data: { tokenVersion: { increment: 1 } },
-  })
-  return res.count
+  });
+  return res.count;
 }
 
 /**
@@ -104,13 +104,13 @@ export async function bumpUsersTokenVersion(
   tx: DbClient,
   userIds: readonly string[],
 ): Promise<number> {
-  const ids = [...new Set(userIds)]
-  if (ids.length === 0) return 0
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return 0;
   const res = await tx.user.updateMany({
     where: { id: { in: ids } },
     data: { tokenVersion: { increment: 1 } },
-  })
-  return res.count
+  });
+  return res.count;
 }
 
 /**
@@ -124,6 +124,6 @@ export async function bumpGroupMembersTokenVersion(
   const res = await tx.user.updateMany({
     where: { groupMemberships: { some: { groupId } } },
     data: { tokenVersion: { increment: 1 } },
-  })
-  return res.count
+  });
+  return res.count;
 }

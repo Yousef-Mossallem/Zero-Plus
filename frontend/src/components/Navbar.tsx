@@ -5,9 +5,9 @@
 // keyboard-first command palette. All routes/permissions unchanged.
 // ==================================================================
 
-import { useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
+import { useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   ChevronLeft,
   ChevronRight,
@@ -15,57 +15,57 @@ import {
   Menu,
   Search,
   X,
-} from 'lucide-react'
+} from "lucide-react";
 
-import { ZeroLogo } from './ZeroLogo'
-import NotificationBell from './NotificationBell'
-import LanguageSwitcher from './LanguageSwitcher'
-import { NAV_GROUPS, openCommandPalette } from '../router/navConfig'
+import { ZeroLogo } from "./ZeroLogo";
+import NotificationBell from "./NotificationBell";
+import LanguageSwitcher from "./LanguageSwitcher";
+import { NAV_GROUPS, openCommandPalette } from "../router/navConfig";
 import {
   useAuthStore,
   selectCurrentUser,
   selectCurrentOrganization,
   selectHasPermission,
-} from '../store/authStore'
-import { cn } from '../utils/format'
+} from "../store/authStore";
+import { cn } from "../utils/format";
 
 // ==================================================================
 // Component
 // ==================================================================
 
 export default function Navbar() {
-  const navigate = useNavigate()
-  const { t } = useTranslation('nav')
+  const navigate = useNavigate();
+  const { t } = useTranslation("nav");
 
-  const user = useAuthStore(selectCurrentUser)
-  const organization = useAuthStore(selectCurrentOrganization)
-  const logout = useAuthStore((s) => s.logout)
-  const canViewTeam = useAuthStore(selectHasPermission('team:view'))
-  const canViewBehavior = useAuthStore(selectHasPermission('behavior:view'))
+  const user = useAuthStore(selectCurrentUser);
+  const organization = useAuthStore(selectCurrentOrganization);
+  const logout = useAuthStore((s) => s.logout);
+  const canViewTeam = useAuthStore(selectHasPermission("team:view"));
+  const canViewBehavior = useAuthStore(selectHasPermission("behavior:view"));
 
-  const userName = user?.fullName ?? t('user.fallback')
-  const profileInitials = (user?.fullName ?? 'User')
+  const userName = user?.fullName ?? t("user.fallback");
+  const profileInitials = (user?.fullName ?? "User")
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0])
-    .join('')
-    .toUpperCase()
+    .join("")
+    .toUpperCase();
 
-  const [collapsed, setCollapsed] = useState(false)
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const handleLogout = () => {
-    logout()
-    navigate('/login', { replace: true })
-  }
+    logout();
+    navigate("/login", { replace: true });
+  };
 
-  const sidebarWidth = collapsed ? 'w-[78px]' : 'w-[268px]'
+  const sidebarWidth = collapsed ? "w-[78px]" : "w-[268px]";
 
   const canSee = (permission?: string) => {
-    if (permission === 'behavior:view') return canViewBehavior
-    if (permission === 'team:view') return canViewTeam
-    return true
-  }
+    if (permission === "behavior:view") return canViewBehavior;
+    if (permission === "team:view") return canViewTeam;
+    return true;
+  };
 
   // ----------------------------------------------------------------
   // Shared nav list
@@ -76,40 +76,54 @@ export default function Navbar() {
       {/* Logo + live status */}
       <div
         className={cn(
-          'relative flex h-[76px] shrink-0 items-center border-b border-white/8',
-          collapsed ? 'justify-center px-2' : 'gap-3 px-5',
+          "relative flex h-[76px] shrink-0 items-center border-b border-white/8",
+          collapsed ? "justify-center px-2" : "gap-3 px-5",
         )}
       >
         <ZeroLogo size={collapsed ? 28 : 30} />
         {!collapsed && (
           <div className="min-w-0 flex-1">
-            <p className="truncate font-display text-[18px] font-medium tracking-tight text-white" dir="ltr">
+            <p
+              className="truncate font-display text-[18px] font-medium tracking-tight text-white"
+              dir="ltr"
+            >
               Zero<span className="text-signal-400">Plus</span>
             </p>
           </div>
         )}
-        <NotificationBell className={collapsed ? 'absolute end-1 top-1' : 'ms-auto'} />
+        <NotificationBell
+          className={collapsed ? "absolute end-1 top-1" : "ms-auto"}
+        />
       </div>
 
       {/* Command trigger */}
-      <div className={cn('shrink-0 border-b border-white/6', collapsed ? 'p-2' : 'p-3')}>
+      <div
+        className={cn(
+          "shrink-0 border-b border-white/6",
+          collapsed ? "p-2" : "p-3",
+        )}
+      >
         <button
           type="button"
           onClick={() => {
-            onNavigate?.()
-            openCommandPalette()
+            onNavigate?.();
+            openCommandPalette();
           }}
-          title={t('command.open')}
+          title={t("command.open")}
           className={cn(
-            'group flex w-full items-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-400 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white',
-            collapsed ? 'h-9 justify-center' : 'gap-2.5 px-3 py-2.5',
+            "group flex w-full items-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-400 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white",
+            collapsed ? "h-9 justify-center" : "gap-2.5 px-3 py-2.5",
           )}
         >
           <Search className="h-3.5 w-3.5 shrink-0 text-signal-400/80" />
           {!collapsed && (
             <>
-              <span className="min-w-0 flex-1 truncate text-start text-[12px]">{t('command.open')}</span>
-              <kbd className="rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] text-slate-400">⌘K</kbd>
+              <span className="min-w-0 flex-1 truncate text-start text-[12px]">
+                {t("command.open")}
+              </span>
+              <kbd className="rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] text-slate-400">
+                ⌘K
+              </kbd>
             </>
           )}
         </button>
@@ -119,8 +133,10 @@ export default function Navbar() {
       <nav className="flex-1 overflow-y-auto px-2.5 py-4 scrollbar-thin">
         <div className="space-y-5">
           {NAV_GROUPS.map((group) => {
-            const visibleItems = group.items.filter((item) => canSee(item.permission))
-            if (visibleItems.length === 0) return null
+            const visibleItems = group.items.filter((item) =>
+              canSee(item.permission),
+            );
+            if (visibleItems.length === 0) return null;
 
             return (
               <div key={group.titleKey}>
@@ -134,8 +150,10 @@ export default function Navbar() {
 
                 <ul className="space-y-0.5">
                   {visibleItems.map((item) => {
-                    const Icon = item.icon
-                    const label = String(t(`items.${item.labelKey}` as never, item.labelKey))
+                    const Icon = item.icon;
+                    const label = String(
+                      t(`items.${item.labelKey}` as never, item.labelKey),
+                    );
                     return (
                       <li key={item.path}>
                         <NavLink
@@ -144,11 +162,11 @@ export default function Navbar() {
                           title={collapsed ? label : undefined}
                           className={({ isActive }) =>
                             cn(
-                              'group relative flex items-center gap-3 rounded-xl py-2 text-[12.5px] font-medium transition-all duration-200',
-                              collapsed ? 'justify-center px-2' : 'px-3',
+                              "group relative flex items-center gap-3 rounded-xl py-2 text-[12.5px] font-medium transition-all duration-200",
+                              collapsed ? "justify-center px-2" : "px-3",
                               isActive
-                                ? 'bg-signal-500/[0.14] text-white'
-                                : 'text-slate-400 hover:bg-white/[0.05] hover:text-white',
+                                ? "bg-signal-500/[0.14] text-white"
+                                : "text-slate-400 hover:bg-white/[0.05] hover:text-white",
                             )
                           }
                         >
@@ -159,22 +177,24 @@ export default function Navbar() {
                               )}
                               <Icon
                                 className={cn(
-                                  'h-4 w-4 shrink-0 transition-colors',
+                                  "h-4 w-4 shrink-0 transition-colors",
                                   isActive
-                                    ? 'text-signal-300'
-                                    : 'text-slate-500 group-hover:text-slate-200',
+                                    ? "text-signal-300"
+                                    : "text-slate-500 group-hover:text-slate-200",
                                 )}
                               />
-                              {!collapsed && <span className="truncate">{label}</span>}
+                              {!collapsed && (
+                                <span className="truncate">{label}</span>
+                              )}
                             </>
                           )}
                         </NavLink>
                       </li>
-                    )
+                    );
                   })}
                 </ul>
               </div>
-            )
+            );
           })}
         </div>
       </nav>
@@ -185,22 +205,25 @@ export default function Navbar() {
 
         <div
           className={cn(
-            'mb-2 flex items-center rounded-xl border border-white/10 bg-white/[0.03] py-2',
-            collapsed ? 'justify-center px-1' : 'gap-2.5 px-2.5',
+            "mb-2 flex items-center rounded-xl border border-white/10 bg-white/[0.03] py-2",
+            collapsed ? "justify-center px-1" : "gap-2.5 px-2.5",
           )}
           title={collapsed ? userName : undefined}
         >
           <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/[0.05] font-mono text-[11px] font-semibold text-signal-300">
-            {profileInitials || 'U'}
+            {profileInitials || "U"}
             <span className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full border-2 border-ink-950 bg-emerald-400" />
           </div>
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p dir="auto" className="truncate text-[12px] font-semibold text-white">
+              <p
+                dir="auto"
+                className="truncate text-[12px] font-semibold text-white"
+              >
                 {userName}
               </p>
               <p dir="auto" className="truncate text-[10px] text-slate-500">
-                {organization?.name ?? t('user.organizationFallback')}
+                {organization?.name ?? t("user.organizationFallback")}
               </p>
             </div>
           )}
@@ -214,18 +237,18 @@ export default function Navbar() {
         <button
           type="button"
           onClick={handleLogout}
-          title={collapsed ? t('signOut') : undefined}
+          title={collapsed ? t("signOut") : undefined}
           className={cn(
-            'flex w-full items-center gap-3 rounded-xl py-2 text-[12px] font-medium text-slate-500 transition-all duration-200 hover:bg-rose-500/15 hover:text-rose-300',
-            collapsed ? 'justify-center px-2' : 'px-3',
+            "flex w-full items-center gap-3 rounded-xl py-2 text-[12px] font-medium text-slate-500 transition-all duration-200 hover:bg-rose-500/15 hover:text-rose-300",
+            collapsed ? "justify-center px-2" : "px-3",
           )}
         >
           <LogOut className="h-4 w-4 shrink-0 rtl:rotate-180" />
-          {!collapsed && <span>{t('signOut')}</span>}
+          {!collapsed && <span>{t("signOut")}</span>}
         </button>
       </div>
     </div>
-  )
+  );
 
   return (
     <>
@@ -234,7 +257,7 @@ export default function Navbar() {
       {/* ============================================================ */}
       <aside
         className={cn(
-          'fixed start-0 top-0 z-40 hidden h-screen border-e border-white/8 bg-ink-950/95 backdrop-blur-xl transition-all duration-300 ease-out lg:flex lg:flex-col',
+          "fixed start-0 top-0 z-40 hidden h-screen border-e border-white/8 bg-ink-950/95 backdrop-blur-xl transition-all duration-300 ease-out lg:flex lg:flex-col",
           sidebarWidth,
         )}
       >
@@ -255,7 +278,12 @@ export default function Navbar() {
       </aside>
 
       {/* Spacer for desktop content */}
-      <div className={cn('hidden shrink-0 transition-all duration-300 lg:block', sidebarWidth)} />
+      <div
+        className={cn(
+          "hidden shrink-0 transition-all duration-300 lg:block",
+          sidebarWidth,
+        )}
+      />
 
       {/* ============================================================ */}
       {/* Mobile Top Bar                                               */}
@@ -276,7 +304,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={openCommandPalette}
-            aria-label={t('command.open')}
+            aria-label={t("command.open")}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 text-slate-300 transition hover:border-signal-400/50 hover:bg-signal-400/[0.1] hover:text-signal-200"
           >
             <Search className="h-4 w-4" />
@@ -285,7 +313,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            aria-label={t('landing.menu')}
+            aria-label={t("landing.menu")}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 text-slate-300 transition hover:bg-white/5"
           >
             <Menu className="h-5 w-5" />
@@ -323,5 +351,5 @@ export default function Navbar() {
         </div>
       )}
     </>
-  )
+  );
 }

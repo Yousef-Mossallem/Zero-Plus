@@ -62,3 +62,50 @@ async def info(request: Request) -> Dict[str, Any]:
         "version": "0.1.0",
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
+
+
+@router.get("/health/background", summary="Background workers health metrics")
+def background_health() -> Dict[str, Any]:
+    """
+    Internal health metrics for background persistence + background learning.
+
+    Exposes counters (accepted/processed/delayed/dropped/retried/failed,
+    queue size, inflight, dirty orgs, save counts) without triggering any
+    registry creation or disk I/O.
+    """
+    try:
+        from app.models import model_registry as registry_module
+
+        registry = getattr(registry_module, "_registry", None)
+        behavior_stats = None
+        try:
+            from app.training.behavior_worker import get_behavior_worker
+
+            worker = get_behavior_worker()
+            if worker is not None:
+                behavior_stats = worker.stats()
+        except Exception:
+            behavior_stats = None
+        if registry is None or getattr(registry, "closed", False):
+            return {
+                "available": False,
+                "behavior_training": behavior_stats,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+        stats = registry.stats()
+        return {
+            "available": True,
+            "loaded_orgs": stats.get("loaded_orgs"),
+            "dirty_orgs": stats.get("dirty_orgs"),
+            "approx_bytes": stats.get("approx_bytes"),
+            "persistence": stats.get("persister"),
+            "learning": stats.get("learning"),
+            "behavior_training": behavior_stats,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+    except Exception as exc:
+        return {
+            "available": False,
+            "error": str(exc),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }

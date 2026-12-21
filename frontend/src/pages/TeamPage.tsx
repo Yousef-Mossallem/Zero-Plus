@@ -13,40 +13,40 @@
 //   أعضاء كل مجموعة، مجموعات الدعوة) ومفيش cache/event مشترك في المشروع.
 // ==================================================================
 
-import type { ElementType } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
-import { Layers, Mail, Shield, Users } from 'lucide-react'
+import type { ElementType } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { Layers, Mail, Shield, Users } from "lucide-react";
 
-import { PageHeader, PageShell } from '../components/ui/kit'
+import { PageHeader, PageShell } from "../components/ui/kit";
 import useAuthStore, {
   selectHasPermission,
   selectIsAuthenticated,
-} from '../store/authStore'
-import MembersTab from './team/MembersTab'
-import GroupsTab from './team/GroupsTab'
-import InvitesTab from './team/InvitesTab'
+} from "../store/authStore";
+import MembersTab from "./team/MembersTab";
+import GroupsTab from "./team/GroupsTab";
+import InvitesTab from "./team/InvitesTab";
 
 // ==================================================================
 // Tab definitions
 // ==================================================================
 
-type TabId = 'members' | 'groups' | 'invites'
+type TabId = "members" | "groups" | "invites";
 
 const TABS: {
-  id: TabId
-  labelKey: 'tabs.members' | 'tabs.groups' | 'tabs.invites'
-  icon: ElementType
+  id: TabId;
+  labelKey: "tabs.members" | "tabs.groups" | "tabs.invites";
+  icon: ElementType;
 }[] = [
-  { id: 'members', labelKey: 'tabs.members', icon: Users },
-  { id: 'groups', labelKey: 'tabs.groups', icon: Layers },
-  { id: 'invites', labelKey: 'tabs.invites', icon: Mail },
-]
+  { id: "members", labelKey: "tabs.members", icon: Users },
+  { id: "groups", labelKey: "tabs.groups", icon: Layers },
+  { id: "invites", labelKey: "tabs.invites", icon: Mail },
+];
 
-const DEFAULT_TAB: TabId = 'members'
+const DEFAULT_TAB: TabId = "members";
 
 function parseTab(value: string | null): TabId {
-  return TABS.find((tab) => tab.id === value)?.id ?? DEFAULT_TAB
+  return TABS.find((tab) => tab.id === value)?.id ?? DEFAULT_TAB;
 }
 
 // ==================================================================
@@ -54,17 +54,17 @@ function parseTab(value: string | null): TabId {
 // ==================================================================
 
 export default function TeamPage() {
-  const { t } = useTranslation('team')
-  const isAuthenticated = useAuthStore(selectIsAuthenticated)
-  const canView = useAuthStore(selectHasPermission('team:view'))
+  const { t } = useTranslation("team");
+  const isAuthenticated = useAuthStore(selectIsAuthenticated);
+  const canView = useAuthStore(selectHasPermission("team:view"));
 
-  const [params, setParams] = useSearchParams()
-  const activeTab = parseTab(params.get('tab'))
+  const [params, setParams] = useSearchParams();
+  const activeTab = parseTab(params.get("tab"));
 
   const selectTab = (id: TabId) => {
-    if (id === activeTab) return
-    setParams({ tab: id }, { replace: true })
-  }
+    if (id === activeTab) return;
+    setParams({ tab: id }, { replace: true });
+  };
 
   // ProtectedRoute handles redirect if not authenticated
   // But check permission here
@@ -75,17 +75,17 @@ export default function TeamPage() {
           <div className="text-center">
             <Shield className="mx-auto mb-3 h-10 w-10 text-slate-600" />
             <p dir="auto" className="text-sm text-slate-500">
-              {t('errors.noPermission')}
+              {t("errors.noPermission")}
             </p>
           </div>
         </div>
       </PageShell>
-    )
+    );
   }
 
   return (
     <PageShell>
-      <PageHeader icon={Users} title={t('title')} subtitle={t('subtitle')} />
+      <PageHeader icon={Users} title={t("title")} subtitle={t("subtitle")} />
 
       {/* Tabs */}
       <div
@@ -93,7 +93,7 @@ export default function TeamPage() {
         className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-white/8 bg-white/2 p-1"
       >
         {TABS.map(({ id, labelKey, icon: Icon }) => {
-          const isActive = activeTab === id
+          const isActive = activeTab === id;
           return (
             <button
               key={id}
@@ -105,23 +105,27 @@ export default function TeamPage() {
               onClick={() => selectTab(id)}
               className={`flex shrink-0 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all ${
                 isActive
-                  ? 'bg-cyan-500/20 text-cyan-300 shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? "bg-cyan-500/20 text-cyan-300 shadow-sm"
+                  : "text-slate-400 hover:text-white"
               }`}
             >
               <Icon className="h-4 w-4" />
               {t(labelKey)}
             </button>
-          )
+          );
         })}
       </div>
 
       {/* Tab content — تبويب واحد بس متركّب في المرة */}
-      <div id="team-tabpanel" role="tabpanel" aria-labelledby={`team-tab-${activeTab}`}>
-        {activeTab === 'members' && <MembersTab />}
-        {activeTab === 'groups' && <GroupsTab />}
-        {activeTab === 'invites' && <InvitesTab />}
+      <div
+        id="team-tabpanel"
+        role="tabpanel"
+        aria-labelledby={`team-tab-${activeTab}`}
+      >
+        {activeTab === "members" && <MembersTab />}
+        {activeTab === "groups" && <GroupsTab />}
+        {activeTab === "invites" && <InvitesTab />}
       </div>
     </PageShell>
-  )
+  );
 }

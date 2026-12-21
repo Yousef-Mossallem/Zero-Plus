@@ -102,7 +102,8 @@ const PROBE_COOLDOWN_MS = envInt("PROBE_COOLDOWN_SEC", 600) * 1000;
  * GUARD: أقصى مدة من آخر نبضة Agent قبل ما السيرفر يتحسب OFFLINE
  * (حتى لو tunnelUp لسه true في القاعدة).
  */
-const GUARD_HEARTBEAT_STALE_MS = envInt("GUARD_HEARTBEAT_STALE_SEC", 120) * 1000;
+const GUARD_HEARTBEAT_STALE_MS =
+  envInt("GUARD_HEARTBEAT_STALE_SEC", 120) * 1000;
 
 /** عنوان الـ Gateway الداخلي: localhost في التطوير، gateway داخل Docker */
 function gatewayInternalUrl(): string {
@@ -414,7 +415,9 @@ export function computeGuardStatus(
 
 /** المُوزّع: يختار الطبقة المناسبة حسب setupMode */
 export function computeServerStatus(s: StatusSource): ServerStatus {
-  return s.setupMode === "GUARD" ? computeGuardStatus(s) : computeOriginStatus(s);
+  return s.setupMode === "GUARD"
+    ? computeGuardStatus(s)
+    : computeOriginStatus(s);
 }
 
 function toGatewayPayload(s: Server): GatewayServerPayload {
@@ -546,8 +549,7 @@ export function toRealtimePayload(
 }
 
 type LookupResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; notFound: boolean };
+  { ok: true; value: T } | { ok: false; notFound: boolean };
 
 async function lookup<T>(fn: () => Promise<T>): Promise<LookupResult<T>> {
   try {
@@ -671,7 +673,10 @@ export class ServersService {
     server: Server,
     mode: "light" | "full" = "full",
   ): Promise<void> {
-    if (!supportsFeature(server.setupMode, "ORIGIN_PROBE") || !server.originIp) {
+    if (
+      !supportsFeature(server.setupMode, "ORIGIN_PROBE") ||
+      !server.originIp
+    ) {
       this.fastify.log.debug(
         { serverId: server.id, setupMode: server.setupMode },
         "probeGateway تم تجاهله (السيرفر ملوش أصل للقياس)",
@@ -1390,7 +1395,10 @@ export class ServersService {
         supportsFeature(updated.setupMode, "ORIGIN_PROBE")
       ) {
         this.probeGateway(updated, "full").catch((err) =>
-          this.fastify.log.warn({ err, serverId }, "Full probe failed to start"),
+          this.fastify.log.warn(
+            { err, serverId },
+            "Full probe failed to start",
+          ),
         );
       }
     }

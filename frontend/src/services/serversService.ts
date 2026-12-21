@@ -20,243 +20,244 @@
 //     الصفحة عن طريق getApiErrorInfo (تحت)
 // ==================================================================
 
-import i18n from 'i18next'
-import api from './api'
-import { cleanParams } from './types'
-import type { Pagination, ServerMode, ServerStatus } from './types'
+import i18n from "i18next";
+import api from "./api";
+import { cleanParams } from "./types";
+import type { Pagination, ServerMode, ServerStatus } from "./types";
 
 // ------------------------------------------------------------------
 // Types
 // ------------------------------------------------------------------
 
-export type ProbeConfidence = 'high' | 'medium' | 'low'
-export type ProbeRecommendation = 'excellent' | 'good' | 'fair' | 'poor' | 'down'
+export type ProbeConfidence = "high" | "medium" | "low";
+export type ProbeRecommendation =
+  "excellent" | "good" | "fair" | "poor" | "down";
 
 export interface Server {
   // ---- أساسي ----
-  id: string
-  domain: string
+  id: string;
+  domain: string;
   /** null for GUARD servers; IPv4 string for ORIGIN servers */
-  originIp: string | null
-  originPort: number
-  status: ServerStatus
-  mode: ServerMode
+  originIp: string | null;
+  originPort: number;
+  status: ServerStatus;
+  mode: ServerMode;
   /** ORIGIN | GUARD — fixed at creation time by the backend */
-  setupMode?: SetupMode
-  cpuCores: number | null
-  ramMb: number | null
-  verificationToken: string
-  dnsVerified: boolean
-  dnsVerifiedAt: string | null
-  gatewayReachable: boolean
-  originReachable: boolean
-  sslEnabled: boolean
-  organizationId: string
-  createdAt: string
-  updatedAt: string
+  setupMode?: SetupMode;
+  cpuCores: number | null;
+  ramMb: number | null;
+  verificationToken: string;
+  dnsVerified: boolean;
+  dnsVerifiedAt: string | null;
+  gatewayReachable: boolean;
+  originReachable: boolean;
+  sslEnabled: boolean;
+  organizationId: string;
+  createdAt: string;
+  updatedAt: string;
 
   // ---- صحة ----
-  avgResponseTimeMs: number | null
-  currentLoadPercent: number | null
-  lastHealthCheckAt: string | null
+  avgResponseTimeMs: number | null;
+  currentLoadPercent: number | null;
+  lastHealthCheckAt: string | null;
 
   // ---- السعة والقياس (Probe) ----
   /** السعة الخام من آخر قياس ناجح */
-  maxRequestsPerSecond: number | null
+  maxRequestsPerSecond: number | null;
   /** الرقم الآمن للعرض والتسعير (الرقم الرئيسي في الواجهة) */
-  safeRequestsPerSecond: number | null
+  safeRequestsPerSecond: number | null;
   /** زمن الاستجابة وقت الهدوء */
-  p95ResponseTimeMs: number | null
+  p95ResponseTimeMs: number | null;
   /** p99 تحت الحمل أثناء القياس */
-  loadLatencyP99Ms: number | null
+  loadLatencyP99Ms: number | null;
   /** نسبة الأخطاء في آخر قياس (0–100) */
-  probeErrorRate: number | null
-  probeConfidence: ProbeConfidence | null
-  probeRecommendation: ProbeRecommendation | null
+  probeErrorRate: number | null;
+  probeConfidence: ProbeConfidence | null;
+  probeRecommendation: ProbeRecommendation | null;
   /** آخر مرة اكتمل فيها قياس (null = لم يُقس بعد) */
-  lastProbeAt: string | null
+  lastProbeAt: string | null;
 
   // ---- Agent / Guard / Tunnel ----
-  agentToken?: string | null
-  agentTokenHash?: string | null
-  agentVersion?: string | null
-  agentOs?: AgentOs | null
-  agentArch?: string | null
-  lastAgentAt?: string | null
-  hostname?: string | null
-  cpuModel?: string | null
-  memTotalBytes?: string | null
-  diskTotalBytes?: string | null
-  tunnelUp?: boolean
-  tunnelPeerIp?: string | null
-  tunnelPublicKey?: string | null
-  tunnelRegisteredAt?: string | null
-  hubLastHandshakeAt?: string | null
-  tunnelInterface?: string | null
-  lastHandshakeAgeSec?: number | null
-  tunnelRxBytes?: string | null
-  tunnelTxBytes?: string | null
-  agentCpuPercent?: number | null
-  agentRamPercent?: number | null
-  agentDiskPercent?: number | null
-  agentLoadAvg1m?: number | null
-  estimatedMaxRps?: number | null
-  netRxBytesPs?: number | null
-  netTxBytesPs?: number | null
-  netInterface?: string | null
-  agentOriginOk?: boolean | null
-  agentOriginLatMs?: number | null
-  agentOriginStatusCode?: number | null
-  agentOriginError?: string | null
+  agentToken?: string | null;
+  agentTokenHash?: string | null;
+  agentVersion?: string | null;
+  agentOs?: AgentOs | null;
+  agentArch?: string | null;
+  lastAgentAt?: string | null;
+  hostname?: string | null;
+  cpuModel?: string | null;
+  memTotalBytes?: string | null;
+  diskTotalBytes?: string | null;
+  tunnelUp?: boolean;
+  tunnelPeerIp?: string | null;
+  tunnelPublicKey?: string | null;
+  tunnelRegisteredAt?: string | null;
+  hubLastHandshakeAt?: string | null;
+  tunnelInterface?: string | null;
+  lastHandshakeAgeSec?: number | null;
+  tunnelRxBytes?: string | null;
+  tunnelTxBytes?: string | null;
+  agentCpuPercent?: number | null;
+  agentRamPercent?: number | null;
+  agentDiskPercent?: number | null;
+  agentLoadAvg1m?: number | null;
+  estimatedMaxRps?: number | null;
+  netRxBytesPs?: number | null;
+  netTxBytesPs?: number | null;
+  netInterface?: string | null;
+  agentOriginOk?: boolean | null;
+  agentOriginLatMs?: number | null;
+  agentOriginStatusCode?: number | null;
+  agentOriginError?: string | null;
   // ---- Behavior ----
-  trackingId?: string
-  behaviorLastSeenAt?: string | null
+  trackingId?: string;
+  behaviorLastSeenAt?: string | null;
 }
 
 export interface ServerCapabilities {
-  DNS_INSTRUCTIONS: boolean
-  DNS_VERIFY: boolean
-  ORIGIN_PROBE: boolean
-  ORIGIN_FIELDS: boolean
-  AGENT_TUNNEL: boolean
+  DNS_INSTRUCTIONS: boolean;
+  DNS_VERIFY: boolean;
+  ORIGIN_PROBE: boolean;
+  ORIGIN_FIELDS: boolean;
+  AGENT_TUNNEL: boolean;
 }
 
 export type SetupStep =
-  | 'INSTALL_AGENT'
-  | 'WAIT_FOR_HEARTBEAT'
-  | 'VERIFY_DNS_OWNERSHIP'
-  | 'CONFIGURE_DNS_ROUTING'
-  | 'COMPLETE'
+  | "INSTALL_AGENT"
+  | "WAIT_FOR_HEARTBEAT"
+  | "VERIFY_DNS_OWNERSHIP"
+  | "CONFIGURE_DNS_ROUTING"
+  | "COMPLETE";
 
 export interface ServerSetupResult {
-  message?: string
+  message?: string;
   data: {
-    serverId: string
-    status: ServerStatus
-    setupMode: SetupMode
-    currentStep: SetupStep
-    dnsVerified: boolean
-    gatewayReachable: boolean
-    tunnelUp: boolean
-    lastAgentAt: string | null
-  }
-  currentStep: SetupStep
-  capabilities: ServerCapabilities
-  dns?: DnsInstructions
-  guard?: GuardInstructions
+    serverId: string;
+    status: ServerStatus;
+    setupMode: SetupMode;
+    currentStep: SetupStep;
+    dnsVerified: boolean;
+    gatewayReachable: boolean;
+    tunnelUp: boolean;
+    lastAgentAt: string | null;
+  };
+  currentStep: SetupStep;
+  capabilities: ServerCapabilities;
+  dns?: DnsInstructions;
+  guard?: GuardInstructions;
 }
 
 export interface DnsRecordInstruction {
-  purpose: 'OWNERSHIP' | 'ROUTING'
-  type: 'TXT' | 'CNAME' | 'A'
-  name: string
-  value: string
-  ttl: number
-  note?: string
+  purpose: "OWNERSHIP" | "ROUTING";
+  type: "TXT" | "CNAME" | "A";
+  name: string;
+  value: string;
+  ttl: number;
+  note?: string;
 }
 
 export interface DnsInstructions {
-  domain: string
-  ownership: DnsRecordInstruction
-  routing: DnsRecordInstruction[]
-  steps: string[]
-  warnings: string[]
+  domain: string;
+  ownership: DnsRecordInstruction;
+  routing: DnsRecordInstruction[];
+  steps: string[];
+  warnings: string[];
 }
 
 export interface DnsCheckResult {
-  verified: boolean
-  expected: string[]
-  found: string[]
-  checkedAt: string
-  message: string
+  verified: boolean;
+  expected: string[];
+  found: string[];
+  checkedAt: string;
+  message: string;
 }
 
 export interface DnsVerificationResult {
-  ownership?: DnsCheckResult
-  routing?: DnsCheckResult
+  ownership?: DnsCheckResult;
+  routing?: DnsCheckResult;
   server: {
-    id: string
-    status: ServerStatus
-    dnsVerified: boolean
-    gatewayReachable: boolean
-  }
+    id: string;
+    status: ServerStatus;
+    dnsVerified: boolean;
+    gatewayReachable: boolean;
+  };
 }
 
 export interface DnsStatus {
-  serverId: string
-  status: ServerStatus
-  dnsVerified: boolean
-  dnsVerifiedAt: string | null
-  gatewayReachable: boolean
+  serverId: string;
+  status: ServerStatus;
+  dnsVerified: boolean;
+  dnsVerifiedAt: string | null;
+  gatewayReachable: boolean;
 }
 
-export type VerifyStep = 'ownership' | 'routing' | 'all'
+export type VerifyStep = "ownership" | "routing" | "all";
 
 export interface ServersQuery {
-  page?: number
-  limit?: number
-  status?: ServerStatus
-  mode?: ServerMode
-  dnsVerified?: boolean
-  setupMode?: SetupMode
-  tunnelUp?: boolean
-  search?: string
-  sortBy?: 'createdAt' | 'updatedAt' | 'domain' | 'status' | 'lastAgentAt'
-  sortOrder?: 'asc' | 'desc'
+  page?: number;
+  limit?: number;
+  status?: ServerStatus;
+  mode?: ServerMode;
+  dnsVerified?: boolean;
+  setupMode?: SetupMode;
+  tunnelUp?: boolean;
+  search?: string;
+  sortBy?: "createdAt" | "updatedAt" | "domain" | "status" | "lastAgentAt";
+  sortOrder?: "asc" | "desc";
 }
 
 export interface ServersListResult {
-  data: Server[]
-  pagination: Pagination
-  summary: Record<ServerStatus, number>
-  setupSummary?: Record<SetupMode, number>
+  data: Server[];
+  pagination: Pagination;
+  summary: Record<ServerStatus, number>;
+  setupSummary?: Record<SetupMode, number>;
 }
 
-export type SetupMode = 'ORIGIN' | 'GUARD'
+export type SetupMode = "ORIGIN" | "GUARD";
 
 export interface GuardInstructions {
-  nextAction: 'ENABLE_TUNNEL'
-  steps: string[]
-  warnings: string[]
+  nextAction: "ENABLE_TUNNEL";
+  steps: string[];
+  warnings: string[];
 }
 
 /** POST /servers — setupMode is sent explicitly and is immutable afterwards */
 export type CreateServerInput =
   | {
-      domain: string
-      setupMode: 'ORIGIN'
-      originIp: string
-      originPort?: number
-      sslEnabled?: boolean
-      mode?: ServerMode
+      domain: string;
+      setupMode: "ORIGIN";
+      originIp: string;
+      originPort?: number;
+      sslEnabled?: boolean;
+      mode?: ServerMode;
     }
   | {
       // GUARD: the backend rejects origin fields (ORIGIN_FIELDS_NOT_ALLOWED_FOR_GUARD)
-      domain: string
-      setupMode: 'GUARD'
-      mode?: ServerMode
-    }
+      domain: string;
+      setupMode: "GUARD";
+      mode?: ServerMode;
+    };
 
 /** PATCH /servers/:id — setupMode can never be changed */
 export type UpdateServerInput = Partial<{
-  domain: string
-  originIp: string
-  originPort: number
-  sslEnabled: boolean
-  mode: ServerMode
-}>
+  domain: string;
+  originIp: string;
+  originPort: number;
+  sslEnabled: boolean;
+  mode: ServerMode;
+}>;
 
 export interface ServerChange {
-  field: 'domain' | 'originIp' | 'originPort' | 'sslEnabled' | 'mode'
-  from: string | number | boolean
-  to: string | number | boolean
+  field: "domain" | "originIp" | "originPort" | "sslEnabled" | "mode";
+  from: string | number | boolean;
+  to: string | number | boolean;
 }
 
-export type ServerReset = 'dnsVerification' | 'originReachability'
+export type ServerReset = "dnsVerification" | "originReachability";
 
 export interface MutationResult<T> {
-  message: string
-  data: T
+  message: string;
+  data: T;
 }
 
 // ------------------------------------------------------------------
@@ -264,38 +265,34 @@ export interface MutationResult<T> {
 // ------------------------------------------------------------------
 
 export type ServerStatusAction =
-  | 'created'
-  | 'updated'
-  | 'status_changed'
-  | 'deleted'
-  | 'verified'
+  "created" | "updated" | "status_changed" | "deleted" | "verified";
 
 export interface ServerStatusEvent {
-  id: string
-  organizationId: string
-  domain: string
-  setupMode?: SetupMode
-  status: ServerStatus
-  previousStatus?: ServerStatus
-  mode: ServerMode
-  dnsVerified: boolean
-  gatewayReachable: boolean
-  originReachable: boolean
-  tunnelUp?: boolean
-  lastAgentAt?: string | null
-  avgResponseTimeMs: number | null
-  currentLoadPercent: number | null
+  id: string;
+  organizationId: string;
+  domain: string;
+  setupMode?: SetupMode;
+  status: ServerStatus;
+  previousStatus?: ServerStatus;
+  mode: ServerMode;
+  dnsVerified: boolean;
+  gatewayReachable: boolean;
+  originReachable: boolean;
+  tunnelUp?: boolean;
+  lastAgentAt?: string | null;
+  avgResponseTimeMs: number | null;
+  currentLoadPercent: number | null;
 
   // السعة (الجديد)
-  maxRequestsPerSecond: number | null
-  safeRequestsPerSecond: number | null
-  p95ResponseTimeMs: number | null
-  probeRecommendation: ProbeRecommendation | null
-  probeConfidence: ProbeConfidence | null
-  lastProbeAt: string | null
+  maxRequestsPerSecond: number | null;
+  safeRequestsPerSecond: number | null;
+  p95ResponseTimeMs: number | null;
+  probeRecommendation: ProbeRecommendation | null;
+  probeConfidence: ProbeConfidence | null;
+  lastProbeAt: string | null;
 
-  action: ServerStatusAction
-  updatedAt: string
+  action: ServerStatusAction;
+  updatedAt: string;
 }
 
 // ------------------------------------------------------------------
@@ -303,15 +300,15 @@ export interface ServerStatusEvent {
 // ------------------------------------------------------------------
 
 export interface ApiErrorInfo {
-  status: number | null
-  code: string | null
-  message: string
+  status: number | null;
+  code: string | null;
+  message: string;
   /** i18n key (servers ns) for known setup-mode error codes, else null */
-  messageKey: string | null
+  messageKey: string | null;
   /** من details.retryAfterSec أو هيدر Retry-After (للـ 429) */
-  retryAfterSec: number | null
+  retryAfterSec: number | null;
   /** أخطاء الحقول (400 VALIDATION_ERROR) */
-  fieldErrors: Array<{ field: string; message: string }>
+  fieldErrors: Array<{ field: string; message: string }>;
 }
 
 /**
@@ -321,44 +318,46 @@ export interface ApiErrorInfo {
  */
 /** Setup-mode errors the backend can return; each maps to a servers-namespace key */
 const SETUP_MODE_ERROR_KEYS: Record<string, string> = {
-  PROBE_NOT_AVAILABLE_FOR_GUARD: 'errors.probeNotAvailableForGuard',
-  FEATURE_NOT_AVAILABLE_FOR_SETUP_MODE: 'errors.featureNotAvailableForSetupMode',
-  ORIGIN_FIELDS_NOT_ALLOWED_FOR_GUARD: 'errors.originFieldsNotAllowedForGuard',
-}
+  PROBE_NOT_AVAILABLE_FOR_GUARD: "errors.probeNotAvailableForGuard",
+  FEATURE_NOT_AVAILABLE_FOR_SETUP_MODE:
+    "errors.featureNotAvailableForSetupMode",
+  ORIGIN_FIELDS_NOT_ALLOWED_FOR_GUARD: "errors.originFieldsNotAllowedForGuard",
+};
 
 export function getApiErrorInfo(error: unknown): ApiErrorInfo {
   const err = error as {
     response?: {
-      status?: number
+      status?: number;
       data?: {
-        code?: string
-        message?: string
-        messageAr?: string
-        details?: { retryAfterSec?: number }
-        errors?: Array<{ field: string; message: string }>
-      }
-      headers?: Record<string, string | undefined>
-    }
-    message?: string
-  }
+        code?: string;
+        message?: string;
+        messageAr?: string;
+        details?: { retryAfterSec?: number };
+        errors?: Array<{ field: string; message: string }>;
+      };
+      headers?: Record<string, string | undefined>;
+    };
+    message?: string;
+  };
 
-  const res = err?.response
-  const body = res?.data
+  const res = err?.response;
+  const body = res?.data;
 
-  const headerRetry = Number(res?.headers?.['retry-after'])
+  const headerRetry = Number(res?.headers?.["retry-after"]);
   const retryAfterSec =
     body?.details?.retryAfterSec ??
-    (Number.isFinite(headerRetry) && headerRetry > 0 ? headerRetry : null)
+    (Number.isFinite(headerRetry) && headerRetry > 0 ? headerRetry : null);
 
   return {
     status: res?.status ?? null,
     code: body?.code ?? null,
     // messageAr when the backend sends it, otherwise message
-    message: body?.messageAr ?? body?.message ?? err?.message ?? 'Unexpected error',
+    message:
+      body?.messageAr ?? body?.message ?? err?.message ?? "Unexpected error",
     messageKey: body?.code ? (SETUP_MODE_ERROR_KEYS[body.code] ?? null) : null,
     retryAfterSec,
     fieldErrors: body?.errors ?? [],
-  }
+  };
 }
 
 // ------------------------------------------------------------------
@@ -375,23 +374,28 @@ export const EMPTY_PROBE_FIELDS = {
   probeConfidence: null,
   probeRecommendation: null,
   lastProbeAt: null,
-} as const satisfies Partial<Server>
+} as const satisfies Partial<Server>;
 
 /** هل السيرفر اتقاس قبل كده؟ (لو false اعرض "لم يُقس بعد" أو "جاري القياس…") */
-export function hasProbeData(server: Pick<Server, 'lastProbeAt' | 'safeRequestsPerSecond'>): boolean {
-  return server.lastProbeAt !== null || server.safeRequestsPerSecond !== null
+export function hasProbeData(
+  server: Pick<Server, "lastProbeAt" | "safeRequestsPerSecond">,
+): boolean {
+  return server.lastProbeAt !== null || server.safeRequestsPerSecond !== null;
 }
 
 /** هل مسموح تطلب إعادة قياس؟ (الباك بيرجع 409 لو الملكية مش مثبتة) */
-export function canRequestProbe(server: Pick<Server, 'dnsVerified'>): boolean {
-  return server.dnsVerified
+export function canRequestProbe(server: Pick<Server, "dnsVerified">): boolean {
+  return server.dnsVerified;
 }
 
 /**
  * دمج payload الـ Socket في السيرفر الموجود في الـ store.
  * الحقول اللي مش في الـ event بتفضل زي ما هي.
  */
-export function mergeServerStatusEvent(server: Server, event: ServerStatusEvent): Server {
+export function mergeServerStatusEvent(
+  server: Server,
+  event: ServerStatusEvent,
+): Server {
   return {
     ...server,
     domain: event.domain,
@@ -402,7 +406,9 @@ export function mergeServerStatusEvent(server: Server, event: ServerStatusEvent)
     gatewayReachable: event.gatewayReachable,
     originReachable: event.originReachable,
     ...(event.tunnelUp !== undefined ? { tunnelUp: event.tunnelUp } : {}),
-    ...(event.lastAgentAt !== undefined ? { lastAgentAt: event.lastAgentAt } : {}),
+    ...(event.lastAgentAt !== undefined
+      ? { lastAgentAt: event.lastAgentAt }
+      : {}),
     avgResponseTimeMs: event.avgResponseTimeMs,
     currentLoadPercent: event.currentLoadPercent,
     maxRequestsPerSecond: event.maxRequestsPerSecond,
@@ -412,80 +418,112 @@ export function mergeServerStatusEvent(server: Server, event: ServerStatusEvent)
     probeConfidence: event.probeConfidence,
     lastProbeAt: event.lastProbeAt,
     updatedAt: event.updatedAt,
-  }
+  };
 }
 
 export interface ServerMetricsEvent {
-  serverId: string
-  domain?: string
-  status?: ServerStatus
-  tunnelUp?: boolean
-  lastAgentAt?: string | null
-  agentCpuPercent?: number | null
-  agentRamPercent?: number | null
-  agentDiskPercent?: number | null
-  agentLoadAvg1m?: number | null
-  netRxBytesPs?: number | null
-  netTxBytesPs?: number | null
-  agentOriginOk?: boolean | null
-  agentOriginLatMs?: number | null
-  estimatedMaxRps?: number | null
+  serverId: string;
+  domain?: string;
+  status?: ServerStatus;
+  tunnelUp?: boolean;
+  lastAgentAt?: string | null;
+  agentCpuPercent?: number | null;
+  agentRamPercent?: number | null;
+  agentDiskPercent?: number | null;
+  agentLoadAvg1m?: number | null;
+  netRxBytesPs?: number | null;
+  netTxBytesPs?: number | null;
+  agentOriginOk?: boolean | null;
+  agentOriginLatMs?: number | null;
+  estimatedMaxRps?: number | null;
 }
 
 /** دمج تحديث server:metrics الجزئي بدون استبدال باقي بيانات السيرفر */
-export function mergeServerMetricsEvent(server: Server, event: ServerMetricsEvent): Server {
+export function mergeServerMetricsEvent(
+  server: Server,
+  event: ServerMetricsEvent,
+): Server {
   return {
     ...server,
     ...(event.domain !== undefined ? { domain: event.domain } : {}),
     ...(event.status !== undefined ? { status: event.status } : {}),
     ...(event.tunnelUp !== undefined ? { tunnelUp: event.tunnelUp } : {}),
-    ...(event.lastAgentAt !== undefined ? { lastAgentAt: event.lastAgentAt } : {}),
-    ...(event.agentCpuPercent !== undefined ? { agentCpuPercent: event.agentCpuPercent } : {}),
-    ...(event.agentRamPercent !== undefined ? { agentRamPercent: event.agentRamPercent } : {}),
-    ...(event.agentDiskPercent !== undefined ? { agentDiskPercent: event.agentDiskPercent } : {}),
-    ...(event.agentLoadAvg1m !== undefined ? { agentLoadAvg1m: event.agentLoadAvg1m } : {}),
-    ...(event.netRxBytesPs !== undefined ? { netRxBytesPs: event.netRxBytesPs } : {}),
-    ...(event.netTxBytesPs !== undefined ? { netTxBytesPs: event.netTxBytesPs } : {}),
-    ...(event.agentOriginOk !== undefined ? { agentOriginOk: event.agentOriginOk } : {}),
-    ...(event.agentOriginLatMs !== undefined ? { agentOriginLatMs: event.agentOriginLatMs } : {}),
-    ...(event.estimatedMaxRps !== undefined ? { estimatedMaxRps: event.estimatedMaxRps } : {}),
-  }
+    ...(event.lastAgentAt !== undefined
+      ? { lastAgentAt: event.lastAgentAt }
+      : {}),
+    ...(event.agentCpuPercent !== undefined
+      ? { agentCpuPercent: event.agentCpuPercent }
+      : {}),
+    ...(event.agentRamPercent !== undefined
+      ? { agentRamPercent: event.agentRamPercent }
+      : {}),
+    ...(event.agentDiskPercent !== undefined
+      ? { agentDiskPercent: event.agentDiskPercent }
+      : {}),
+    ...(event.agentLoadAvg1m !== undefined
+      ? { agentLoadAvg1m: event.agentLoadAvg1m }
+      : {}),
+    ...(event.netRxBytesPs !== undefined
+      ? { netRxBytesPs: event.netRxBytesPs }
+      : {}),
+    ...(event.netTxBytesPs !== undefined
+      ? { netTxBytesPs: event.netTxBytesPs }
+      : {}),
+    ...(event.agentOriginOk !== undefined
+      ? { agentOriginOk: event.agentOriginOk }
+      : {}),
+    ...(event.agentOriginLatMs !== undefined
+      ? { agentOriginLatMs: event.agentOriginLatMs }
+      : {}),
+    ...(event.estimatedMaxRps !== undefined
+      ? { estimatedMaxRps: event.estimatedMaxRps }
+      : {}),
+  };
 }
 
 // ------------------------------------------------------------------
 // Calls
 // ------------------------------------------------------------------
 
-export async function listServers(query: ServersQuery = {}): Promise<ServersListResult> {
-  const { data } = await api.get<{ success: boolean } & ServersListResult>('/servers', {
-    params: cleanParams(query),
-  })
+export async function listServers(
+  query: ServersQuery = {},
+): Promise<ServersListResult> {
+  const { data } = await api.get<{ success: boolean } & ServersListResult>(
+    "/servers",
+    {
+      params: cleanParams(query),
+    },
+  );
   return {
     data: data.data,
     pagination: data.pagination,
     summary: data.summary,
     ...(data.setupSummary ? { setupSummary: data.setupSummary } : {}),
-  }
+  };
 }
 
 export async function getServer(id: string): Promise<Server> {
-  const { data } = await api.get<{ success: boolean; data: Server }>(`/servers/${id}`)
-  return data.data
+  const { data } = await api.get<{ success: boolean; data: Server }>(
+    `/servers/${id}`,
+  );
+  return data.data;
 }
 
 export async function getServerDetails(
   id: string,
 ): Promise<{ server: Server; capabilities?: ServerCapabilities }> {
   const { data } = await api.get<{
-    success: boolean
-    data: Server
-    capabilities?: ServerCapabilities
-  }>(`/servers/${id}`)
-  return { server: data.data, capabilities: data.capabilities }
+    success: boolean;
+    data: Server;
+    capabilities?: ServerCapabilities;
+  }>(`/servers/${id}`);
+  return { server: data.data, capabilities: data.capabilities };
 }
 
 export async function getServerSetup(id: string): Promise<ServerSetupResult> {
-  const { data } = await api.get<{ success: boolean } & ServerSetupResult>(`/servers/${id}/setup`)
+  const { data } = await api.get<{ success: boolean } & ServerSetupResult>(
+    `/servers/${id}/setup`,
+  );
   return {
     message: data.message,
     data: data.data,
@@ -493,27 +531,25 @@ export async function getServerSetup(id: string): Promise<ServerSetupResult> {
     capabilities: data.capabilities,
     dns: data.dns,
     guard: data.guard,
-  }
+  };
 }
 
-export async function createServer(
-  input: CreateServerInput,
-): Promise<{
-  message: string
-  server: Server
-  setupMode?: SetupMode
-  capabilities?: ServerCapabilities
-  dns?: DnsInstructions
-  guard?: GuardInstructions
+export async function createServer(input: CreateServerInput): Promise<{
+  message: string;
+  server: Server;
+  setupMode?: SetupMode;
+  capabilities?: ServerCapabilities;
+  dns?: DnsInstructions;
+  guard?: GuardInstructions;
 }> {
   const { data } = await api.post<{
-    message: string
-    data: Server
-    setupMode?: SetupMode
-    capabilities?: ServerCapabilities
-    dns?: DnsInstructions
-    guard?: GuardInstructions
-  }>('/servers', input)
+    message: string;
+    data: Server;
+    setupMode?: SetupMode;
+    capabilities?: ServerCapabilities;
+    dns?: DnsInstructions;
+    guard?: GuardInstructions;
+  }>("/servers", input);
   return {
     message: data.message,
     server: data.data,
@@ -521,48 +557,48 @@ export async function createServer(
     capabilities: data.capabilities,
     dns: data.dns,
     guard: data.guard,
-  }
+  };
 }
 
 export async function getServerDns(id: string): Promise<{
-  status: DnsStatus
-  dns: DnsInstructions
+  status: DnsStatus;
+  dns: DnsInstructions;
 }> {
   const { data } = await api.get<{ data: DnsStatus; dns: DnsInstructions }>(
     `/servers/${id}/dns`,
-  )
-  return { status: data.data, dns: data.dns }
+  );
+  return { status: data.data, dns: data.dns };
 }
 
 export async function updateServer(
   id: string,
   input: UpdateServerInput,
 ): Promise<{
-  message: string
-  server: Server
-  changes: ServerChange[]
-  resets: ServerReset[]
-  dns?: DnsInstructions
+  message: string;
+  server: Server;
+  changes: ServerChange[];
+  resets: ServerReset[];
+  dns?: DnsInstructions;
 }> {
-  const { data } = await api.patch(`/servers/${id}`, input)
+  const { data } = await api.patch(`/servers/${id}`, input);
   return {
     message: data.message,
     server: data.data,
     changes: data.changes ?? [],
     resets: data.resets ?? [],
     ...(data.dns && { dns: data.dns as DnsInstructions }),
-  }
+  };
 }
 
 export async function verifyServer(
   id: string,
-  step: VerifyStep = 'all',
+  step: VerifyStep = "all",
 ): Promise<MutationResult<DnsVerificationResult>> {
-  const { data } = await api.post<{ message: string; data: DnsVerificationResult }>(
-    `/servers/${id}/verify`,
-    { step },
-  )
-  return { message: data.message, data: data.data }
+  const { data } = await api.post<{
+    message: string;
+    data: DnsVerificationResult;
+  }>(`/servers/${id}/verify`, { step });
+  return { message: data.message, data: data.data };
 }
 
 /**
@@ -578,8 +614,8 @@ export async function verifyServer(
 export async function requestProbe(id: string): Promise<{ message: string }> {
   const { data } = await api.post<{ success: boolean; message: string }>(
     `/servers/${id}/probe`,
-  )
-  return { message: data.message }
+  );
+  return { message: data.message };
 }
 
 export async function setMaintenance(
@@ -589,136 +625,138 @@ export async function setMaintenance(
   const { data } = await api.post<{ message: string; data: Server }>(
     `/servers/${id}/maintenance`,
     { enabled },
-  )
-  return { message: data.message, data: data.data }
+  );
+  return { message: data.message, data: data.data };
 }
 
 export async function deleteServer(
   id: string,
   confirmDomain: string,
-): Promise<MutationResult<{ id: string; domain: string; deletedEvents: number }>> {
+): Promise<
+  MutationResult<{ id: string; domain: string; deletedEvents: number }>
+> {
   const { data } = await api.delete<{
-    message: string
-    data: { id: string; domain: string; deletedEvents: number }
-  }>(`/servers/${id}`, { params: { confirmDomain } })
-  return { message: data.message, data: data.data }
+    message: string;
+    data: { id: string; domain: string; deletedEvents: number };
+  }>(`/servers/${id}`, { params: { confirmDomain } });
+  return { message: data.message, data: data.data };
 }
 
 // ==================================================================
 // Agent / Guard / Tunnel API (المسارات الجديدة تحت /servers)
 // ==================================================================
 
-export type AgentOs = 'LINUX' | 'WINDOWS' | 'DARWIN' | 'UNKNOWN'
-export type AgentArch = 'amd64' | 'arm64' | 'x86_64' | 'aarch64'
+export type AgentOs = "LINUX" | "WINDOWS" | "DARWIN" | "UNKNOWN";
+export type AgentArch = "amd64" | "arm64" | "x86_64" | "aarch64";
 
 export interface EnableTunnelInput {
-  rotateToken?: boolean
-  tunnelEnabled?: boolean
-  originHealthUrl?: string
-  preferOs?: AgentOs
-  preferArch?: AgentArch
+  rotateToken?: boolean;
+  tunnelEnabled?: boolean;
+  originHealthUrl?: string;
+  preferOs?: AgentOs;
+  preferArch?: AgentArch;
 }
 
 export interface InstallCommandInfo {
-  command: string
-  windowsCommand?: string
-  agentToken: string
-  tokenHint?: string
-  serverId: string
-  domain?: string
-  apiUrl?: string
-  heartbeatPath?: string
-  tunnelRegisterPath?: string
-  registrationRequired?: boolean
-  ipAllocationMode?: string
-  registrationNote?: string
-  tunnelEnabled?: boolean
-  originHealthUrl?: string | null
-  preferOs?: AgentOs
-  preferArch?: string
-  docsUrl?: string
+  command: string;
+  windowsCommand?: string;
+  agentToken: string;
+  tokenHint?: string;
+  serverId: string;
+  domain?: string;
+  apiUrl?: string;
+  heartbeatPath?: string;
+  tunnelRegisterPath?: string;
+  registrationRequired?: boolean;
+  ipAllocationMode?: string;
+  registrationNote?: string;
+  tunnelEnabled?: boolean;
+  originHealthUrl?: string | null;
+  preferOs?: AgentOs;
+  preferArch?: string;
+  docsUrl?: string;
 }
 
 export interface EnableTunnelResult {
-  serverId: string
-  domain?: string
-  rotated: boolean
-  install: InstallCommandInfo
+  serverId: string;
+  domain?: string;
+  rotated: boolean;
+  install: InstallCommandInfo;
 }
 
 export interface AgentStatus {
-  serverId: string
-  hasToken: boolean
-  tunnelUp: boolean
-  lastAgentAt: string | null
-  agentVersion: string | null
-  agentOs: AgentOs | null
-  agentArch: string | null
-  hostname: string | null
-  cpuModel: string | null
-  memTotalBytes: string | null
-  diskTotalBytes: string | null
-  agentCpuPercent: number | null
-  agentRamPercent: number | null
-  agentDiskPercent: number | null
-  agentLoadAvg1m: number | null
-  estimatedMaxRps: number | null
-  agentOriginOk: boolean | null
-  agentOriginLatMs: number | null
-  agentOriginStatusCode: number | null
-  agentOriginError: string | null
-  tunnelPeerIp: string | null
-  tunnelInterface: string | null
-  lastHandshakeAgeSec: number | null
-  tunnelRxBytes: string | null
-  tunnelTxBytes: string | null
-  netRxBytesPs: number | null
-  netTxBytesPs: number | null
-  netInterface: string | null
-  isFresh: boolean
+  serverId: string;
+  hasToken: boolean;
+  tunnelUp: boolean;
+  lastAgentAt: string | null;
+  agentVersion: string | null;
+  agentOs: AgentOs | null;
+  agentArch: string | null;
+  hostname: string | null;
+  cpuModel: string | null;
+  memTotalBytes: string | null;
+  diskTotalBytes: string | null;
+  agentCpuPercent: number | null;
+  agentRamPercent: number | null;
+  agentDiskPercent: number | null;
+  agentLoadAvg1m: number | null;
+  estimatedMaxRps: number | null;
+  agentOriginOk: boolean | null;
+  agentOriginLatMs: number | null;
+  agentOriginStatusCode: number | null;
+  agentOriginError: string | null;
+  tunnelPeerIp: string | null;
+  tunnelInterface: string | null;
+  lastHandshakeAgeSec: number | null;
+  tunnelRxBytes: string | null;
+  tunnelTxBytes: string | null;
+  netRxBytesPs: number | null;
+  netTxBytesPs: number | null;
+  netInterface: string | null;
+  isFresh: boolean;
 }
 
 export interface HeartbeatItem {
-  id: string
-  createdAt: string
-  sentAt?: string | null
-  agentVersion?: string | null
-  agentOs?: AgentOs | null
-  agentArch?: string | null
-  hostname?: string | null
-  tunnelUp: boolean
-  tunnelPeerIp?: string | null
-  tunnelInterface?: string | null
-  lastHandshakeAgeSec?: number | null
-  tunnelTxBytes?: string | null
-  tunnelRxBytes?: string | null
-  cpuPercent: number | null
-  ramPercent: number | null
-  diskPercent: number | null
-  loadAvg1m: number | null
-  loadAvg5m?: number | null
-  loadAvg15m?: number | null
-  netTxBytesPs?: number | null
-  netRxBytesPs?: number | null
-  netInterface?: string | null
-  originOk: boolean | null
-  originLatMs: number | null
-  originStatusCode?: number | null
-  originError?: string | null
-  suggestedMaxRps: number | null
+  id: string;
+  createdAt: string;
+  sentAt?: string | null;
+  agentVersion?: string | null;
+  agentOs?: AgentOs | null;
+  agentArch?: string | null;
+  hostname?: string | null;
+  tunnelUp: boolean;
+  tunnelPeerIp?: string | null;
+  tunnelInterface?: string | null;
+  lastHandshakeAgeSec?: number | null;
+  tunnelTxBytes?: string | null;
+  tunnelRxBytes?: string | null;
+  cpuPercent: number | null;
+  ramPercent: number | null;
+  diskPercent: number | null;
+  loadAvg1m: number | null;
+  loadAvg5m?: number | null;
+  loadAvg15m?: number | null;
+  netTxBytesPs?: number | null;
+  netRxBytesPs?: number | null;
+  netInterface?: string | null;
+  originOk: boolean | null;
+  originLatMs: number | null;
+  originStatusCode?: number | null;
+  originError?: string | null;
+  suggestedMaxRps: number | null;
 }
 
 export interface HeartbeatsListResult {
-  serverId: string
-  limit: number
-  items: HeartbeatItem[]
+  serverId: string;
+  limit: number;
+  items: HeartbeatItem[];
 }
 
 export interface DisableAgentResult {
-  ok: boolean
-  serverId: string
-  tokenRevoked: boolean
-  status?: ServerStatus
+  ok: boolean;
+  serverId: string;
+  tokenRevoked: boolean;
+  status?: ServerStatus;
 }
 
 /**
@@ -729,22 +767,25 @@ export async function enableTunnel(
   serverId: string,
   input: EnableTunnelInput = {},
 ): Promise<EnableTunnelResult> {
-  const { data } = await api.post<{ success: boolean; data: EnableTunnelResult }>(
-    `/servers/${serverId}/enable-tunnel`,
-    input,
-  )
-  return data.data
+  const { data } = await api.post<{
+    success: boolean;
+    data: EnableTunnelResult;
+  }>(`/servers/${serverId}/enable-tunnel`, input);
+  return data.data;
 }
 
 /**
  * إعادة توليد التوكن (الـ Backend لا يقرأ أي Body في هذا الـ Route)
  * POST /servers/:serverId/rotate-agent-token
  */
-export async function rotateAgentToken(serverId: string): Promise<EnableTunnelResult> {
-  const { data } = await api.post<{ success: boolean; data: EnableTunnelResult }>(
-    `/servers/${serverId}/rotate-agent-token`,
-  )
-  return data.data
+export async function rotateAgentToken(
+  serverId: string,
+): Promise<EnableTunnelResult> {
+  const { data } = await api.post<{
+    success: boolean;
+    data: EnableTunnelResult;
+  }>(`/servers/${serverId}/rotate-agent-token`);
+  return data.data;
 }
 
 /**
@@ -755,11 +796,11 @@ export async function disableAgent(
   serverId: string,
   revokeToken = true,
 ): Promise<DisableAgentResult> {
-  const { data } = await api.post<{ success: boolean; data: DisableAgentResult }>(
-    `/servers/${serverId}/disable-agent`,
-    { revokeToken },
-  )
-  return data.data
+  const { data } = await api.post<{
+    success: boolean;
+    data: DisableAgentResult;
+  }>(`/servers/${serverId}/disable-agent`, { revokeToken });
+  return data.data;
 }
 
 /**
@@ -769,8 +810,8 @@ export async function disableAgent(
 export async function getAgentStatus(serverId: string): Promise<AgentStatus> {
   const { data } = await api.get<{ success: boolean; data: AgentStatus }>(
     `/servers/${serverId}/agent-status`,
-  )
-  return data.data
+  );
+  return data.data;
 }
 
 /**
@@ -779,19 +820,24 @@ export async function getAgentStatus(serverId: string): Promise<AgentStatus> {
  */
 export async function listHeartbeats(
   serverId: string,
-  params: { limit?: number; from?: string; to?: string; tunnelUpOnly?: boolean } = {},
+  params: {
+    limit?: number;
+    from?: string;
+    to?: string;
+    tunnelUpOnly?: boolean;
+  } = {},
 ): Promise<HeartbeatsListResult> {
-  const { data } = await api.get<{ success: boolean; data: HeartbeatsListResult }>(
-    `/servers/${serverId}/heartbeats`,
-    { params: cleanParams(params) },
-  )
-  return data.data
+  const { data } = await api.get<{
+    success: boolean;
+    data: HeartbeatsListResult;
+  }>(`/servers/${serverId}/heartbeats`, { params: cleanParams(params) });
+  return data.data;
 }
 
 /** Translated error text: setup-mode codes map to servers:errors.* keys, otherwise the backend message (messageAr preferred) */
 export function getApiErrorText(error: unknown): string {
-  const info = getApiErrorInfo(error)
-  if (!info.messageKey) return info.message
-  const tr = i18n.t.bind(i18n) as (key: string) => string
-  return tr(`servers:${info.messageKey}`)
+  const info = getApiErrorInfo(error);
+  if (!info.messageKey) return info.message;
+  const tr = i18n.t.bind(i18n) as (key: string) => string;
+  return tr(`servers:${info.messageKey}`);
 }

@@ -87,22 +87,70 @@
     }
   },
   "fields": {
-    "allowMaxScore": { "label": "Allow up to", "hint": "Scores up to this value are allowed." },
-    "rateLimitMaxScore": { "label": "Rate-limit up to", "hint": "Scores up to this value are rate limited." },
-    "challengeMaxScore": { "label": "Challenge up to", "hint": "Above this value the request is blocked." },
-    "passTokenTtlMinutes": { "label": "Clearance lifetime", "hint": "How long a visitor who passed the challenge stays cleared." },
-    "rateLimitRequests": { "label": "Soft limit — requests", "hint": "Requests allowed per IP inside the window." },
-    "rateLimitWindowSec": { "label": "Soft limit — window", "hint": "Window length for the soft limit." },
-    "maxRequestsPerIp": { "label": "Hard limit — requests", "hint": "Absolute maximum per IP inside the window." },
-    "maxRequestsWindowSec": { "label": "Hard limit — window", "hint": "Window length for the hard limit." },
-    "maxServerRps": { "label": "Server capacity override", "hint": "Leave empty to use the capacity detected for each server." },
-    "capacityWarnPercent": { "label": "Capacity warning at", "hint": "Notify when server load reaches this percentage." },
-    "autoBanAfterFails": { "label": "Auto-ban after failures", "hint": "Failed advanced checks before a device is banned." },
-    "temporaryBanMinutes": { "label": "Temporary ban length", "hint": "Duration of an automatic temporary ban." },
-    "permanentBanScore": { "label": "Permanent ban score", "hint": "Reputation score (1–10) that triggers a permanent ban." },
-    "behaviorRetentionDays": { "label": "Retention period", "hint": "Days to retain behavior data before cleanup." },
-    "behaviorSampleRate": { "label": "Sample rate", "hint": "Percentage of visits sampled (0 = none, 100 = all)." },
-    "behaviorExcludedPaths": { "label": "Excluded paths", "hint": "Paths starting with / excluded from tracking during ingestion. Changing this does not delete previously stored data." }
+    "allowMaxScore": {
+      "label": "Allow up to",
+      "hint": "Scores up to this value are allowed."
+    },
+    "rateLimitMaxScore": {
+      "label": "Rate-limit up to",
+      "hint": "Scores up to this value are rate limited."
+    },
+    "challengeMaxScore": {
+      "label": "Challenge up to",
+      "hint": "Above this value the request is blocked."
+    },
+    "passTokenTtlMinutes": {
+      "label": "Clearance lifetime",
+      "hint": "How long a visitor who passed the challenge stays cleared."
+    },
+    "rateLimitRequests": {
+      "label": "Soft limit — requests",
+      "hint": "Requests allowed per IP inside the window."
+    },
+    "rateLimitWindowSec": {
+      "label": "Soft limit — window",
+      "hint": "Window length for the soft limit."
+    },
+    "maxRequestsPerIp": {
+      "label": "Hard limit — requests",
+      "hint": "Absolute maximum per IP inside the window."
+    },
+    "maxRequestsWindowSec": {
+      "label": "Hard limit — window",
+      "hint": "Window length for the hard limit."
+    },
+    "maxServerRps": {
+      "label": "Server capacity override",
+      "hint": "Leave empty to use the capacity detected for each server."
+    },
+    "capacityWarnPercent": {
+      "label": "Capacity warning at",
+      "hint": "Notify when server load reaches this percentage."
+    },
+    "autoBanAfterFails": {
+      "label": "Auto-ban after failures",
+      "hint": "Failed advanced checks before a device is banned."
+    },
+    "temporaryBanMinutes": {
+      "label": "Temporary ban length",
+      "hint": "Duration of an automatic temporary ban."
+    },
+    "permanentBanScore": {
+      "label": "Permanent ban score",
+      "hint": "Reputation score (1–10) that triggers a permanent ban."
+    },
+    "behaviorRetentionDays": {
+      "label": "Retention period",
+      "hint": "Days to retain behavior data before cleanup."
+    },
+    "behaviorSampleRate": {
+      "label": "Sample rate",
+      "hint": "Percentage of visits sampled (0 = none, 100 = all)."
+    },
+    "behaviorExcludedPaths": {
+      "label": "Excluded paths",
+      "hint": "Paths starting with / excluded from tracking during ingestion. Changing this does not delete previously stored data."
+    }
   },
   "defaultSuffix": "Default: {{val}}",
   "auto": "auto",

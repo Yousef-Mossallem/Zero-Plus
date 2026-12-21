@@ -1,0 +1,152 @@
+{
+  "runId": "deliv-1797727311660",
+  "startedAt": "2026-12-20T00:41:51.660Z",
+  "organizationId": "1afbe8fe-327b-41ec-8552-e99690278086",
+  "serverId": "a53640cf-efa0-490e-ac41-1d9739d58381",
+  "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
+  "policyBefore": {
+    "enableJsChallenge": true,
+    "challengeAllVisitors": false,
+    "enableBehaviorTracking": true,
+    "behaviorSampleRate": 100
+  },
+  "policyApplied": {
+    "httpStatus": 200,
+    "enableJsChallenge": false,
+    "enableBehaviorTracking": true,
+    "behaviorSampleRate": 100
+  },
+  "policyAfterRestore": {
+    "httpStatus": 200,
+    "enableJsChallenge": true,
+    "enableBehaviorTracking": true
+  },
+  "navigation": [
+    {
+      "path": "/",
+      "status": 200,
+      "ms": 813
+    },
+    {
+      "path": "/catalog.html",
+      "status": 200,
+      "ms": 58
+    },
+    {
+      "path": "/login.html",
+      "status": 200,
+      "ms": 46
+    },
+    {
+      "path": "/checkout.html",
+      "status": 200,
+      "ms": 57
+    },
+    {
+      "path": "/",
+      "status": 200,
+      "ms": 41
+    },
+    {
+      "path": "/catalog.html (cookie-carrying)",
+      "status": 200
+    }
+  ],
+  "cookieBatches": [],
+  "requestsCarryingCookie": [
+    {
+      "path": "/catalog.html",
+      "method": "GET"
+    }
+  ],
+  "execution": {
+    "configPresent": true,
+    "config": {
+      "enabled": true,
+      "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
+      "sampleRate": 100
+    },
+    "trackerTag": "/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA"
+  },
+  "consoleErrors": [],
+  "policyPropagation": {
+    "attempts": 40,
+    "statuses": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "cookiePresent": false,
+  "gateway": {
+    "enabled": true,
+    "disabledReason": null,
+    "senderActive": true,
+    "lastSuccessfulFlushAt": 1797727408187,
+    "pendingBatches": 0,
+    "deliveredBatches": 0,
+    "failedRetryableBatches": 0,
+    "droppedInvalidBatches": 0
+  },
+  "redis": {
+    "behaviorKeys": [],
+    "count": 0
+  },
+  "backend": {
+    "batches": 0,
+    "daily": 0,
+    "pages": 0,
+    "clicks": 0,
+    "transitions": 0,
+    "latest": []
+  },
+  "counts": {
+    "browserEventsInFinalCookie": 0,
+    "browserEventsByType": {},
+    "sessionId": null,
+    "batchSeq": null,
+    "requestsCarryingCookie": 1,
+    "gatewayDeliveredBatches": 0,
+    "gatewayPendingBatches": 0,
+    "redisBehaviorKeys": 0,
+    "backendIngestBatches": 0
+  },
+  "finishedAt": "2026-12-20T00:43:40.500Z"
+}

@@ -2,12 +2,12 @@
 // الهيكل العام والكروت والـ Badges — "Signal Room" edition
 // نفس الـ API بالظبط: أي صفحة بتستخدم Card/StatCard/Badge هتاخد الشكل الجديد
 
-import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
-import { cn } from '../../utils/format'
-import type { Decision } from '../../services/types'
-import { TONE_BADGE, TONE_TEXT, type IconType, type Tone } from './tones'
+import { cn } from "../../utils/format";
+import type { Decision } from "../../services/types";
+import { TONE_BADGE, TONE_TEXT, type IconType, type Tone } from "./tones";
 
 // ==================================================================
 // PageShell
@@ -16,9 +16,11 @@ import { TONE_BADGE, TONE_TEXT, type IconType, type Tone } from './tones'
 export function PageShell({ children }: { children: ReactNode }) {
   return (
     <main className="relative z-10 min-w-0 flex-1 px-4 pb-14 pt-20 sm:px-6 lg:px-10 lg:pt-8">
-      <div className="zp-page-enter mx-auto w-full max-w-[1480px] space-y-5">{children}</div>
+      <div className="zp-page-enter mx-auto w-full max-w-[1480px] space-y-5">
+        {children}
+      </div>
     </main>
-  )
+  );
 }
 
 // ==================================================================
@@ -31,10 +33,10 @@ export function PageHeader({
   subtitle,
   actions,
 }: {
-  icon: IconType
-  title: string
-  subtitle?: string
-  actions?: ReactNode
+  icon: IconType;
+  title: string;
+  subtitle?: string;
+  actions?: ReactNode;
 }) {
   return (
     <div className="zp-anim-fade-up flex flex-col gap-5 border-b border-white/[0.07] pb-5 sm:flex-row sm:items-end sm:justify-between">
@@ -51,9 +53,11 @@ export function PageHeader({
           )}
         </div>
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+      )}
     </div>
-  )
+  );
 }
 
 // ==================================================================
@@ -67,21 +71,21 @@ export function Card({
   accent = false,
   hover = false,
 }: {
-  children: ReactNode
-  className?: string
+  children: ReactNode;
+  className?: string;
   /** تأخير الانيميشن بالـ ms (للظهور المتتابع) */
-  delay?: number
+  delay?: number;
   /** خط لامع أعلى الكارت */
-  accent?: boolean
+  accent?: boolean;
   /** حركة رفع خفيفة عند الهوفر */
-  hover?: boolean
+  hover?: boolean;
 }) {
   return (
     <div
       style={{ animationDelay: `${delay}ms` }}
       className={cn(
-        'zp-anim-fade-up zp-panel relative overflow-hidden',
-        hover && 'zp-panel-hover',
+        "zp-anim-fade-up zp-panel relative overflow-hidden",
+        hover && "zp-panel-hover",
         className,
       )}
     >
@@ -90,7 +94,7 @@ export function Card({
       )}
       {children}
     </div>
-  )
+  );
 }
 
 // ==================================================================
@@ -101,25 +105,21 @@ export function StatCard({
   label,
   value,
   icon: Icon,
-  tone = 'cyan',
+  tone = "cyan",
   hint,
   loading = false,
   delay = 0,
 }: {
-  label: string
-  value: ReactNode
-  icon: IconType
-  tone?: Tone
-  hint?: string
-  loading?: boolean
-  delay?: number
+  label: string;
+  value: ReactNode;
+  icon: IconType;
+  tone?: Tone;
+  hint?: string;
+  loading?: boolean;
+  delay?: number;
 }) {
   return (
-    <Card
-      delay={delay}
-      hover
-      className="group relative p-5"
-    >
+    <Card delay={delay} hover className="group relative p-5">
       {/* index */}
       <span className="pointer-events-none absolute end-3 top-3 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600">
         /
@@ -138,12 +138,14 @@ export function StatCard({
             </p>
           )}
           {hint && (
-            <p className="mt-2.5 truncate text-[11px] leading-relaxed text-slate-500">{hint}</p>
+            <p className="mt-2.5 truncate text-[11px] leading-relaxed text-slate-500">
+              {hint}
+            </p>
           )}
         </div>
         <Icon
           className={cn(
-            'mt-0.5 h-5 w-5 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5',
+            "mt-0.5 h-5 w-5 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5",
             TONE_TEXT[tone],
           )}
         />
@@ -152,7 +154,7 @@ export function StatCard({
       {/* signal underline grows on hover */}
       <div className="absolute inset-x-0 bottom-0 h-px w-0 bg-gradient-to-r from-signal-400 to-transparent transition-all duration-500 group-hover:w-full" />
     </Card>
-  )
+  );
 }
 
 // ==================================================================
@@ -160,20 +162,20 @@ export function StatCard({
 // ==================================================================
 
 export function Badge({
-  tone = 'slate',
+  tone = "slate",
   children,
   dot = false,
   className,
 }: {
-  tone?: Tone
-  children: ReactNode
-  dot?: boolean
-  className?: string
+  tone?: Tone;
+  children: ReactNode;
+  dot?: boolean;
+  className?: string;
 }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[9.5px] font-medium uppercase tracking-[0.1em]',
+        "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[9.5px] font-medium uppercase tracking-[0.1em]",
         TONE_BADGE[tone],
         className,
       )}
@@ -181,25 +183,25 @@ export function Badge({
       {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" />}
       {children}
     </span>
-  )
+  );
 }
 
 /** Badge جاهز لقرار الـ Gateway */
 const DECISION_TONE: Record<Decision, Tone> = {
-  ALLOW: 'emerald',
-  MONITOR: 'cyan',
-  RATE_LIMIT: 'amber',
-  CHALLENGE: 'indigo',
-  BLOCK: 'rose',
-}
+  ALLOW: "emerald",
+  MONITOR: "cyan",
+  RATE_LIMIT: "amber",
+  CHALLENGE: "indigo",
+  BLOCK: "rose",
+};
 
 export function DecisionBadge({ decision }: { decision: Decision }) {
-  const { t } = useTranslation('events')
+  const { t } = useTranslation("events");
   return (
-    <Badge tone={DECISION_TONE[decision] ?? 'slate'} dot>
-      {t(`decision.${decision}`, { defaultValue: decision.replace('_', ' ') })}
+    <Badge tone={DECISION_TONE[decision] ?? "slate"} dot>
+      {t(`decision.${decision}`, { defaultValue: decision.replace("_", " ") })}
     </Badge>
-  )
+  );
 }
 
 // ==================================================================
@@ -211,9 +213,9 @@ export function KeyValue({
   children,
   mono = false,
 }: {
-  label: string
-  children: ReactNode
-  mono?: boolean
+  label: string;
+  children: ReactNode;
+  mono?: boolean;
 }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-white/5 py-2.5 last:border-0">
@@ -223,14 +225,14 @@ export function KeyValue({
       <span
         dir="auto"
         className={cn(
-          'min-w-0 break-all text-end text-sm text-slate-200',
-          mono && 'font-mono text-xs',
+          "min-w-0 break-all text-end text-sm text-slate-200",
+          mono && "font-mono text-xs",
         )}
       >
-        {children ?? '—'}
+        {children ?? "—"}
       </span>
     </div>
-  )
+  );
 }
 
 // ==================================================================
@@ -248,5 +250,5 @@ export function SignalRule({ label }: { label?: string }) {
       )}
       <span className="h-px flex-1 bg-linear-to-r from-white/10 to-transparent" />
     </div>
-  )
+  );
 }

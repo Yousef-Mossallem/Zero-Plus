@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from enum import Enum
+from functools import lru_cache
 from typing import Iterable, List, Optional, Sequence, Set, Tuple
 from urllib.parse import urlparse
 
@@ -763,16 +764,32 @@ def classify_path(
     4. MEDIUM exact → prefix → keyword
     5. Strong LOW signals (static assets)
     6. Default → LOW
+
+    Results are cached (bounded LRU) by normalized path + config override
+    lists; the classifier is a pure function of those inputs.
     """
     settings = settings or get_settings()
+    return _classify_path_cached(
+        raw_path if isinstance(raw_path, str) else None,
+        tuple(settings.high_sensitivity_path_list or ()),
+        tuple(settings.medium_sensitivity_path_list or ()),
+    )
+
+
+@lru_cache(maxsize=2048)
+def _classify_path_cached(
+    raw_path: Optional[str],
+    high_paths: Tuple[str, ...],
+    medium_paths: Tuple[str, ...],
+) -> PathSensitivityResult:
     path = normalize_path(raw_path)
     reasons: List[str] = []
 
     # ------------------------------------------------------------------
     # 0) Config overrides from .env (extra exact paths)
     # ------------------------------------------------------------------
-    extra_high = {normalize_path(p) for p in settings.high_sensitivity_path_list}
-    extra_medium = {normalize_path(p) for p in settings.medium_sensitivity_path_list}
+    extra_high = {normalize_path(p) for p in high_paths}
+    extra_medium = {normalize_path(p) for p in medium_paths}
 
     if path in extra_high:
         return PathSensitivityResult(
@@ -794,7 +811,7 @@ def classify_path(
         )
 
     # Also allow config entries to act as prefixes if they end with /
-    for p in settings.high_sensitivity_path_list:
+    for p in high_paths:
         np = normalize_path(p)
         if np.endswith("/") is False:
             # treat as prefix candidate too

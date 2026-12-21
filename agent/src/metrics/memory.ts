@@ -15,10 +15,10 @@
  * ==================================================================
  */
 
-import os from 'os'
-import fs from 'fs/promises'
-import type { MemoryReading } from './types.js'
-import { metricsNowIso } from './types.js'
+import os from "os";
+import fs from "fs/promises";
+import type { MemoryReading } from "./types.js";
+import { metricsNowIso } from "./types.js";
 
 // ------------------------------------------------------------------
 // الدالة الرئيسية — المُصدَّرة للـ collector
@@ -31,17 +31,17 @@ import { metricsNowIso } from './types.js'
 export async function readMemory(): Promise<MemoryReading> {
   // المحاولة 1: systeminformation
   try {
-    const si = await import('systeminformation')
-    const mem = await si.mem()
+    const si = await import("systeminformation");
+    const mem = await si.mem();
 
-    const totalBytes = mem.total ?? null
-    const availableBytes = mem.available ?? null
+    const totalBytes = mem.total ?? null;
+    const availableBytes = mem.available ?? null;
     const usedBytes =
       totalBytes !== null && availableBytes !== null
         ? totalBytes - availableBytes
-        : (mem.used ?? null)
-    const cachedBytes = mem.cached ?? null
-    const usedPercent = calcPercent(usedBytes, totalBytes)
+        : (mem.used ?? null);
+    const cachedBytes = mem.cached ?? null;
+    const usedPercent = calcPercent(usedBytes, totalBytes);
 
     return {
       totalBytes,
@@ -49,25 +49,25 @@ export async function readMemory(): Promise<MemoryReading> {
       availableBytes,
       cachedBytes,
       usedPercent,
-      source: 'systeminformation',
+      source: "systeminformation",
       at: metricsNowIso(),
-    }
+    };
   } catch {
     // systeminformation غير مثبّت أو فشل → ننزل للـ fallback
   }
 
   // المحاولة 2: /proc/meminfo (Linux فقط)
-  if (process.platform === 'linux') {
+  if (process.platform === "linux") {
     try {
-      const reading = await readProcMeminfo()
-      if (reading) return reading
+      const reading = await readProcMeminfo();
+      if (reading) return reading;
     } catch {
       // /proc غير متاح → ننزل للـ os module
     }
   }
 
   // المحاولة 3: os built-in (بدون cached)
-  return readOsMemory()
+  return readOsMemory();
 }
 
 // ------------------------------------------------------------------
@@ -79,31 +79,31 @@ export async function readMemory(): Promise<MemoryReading> {
  * MemAvailable أدق من MemFree لأنها تحسب cache/buffers القابلة للتحرير.
  */
 async function readProcMeminfo(): Promise<MemoryReading | null> {
-  const raw = await fs.readFile('/proc/meminfo', 'utf8')
-  const lines = raw.split('\n')
+  const raw = await fs.readFile("/proc/meminfo", "utf8");
+  const lines = raw.split("\n");
 
-  const fields: Record<string, number> = {}
+  const fields: Record<string, number> = {};
   for (const line of lines) {
     // شكل السطر: "MemTotal:       16384000 kB"
-    const match = line.match(/^(\w+):\s+(\d+)\s+kB$/)
+    const match = line.match(/^(\w+):\s+(\d+)\s+kB$/);
     if (match) {
-      fields[match[1]] = parseInt(match[2], 10) * 1024 // تحويل kB → Bytes
+      fields[match[1]] = parseInt(match[2], 10) * 1024; // تحويل kB → Bytes
     }
   }
 
-  const totalBytes = fields['MemTotal'] ?? null
-  if (totalBytes === null) return null
+  const totalBytes = fields["MemTotal"] ?? null;
+  if (totalBytes === null) return null;
 
   // MemAvailable أفضل من MemFree
-  const availableBytes = fields['MemAvailable'] ?? fields['MemFree'] ?? null
-  const cachedBytes = fields['Cached'] ?? null
+  const availableBytes = fields["MemAvailable"] ?? fields["MemFree"] ?? null;
+  const cachedBytes = fields["Cached"] ?? null;
 
   const usedBytes =
     totalBytes !== null && availableBytes !== null
       ? totalBytes - availableBytes
-      : null
+      : null;
 
-  const usedPercent = calcPercent(usedBytes, totalBytes)
+  const usedPercent = calcPercent(usedBytes, totalBytes);
 
   return {
     totalBytes,
@@ -111,9 +111,9 @@ async function readProcMeminfo(): Promise<MemoryReading | null> {
     availableBytes,
     cachedBytes,
     usedPercent,
-    source: 'proc',
+    source: "proc",
     at: metricsNowIso(),
-  }
+  };
 }
 
 // ------------------------------------------------------------------
@@ -126,10 +126,10 @@ async function readProcMeminfo(): Promise<MemoryReading | null> {
  * cachedBytes = null لأن os module ما بيوفرهاش
  */
 function readOsMemory(): MemoryReading {
-  const totalBytes = os.totalmem()
-  const availableBytes = os.freemem()
-  const usedBytes = totalBytes - availableBytes
-  const usedPercent = calcPercent(usedBytes, totalBytes)
+  const totalBytes = os.totalmem();
+  const availableBytes = os.freemem();
+  const usedBytes = totalBytes - availableBytes;
+  const usedPercent = calcPercent(usedBytes, totalBytes);
 
   return {
     totalBytes,
@@ -137,9 +137,9 @@ function readOsMemory(): MemoryReading {
     availableBytes,
     cachedBytes: null, // os module ما بيديش cached
     usedPercent,
-    source: 'os',
+    source: "os",
     at: metricsNowIso(),
-  }
+  };
 }
 
 // ------------------------------------------------------------------
@@ -150,12 +150,9 @@ function readOsMemory(): MemoryReading {
  * يحسب (used / total) × 100 مقرّبًا لأقرب عدد صحيح.
  * يُعيد null لو أي قيمة مش متاحة أو total = 0.
  */
-function calcPercent(
-  used: number | null,
-  total: number | null,
-): number | null {
-  if (used === null || total === null || total === 0) return null
-  return Math.round((used / total) * 100)
+function calcPercent(used: number | null, total: number | null): number | null {
+  if (used === null || total === null || total === 0) return null;
+  return Math.round((used / total) * 100);
 }
 
 // ------------------------------------------------------------------
@@ -164,16 +161,16 @@ function calcPercent(
 
 /** يحوّل Bytes لـ MB مقرّب */
 export function bytesToMb(bytes: number | null): string {
-  if (bytes === null) return 'N/A'
-  return `${Math.round(bytes / 1024 / 1024)} MB`
+  if (bytes === null) return "N/A";
+  return `${Math.round(bytes / 1024 / 1024)} MB`;
 }
 
 /** سطر ملخّص للـ log */
 export function memSummary(r: MemoryReading): string {
   return (
     `RAM: ${bytesToMb(r.usedBytes)} / ${bytesToMb(r.totalBytes)}` +
-    ` (${r.usedPercent ?? '?'}%)` +
-    (r.cachedBytes ? ` cached=${bytesToMb(r.cachedBytes)}` : '') +
+    ` (${r.usedPercent ?? "?"}%)` +
+    (r.cachedBytes ? ` cached=${bytesToMb(r.cachedBytes)}` : "") +
     ` [${r.source}]`
-  )
+  );
 }

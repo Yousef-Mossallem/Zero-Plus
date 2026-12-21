@@ -5,40 +5,42 @@
 // className بيتطبق على الغلاف (label)، والـ select بياخد عرضه كله (w-full).
 // ==================================================================
 
-import { Globe } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Globe } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router-dom";
 
-import { LANGUAGES, isSupported, toSupported } from '../i18n/languages'
+import { LANGUAGES, isSupported, toSupported } from "../i18n/languages";
 
 interface Props {
-  className?: string
+  className?: string;
 }
 
-export default function LanguageSwitcher({ className = '' }: Props) {
-  const { i18n, t } = useTranslation()
-  const { pathname, search, hash } = useLocation()
-  const navigate = useNavigate()
+export default function LanguageSwitcher({ className = "" }: Props) {
+  const { i18n, t } = useTranslation();
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
 
-  const current = toSupported(i18n.resolvedLanguage ?? i18n.language)
+  const current = toSupported(i18n.resolvedLanguage ?? i18n.language);
 
   const handleChange = (code: string) => {
     // بيتحفظ تلقائياً في localStorage عن طريق الـ detector
-    void i18n.changeLanguage(code)
+    void i18n.changeLanguage(code);
 
     // لو الرابط الحالي أوله لغة (/ar/about) نبدّلها (/de/about)
-    const [, first, ...rest] = pathname.split('/')
+    const [, first, ...rest] = pathname.split("/");
     if (isSupported(first)) {
-      navigate(`/${[code, ...rest].join('/')}${search}${hash}`, { replace: true })
+      navigate(`/${[code, ...rest].join("/")}${search}${hash}`, {
+        replace: true,
+      });
     }
-  }
+  };
 
   return (
     <label className={`relative inline-flex items-center ${className}`}>
       <Globe className="pointer-events-none absolute start-2.5 h-4 w-4 text-slate-400" />
 
       <select
-        aria-label={t('language.label')}
+        aria-label={t("language.label")}
         value={current}
         onChange={(e) => handleChange(e.target.value)}
         className="
@@ -49,11 +51,15 @@ export default function LanguageSwitcher({ className = '' }: Props) {
         "
       >
         {LANGUAGES.map((l) => (
-          <option key={l.code} value={l.code} className="bg-slate-900 text-white">
+          <option
+            key={l.code}
+            value={l.code}
+            className="bg-slate-900 text-white"
+          >
             {l.label}
           </option>
         ))}
       </select>
     </label>
-  )
+  );
 }

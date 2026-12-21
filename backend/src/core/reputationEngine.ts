@@ -17,81 +17,81 @@
 // Types
 // ==================================================================
 
-export type BanStatus = 'NONE' | 'TEMPORARY' | 'PERMANENT'
+export type BanStatus = "NONE" | "TEMPORARY" | "PERMANENT";
 
-export type ScoreBand = 'CLEAN' | 'LOW' | 'ELEVATED' | 'HIGH' | 'CRITICAL'
+export type ScoreBand = "CLEAN" | "LOW" | "ELEVATED" | "HIGH" | "CRITICAL";
 
 export type ReputationState = {
-  score: number
-  failedChecks: number
-  banStatus: BanStatus
-  bannedUntil: Date | null
+  score: number;
+  failedChecks: number;
+  banStatus: BanStatus;
+  bannedUntil: Date | null;
   // ---- اختيارية (الجديد): من غيرها بيشتغل زي القديم ----
-  isManualBan?: boolean
-  isAllowlisted?: boolean
-  isKnownBotnet?: boolean
+  isManualBan?: boolean;
+  isAllowlisted?: boolean;
+  isKnownBotnet?: boolean;
   /** آخر دليل سلبي (أساس التقادم). لو مفيش ولا createdAt: مفيش تقادم */
-  lastFailedAt?: Date | null
-  createdAt?: Date | null
-  bannedAt?: Date | null
-  banReason?: string | null
-}
+  lastFailedAt?: Date | null;
+  createdAt?: Date | null;
+  bannedAt?: Date | null;
+  banReason?: string | null;
+};
 
 export type ReputationPolicyRules = {
-  autoBanAfterFails: number
-  temporaryBanMinutes: number
+  autoBanAfterFails: number;
+  temporaryBanMinutes: number;
   /** الاسم الجديد (متطابق مع Policy.permanentBanScore) */
-  permanentBanScore?: number
+  permanentBanScore?: number;
   /** الاسم القديم: لسه مقبول */
-  permanentBanMinScore?: number
+  permanentBanMinScore?: number;
   /** Policy.banOnMaxRequests: حظر مؤقت عند تجاوز الحد الأقصى */
-  banOnMaxRequests?: boolean
-}
+  banOnMaxRequests?: boolean;
+};
 
 export type ReputationEvent = {
   // ---- القديم ----
-  challengeFailed?: boolean
-  scoreDelta?: number
-  forcePermanent?: boolean
-  positiveSignal?: boolean
+  challengeFailed?: boolean;
+  scoreDelta?: number;
+  forcePermanent?: boolean;
+  positiveSignal?: boolean;
   // ---- الجديد ----
   /** نقاط جاهزة (من الأدلة)، ممكن تكون سالبة. بتغلب على scoreDelta */
-  points?: number
+  points?: number;
   /** كام فشل يتحسب (الأقصى 2 في الحدث الواحد) */
-  failedIncrement?: number
+  failedIncrement?: number;
   /** تجاوز الحد الأقصى للطلبات (بيحظر مؤقتًا لو banOnMaxRequests) */
-  hardLimitHit?: boolean
+  hardLimitHit?: boolean;
   /** مصدر معروف ببوت نت (بيوقف التقادم) */
-  knownBotnet?: boolean
+  knownBotnet?: boolean;
   /** النقاط اتضرب فيها عامل المعتدي المتكرر قبل كده (زي reputation.service)؟ */
-  skipRepeatFactor?: boolean
+  skipRepeatFactor?: boolean;
   /** سبب بيتسجل في banReason لو حصل حظر */
-  reason?: string
-}
+  reason?: string;
+};
 
 export type ReputationChange = {
-  scoreBefore: number
-  scoreAfter: number
-  pointsRaw: number
-  pointsApplied: number
-  decayApplied: number
-  failedBefore: number
-  failedAfter: number
-  banBefore: BanStatus
-  banAfter: BanStatus
-  newlyBanned: boolean
+  scoreBefore: number;
+  scoreAfter: number;
+  pointsRaw: number;
+  pointsApplied: number;
+  decayApplied: number;
+  failedBefore: number;
+  failedAfter: number;
+  banBefore: BanStatus;
+  banAfter: BanStatus;
+  newlyBanned: boolean;
   /** مؤقت اتحوّل لدائم */
-  escalated: boolean
+  escalated: boolean;
   /** مؤقت اتمدّد */
-  extended: boolean
-  banType: 'TEMPORARY' | 'PERMANENT' | null
-  reason: string | null
-}
+  extended: boolean;
+  banType: "TEMPORARY" | "PERMANENT" | null;
+  reason: string | null;
+};
 
 export type ReputationResult = {
-  state: ReputationState
-  change: ReputationChange
-}
+  state: ReputationState;
+  change: ReputationChange;
+};
 
 // ==================================================================
 // Tuning (بيطابق REPUTATION_TUNING)
@@ -108,31 +108,31 @@ export const REPUTATION_ENGINE_TUNING = {
   DEFAULT_FAILED_CHALLENGE_POINTS: 2,
   DEFAULT_POSITIVE_POINTS: -1,
   DEFAULT_PERMANENT_SCORE: 9,
-} as const
+} as const;
 
 // ==================================================================
 // Helpers
 // ==================================================================
 
 const clampScore = (value: number): number =>
-  Math.min(10, Math.max(1, Math.round(Number.isFinite(value) ? value : 1)))
+  Math.min(10, Math.max(1, Math.round(Number.isFinite(value) ? value : 1)));
 
-const round2 = (value: number): number => Math.round(value * 100) / 100
+const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 function resolvePermanentScore(rules: ReputationPolicyRules): number {
   return (
     rules.permanentBanScore ??
     rules.permanentBanMinScore ??
     REPUTATION_ENGINE_TUNING.DEFAULT_PERMANENT_SCORE
-  )
+  );
 }
 
 export function getScoreBand(score: number): ScoreBand {
-  if (score <= 1) return 'CLEAN'
-  if (score <= 3) return 'LOW'
-  if (score <= 6) return 'ELEVATED'
-  if (score <= 8) return 'HIGH'
-  return 'CRITICAL'
+  if (score <= 1) return "CLEAN";
+  if (score <= 3) return "LOW";
+  if (score <= 6) return "ELEVATED";
+  if (score <= 8) return "HIGH";
+  return "CRITICAL";
 }
 
 /** اقتراح قديم للـ Risk (0–30). الـ Risk Engine بيستخدم reputationScore بأوزانه هو */
@@ -142,45 +142,47 @@ export const REPUTATION_RISK_POINTS: Record<ScoreBand, number> = {
   ELEVATED: 10,
   HIGH: 20,
   CRITICAL: 30,
-}
+};
 
 export function reputationRiskPoints(score: number): number {
-  return REPUTATION_RISK_POINTS[getScoreBand(score)]
+  return REPUTATION_RISK_POINTS[getScoreBand(score)];
 }
 
 /** المعتدي المتكرر بياخد نقاط أكتر (يتطبق على النقاط الموجبة بس) */
 export function repeatOffenderFactor(failedChecks: number): number {
-  if (failedChecks >= 5) return 1.5
-  if (failedChecks >= 3) return 1.25
-  return 1
+  if (failedChecks >= 5) return 1.5;
+  if (failedChecks >= 3) return 1.25;
+  return 1;
 }
 
 /** الحظر الفعلي: المؤقت المنتهي (أو من غير تاريخ) = NONE */
 export function resolveBan(
-  state: Pick<ReputationState, 'banStatus' | 'bannedUntil'>,
+  state: Pick<ReputationState, "banStatus" | "bannedUntil">,
   now: Date = new Date(),
 ): {
-  status: BanStatus
-  active: boolean
-  minutesLeft: number | null
+  status: BanStatus;
+  active: boolean;
+  minutesLeft: number | null;
 } {
-  if (state.banStatus === 'PERMANENT') {
-    return { status: 'PERMANENT', active: true, minutesLeft: null }
+  if (state.banStatus === "PERMANENT") {
+    return { status: "PERMANENT", active: true, minutesLeft: null };
   }
 
   if (
-    state.banStatus === 'TEMPORARY' &&
+    state.banStatus === "TEMPORARY" &&
     state.bannedUntil !== null &&
     state.bannedUntil.getTime() > now.getTime()
   ) {
     return {
-      status: 'TEMPORARY',
+      status: "TEMPORARY",
       active: true,
-      minutesLeft: Math.ceil((state.bannedUntil.getTime() - now.getTime()) / 60_000),
-    }
+      minutesLeft: Math.ceil(
+        (state.bannedUntil.getTime() - now.getTime()) / 60_000,
+      ),
+    };
   }
 
-  return { status: 'NONE', active: false, minutesLeft: null }
+  return { status: "NONE", active: false, minutesLeft: null };
 }
 
 /**
@@ -192,38 +194,38 @@ export function computeDecay(
   state: ReputationState,
   now: Date = new Date(),
 ): {
-  steps: number
-  scorePoints: number
-  failedAfter: number
-  anchor: Date | null
+  steps: number;
+  scorePoints: number;
+  failedAfter: number;
+  anchor: Date | null;
 } {
   const none = {
     steps: 0,
     scorePoints: 0,
     failedAfter: state.failedChecks,
     anchor: null as Date | null,
-  }
+  };
 
-  const ban = resolveBan(state, now)
+  const ban = resolveBan(state, now);
 
   if (
     state.isAllowlisted === true ||
     state.isManualBan === true ||
     state.isKnownBotnet === true ||
-    ban.status === 'PERMANENT' ||
-    ban.status === 'TEMPORARY'
+    ban.status === "PERMANENT" ||
+    ban.status === "TEMPORARY"
   ) {
-    return none
+    return none;
   }
 
-  const from = state.lastFailedAt ?? state.createdAt ?? null
+  const from = state.lastFailedAt ?? state.createdAt ?? null;
 
-  if (from === null) return none
+  if (from === null) return none;
 
-  const periodMs = REPUTATION_ENGINE_TUNING.DECAY_AFTER_HOURS * 3_600_000
-  const steps = Math.floor((now.getTime() - from.getTime()) / periodMs)
+  const periodMs = REPUTATION_ENGINE_TUNING.DECAY_AFTER_HOURS * 3_600_000;
+  const steps = Math.floor((now.getTime() - from.getTime()) / periodMs);
 
-  if (steps <= 0) return none
+  if (steps <= 0) return none;
 
   return {
     steps,
@@ -233,17 +235,20 @@ export function computeDecay(
     ),
     failedAfter: Math.max(0, state.failedChecks - steps),
     anchor: new Date(from.getTime() + steps * periodMs),
-  }
+  };
 }
 
 /** السمعة الفعلية دلوقتي (بعد التقادم) من غير أي كتابة: للـ lookup */
-export function describeReputation(state: ReputationState, now: Date = new Date()) {
-  const decay = computeDecay(state, now)
-  const score = Math.max(1, state.score - decay.scorePoints)
+export function describeReputation(
+  state: ReputationState,
+  now: Date = new Date(),
+) {
+  const decay = computeDecay(state, now);
+  const score = Math.max(1, state.score - decay.scorePoints);
   const ban =
     state.isAllowlisted === true
-      ? { status: 'NONE' as BanStatus, active: false, minutesLeft: null }
-      : resolveBan(state, now)
+      ? { status: "NONE" as BanStatus, active: false, minutesLeft: null }
+      : resolveBan(state, now);
 
   return {
     score,
@@ -252,8 +257,9 @@ export function describeReputation(state: ReputationState, now: Date = new Date(
     banStatus: ban.status,
     isCurrentlyBanned: ban.active,
     minutesLeftOnBan: ban.minutesLeft,
-    reputationRiskPoints: state.isAllowlisted === true ? 0 : reputationRiskPoints(score),
-  }
+    reputationRiskPoints:
+      state.isAllowlisted === true ? 0 : reputationRiskPoints(score),
+  };
 }
 
 // ==================================================================
@@ -266,24 +272,29 @@ export function evaluateReputationEvent(
   rules: ReputationPolicyRules,
   now: Date = new Date(),
 ): ReputationResult {
-  const nowMs = now.getTime()
-  const permanentScore = resolvePermanentScore(rules)
+  const nowMs = now.getTime();
+  const permanentScore = resolvePermanentScore(rules);
 
   // ---- 1) تنظيف الحظر المنتهي ----
-  const ban0 = resolveBan(current, now)
+  const ban0 = resolveBan(current, now);
 
-  let banStatus: BanStatus = ban0.status
-  let bannedUntil: Date | null = ban0.status === 'TEMPORARY' ? current.bannedUntil : null
-  let bannedAt: Date | null = ban0.status !== 'NONE' ? (current.bannedAt ?? null) : null
-  let banReason: string | null = ban0.status !== 'NONE' ? (current.banReason ?? null) : null
-  let isManualBan = ban0.status !== 'NONE' ? (current.isManualBan ?? false) : false
+  let banStatus: BanStatus = ban0.status;
+  let bannedUntil: Date | null =
+    ban0.status === "TEMPORARY" ? current.bannedUntil : null;
+  let bannedAt: Date | null =
+    ban0.status !== "NONE" ? (current.bannedAt ?? null) : null;
+  let banReason: string | null =
+    ban0.status !== "NONE" ? (current.banReason ?? null) : null;
+  let isManualBan =
+    ban0.status !== "NONE" ? (current.isManualBan ?? false) : false;
 
-  const isKnownBotnet = (current.isKnownBotnet ?? false) || event.knownBotnet === true
+  const isKnownBotnet =
+    (current.isKnownBotnet ?? false) || event.knownBotnet === true;
 
   const baseState = (): ReputationState => ({
     score: current.score,
     failedChecks: current.failedChecks,
-    banStatus: 'NONE',
+    banStatus: "NONE",
     bannedUntil: null,
     isManualBan: false,
     isAllowlisted: current.isAllowlisted ?? false,
@@ -292,7 +303,7 @@ export function evaluateReputationEvent(
     createdAt: current.createdAt ?? null,
     bannedAt: null,
     banReason: null,
-  })
+  });
 
   // ---- 2) جهاز موثوق: ما بيتغيرش ولا بيتحظر ----
   if (current.isAllowlisted === true) {
@@ -306,15 +317,15 @@ export function evaluateReputationEvent(
         decayApplied: 0,
         failedBefore: current.failedChecks,
         failedAfter: current.failedChecks,
-        banBefore: 'NONE',
-        banAfter: 'NONE',
+        banBefore: "NONE",
+        banAfter: "NONE",
         newlyBanned: false,
         escalated: false,
         extended: false,
         banType: null,
         reason: null,
       },
-    }
+    };
   }
 
   // ---- 3) التقادم ----
@@ -327,40 +338,40 @@ export function evaluateReputationEvent(
       isKnownBotnet,
     },
     now,
-  )
+  );
 
-  const scoreBase = Math.max(1, current.score - decay.scorePoints)
-  const failedBase = decay.failedAfter
+  const scoreBase = Math.max(1, current.score - decay.scorePoints);
+  const failedBase = decay.failedAfter;
 
   // ---- 4) النقاط والفشل ----
-  let basePoints = 0
+  let basePoints = 0;
 
-  if (typeof event.points === 'number') {
-    basePoints = event.points
+  if (typeof event.points === "number") {
+    basePoints = event.points;
   } else if (event.challengeFailed) {
     basePoints =
-      typeof event.scoreDelta === 'number'
+      typeof event.scoreDelta === "number"
         ? event.scoreDelta
-        : REPUTATION_ENGINE_TUNING.DEFAULT_FAILED_CHALLENGE_POINTS
+        : REPUTATION_ENGINE_TUNING.DEFAULT_FAILED_CHALLENGE_POINTS;
   } else if (event.positiveSignal && !event.forcePermanent) {
-    basePoints = REPUTATION_ENGINE_TUNING.DEFAULT_POSITIVE_POINTS
-  } else if (typeof event.scoreDelta === 'number') {
-    basePoints = event.scoreDelta
+    basePoints = REPUTATION_ENGINE_TUNING.DEFAULT_POSITIVE_POINTS;
+  } else if (typeof event.scoreDelta === "number") {
+    basePoints = event.scoreDelta;
   }
 
   const factor =
     basePoints > 0 && event.skipRepeatFactor !== true
       ? repeatOffenderFactor(failedBase)
-      : 1
+      : 1;
 
-  const pointsRaw = round2(basePoints * factor)
+  const pointsRaw = round2(basePoints * factor);
 
   const pointsApplied = Math.round(
     Math.min(
       REPUTATION_ENGINE_TUNING.MAX_POINTS_PER_EVENT,
       Math.max(REPUTATION_ENGINE_TUNING.MIN_POINTS_PER_EVENT, pointsRaw),
     ),
-  )
+  );
 
   const failedInc = Math.max(
     0,
@@ -368,73 +379,75 @@ export function evaluateReputationEvent(
       REPUTATION_ENGINE_TUNING.MAX_FAILED_PER_EVENT,
       Math.round(event.failedIncrement ?? (event.challengeFailed ? 1 : 0)),
     ),
-  )
+  );
 
-  const negative = pointsApplied > 0 || pointsRaw > 0 || failedInc > 0
+  const negative = pointsApplied > 0 || pointsRaw > 0 || failedInc > 0;
 
-  const failedAfter = failedBase + failedInc
-  let scoreAfter = clampScore(scoreBase + pointsApplied)
+  const failedAfter = failedBase + failedInc;
+  let scoreAfter = clampScore(scoreBase + pointsApplied);
 
   // ---- 5) الحظر ----
-  const wasActive = ban0.active
-  const wasTemporary = ban0.status === 'TEMPORARY'
-  const untilBefore = bannedUntil
-  let reason: string | null = null
+  const wasActive = ban0.active;
+  const wasTemporary = ban0.status === "TEMPORARY";
+  const untilBefore = bannedUntil;
+  let reason: string | null = null;
 
   if (event.forcePermanent === true) {
-    if (banStatus !== 'PERMANENT') {
-      bannedAt = now
-      banReason = event.reason ?? 'حظر دائم'
-      reason = banReason
+    if (banStatus !== "PERMANENT") {
+      bannedAt = now;
+      banReason = event.reason ?? "حظر دائم";
+      reason = banReason;
     }
 
-    banStatus = 'PERMANENT'
-    bannedUntil = null
-    scoreAfter = Math.max(scoreAfter, permanentScore)
-  } else if (banStatus !== 'PERMANENT' && negative) {
+    banStatus = "PERMANENT";
+    bannedUntil = null;
+    scoreAfter = Math.max(scoreAfter, permanentScore);
+  } else if (banStatus !== "PERMANENT" && negative) {
     if (scoreAfter >= permanentScore) {
-      banStatus = 'PERMANENT'
-      bannedUntil = null
-      bannedAt = now
-      isManualBan = false
-      banReason = `سمعة حرجة (${scoreAfter}/10)${event.reason ? `: ${event.reason}` : ''}`
-      reason = banReason
+      banStatus = "PERMANENT";
+      bannedUntil = null;
+      bannedAt = now;
+      isManualBan = false;
+      banReason = `سمعة حرجة (${scoreAfter}/10)${event.reason ? `: ${event.reason}` : ""}`;
+      reason = banReason;
     } else if (!isManualBan) {
-      const failTrigger = failedInc > 0 && failedAfter >= rules.autoBanAfterFails
-      const limitTrigger = event.hardLimitHit === true && rules.banOnMaxRequests !== false
+      const failTrigger =
+        failedInc > 0 && failedAfter >= rules.autoBanAfterFails;
+      const limitTrigger =
+        event.hardLimitHit === true && rules.banOnMaxRequests !== false;
 
       if (failTrigger || limitTrigger) {
-        const until = new Date(nowMs + rules.temporaryBanMinutes * 60_000)
+        const until = new Date(nowMs + rules.temporaryBanMinutes * 60_000);
 
-        if (banStatus === 'TEMPORARY') {
+        if (banStatus === "TEMPORARY") {
           // دليل جديد أثناء الحظر: بنمدّه
-          if (bannedUntil === null || until > bannedUntil) bannedUntil = until
+          if (bannedUntil === null || until > bannedUntil) bannedUntil = until;
         } else {
-          banStatus = 'TEMPORARY'
-          bannedUntil = until
-          bannedAt = now
+          banStatus = "TEMPORARY";
+          bannedUntil = until;
+          bannedAt = now;
           banReason = limitTrigger
-            ? 'تجاوز الحد الأقصى للطلبات'
-            : `فشل ${failedAfter} اختبار${event.reason ? `: ${event.reason}` : ''}`
-          reason = banReason
+            ? "تجاوز الحد الأقصى للطلبات"
+            : `فشل ${failedAfter} اختبار${event.reason ? `: ${event.reason}` : ""}`;
+          reason = banReason;
         }
       }
     }
   }
 
-  const newlyBanned = !wasActive && banStatus !== 'NONE'
-  const escalated = wasTemporary && banStatus === 'PERMANENT'
+  const newlyBanned = !wasActive && banStatus !== "NONE";
+  const escalated = wasTemporary && banStatus === "PERMANENT";
   const extended =
     wasTemporary &&
-    banStatus === 'TEMPORARY' &&
+    banStatus === "TEMPORARY" &&
     bannedUntil !== null &&
     untilBefore !== null &&
-    bannedUntil.getTime() > untilBefore.getTime()
+    bannedUntil.getTime() > untilBefore.getTime();
 
-  if (banStatus === 'NONE') {
-    bannedAt = null
-    banReason = null
-    isManualBan = false
+  if (banStatus === "NONE") {
+    bannedAt = null;
+    banReason = null;
+    isManualBan = false;
   }
 
   return {
@@ -446,7 +459,9 @@ export function evaluateReputationEvent(
       isManualBan,
       isAllowlisted: false,
       isKnownBotnet,
-      lastFailedAt: negative ? now : (decay.anchor ?? current.lastFailedAt ?? null),
+      lastFailedAt: negative
+        ? now
+        : (decay.anchor ?? current.lastFailedAt ?? null),
       createdAt: current.createdAt ?? null,
       bannedAt,
       banReason,
@@ -464,10 +479,10 @@ export function evaluateReputationEvent(
       newlyBanned,
       escalated,
       extended,
-      banType: banStatus === 'NONE' ? null : banStatus,
+      banType: banStatus === "NONE" ? null : banStatus,
       reason,
     },
-  }
+  };
 }
 
 // ==================================================================
@@ -480,28 +495,31 @@ export function applyReputationEvent(
   rules: ReputationPolicyRules,
   now: Date = new Date(),
 ): ReputationState {
-  return evaluateReputationEvent(current, event, rules, now).state
+  return evaluateReputationEvent(current, event, rules, now).state;
 }
 
 export function isCurrentlyBanned(
   state: ReputationState,
   now: Date = new Date(),
 ): { banned: boolean; reason?: string; minutesLeft?: number } {
-  if (state.isAllowlisted === true) return { banned: false }
+  if (state.isAllowlisted === true) return { banned: false };
 
-  const ban = resolveBan(state, now)
+  const ban = resolveBan(state, now);
 
-  if (ban.status === 'PERMANENT') {
-    return { banned: true, reason: 'Permanent ban (reputation score critical)' }
+  if (ban.status === "PERMANENT") {
+    return {
+      banned: true,
+      reason: "Permanent ban (reputation score critical)",
+    };
   }
 
-  if (ban.status === 'TEMPORARY' && state.bannedUntil !== null) {
+  if (ban.status === "TEMPORARY" && state.bannedUntil !== null) {
     return {
       banned: true,
       reason: `Temporary ban until ${state.bannedUntil.toISOString()}`,
       ...(ban.minutesLeft !== null && { minutesLeft: ban.minutesLeft }),
-    }
+    };
   }
 
-  return { banned: false }
+  return { banned: false };
 }

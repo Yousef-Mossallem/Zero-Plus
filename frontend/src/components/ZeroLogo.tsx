@@ -5,38 +5,38 @@
 // بدون تعقيد أو فلاتر ضبابية — واضح ومقروء في كل المقاسات من 16px إلى 72px.
 // ==================================================================
 
-import { useId } from 'react'
+import { useId } from "react";
 
 export interface ZeroLogoProps {
-  size?: number
-  className?: string
-  glow?: boolean
-  variant?: 'gradient' | 'white' | 'mono'
-  animated?: boolean
+  size?: number;
+  className?: string;
+  glow?: boolean;
+  variant?: "gradient" | "white" | "mono";
+  animated?: boolean;
 }
 
 export function ZeroLogo({
   size = 34,
-  className = '',
-  variant = 'gradient',
+  className = "",
+  variant = "gradient",
 }: ZeroLogoProps) {
-  const rawId = useId()
-  const uid = rawId.replace(/:/g, '')
-  const gradId = `zp-brand-${uid}`
+  const rawId = useId();
+  const uid = rawId.replace(/:/g, "");
+  const gradId = `zp-brand-${uid}`;
 
   const primaryFill =
-    variant === 'gradient'
+    variant === "gradient"
       ? `url(#${gradId})`
-      : variant === 'white'
-      ? '#FFFFFF'
-      : '#9AA0A6'
+      : variant === "white"
+        ? "#FFFFFF"
+        : "#9AA0A6";
 
   const plusFill =
-    variant === 'gradient'
-      ? '#E8EAED'
-      : variant === 'white'
-      ? '#FFFFFF'
-      : '#C4C7C5'
+    variant === "gradient"
+      ? "#E8EAED"
+      : variant === "white"
+        ? "#FFFFFF"
+        : "#C4C7C5";
 
   return (
     <svg
@@ -49,7 +49,14 @@ export function ZeroLogo({
       className={`shrink-0 select-none ${className}`}
     >
       <defs>
-        <linearGradient id={gradId} x1="4" y1="32" x2="30" y2="6" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={gradId}
+          x1="4"
+          y1="32"
+          x2="30"
+          y2="6"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#0E7490" />
           <stop offset="100%" stopColor="#1967D2" />
         </linearGradient>
@@ -71,5 +78,5 @@ export function ZeroLogo({
         strokeLinecap="round"
       />
     </svg>
-  )
+  );
 }

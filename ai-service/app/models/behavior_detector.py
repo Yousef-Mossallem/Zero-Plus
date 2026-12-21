@@ -33,11 +33,20 @@ from river import anomaly
 from app.features.behavior_features import (
     BEHAVIOR_FEATURE_SCHEMA_VERSION,
     BEHAVIOR_VECTOR_LENGTH,
+    normalize_behavior_vector,
     validate_behavior_vector,
 )
 from app.models.base_model import FeatureDict, ModelKind, ModelState
 
 logger = logging.getLogger("zero-plus-ai.behavior")
+
+# Input scaling markers stored in serialized artifacts.
+#   minmax01_v1: raw clamped vector -> [0, 1] using FEATURE_BOUNDS (current)
+#   raw_v0:      legacy artifacts trained on raw values; loaded without scaling
+#                so an old artifact keeps behaving the way it was trained.
+INPUT_SCALING_MINMAX01 = "minmax01_v1"
+INPUT_SCALING_RAW_V0 = "raw_v0"
+_VALID_INPUT_SCALINGS = (INPUT_SCALING_MINMAX01, INPUT_SCALING_RAW_V0)
 
 
 def stable_seed(value: str) -> int:
@@ -114,8 +123,9 @@ class BehaviorDetector:
         *,
         n_trees: int = 15,
         height: int = 10,
-        window_size: int = 500,
+        window_size: int = 50,
         seed: Optional[int] = None,
+        input_scaling: str = INPUT_SCALING_MINMAX01,
     ):
         """
         Initialize behavior detector for one organization.
@@ -126,10 +136,15 @@ class BehaviorDetector:
             height: Max tree depth
             window_size: Sliding window size for samples
             seed: Random seed for reproducibility (None = random)
+            input_scaling: Input preprocessing contract stored with the artifact
         """
+        if input_scaling not in _VALID_INPUT_SCALINGS:
+            raise ValueError(f"Unsupported behavior input_scaling: {input_scaling}")
+
         self.org_id = org_id
         self.kind = ModelKind.BEHAVIOR
         self.state = ModelState.NEW  # Correct enum value
+        self.input_scaling = input_scaling
         
         # Model hyperparameters
         self.n_trees = n_trees
@@ -152,6 +167,18 @@ class BehaviorDetector:
         self.created_at = time.time()
         self.last_learn_at: Optional[float] = None
         self.model_version = f"behavior-v{self.feature_version}"
+
+    def _prepare_vector(self, vector: List[float]) -> List[float]:
+        """
+        Convert a validated raw behavior vector to the model input range.
+
+        HalfSpaceTrees partitions every feature over [0, 1]; production vectors
+        carry raw feature units, so they must be scaled once here (never in
+        behavior_dict_to_vector and never again in callers).
+        """
+        if self.input_scaling == INPUT_SCALING_MINMAX01:
+            return normalize_behavior_vector(vector)
+        return [float(v) for v in vector]
     
     def score_one(self, vector: List[float]) -> BehaviorScoreResult:
         """
@@ -174,11 +201,11 @@ class BehaviorDetector:
                 details={"error": "invalid_vector"},
             )
         
-        ready = self.n_learned >= self.MIN_SAMPLES_FOR_READY
+        ready = self.is_ready()
         
         try:
-            # Convert list to dict for River (expects {index: value})
-            x_dict = {i: v for i, v in enumerate(vector)}
+            # Normalize once, then convert to dict for River ({index: value})
+            x_dict = {i: v for i, v in enumerate(self._prepare_vector(vector))}
             
             # Score returns 0 (normal) to 1 (anomalous)
             raw_score = self.model.score_one(x_dict)
@@ -227,8 +254,8 @@ class BehaviorDetector:
             )
         
         try:
-            # Convert to dict
-            x_dict = {i: v for i, v in enumerate(vector)}
+            # Normalize once (same transform as score_one), then convert to dict
+            x_dict = {i: v for i, v in enumerate(self._prepare_vector(vector))}
             
             # Learn (online update)
             self.model.learn_one(x_dict)
@@ -237,7 +264,7 @@ class BehaviorDetector:
             self.last_learn_at = time.time()
             
             # Update state if ready
-            if self.n_learned >= self.MIN_SAMPLES_FOR_READY:
+            if self.is_ready():
                 self.state = ModelState.READY
             
             return BehaviorLearnResult(
@@ -270,8 +297,13 @@ class BehaviorDetector:
         return score_result, learn_result
     
     def is_ready(self) -> bool:
-        """Check if model has enough samples to be considered ready."""
-        return self.n_learned >= self.MIN_SAMPLES_FOR_READY
+        """
+        Check if model has enough samples to be considered ready.
+
+        HalfSpaceTrees returns 0 until its first window is complete, so a
+        model is only usable once n_learned >= window_size as well.
+        """
+        return self.n_learned >= max(self.MIN_SAMPLES_FOR_READY, self.window_size)
     
     def info(self) -> Dict[str, Any]:
         """Return model metadata for introspection."""
@@ -284,6 +316,7 @@ class BehaviorDetector:
             "feature_version": self.feature_version,
             "feature_length": self.feature_length,
             "model_version": self.model_version,
+            "input_scaling": self.input_scaling,
             "n_trees": self.n_trees,
             "height": self.height,
             "window_size": self.window_size,
@@ -305,6 +338,7 @@ class BehaviorDetector:
             "feature_version": self.feature_version,
             "feature_length": self.feature_length,
             "model_version": self.model_version,
+            "input_scaling": self.input_scaling,
             "n_trees": self.n_trees,
             "height": self.height,
             "window_size": self.window_size,
@@ -355,12 +389,17 @@ class BehaviorDetector:
             )
         
         # Create instance
+        input_scaling = data.get("input_scaling") or INPUT_SCALING_RAW_V0
+        if input_scaling not in _VALID_INPUT_SCALINGS:
+            raise ValueError(f"Unsupported behavior input_scaling: {input_scaling}")
+
         detector = cls(
             org_id=org_id,
             n_trees=data.get("n_trees", 15),
             height=data.get("height", 10),
-            window_size=data.get("window_size", 500),
+            window_size=data.get("window_size", 50),
             seed=data.get("seed"),
+            input_scaling=input_scaling,
         )
         
         # Restore metadata
@@ -378,7 +417,7 @@ class BehaviorDetector:
                 raise ValueError(f"Failed to restore model: {exc}")
         
         # Update state
-        if detector.n_learned >= detector.MIN_SAMPLES_FOR_READY:
+        if detector.is_ready():
             detector.state = ModelState.READY
         
         return detector
@@ -408,4 +447,6 @@ __all__ = [
     "BehaviorLearnResult",
     "build_behavior_detector",
     "stable_seed",
+    "INPUT_SCALING_MINMAX01",
+    "INPUT_SCALING_RAW_V0",
 ]

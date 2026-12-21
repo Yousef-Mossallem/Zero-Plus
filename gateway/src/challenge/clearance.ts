@@ -7,10 +7,10 @@
 // السيرفر يوقّع HMAC؛ الزائر ما يقدرش يزوّر من غير السر
 // ======================================================
 
-import { createHmac, timingSafeEqual, randomBytes } from 'node:crypto'
-import type { FastifyReply, FastifyRequest } from 'fastify'
-import { config } from '../config'
-import type { OrgPolicyFromBackend } from '../services/backend.client'
+import { createHmac, timingSafeEqual, randomBytes } from "node:crypto";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { config } from "../config";
+import type { OrgPolicyFromBackend } from "../services/backend.client";
 
 // ------------------------------------------------------
 // Defaults = Prisma: passTokenTtlMinutes = 60
@@ -18,9 +18,9 @@ import type { OrgPolicyFromBackend } from '../services/backend.client'
 
 export const CLEARANCE_DEFAULTS = {
   ttlMinutes: 60,
-  cookieName: 'zp_clearance', // يفضّل يطابق config.clearance.cookieName
+  cookieName: "zp_clearance", // يفضّل يطابق config.clearance.cookieName
   version: 1,
-} as const
+} as const;
 
 // ------------------------------------------------------
 // أنواع
@@ -28,57 +28,57 @@ export const CLEARANCE_DEFAULTS = {
 
 export interface ClearancePolicy {
   /** مدة الصلاحية بالدقائق — من الباك */
-  ttlMinutes: number
+  ttlMinutes: number;
 }
 
 export interface ClearancePayload {
-  v: number
+  v: number;
   /** organizationId */
-  o: string
+  o: string;
   /** ip وقت الإصدار (اختياري للربط) */
-  ip: string
+  ip: string;
   /** device fp إن وُجد */
-  d: string | null
+  d: string | null;
   /** issued at unix sec */
-  iat: number
+  iat: number;
   /** expire at unix sec */
-  exp: number
+  exp: number;
   /** nonce */
-  n: string
+  n: string;
 }
 
 export interface IssueClearanceInput {
-  organizationId: string
-  ip: string
-  deviceFingerprint?: string | null
+  organizationId: string;
+  ip: string;
+  deviceFingerprint?: string | null;
   /** passTokenTtlMinutes من سياسة الشركة */
-  policy?: Partial<ClearancePolicy> | Partial<OrgPolicyFromBackend> | null
+  policy?: Partial<ClearancePolicy> | Partial<OrgPolicyFromBackend> | null;
 }
 
 export interface VerifyClearanceInput {
-  token: string
-  organizationId: string
-  ip: string
-  deviceFingerprint?: string | null
+  token: string;
+  organizationId: string;
+  ip: string;
+  deviceFingerprint?: string | null;
   /** لو true: IP لازم يطابق (أشد) */
-  bindIp?: boolean
+  bindIp?: boolean;
   /** لو true: الجهاز لازم يطابق لو كان مربوط */
-  bindDevice?: boolean
+  bindDevice?: boolean;
 }
 
 export interface VerifyClearanceResult {
-  valid: boolean
+  valid: boolean;
   reason?:
-    | 'missing'
-    | 'malformed'
-    | 'bad_signature'
-    | 'expired'
-    | 'org_mismatch'
-    | 'ip_mismatch'
-    | 'device_mismatch'
-  payload?: ClearancePayload
+    | "missing"
+    | "malformed"
+    | "bad_signature"
+    | "expired"
+    | "org_mismatch"
+    | "ip_mismatch"
+    | "device_mismatch";
+  payload?: ClearancePayload;
   /** ثواني متبقية */
-  secondsLeft?: number
+  secondsLeft?: number;
 }
 
 // ------------------------------------------------------
@@ -86,67 +86,67 @@ export interface VerifyClearanceResult {
 // ------------------------------------------------------
 
 function secret(): string {
-  const s = config.clearance?.secret || process.env.CLEARANCE_SECRET
+  const s = config.clearance?.secret || process.env.CLEARANCE_SECRET;
   if (!s || s.length < 16) {
-    throw new Error('[clearance] CLEARANCE secret missing or too short')
+    throw new Error("[clearance] CLEARANCE secret missing or too short");
   }
-  return s
+  return s;
 }
 
 function cookieName(): string {
-  return config.clearance?.cookieName || CLEARANCE_DEFAULTS.cookieName
+  return config.clearance?.cookieName || CLEARANCE_DEFAULTS.cookieName;
 }
 
 function clampTtlMinutes(n: unknown): number {
-  if (typeof n !== 'number' || !Number.isFinite(n)) {
-    return CLEARANCE_DEFAULTS.ttlMinutes
+  if (typeof n !== "number" || !Number.isFinite(n)) {
+    return CLEARANCE_DEFAULTS.ttlMinutes;
   }
   // بين 1 دقيقة و 7 أيام
-  return Math.min(60 * 24 * 7, Math.max(1, Math.floor(n)))
+  return Math.min(60 * 24 * 7, Math.max(1, Math.floor(n)));
 }
 
 export function resolveClearanceTtlMinutes(
   policy?: Partial<ClearancePolicy> | Partial<OrgPolicyFromBackend> | null,
 ): number {
-  if (!policy || typeof policy !== 'object') {
+  if (!policy || typeof policy !== "object") {
     return config.clearance?.ttlSeconds
       ? Math.max(1, Math.floor(config.clearance.ttlSeconds / 60))
-      : CLEARANCE_DEFAULTS.ttlMinutes
+      : CLEARANCE_DEFAULTS.ttlMinutes;
   }
-  const r = policy as Record<string, unknown>
+  const r = policy as Record<string, unknown>;
   return clampTtlMinutes(
     r.ttlMinutes ?? r.passTokenTtlMinutes ?? CLEARANCE_DEFAULTS.ttlMinutes,
-  )
+  );
 }
 
 function b64url(buf: Buffer): string {
   return buf
-    .toString('base64')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '')
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 function b64urlJson(obj: unknown): string {
-  return b64url(Buffer.from(JSON.stringify(obj), 'utf8'))
+  return b64url(Buffer.from(JSON.stringify(obj), "utf8"));
 }
 
 function fromB64url(s: string): Buffer {
-  const pad = s.length % 4 === 0 ? '' : '='.repeat(4 - (s.length % 4))
-  const b64 = s.replace(/-/g, '+').replace(/_/g, '/') + pad
-  return Buffer.from(b64, 'base64')
+  const pad = s.length % 4 === 0 ? "" : "=".repeat(4 - (s.length % 4));
+  const b64 = s.replace(/-/g, "+").replace(/_/g, "/") + pad;
+  return Buffer.from(b64, "base64");
 }
 
 function sign(bodyB64: string): string {
-  const mac = createHmac('sha256', secret()).update(bodyB64).digest()
-  return b64url(mac)
+  const mac = createHmac("sha256", secret()).update(bodyB64).digest();
+  return b64url(mac);
 }
 
 function safeEqualStr(a: string, b: string): boolean {
-  const ba = Buffer.from(a)
-  const bb = Buffer.from(b)
-  if (ba.length !== bb.length) return false
-  return timingSafeEqual(ba, bb)
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ba.length !== bb.length) return false;
+  return timingSafeEqual(ba, bb);
 }
 
 // ------------------------------------------------------
@@ -158,13 +158,13 @@ function safeEqualStr(a: string, b: string): boolean {
  * الشكل: base64url(payload).signature
  */
 export function issueClearanceToken(input: IssueClearanceInput): {
-  token: string
-  payload: ClearancePayload
-  maxAgeSec: number
+  token: string;
+  payload: ClearancePayload;
+  maxAgeSec: number;
 } {
-  const ttlMinutes = resolveClearanceTtlMinutes(input.policy)
-  const maxAgeSec = ttlMinutes * 60
-  const now = Math.floor(Date.now() / 1000)
+  const ttlMinutes = resolveClearanceTtlMinutes(input.policy);
+  const maxAgeSec = ttlMinutes * 60;
+  const now = Math.floor(Date.now() / 1000);
 
   const payload: ClearancePayload = {
     v: CLEARANCE_DEFAULTS.version,
@@ -174,11 +174,11 @@ export function issueClearanceToken(input: IssueClearanceInput): {
     iat: now,
     exp: now + maxAgeSec,
     n: b64url(randomBytes(16)),
-  }
+  };
 
-  const body = b64urlJson(payload)
-  const token = `${body}.${sign(body)}`
-  return { token, payload, maxAgeSec }
+  const body = b64urlJson(payload);
+  const token = `${body}.${sign(body)}`;
+  return { token, payload, maxAgeSec };
 }
 
 /**
@@ -188,17 +188,17 @@ export function setClearanceCookie(
   reply: FastifyReply,
   input: IssueClearanceInput,
 ): ClearancePayload {
-  const { token, payload, maxAgeSec } = issueClearanceToken(input)
+  const { token, payload, maxAgeSec } = issueClearanceToken(input);
 
   reply.setCookie(cookieName(), token, {
-    path: '/',
+    path: "/",
     httpOnly: true,
     secure: config.server?.isProd === true,
-    sameSite: 'lax',
+    sameSite: "lax",
     maxAge: maxAgeSec,
-  })
+  });
 
-  return payload
+  return payload;
 }
 
 // ------------------------------------------------------
@@ -208,61 +208,61 @@ export function setClearanceCookie(
 export function verifyClearanceToken(
   input: VerifyClearanceInput,
 ): VerifyClearanceResult {
-  const token = (input.token || '').trim()
-  if (!token) return { valid: false, reason: 'missing' }
+  const token = (input.token || "").trim();
+  if (!token) return { valid: false, reason: "missing" };
 
-  const parts = token.split('.')
-  if (parts.length !== 2) return { valid: false, reason: 'malformed' }
+  const parts = token.split(".");
+  if (parts.length !== 2) return { valid: false, reason: "malformed" };
 
-  const [body, sig] = parts as [string, string]
-  const expected = sign(body)
+  const [body, sig] = parts as [string, string];
+  const expected = sign(body);
   if (!safeEqualStr(sig, expected)) {
-    return { valid: false, reason: 'bad_signature' }
+    return { valid: false, reason: "bad_signature" };
   }
 
-  let payload: ClearancePayload
+  let payload: ClearancePayload;
   try {
-    payload = JSON.parse(fromB64url(body).toString('utf8')) as ClearancePayload
+    payload = JSON.parse(fromB64url(body).toString("utf8")) as ClearancePayload;
   } catch {
-    return { valid: false, reason: 'malformed' }
+    return { valid: false, reason: "malformed" };
   }
 
   if (
     !payload ||
     payload.v !== CLEARANCE_DEFAULTS.version ||
-    typeof payload.exp !== 'number' ||
-    typeof payload.o !== 'string'
+    typeof payload.exp !== "number" ||
+    typeof payload.o !== "string"
   ) {
-    return { valid: false, reason: 'malformed' }
+    return { valid: false, reason: "malformed" };
   }
 
-  const now = Math.floor(Date.now() / 1000)
-  if (payload.exp < now) return { valid: false, reason: 'expired', payload }
+  const now = Math.floor(Date.now() / 1000);
+  if (payload.exp < now) return { valid: false, reason: "expired", payload };
 
   if (payload.o !== input.organizationId) {
-    return { valid: false, reason: 'org_mismatch', payload }
+    return { valid: false, reason: "org_mismatch", payload };
   }
 
-  const bindIp = input.bindIp === true
+  const bindIp = input.bindIp === true;
   if (bindIp && payload.ip && payload.ip !== input.ip) {
-    return { valid: false, reason: 'ip_mismatch', payload }
+    return { valid: false, reason: "ip_mismatch", payload };
   }
 
-  const bindDevice = input.bindDevice !== false // افتراضي: اربط الجهاز لو موجود
+  const bindDevice = input.bindDevice !== false; // افتراضي: اربط الجهاز لو موجود
   if (
     bindDevice &&
     payload.d &&
     input.deviceFingerprint &&
     payload.d !== input.deviceFingerprint
   ) {
-    return { valid: false, reason: 'device_mismatch', payload }
+    return { valid: false, reason: "device_mismatch", payload };
   }
 
   return {
     valid: true,
     payload,
     secondsLeft: payload.exp - now,
-  }
+  };
 }
 
 /**
@@ -271,17 +271,17 @@ export function verifyClearanceToken(
 export function verifyClearanceFromRequest(
   request: FastifyRequest,
   opts: {
-    organizationId: string
-    ip: string
-    deviceFingerprint?: string | null
-    bindIp?: boolean
-    bindDevice?: boolean
+    organizationId: string;
+    ip: string;
+    deviceFingerprint?: string | null;
+    bindIp?: boolean;
+    bindDevice?: boolean;
   },
 ): VerifyClearanceResult {
   const raw =
     request.cookies?.[cookieName()] ||
-    (request.headers['x-zp-clearance'] as string | undefined) ||
-    ''
+    (request.headers["x-zp-clearance"] as string | undefined) ||
+    "";
 
   return verifyClearanceToken({
     token: raw,
@@ -290,18 +290,18 @@ export function verifyClearanceFromRequest(
     deviceFingerprint: opts.deviceFingerprint,
     bindIp: opts.bindIp,
     bindDevice: opts.bindDevice,
-  })
+  });
 }
 
 export function clearClearanceCookie(reply: FastifyReply): void {
-  reply.clearCookie(cookieName(), { path: '/' })
+  reply.clearCookie(cookieName(), { path: "/" });
 }
 
 /**
  * إلغاء منطقي: امسح الكوكي (+ لاحقًا blacklist الـ nonce في Redis لو حابب)
  */
 export function revokeClearance(reply: FastifyReply): void {
-  clearClearanceCookie(reply)
+  clearClearanceCookie(reply);
 }
 
 // ------------------------------------------------------
@@ -310,8 +310,8 @@ export function revokeClearance(reply: FastifyReply): void {
 // على Risk / Router / Policy قبل ما نمنح الـ clearance النهائي.
 // ------------------------------------------------------
 
-export const JS_PASS_COOKIE = 'zp_jspass'
-const JS_PASS_TTL_MINUTES = 2
+export const JS_PASS_COOKIE = "zp_jspass";
+const JS_PASS_TTL_MINUTES = 2;
 
 export function setJsPassCookie(
   reply: FastifyReply,
@@ -320,26 +320,26 @@ export function setJsPassCookie(
   const { token, maxAgeSec } = issueClearanceToken({
     ...input,
     policy: { ttlMinutes: JS_PASS_TTL_MINUTES },
-  })
+  });
   reply.setCookie(JS_PASS_COOKIE, token, {
-    path: '/',
+    path: "/",
     httpOnly: true,
     secure: config.server?.isProd === true,
-    sameSite: 'lax',
+    sameSite: "lax",
     maxAge: maxAgeSec,
-  })
+  });
 }
 
 export function verifyJsPassFromRequest(
   request: FastifyRequest,
   opts: {
-    organizationId: string
-    ip: string
-    deviceFingerprint?: string | null
+    organizationId: string;
+    ip: string;
+    deviceFingerprint?: string | null;
   },
 ): boolean {
-  const raw = request.cookies?.[JS_PASS_COOKIE] || ''
-  if (!raw) return false
+  const raw = request.cookies?.[JS_PASS_COOKIE] || "";
+  if (!raw) return false;
   return verifyClearanceToken({
     token: raw,
     organizationId: opts.organizationId,
@@ -347,11 +347,11 @@ export function verifyJsPassFromRequest(
     deviceFingerprint: opts.deviceFingerprint,
     bindIp: false,
     bindDevice: true,
-  }).valid
+  }).valid;
 }
 
 export function clearJsPassCookie(reply: FastifyReply): void {
-  reply.clearCookie(JS_PASS_COOKIE, { path: '/' })
+  reply.clearCookie(JS_PASS_COOKIE, { path: "/" });
 }
 
 // ------------------------------------------------------
@@ -364,4 +364,4 @@ export default {
   revokeClearance,
   resolveClearanceTtlMinutes,
   CLEARANCE_DEFAULTS,
-}
+};

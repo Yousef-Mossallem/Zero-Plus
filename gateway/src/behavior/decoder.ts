@@ -17,7 +17,7 @@
 //   - Network calls, Redis, or database access
 // ==================================================================
 
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync } from "node:zlib";
 import {
   BEHAVIOR_COOKIE_NAME,
   BEHAVIOR_EVENT_TYPE_SET,
@@ -40,20 +40,20 @@ import {
   type BehaviorClientEventData,
   type BehaviorEventType,
   type BehaviorModality,
-} from './contract.js';
+} from "./contract.js";
 
 // ======================================================
 // 1. Rejection Reasons
 // ======================================================
 
 export const DECODER_REJECTION_REASONS = [
-  'OVERSIZED_PAYLOAD',
-  'INVALID_ENCODING',
-  'DECOMPRESSION_FAILED',
-  'INVALID_SHAPE',
-  'UNSUPPORTED_VERSION',
-  'INVALID_FIELD',
-  'INVALID_TIMESTAMP',
+  "OVERSIZED_PAYLOAD",
+  "INVALID_ENCODING",
+  "DECOMPRESSION_FAILED",
+  "INVALID_SHAPE",
+  "UNSUPPORTED_VERSION",
+  "INVALID_FIELD",
+  "INVALID_TIMESTAMP",
 ] as const;
 
 export type DecoderRejectionReason = (typeof DECODER_REJECTION_REASONS)[number];
@@ -62,28 +62,26 @@ export type DecoderRejectionReason = (typeof DECODER_REJECTION_REASONS)[number];
 // 2. Result Types
 // ======================================================
 
-export type DecoderSource = 'cookie' | 'body';
+export type DecoderSource = "cookie" | "body";
 
 export interface DecoderResultAbsent {
-  readonly outcome: 'absent';
+  readonly outcome: "absent";
 }
 
 export interface DecoderResultRejected {
-  readonly outcome: 'rejected';
+  readonly outcome: "rejected";
   readonly reason: DecoderRejectionReason;
 }
 
 export interface DecoderResultValid {
-  readonly outcome: 'valid';
+  readonly outcome: "valid";
   readonly batch: BehaviorClientBatchPayload;
   readonly source: DecoderSource;
   readonly hadDuplicateCookie: boolean;
 }
 
 export type DecoderResult =
-  | DecoderResultAbsent
-  | DecoderResultRejected
-  | DecoderResultValid;
+  DecoderResultAbsent | DecoderResultRejected | DecoderResultValid;
 
 // ======================================================
 // 3. Cookie Extraction
@@ -103,12 +101,12 @@ export interface CookieExtractionResult {
 export function extractBehaviorCookie(
   cookieHeader: string | null | undefined,
 ): CookieExtractionResult {
-  if (!cookieHeader || typeof cookieHeader !== 'string') {
+  if (!cookieHeader || typeof cookieHeader !== "string") {
     return { found: false, payload: null, hadDuplicate: false };
   }
 
   try {
-    const pairs = cookieHeader.split(';');
+    const pairs = cookieHeader.split(";");
     const targetPrefix = `${BEHAVIOR_COOKIE_NAME}=`;
     let lastValue: string | null = null;
     let count = 0;
@@ -154,11 +152,11 @@ export interface DecodeOptions {
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 function isValidBase64url(encoded: string): boolean {
-  if (!encoded || typeof encoded !== 'string') {
+  if (!encoded || typeof encoded !== "string") {
     return false;
   }
   // Base64url should not contain padding characters
-  if (encoded.includes('=') || encoded.includes('+') || encoded.includes('/')) {
+  if (encoded.includes("=") || encoded.includes("+") || encoded.includes("/")) {
     return false;
   }
   return BASE64URL_PATTERN.test(encoded);
@@ -170,13 +168,13 @@ function decodeBase64url(encoded: string): Buffer | null {
       return null;
     }
     // Convert base64url to standard base64
-    let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+    let base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
     // Add padding if needed
     const padding = base64.length % 4;
     if (padding > 0) {
-      base64 += '='.repeat(4 - padding);
+      base64 += "=".repeat(4 - padding);
     }
-    return Buffer.from(base64, 'base64');
+    return Buffer.from(base64, "base64");
   } catch {
     return null;
   }
@@ -206,7 +204,7 @@ function isValidTimestamp(
   timestamp: unknown,
   now: number,
 ): timestamp is string {
-  if (typeof timestamp !== 'string') {
+  if (typeof timestamp !== "string") {
     return false;
   }
 
@@ -237,21 +235,24 @@ function isValidTimestamp(
 // ======================================================
 
 function isValidEventData(data: unknown): data is BehaviorClientEventData {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
     return false;
   }
 
   const obj = data as Record<string, unknown>;
 
   // path is required
-  if (typeof obj.path !== 'string' || obj.path.length > BEHAVIOR_MAX_PATH_LENGTH) {
+  if (
+    typeof obj.path !== "string" ||
+    obj.path.length > BEHAVIOR_MAX_PATH_LENGTH
+  ) {
     return false;
   }
 
   // referrerPath is optional
   if (
     obj.referrerPath !== undefined &&
-    (typeof obj.referrerPath !== 'string' ||
+    (typeof obj.referrerPath !== "string" ||
       obj.referrerPath.length > BEHAVIOR_MAX_PATH_LENGTH)
   ) {
     return false;
@@ -260,7 +261,7 @@ function isValidEventData(data: unknown): data is BehaviorClientEventData {
   // elementLabel is optional
   if (
     obj.elementLabel !== undefined &&
-    (typeof obj.elementLabel !== 'string' ||
+    (typeof obj.elementLabel !== "string" ||
       obj.elementLabel.length > BEHAVIOR_MAX_ELEMENT_LABEL_LENGTH)
   ) {
     return false;
@@ -269,7 +270,7 @@ function isValidEventData(data: unknown): data is BehaviorClientEventData {
   // dwellMs is optional
   if (
     obj.dwellMs !== undefined &&
-    (typeof obj.dwellMs !== 'number' ||
+    (typeof obj.dwellMs !== "number" ||
       !Number.isInteger(obj.dwellMs) ||
       obj.dwellMs < 0 ||
       obj.dwellMs > BEHAVIOR_MAX_DWELL_MS)
@@ -280,7 +281,7 @@ function isValidEventData(data: unknown): data is BehaviorClientEventData {
   // scrollDepth is optional
   if (
     obj.scrollDepth !== undefined &&
-    (typeof obj.scrollDepth !== 'number' ||
+    (typeof obj.scrollDepth !== "number" ||
       !Number.isInteger(obj.scrollDepth) ||
       obj.scrollDepth < 0 ||
       obj.scrollDepth > BEHAVIOR_MAX_SCROLL_DEPTH)
@@ -289,33 +290,45 @@ function isValidEventData(data: unknown): data is BehaviorClientEventData {
   }
 
   // Boolean flags are optional
-  if (obj.rageClick !== undefined && typeof obj.rageClick !== 'boolean') {
+  if (obj.rageClick !== undefined && typeof obj.rageClick !== "boolean") {
     return false;
   }
-  if (obj.isEntry !== undefined && typeof obj.isEntry !== 'boolean') {
+  if (obj.isEntry !== undefined && typeof obj.isEntry !== "boolean") {
     return false;
   }
-  if (obj.isExit !== undefined && typeof obj.isExit !== 'boolean') {
+  if (obj.isExit !== undefined && typeof obj.isExit !== "boolean") {
     return false;
   }
-  if (obj.longPause !== undefined && typeof obj.longPause !== 'boolean') {
+  if (obj.longPause !== undefined && typeof obj.longPause !== "boolean") {
     return false;
   }
 
   return true;
 }
 
-function reconstructEventData(data: Record<string, unknown>): BehaviorClientEventData {
+function reconstructEventData(
+  data: Record<string, unknown>,
+): BehaviorClientEventData {
   return {
     path: data.path as string,
-    ...(data.referrerPath !== undefined && { referrerPath: data.referrerPath as string }),
-    ...(data.elementLabel !== undefined && { elementLabel: data.elementLabel as string }),
+    ...(data.referrerPath !== undefined && {
+      referrerPath: data.referrerPath as string,
+    }),
+    ...(data.elementLabel !== undefined && {
+      elementLabel: data.elementLabel as string,
+    }),
     ...(data.dwellMs !== undefined && { dwellMs: data.dwellMs as number }),
-    ...(data.scrollDepth !== undefined && { scrollDepth: data.scrollDepth as number }),
-    ...(data.rageClick !== undefined && { rageClick: data.rageClick as boolean }),
+    ...(data.scrollDepth !== undefined && {
+      scrollDepth: data.scrollDepth as number,
+    }),
+    ...(data.rageClick !== undefined && {
+      rageClick: data.rageClick as boolean,
+    }),
     ...(data.isEntry !== undefined && { isEntry: data.isEntry as boolean }),
     ...(data.isExit !== undefined && { isExit: data.isExit as boolean }),
-    ...(data.longPause !== undefined && { longPause: data.longPause as boolean }),
+    ...(data.longPause !== undefined && {
+      longPause: data.longPause as boolean,
+    }),
   };
 }
 
@@ -327,7 +340,7 @@ function isValidEvent(
   event: unknown,
   now: number,
 ): event is BehaviorClientEvent {
-  if (!event || typeof event !== 'object' || Array.isArray(event)) {
+  if (!event || typeof event !== "object" || Array.isArray(event)) {
     return false;
   }
 
@@ -365,82 +378,90 @@ function reconstructEvent(event: Record<string, unknown>): BehaviorClientEvent {
 
 function hasDangerousKeys(obj: Record<string, unknown>): boolean {
   const keys = Object.keys(obj);
-  return keys.includes('__proto__') || keys.includes('constructor') || keys.includes('prototype');
+  return (
+    keys.includes("__proto__") ||
+    keys.includes("constructor") ||
+    keys.includes("prototype")
+  );
 }
 
 function validateAndReconstructPayload(
   raw: unknown,
   now: number,
 ): BehaviorClientBatchPayload | DecoderRejectionReason {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return 'INVALID_SHAPE';
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return "INVALID_SHAPE";
   }
 
   const obj = raw as Record<string, unknown>;
 
   // Check for dangerous keys
   if (hasDangerousKeys(obj)) {
-    return 'INVALID_SHAPE';
+    return "INVALID_SHAPE";
   }
 
   // version
   if (obj.version !== BEHAVIOR_PROTOCOL_VERSION) {
-    return 'UNSUPPORTED_VERSION';
+    return "UNSUPPORTED_VERSION";
   }
 
   // trackingId
   if (
-    typeof obj.trackingId !== 'string' ||
+    typeof obj.trackingId !== "string" ||
     obj.trackingId.length === 0 ||
     obj.trackingId.length > BEHAVIOR_MAX_TRACKING_ID_LENGTH
   ) {
-    return 'INVALID_FIELD';
+    return "INVALID_FIELD";
   }
 
   // sessionId
   if (
-    typeof obj.sessionId !== 'string' ||
+    typeof obj.sessionId !== "string" ||
     obj.sessionId.length === 0 ||
     obj.sessionId.length > BEHAVIOR_MAX_SESSION_ID_LENGTH
   ) {
-    return 'INVALID_FIELD';
+    return "INVALID_FIELD";
   }
 
   // seq
   if (!isValidBehaviorSeq(obj.seq)) {
-    return 'INVALID_FIELD';
+    return "INVALID_FIELD";
   }
 
   // modality
   if (!isValidBehaviorModality(obj.modality)) {
-    return 'INVALID_FIELD';
+    return "INVALID_FIELD";
   }
 
   // sentAt
   if (!isValidTimestamp(obj.sentAt, now)) {
-    return 'INVALID_TIMESTAMP';
+    return "INVALID_TIMESTAMP";
   }
 
   // events
   if (!Array.isArray(obj.events)) {
-    return 'INVALID_FIELD';
+    return "INVALID_FIELD";
   }
 
   if (obj.events.length > BEHAVIOR_MAX_EVENTS_PER_BATCH) {
-    return 'INVALID_FIELD';
+    return "INVALID_FIELD";
   }
 
   // Validate distinct page count
   const distinctPaths = new Set<string>();
   for (const event of obj.events) {
-    if (event && typeof event === 'object' && !Array.isArray(event)) {
+    if (event && typeof event === "object" && !Array.isArray(event)) {
       const eventObj = event as Record<string, unknown>;
-      if (eventObj.data && typeof eventObj.data === 'object' && !Array.isArray(eventObj.data)) {
+      if (
+        eventObj.data &&
+        typeof eventObj.data === "object" &&
+        !Array.isArray(eventObj.data)
+      ) {
         const dataObj = eventObj.data as Record<string, unknown>;
-        if (typeof dataObj.path === 'string') {
+        if (typeof dataObj.path === "string") {
           distinctPaths.add(dataObj.path);
           if (distinctPaths.size > BEHAVIOR_MAX_DISTINCT_PAGES) {
-            return 'INVALID_FIELD';
+            return "INVALID_FIELD";
           }
         }
       }
@@ -451,9 +472,11 @@ function validateAndReconstructPayload(
   const validatedEvents: BehaviorClientEvent[] = [];
   for (const event of obj.events) {
     if (!isValidEvent(event, now)) {
-      return 'INVALID_FIELD';
+      return "INVALID_FIELD";
     }
-    validatedEvents.push(reconstructEvent(event as unknown as Record<string, unknown>));
+    validatedEvents.push(
+      reconstructEvent(event as unknown as Record<string, unknown>),
+    );
   }
 
   // Reconstruct safe payload
@@ -482,37 +505,37 @@ export function decodeBehaviorPayload(
 ): DecoderResult {
   const now = options.now ?? Date.now();
 
-  if (!rawPayload || typeof rawPayload !== 'string') {
-    return { outcome: 'absent' };
+  if (!rawPayload || typeof rawPayload !== "string") {
+    return { outcome: "absent" };
   }
 
   try {
     // Size check before decoding
-    const encodedBytes = Buffer.byteLength(rawPayload, 'utf8');
+    const encodedBytes = Buffer.byteLength(rawPayload, "utf8");
     if (encodedBytes > BEHAVIOR_MAX_PAYLOAD_BYTES) {
-      return { outcome: 'rejected', reason: 'OVERSIZED_PAYLOAD' };
+      return { outcome: "rejected", reason: "OVERSIZED_PAYLOAD" };
     }
 
     // Base64url decode
     const compressed = decodeBase64url(rawPayload);
     if (!compressed) {
-      return { outcome: 'rejected', reason: 'INVALID_ENCODING' };
+      return { outcome: "rejected", reason: "INVALID_ENCODING" };
     }
 
     // Bounded gzip decompression
     const decompressed = decompressGzip(compressed);
     if (!decompressed) {
-      return { outcome: 'rejected', reason: 'DECOMPRESSION_FAILED' };
+      return { outcome: "rejected", reason: "DECOMPRESSION_FAILED" };
     }
 
     // UTF-8 decode
     let jsonString: string;
     try {
-      jsonString = decompressed.toString('utf8');
+      jsonString = decompressed.toString("utf8");
       // Validate UTF-8 by attempting to encode it back
-      Buffer.from(jsonString, 'utf8');
+      Buffer.from(jsonString, "utf8");
     } catch {
-      return { outcome: 'rejected', reason: 'INVALID_ENCODING' };
+      return { outcome: "rejected", reason: "INVALID_ENCODING" };
     }
 
     // JSON parse
@@ -520,24 +543,24 @@ export function decodeBehaviorPayload(
     try {
       parsed = JSON.parse(jsonString);
     } catch {
-      return { outcome: 'rejected', reason: 'INVALID_SHAPE' };
+      return { outcome: "rejected", reason: "INVALID_SHAPE" };
     }
 
     // Validate and reconstruct
     const result = validateAndReconstructPayload(parsed, now);
-    if (typeof result === 'string') {
-      return { outcome: 'rejected', reason: result };
+    if (typeof result === "string") {
+      return { outcome: "rejected", reason: result };
     }
 
     return {
-      outcome: 'valid',
+      outcome: "valid",
       batch: result,
-      source: 'body',
+      source: "body",
       hadDuplicateCookie: false,
     };
   } catch {
     // Unexpected errors should not propagate
-    return { outcome: 'rejected', reason: 'DECOMPRESSION_FAILED' };
+    return { outcome: "rejected", reason: "DECOMPRESSION_FAILED" };
   }
 }
 
@@ -552,15 +575,15 @@ export function decodeBehaviorFromCookie(
   const extraction = extractBehaviorCookie(cookieHeader);
 
   if (!extraction.found || !extraction.payload) {
-    return { outcome: 'absent' };
+    return { outcome: "absent" };
   }
 
   const result = decodeBehaviorPayload(extraction.payload, options);
 
-  if (result.outcome === 'valid') {
+  if (result.outcome === "valid") {
     return {
       ...result,
-      source: 'cookie',
+      source: "cookie",
       hadDuplicateCookie: extraction.hadDuplicate,
     };
   }

@@ -6,7 +6,8 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
+    "build": "tsc && npm run copy:knowledge",
+    "copy:knowledge": "node -e \"const fs=require('fs');const path=require('path');const src=path.join('src','modules','reports','knowledge');const dest=path.join('dist','modules','reports','knowledge');fs.mkdirSync(dest,{recursive:true});for(const f of fs.readdirSync(src)){if(f.endsWith('.md'))fs.copyFileSync(path.join(src,f),path.join(dest,f));}\"",
     "start": "node dist/server.js",
     "test": "node --import tsx --test --test-concurrency=1 tests/unit/*.test.ts tests/integration/*.test.ts",
     "test:unit": "node --import tsx --test tests/unit/*.test.ts",

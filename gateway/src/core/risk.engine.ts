@@ -121,7 +121,7 @@ export interface BehaviorSignal {
 }
 
 export interface RiskComponent {
-  signal: RiskSignalName | 'behavior';
+  signal: RiskSignalName | "behavior";
   weight: number;
   /** نقاط صحيحة تُجمع في score */
   contribution: number;
@@ -132,7 +132,7 @@ export interface RiskComponent {
 
 /** Step 54 — Extended component with optional unavailable flag for behavior. */
 export interface BehaviorRiskComponent extends RiskComponent {
-  signal: 'behavior';
+  signal: "behavior";
   /** True when behavior scoring is enabled but no data was available. */
   unavailable?: boolean;
 }
@@ -155,7 +155,7 @@ export interface RiskResult {
 
 /** يقص إلى [0,1] — غير رقمي → 0 */
 export function toRatio(value: number | null | undefined): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
   if (value <= 0) return 0;
   if (value >= 1) return 1;
   return value;
@@ -198,7 +198,7 @@ export function calculateRisk(signals: RiskSignals): RiskResult {
   const aiUnavailable =
     aiRaw === null ||
     aiRaw === undefined ||
-    typeof aiRaw !== 'number' ||
+    typeof aiRaw !== "number" ||
     !Number.isFinite(aiRaw);
 
   const ratios = {
@@ -216,11 +216,11 @@ export function calculateRisk(signals: RiskSignals): RiskResult {
   };
 
   const components: RiskComponent[] = [
-    buildComponent('badIp', ratios.badIp),
-    buildComponent('highRequestRate', ratios.highRequestRate),
-    buildComponent('aiAnomaly', ratios.aiAnomaly),
-    buildComponent('suspiciousFingerprint', ratios.suspiciousFingerprint),
-    buildComponent('priorHistory', ratios.priorHistory),
+    buildComponent("badIp", ratios.badIp),
+    buildComponent("highRequestRate", ratios.highRequestRate),
+    buildComponent("aiAnomaly", ratios.aiAnomaly),
+    buildComponent("suspiciousFingerprint", ratios.suspiciousFingerprint),
+    buildComponent("priorHistory", ratios.priorHistory),
   ];
 
   const rawWeightedTotal =
@@ -237,7 +237,7 @@ export function calculateRisk(signals: RiskSignals): RiskResult {
   if (signals.behavior !== undefined) {
     if (signals.behavior === null) {
       behaviorComponent = {
-        signal: 'behavior',
+        signal: "behavior",
         weight: BEHAVIOR_WEIGHT,
         contribution: 0,
         ratio: 0,
@@ -249,7 +249,7 @@ export function calculateRisk(signals: RiskSignals): RiskResult {
       const bConf = safeClamp01(signals.behavior.confidence);
       const bContribution = Math.round(BEHAVIOR_WEIGHT * bScore * bConf);
       behaviorComponent = {
-        signal: 'behavior',
+        signal: "behavior",
         weight: BEHAVIOR_WEIGHT,
         contribution: bContribution,
         ratio: bScore,
@@ -273,7 +273,7 @@ export function calculateRisk(signals: RiskSignals): RiskResult {
 
 /** Clamp to [0,1] — non-finite → 0 */
 function safeClamp01(value: number): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
   if (value < 0) return 0;
   if (value > 1) return 1;
   return value;
@@ -297,7 +297,7 @@ export function emptyRiskSignals(): RiskSignals {
   };
 }
 
-export type RateLevel = 'none' | 'soft' | 'hard';
+export type RateLevel = "none" | "soft" | "hard";
 
 /**
  * بناء موحّد من مخرجات:
@@ -339,19 +339,19 @@ export function buildRiskSignals(input: {
   let highRequestRate = input.highRequestRate;
   let highRequestRateScore = input.highRequestRateScore;
 
-  if (input.rateLevel === 'hard') {
+  if (input.rateLevel === "hard") {
     highRequestRate = true;
     highRequestRateScore =
       highRequestRateScore !== undefined && highRequestRateScore !== null
         ? highRequestRateScore
         : 1;
-  } else if (input.rateLevel === 'soft') {
+  } else if (input.rateLevel === "soft") {
     highRequestRate = true;
     highRequestRateScore =
       highRequestRateScore !== undefined && highRequestRateScore !== null
         ? highRequestRateScore
         : 0.5;
-  } else if (input.rateLevel === 'none') {
+  } else if (input.rateLevel === "none") {
     highRequestRate = false;
     highRequestRateScore = 0;
   }
@@ -383,7 +383,7 @@ export function riskSignalsFromIpReputation(ip: {
     backendKnownBotnet?: boolean;
     backendAllowlisted?: boolean;
   };
-}): Pick<RiskSignals, 'badIp' | 'badIpScore'> {
+}): Pick<RiskSignals, "badIp" | "badIpScore"> {
   if (ip.signals?.backendAllowlisted) {
     return { badIp: false, badIpScore: 0 };
   }
@@ -402,15 +402,23 @@ export function riskSignalsFromIpReputation(ip: {
 /**
  * اختصار من AiAnalyzeResult
  */
-export function riskSignalsFromAi(ai: {
-  ok?: boolean;
-  failed?: boolean;
-  anomalyScore?: number;
-} | null | undefined): Pick<RiskSignals, 'aiAnomalyScore'> {
+export function riskSignalsFromAi(
+  ai:
+    | {
+        ok?: boolean;
+        failed?: boolean;
+        anomalyScore?: number;
+      }
+    | null
+    | undefined,
+): Pick<RiskSignals, "aiAnomalyScore"> {
   if (!ai || ai.failed || ai.ok === false) {
     return { aiAnomalyScore: null };
   }
-  if (typeof ai.anomalyScore !== 'number' || !Number.isFinite(ai.anomalyScore)) {
+  if (
+    typeof ai.anomalyScore !== "number" ||
+    !Number.isFinite(ai.anomalyScore)
+  ) {
     return { aiAnomalyScore: null };
   }
   return { aiAnomalyScore: toRatio(ai.anomalyScore) };
@@ -424,30 +432,28 @@ export function summarizeRisk(result: RiskResult): string {
   const hit = result.components
     .filter((c) => c.triggered)
     .map((c) => `${c.signal}:${c.contribution}`)
-    .join(', ');
-  const aiNote = result.aiUnavailable ? ' ai=unavailable' : '';
-  return `risk=${result.score}${aiNote}${hit ? ` [${hit}]` : ''}`;
+    .join(", ");
+  const aiNote = result.aiUnavailable ? " ai=unavailable" : "";
+  return `risk=${result.score}${aiNote}${hit ? ` [${hit}]` : ""}`;
 }
 
 export function bandForScore(
   score: number,
-): 'low' | 'medium' | 'high' | 'critical' {
-  if (!Number.isFinite(score) || score <= RISK_BANDS.silentMax) return 'low';
-  if (score <= RISK_BANDS.throttleMax) return 'medium';
-  if (score <= RISK_BANDS.advancedMax) return 'high';
-  return 'critical';
+): "low" | "medium" | "high" | "critical" {
+  if (!Number.isFinite(score) || score <= RISK_BANDS.silentMax) return "low";
+  if (score <= RISK_BANDS.throttleMax) return "medium";
+  if (score <= RISK_BANDS.advancedMax) return "high";
+  return "critical";
 }
 
 /** تفكيك للمكونات كـ Record (للـ events / AI extra) */
-export function componentsToMap(
-  result: RiskResult,
-): Record<string, number> {
+export function componentsToMap(result: RiskResult): Record<string, number> {
   const out = {} as Record<string, number>;
   for (const c of result.components) {
     out[c.signal] = c.contribution;
   }
   if (result.behaviorComponent) {
-    out['behavior'] = result.behaviorComponent.contribution;
+    out["behavior"] = result.behaviorComponent.contribution;
   }
   return out;
 }
@@ -473,7 +479,7 @@ export function fuseBehaviorScore(
     return safeRule;
   }
 
-  if (typeof aiScore !== 'number' || !Number.isFinite(aiScore)) {
+  if (typeof aiScore !== "number" || !Number.isFinite(aiScore)) {
     return safeRule;
   }
 

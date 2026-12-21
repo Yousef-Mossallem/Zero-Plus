@@ -36,62 +36,58 @@
 // ملاحظة: متوافق مع Zod v3 و v4 (من غير required_error).
 // ==================================================================
 
-import { isIP } from 'node:net'
-import { domainToASCII } from 'node:url'
-import { z } from 'zod'
-import type {
-  ServerMode,
-  ServerSetupMode,
-  ServerStatus,
-} from '@prisma/client'
+import { isIP } from "node:net";
+import { domainToASCII } from "node:url";
+import { z } from "zod";
+import type { ServerMode, ServerSetupMode, ServerStatus } from "@prisma/client";
 
 // ==================================================================
 // 1) Enums (متطابقة مع Prisma، والـ TypeScript هيكسر الـ build لو اختلفت)
 // ==================================================================
 
 export const SERVER_SETUP_MODES = [
-  'ORIGIN',
-  'GUARD',
-] as const satisfies readonly ServerSetupMode[]
+  "ORIGIN",
+  "GUARD",
+] as const satisfies readonly ServerSetupMode[];
 
 /** الافتراضي ORIGIN عشان السيرفرات القديمة وأي عميل لا يرسل setupMode */
-export const DEFAULT_SETUP_MODE: ServerSetupMode = 'ORIGIN'
+export const DEFAULT_SETUP_MODE: ServerSetupMode = "ORIGIN";
 
 export const SERVER_MODES = [
-  'PROTECT',
-  'MONITOR_ONLY',
-] as const satisfies readonly ServerMode[]
+  "PROTECT",
+  "MONITOR_ONLY",
+] as const satisfies readonly ServerMode[];
 
 export const SERVER_STATUSES = [
-  'PENDING',
-  'ONLINE',
-  'DEGRADED',
-  'OFFLINE',
-  'MAINTENANCE',
-] as const satisfies readonly ServerStatus[]
+  "PENDING",
+  "ONLINE",
+  "DEGRADED",
+  "OFFLINE",
+  "MAINTENANCE",
+] as const satisfies readonly ServerStatus[];
 
 /** وصف الوضعين للواجهة (يُعرض في اختيار نوع الربط) */
 export const SETUP_MODE_META = {
   ORIGIN: {
-    label: 'Origin',
-    labelAr: 'ربط تقليدي (Origin)',
+    label: "Origin",
+    labelAr: "ربط تقليدي (Origin)",
     description:
-      'Point your domain to the Gateway via DNS and provide your origin server IP. Includes DNS verification and an Origin Probe.',
+      "Point your domain to the Gateway via DNS and provide your origin server IP. Includes DNS verification and an Origin Probe.",
     descriptionAr:
-      'وجّه الدومين للـ Gateway عبر DNS واكتب عنوان السيرفر الأصلي. يشمل التحقق من DNS وقياس قدرة الأصل (Origin Probe).',
+      "وجّه الدومين للـ Gateway عبر DNS واكتب عنوان السيرفر الأصلي. يشمل التحقق من DNS وقياس قدرة الأصل (Origin Probe).",
   },
   GUARD: {
-    label: 'Guard',
-    labelAr: 'حارس (Agent / نفق)',
+    label: "Guard",
+    labelAr: "حارس (Agent / نفق)",
     description:
-      'Install a lightweight agent on your server to open a secure tunnel (no origin IP required), then verify and route your domain via DNS.',
+      "Install a lightweight agent on your server to open a secure tunnel (no origin IP required), then verify and route your domain via DNS.",
     descriptionAr:
-      'ثبّت Agent خفيف على السيرفر لفتح نفق آمن مع المنصة (بدون الحاجة لعنوان الأصل)، ثم تحقّق من الدومين ووجّهه عبر DNS.',
+      "ثبّت Agent خفيف على السيرفر لفتح نفق آمن مع المنصة (بدون الحاجة لعنوان الأصل)، ثم تحقّق من الدومين ووجّهه عبر DNS.",
   },
 } as const satisfies Record<
   ServerSetupMode,
   { label: string; labelAr: string; description: string; descriptionAr: string }
->
+>;
 
 // ==================================================================
 // 2) قدرات كل وضع (Capabilities) — الفاصل بين المسارين
@@ -101,43 +97,43 @@ export const SETUP_MODE_META = {
 // verify لسيرفر Guard ولا enable-tunnel لسيرفر Origin بالغلط.
 
 export type ServerFeature =
-  | 'DNS_INSTRUCTIONS' // GET /:id/dns
-  | 'DNS_VERIFY' // POST /:id/verify
-  | 'ORIGIN_PROBE' // قياس قدرة الأصل
-  | 'ORIGIN_FIELDS' // originIp / originPort / sslEnabled
-  | 'AGENT_TUNNEL' // enable-tunnel / rotate / disable / heartbeat
+  | "DNS_INSTRUCTIONS" // GET /:id/dns
+  | "DNS_VERIFY" // POST /:id/verify
+  | "ORIGIN_PROBE" // قياس قدرة الأصل
+  | "ORIGIN_FIELDS" // originIp / originPort / sslEnabled
+  | "AGENT_TUNNEL"; // enable-tunnel / rotate / disable / heartbeat
 
 const SETUP_MODE_FEATURES = {
   ORIGIN: new Set<ServerFeature>([
-    'DNS_INSTRUCTIONS',
-    'DNS_VERIFY',
-    'ORIGIN_PROBE',
-    'ORIGIN_FIELDS',
+    "DNS_INSTRUCTIONS",
+    "DNS_VERIFY",
+    "ORIGIN_PROBE",
+    "ORIGIN_FIELDS",
   ]),
   GUARD: new Set<ServerFeature>([
-    'AGENT_TUNNEL',
-    'DNS_INSTRUCTIONS',
-    'DNS_VERIFY',
+    "AGENT_TUNNEL",
+    "DNS_INSTRUCTIONS",
+    "DNS_VERIFY",
   ]),
-} as const satisfies Record<ServerSetupMode, ReadonlySet<ServerFeature>>
+} as const satisfies Record<ServerSetupMode, ReadonlySet<ServerFeature>>;
 
 export function supportsFeature(
   setupMode: ServerSetupMode,
   feature: ServerFeature,
 ): boolean {
-  return SETUP_MODE_FEATURES[setupMode].has(feature)
+  return SETUP_MODE_FEATURES[setupMode].has(feature);
 }
 
 export function getServerCapabilities(
   setupMode: ServerSetupMode,
 ): Record<ServerFeature, boolean> {
   return {
-    DNS_INSTRUCTIONS: supportsFeature(setupMode, 'DNS_INSTRUCTIONS'),
-    DNS_VERIFY: supportsFeature(setupMode, 'DNS_VERIFY'),
-    ORIGIN_PROBE: supportsFeature(setupMode, 'ORIGIN_PROBE'),
-    ORIGIN_FIELDS: supportsFeature(setupMode, 'ORIGIN_FIELDS'),
-    AGENT_TUNNEL: supportsFeature(setupMode, 'AGENT_TUNNEL'),
-  }
+    DNS_INSTRUCTIONS: supportsFeature(setupMode, "DNS_INSTRUCTIONS"),
+    DNS_VERIFY: supportsFeature(setupMode, "DNS_VERIFY"),
+    ORIGIN_PROBE: supportsFeature(setupMode, "ORIGIN_PROBE"),
+    ORIGIN_FIELDS: supportsFeature(setupMode, "ORIGIN_FIELDS"),
+    AGENT_TUNNEL: supportsFeature(setupMode, "AGENT_TUNNEL"),
+  };
 }
 
 /**
@@ -150,7 +146,7 @@ export function assertFeature(
   feature: ServerFeature,
 ): void {
   if (!supportsFeature(setupMode, feature)) {
-    throw new Error('FEATURE_NOT_AVAILABLE_FOR_SETUP_MODE')
+    throw new Error("FEATURE_NOT_AVAILABLE_FOR_SETUP_MODE");
   }
 }
 
@@ -159,146 +155,152 @@ export function assertFeature(
 // ==================================================================
 
 export type SetupModeErrorCode =
-  | 'SETUP_MODE_IMMUTABLE'
-  | 'ORIGIN_FIELDS_NOT_ALLOWED_FOR_GUARD'
-  | 'FEATURE_NOT_AVAILABLE_FOR_SETUP_MODE'
-  | 'EMPTY_UPDATE'
+  | "SETUP_MODE_IMMUTABLE"
+  | "ORIGIN_FIELDS_NOT_ALLOWED_FOR_GUARD"
+  | "FEATURE_NOT_AVAILABLE_FOR_SETUP_MODE"
+  | "EMPTY_UPDATE";
 
 /**
  * استخدمها في ERROR_MAP:  { ...ERROR_MAP, ...SETUP_MODE_ERRORS }
  */
 export const SETUP_MODE_ERRORS: Record<
   SetupModeErrorCode,
-  { status: number; code: SetupModeErrorCode; message: string; messageAr: string }
+  {
+    status: number;
+    code: SetupModeErrorCode;
+    message: string;
+    messageAr: string;
+  }
 > = {
   SETUP_MODE_IMMUTABLE: {
     status: 400,
-    code: 'SETUP_MODE_IMMUTABLE',
-    message: 'The setup mode cannot be changed after the server is created',
-    messageAr: 'لا يمكن تغيير وضع الربط (Origin / Guard) بعد إنشاء السيرفر',
+    code: "SETUP_MODE_IMMUTABLE",
+    message: "The setup mode cannot be changed after the server is created",
+    messageAr: "لا يمكن تغيير وضع الربط (Origin / Guard) بعد إنشاء السيرفر",
   },
   ORIGIN_FIELDS_NOT_ALLOWED_FOR_GUARD: {
     status: 400,
-    code: 'ORIGIN_FIELDS_NOT_ALLOWED_FOR_GUARD',
+    code: "ORIGIN_FIELDS_NOT_ALLOWED_FOR_GUARD",
     message:
-      'originIp / originPort / sslEnabled do not apply to a Guard (agent) server',
+      "originIp / originPort / sslEnabled do not apply to a Guard (agent) server",
     messageAr:
-      'حقول الأصل (originIp / originPort / sslEnabled) لا تنطبق على سيرفر Guard',
+      "حقول الأصل (originIp / originPort / sslEnabled) لا تنطبق على سيرفر Guard",
   },
   FEATURE_NOT_AVAILABLE_FOR_SETUP_MODE: {
     status: 409,
-    code: 'FEATURE_NOT_AVAILABLE_FOR_SETUP_MODE',
-    message: 'This action is not available for this server setup mode',
-    messageAr: 'هذا الإجراء غير متاح لوضع الربط الخاص بهذا السيرفر',
+    code: "FEATURE_NOT_AVAILABLE_FOR_SETUP_MODE",
+    message: "This action is not available for this server setup mode",
+    messageAr: "هذا الإجراء غير متاح لوضع الربط الخاص بهذا السيرفر",
   },
   EMPTY_UPDATE: {
     status: 400,
-    code: 'EMPTY_UPDATE',
-    message: 'Nothing to update',
-    messageAr: 'لا توجد حقول للتعديل',
+    code: "EMPTY_UPDATE",
+    message: "Nothing to update",
+    messageAr: "لا توجد حقول للتعديل",
   },
-}
+};
 
 // ==================================================================
 // 4) الدومين
 // ==================================================================
 
 export type DomainCheck =
-  | { ok: true; value: string }
-  | { ok: false; message: string }
+  { ok: true; value: string } | { ok: false; message: string };
 
-const fail = (message: string): DomainCheck => ({ ok: false, message })
+const fail = (message: string): DomainCheck => ({ ok: false, message });
 
-const LABEL_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/
-const TLD_REGEX = /^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/
+const LABEL_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+const TLD_REGEX = /^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
 
 // نطاقات داخلية/محجوزة ما ينفعش تتحمي
-const RESERVED_DOMAIN = 'localhost'
+const RESERVED_DOMAIN = "localhost";
 const RESERVED_SUFFIXES = [
-  '.localhost',
-  '.local',
-  '.internal',
-  '.lan',
-  '.home.arpa',
-  '.invalid',
-  '.onion',
-] as const
+  ".localhost",
+  ".local",
+  ".internal",
+  ".lan",
+  ".home.arpa",
+  ".invalid",
+  ".onion",
+] as const;
 
 /**
  * نطاقات المنصة نفسها (مثلًا zeroplus.app) عشان شركة ما تسجلهاش.
  * في .env:  PLATFORM_DOMAINS=zeroplus.app,zeroplus.com
  */
 function getPlatformDomains(): string[] {
-  return (process.env.PLATFORM_DOMAINS ?? '')
-    .split(',')
-    .map((d) => d.trim().toLowerCase().replace(/\.$/, ''))
-    .filter(Boolean)
+  return (process.env.PLATFORM_DOMAINS ?? "")
+    .split(",")
+    .map((d) => d.trim().toLowerCase().replace(/\.$/, ""))
+    .filter(Boolean);
 }
 
 /**
  * توحيد الدومين + التحقق منه (للإنشاء والتعديل).
  */
 export function normalizeDomain(raw: string): DomainCheck {
-  let value = raw.trim().toLowerCase()
+  let value = raw.trim().toLowerCase();
 
-  if (!value) return fail('النطاق مطلوب')
+  if (!value) return fail("النطاق مطلوب");
 
   if (/^[a-z][a-z0-9+.-]*:\/\//.test(value)) {
-    return fail('اكتب اسم النطاق فقط بدون http:// أو https://')
+    return fail("اكتب اسم النطاق فقط بدون http:// أو https://");
   }
 
   if (/[\s/?#@\\]/.test(value)) {
-    return fail('اكتب اسم النطاق فقط (بدون مسار أو مسافات أو رموز إضافية)')
+    return fail("اكتب اسم النطاق فقط (بدون مسار أو مسافات أو رموز إضافية)");
   }
 
-  if (value.startsWith('*.')) {
+  if (value.startsWith("*.")) {
     return fail(
-      'نطاقات wildcard (*.example.com) غير مدعومة، أضف كل نطاق فرعي على حدة',
-    )
+      "نطاقات wildcard (*.example.com) غير مدعومة، أضف كل نطاق فرعي على حدة",
+    );
   }
 
-  if (value.includes(':')) {
-    return fail('لا تكتب رقم المنفذ مع النطاق، استخدم حقل originPort')
+  if (value.includes(":")) {
+    return fail("لا تكتب رقم المنفذ مع النطاق، استخدم حقل originPort");
   }
 
-  value = value.replace(/\.$/, '')
+  value = value.replace(/\.$/, "");
 
-  const ascii = domainToASCII(value)
+  const ascii = domainToASCII(value);
 
-  if (!ascii) return fail('صيغة النطاق غير صحيحة')
+  if (!ascii) return fail("صيغة النطاق غير صحيحة");
 
-  if (isIP(ascii)) return fail('النطاق لا يمكن أن يكون عنوان IP')
+  if (isIP(ascii)) return fail("النطاق لا يمكن أن يكون عنوان IP");
 
-  if (ascii.length > 253) return fail('النطاق طويل جدًا')
+  if (ascii.length > 253) return fail("النطاق طويل جدًا");
 
-  const labels = ascii.split('.')
+  const labels = ascii.split(".");
 
   if (labels.length < 2) {
-    return fail('النطاق يجب أن يحتوي على امتداد (مثال: shop.example.com)')
+    return fail("النطاق يجب أن يحتوي على امتداد (مثال: shop.example.com)");
   }
 
   if (!labels.every((label) => LABEL_REGEX.test(label))) {
     return fail(
-      'صيغة النطاق غير صحيحة (حروف وأرقام وشرطة فقط، والشرطة لا تكون أول أو آخر الجزء)',
-    )
+      "صيغة النطاق غير صحيحة (حروف وأرقام وشرطة فقط، والشرطة لا تكون أول أو آخر الجزء)",
+    );
   }
 
   if (!TLD_REGEX.test(labels[labels.length - 1]!)) {
-    return fail('امتداد النطاق غير صحيح')
+    return fail("امتداد النطاق غير صحيح");
   }
 
   if (
     ascii === RESERVED_DOMAIN ||
     RESERVED_SUFFIXES.some((suffix) => ascii.endsWith(suffix))
   ) {
-    return fail('هذا النطاق داخلي أو محجوز ولا يمكن حمايته')
+    return fail("هذا النطاق داخلي أو محجوز ولا يمكن حمايته");
   }
 
-  if (getPlatformDomains().some((d) => ascii === d || ascii.endsWith(`.${d}`))) {
-    return fail('هذا النطاق تابع للمنصة ولا يمكن تسجيله')
+  if (
+    getPlatformDomains().some((d) => ascii === d || ascii.endsWith(`.${d}`))
+  ) {
+    return fail("هذا النطاق تابع للمنصة ولا يمكن تسجيله");
   }
 
-  return { ok: true, value: ascii }
+  return { ok: true, value: ascii };
 }
 
 /**
@@ -308,89 +310,88 @@ export function normalizeHostHeader(raw: string): string | null {
   const host = raw
     .trim()
     .toLowerCase()
-    .replace(/:\d{1,5}$/, '')
-    .replace(/\.$/, '')
+    .replace(/:\d{1,5}$/, "")
+    .replace(/\.$/, "");
 
-  if (!host) return null
+  if (!host) return null;
 
-  const ascii = domainToASCII(host)
+  const ascii = domainToASCII(host);
 
-  if (!ascii || ascii.length > 253) return null
+  if (!ascii || ascii.length > 253) return null;
 
-  if (!ascii.split('.').every((label) => LABEL_REGEX.test(label))) return null
+  if (!ascii.split(".").every((label) => LABEL_REGEX.test(label))) return null;
 
-  return ascii
+  return ascii;
 }
 
 // ==================================================================
 // 5) عنوان الـ Origin (IPv4 فقط في الـ MVP) — لمسار ORIGIN فقط
 // ==================================================================
 
-export type IpClass = 'PUBLIC' | 'PRIVATE' | 'FORBIDDEN'
+export type IpClass = "PUBLIC" | "PRIVATE" | "FORBIDDEN";
 
 export function classifyIPv4(ip: string): IpClass {
-  const [a, b] = ip.split('.').map(Number) as [number, number]
+  const [a, b] = ip.split(".").map(Number) as [number, number];
 
-  if (a === 0) return 'FORBIDDEN'
-  if (a >= 224) return 'FORBIDDEN'
-  if (a === 169 && b === 254) return 'FORBIDDEN'
+  if (a === 0) return "FORBIDDEN";
+  if (a >= 224) return "FORBIDDEN";
+  if (a === 169 && b === 254) return "FORBIDDEN";
 
-  if (a === 127) return 'PRIVATE'
-  if (a === 10) return 'PRIVATE'
-  if (a === 172 && b >= 16 && b <= 31) return 'PRIVATE'
-  if (a === 192 && b === 168) return 'PRIVATE'
-  if (a === 100 && b >= 64 && b <= 127) return 'PRIVATE'
+  if (a === 127) return "PRIVATE";
+  if (a === 10) return "PRIVATE";
+  if (a === 172 && b >= 16 && b <= 31) return "PRIVATE";
+  if (a === 192 && b === 168) return "PRIVATE";
+  if (a === 100 && b >= 64 && b <= 127) return "PRIVATE";
 
-  return 'PUBLIC'
+  return "PUBLIC";
 }
 
 export function allowPrivateOrigins(): boolean {
-  const flag = process.env.ALLOW_PRIVATE_ORIGINS
+  const flag = process.env.ALLOW_PRIVATE_ORIGINS;
 
-  if (flag === 'true') return true
-  if (flag === 'false') return false
+  if (flag === "true") return true;
+  if (flag === "false") return false;
 
-  return process.env.NODE_ENV !== 'production'
+  return process.env.NODE_ENV !== "production";
 }
 
 export type OriginIpCheck =
-  | { ok: true; value: string }
-  | { ok: false; message: string }
+  { ok: true; value: string } | { ok: false; message: string };
 
 export function validateOriginIp(raw: string): OriginIpCheck {
-  const value = raw.trim()
+  const value = raw.trim();
 
-  if (!value) return { ok: false, message: 'عنوان IP مطلوب' }
+  if (!value) return { ok: false, message: "عنوان IP مطلوب" };
 
-  const version = isIP(value)
+  const version = isIP(value);
 
   if (version === 6) {
-    return { ok: false, message: 'IPv6 غير مدعوم حاليًا، استخدم عنوان IPv4' }
+    return { ok: false, message: "IPv6 غير مدعوم حاليًا، استخدم عنوان IPv4" };
   }
 
   if (version !== 4) {
-    return { ok: false, message: 'صيغة عنوان IP غير صحيحة' }
+    return { ok: false, message: "صيغة عنوان IP غير صحيحة" };
   }
 
-  const ipClass = classifyIPv4(value)
+  const ipClass = classifyIPv4(value);
 
-  if (ipClass === 'FORBIDDEN') {
+  if (ipClass === "FORBIDDEN") {
     return {
       ok: false,
       message:
-        'هذا العنوان محجوز ولا يمكن استخدامه (عنوان خاص بالنظام أو الشبكة أو Cloud Metadata)',
-    }
+        "هذا العنوان محجوز ولا يمكن استخدامه (عنوان خاص بالنظام أو الشبكة أو Cloud Metadata)",
+    };
   }
 
-  if (ipClass === 'PRIVATE' && !allowPrivateOrigins()) {
+  if (ipClass === "PRIVATE" && !allowPrivateOrigins()) {
     return {
       ok: false,
       message:
-        'يجب أن يكون الـ Origin عنوان IP عامًا (العناوين الداخلية غير مسموحة)',
-    }
+        "يجب أن يكون الـ Origin عنوان IP عامًا (العناوين الداخلية غير مسموحة)",
+    };
   }
 
-  return { ok: true, value }
+  return { ok: true, value };
 }
 
 // ==================================================================
@@ -398,72 +399,72 @@ export function validateOriginIp(raw: string): OriginIpCheck {
 // ==================================================================
 
 const BLOCKED_ORIGIN_PORTS: ReadonlySet<number> = new Set([
-  22, 23, 25, 110, 143, 465, 587, 993, 995, 1433, 3306, 5432, 6379, 9200,
-  11211, 27017,
-])
+  22, 23, 25, 110, 143, 465, 587, 993, 995, 1433, 3306, 5432, 6379, 9200, 11211,
+  27017,
+]);
 
 /** القيم الافتراضية المخزّنة لسيرفر Guard (مش بتُستخدم، بس الأعمدة لها defaults) */
-const GUARD_DEFAULT_ORIGIN_PORT = 443
-const GUARD_DEFAULT_SSL_ENABLED = true
+const GUARD_DEFAULT_ORIGIN_PORT = 443;
+const GUARD_DEFAULT_SSL_ENABLED = true;
 
 // ==================================================================
 // 7) تعريف الحقول (مرة واحدة)
 // ==================================================================
 
 const domainField = z
-  .string({ message: 'النطاق مطلوب' })
-  .max(300, 'النطاق طويل جدًا')
+  .string({ message: "النطاق مطلوب" })
+  .max(300, "النطاق طويل جدًا")
   .transform((raw, ctx) => {
-    const result = normalizeDomain(raw)
+    const result = normalizeDomain(raw);
 
     if (!result.ok) {
-      ctx.addIssue({ code: 'custom', message: result.message })
-      return z.NEVER
+      ctx.addIssue({ code: "custom", message: result.message });
+      return z.NEVER;
     }
 
-    return result.value
-  })
+    return result.value;
+  });
 
 const originIpField = z
-  .string({ message: 'عنوان IP مطلوب' })
-  .max(45, 'صيغة عنوان IP غير صحيحة')
+  .string({ message: "عنوان IP مطلوب" })
+  .max(45, "صيغة عنوان IP غير صحيحة")
   .transform((raw, ctx) => {
-    const result = validateOriginIp(raw)
+    const result = validateOriginIp(raw);
 
     if (!result.ok) {
-      ctx.addIssue({ code: 'custom', message: result.message })
-      return z.NEVER
+      ctx.addIssue({ code: "custom", message: result.message });
+      return z.NEVER;
     }
 
-    return result.value
-  })
+    return result.value;
+  });
 
 const originPortField = z
-  .number({ message: 'المنفذ يجب أن يكون رقمًا' })
-  .int('المنفذ يجب أن يكون رقمًا صحيحًا')
-  .min(1, 'المنفذ يجب أن يكون بين 1 و 65535')
-  .max(65535, 'المنفذ يجب أن يكون بين 1 و 65535')
+  .number({ message: "المنفذ يجب أن يكون رقمًا" })
+  .int("المنفذ يجب أن يكون رقمًا صحيحًا")
+  .min(1, "المنفذ يجب أن يكون بين 1 و 65535")
+  .max(65535, "المنفذ يجب أن يكون بين 1 و 65535")
   .refine((port) => !BLOCKED_ORIGIN_PORTS.has(port), {
-    message: 'هذا المنفذ مخصص لخدمة غير ويب ولا يمكن استخدامه كـ Origin',
-  })
+    message: "هذا المنفذ مخصص لخدمة غير ويب ولا يمكن استخدامه كـ Origin",
+  });
 
 const sslEnabledField = z.boolean({
-  message: 'sslEnabled يجب أن يكون true أو false',
-})
+  message: "sslEnabled يجب أن يكون true أو false",
+});
 
 const modeField = z.enum(SERVER_MODES, {
-  message: 'mode يجب أن يكون PROTECT أو MONITOR_ONLY',
-})
+  message: "mode يجب أن يكون PROTECT أو MONITOR_ONLY",
+});
 
 const setupModeField = z.enum(SERVER_SETUP_MODES, {
-  message: 'setupMode يجب أن يكون ORIGIN أو GUARD',
-})
+  message: "setupMode يجب أن يكون ORIGIN أو GUARD",
+});
 
 /** null / undefined / نص فاضي = "مش مبعوت" */
 const isBlank = (value: unknown): boolean =>
   value === undefined ||
   value === null ||
-  (typeof value === 'string' && value.trim() === '')
+  (typeof value === "string" && value.trim() === "");
 
 // ==================================================================
 // 8) إنشاء سيرفر  (POST /servers)
@@ -478,26 +479,25 @@ const isBlank = (value: unknown): boolean =>
 //   else                              { input.originIp  // null   }
 
 export interface CreateOriginServerInput {
-  setupMode: 'ORIGIN'
-  domain: string
-  originIp: string
-  originPort: number
-  sslEnabled: boolean
-  mode: ServerMode | undefined
+  setupMode: "ORIGIN";
+  domain: string;
+  originIp: string;
+  originPort: number;
+  sslEnabled: boolean;
+  mode: ServerMode | undefined;
 }
 
 export interface CreateGuardServerInput {
-  setupMode: 'GUARD'
-  domain: string
-  originIp: null
-  originPort: number
-  sslEnabled: boolean
-  mode: ServerMode | undefined
+  setupMode: "GUARD";
+  domain: string;
+  originIp: null;
+  originPort: number;
+  sslEnabled: boolean;
+  mode: ServerMode | undefined;
 }
 
 export type CreateServerInput =
-  | CreateOriginServerInput
-  | CreateGuardServerInput
+  CreateOriginServerInput | CreateGuardServerInput;
 
 export const createServerSchema = z
   .object({
@@ -514,80 +514,80 @@ export const createServerSchema = z
   .strict()
   .transform((data, ctx): CreateServerInput => {
     // ---------------- GUARD ----------------
-    if (data.setupMode === 'GUARD') {
+    if (data.setupMode === "GUARD") {
       return {
-        setupMode: 'GUARD',
+        setupMode: "GUARD",
         domain: data.domain,
         originIp: null,
         originPort: GUARD_DEFAULT_ORIGIN_PORT,
         sslEnabled: GUARD_DEFAULT_SSL_ENABLED,
         mode: data.mode,
-      }
+      };
     }
 
     // ---------------- ORIGIN ----------------
-    let hasIssues = false
+    let hasIssues = false;
 
     const report = (path: string, message: string) => {
-      hasIssues = true
-      ctx.addIssue({ code: 'custom', message, path: [path] })
-    }
+      hasIssues = true;
+      ctx.addIssue({ code: "custom", message, path: [path] });
+    };
 
     // originIp (إلزامي)
-    let originIp = ''
+    let originIp = "";
     if (isBlank(data.originIp)) {
-      report('originIp', 'عنوان IP الأصل مطلوب عند اختيار وضع Origin')
+      report("originIp", "عنوان IP الأصل مطلوب عند اختيار وضع Origin");
     } else {
-      const parsed = originIpField.safeParse(data.originIp)
+      const parsed = originIpField.safeParse(data.originIp);
       if (parsed.success) {
-        originIp = parsed.data
+        originIp = parsed.data;
       } else {
         report(
-          'originIp',
-          parsed.error.issues[0]?.message ?? 'عنوان IP غير صحيح',
-        )
+          "originIp",
+          parsed.error.issues[0]?.message ?? "عنوان IP غير صحيح",
+        );
       }
     }
 
     // originPort (اختياري → 443)
-    let originPort = 443
+    let originPort = 443;
     if (!isBlank(data.originPort)) {
-      const parsed = originPortField.safeParse(data.originPort)
+      const parsed = originPortField.safeParse(data.originPort);
       if (parsed.success) {
-        originPort = parsed.data
+        originPort = parsed.data;
       } else {
         report(
-          'originPort',
-          parsed.error.issues[0]?.message ?? 'المنفذ غير صحيح',
-        )
+          "originPort",
+          parsed.error.issues[0]?.message ?? "المنفذ غير صحيح",
+        );
       }
     }
 
     // sslEnabled (اختياري → حسب المنفذ)
-    let sslEnabled: boolean | undefined
+    let sslEnabled: boolean | undefined;
     if (data.sslEnabled !== undefined && data.sslEnabled !== null) {
-      const parsed = sslEnabledField.safeParse(data.sslEnabled)
+      const parsed = sslEnabledField.safeParse(data.sslEnabled);
       if (parsed.success) {
-        sslEnabled = parsed.data
+        sslEnabled = parsed.data;
       } else {
         report(
-          'sslEnabled',
-          parsed.error.issues[0]?.message ?? 'sslEnabled غير صحيح',
-        )
+          "sslEnabled",
+          parsed.error.issues[0]?.message ?? "sslEnabled غير صحيح",
+        );
       }
     }
 
-    if (hasIssues) return z.NEVER
+    if (hasIssues) return z.NEVER;
 
     return {
-      setupMode: 'ORIGIN',
+      setupMode: "ORIGIN",
       domain: data.domain,
       originIp,
       originPort,
       sslEnabled: sslEnabled ?? originPort !== 80,
       mode: data.mode,
-    }
-  })
+    };
+  });
 
 // ==================================================================
 // 9) تعديل سيرفر  (PATCH /servers/:id)
@@ -614,14 +614,14 @@ export const updateServerSchema = z
   .partial()
   .strict()
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
-    message: 'يجب إرسال حقل واحد على الأقل للتعديل',
-  })
+    message: "يجب إرسال حقل واحد على الأقل للتعديل",
+  });
 
 /** البيانات الجاهزة للحفظ (من غير setupMode) */
 export type ResolvedServerUpdate = Omit<
   z.infer<typeof updateServerSchema>,
-  'setupMode'
->
+  "setupMode"
+>;
 
 /**
  * يطبّق قواعد وضع الربط على التعديل.
@@ -637,28 +637,28 @@ export function resolveServerUpdate(
   existing: { setupMode: ServerSetupMode },
   input: z.infer<typeof updateServerSchema>,
 ): ResolvedServerUpdate {
-  const { setupMode, ...data } = input
+  const { setupMode, ...data } = input;
 
   if (setupMode !== undefined && setupMode !== existing.setupMode) {
-    throw new Error('SETUP_MODE_IMMUTABLE' satisfies SetupModeErrorCode)
+    throw new Error("SETUP_MODE_IMMUTABLE" satisfies SetupModeErrorCode);
   }
 
   if (
-    !supportsFeature(existing.setupMode, 'ORIGIN_FIELDS') &&
+    !supportsFeature(existing.setupMode, "ORIGIN_FIELDS") &&
     (data.originIp !== undefined ||
       data.originPort !== undefined ||
       data.sslEnabled !== undefined)
   ) {
     throw new Error(
-      'ORIGIN_FIELDS_NOT_ALLOWED_FOR_GUARD' satisfies SetupModeErrorCode,
-    )
+      "ORIGIN_FIELDS_NOT_ALLOWED_FOR_GUARD" satisfies SetupModeErrorCode,
+    );
   }
 
   if (!Object.values(data).some((value) => value !== undefined)) {
-    throw new Error('EMPTY_UPDATE' satisfies SetupModeErrorCode)
+    throw new Error("EMPTY_UPDATE" satisfies SetupModeErrorCode);
   }
 
-  return data
+  return data;
 }
 
 // ==================================================================
@@ -666,13 +666,13 @@ export function resolveServerUpdate(
 // ==================================================================
 
 export const serverIdParamsSchema = z.object({
-  id: z.string({ message: 'معرف السيرفر مطلوب' }).uuid('معرف السيرفر غير صالح'),
-})
+  id: z.string({ message: "معرف السيرفر مطلوب" }).uuid("معرف السيرفر غير صالح"),
+});
 
 const queryBoolean = z
-  .enum(['true', 'false'], { message: 'القيمة يجب أن تكون true أو false' })
+  .enum(["true", "false"], { message: "القيمة يجب أن تكون true أو false" })
   .optional()
-  .transform((value) => (value === undefined ? undefined : value === 'true'))
+  .transform((value) => (value === undefined ? undefined : value === "true"));
 
 const queryInt = (fallback: number, min: number, max: number) =>
   z
@@ -682,11 +682,11 @@ const queryInt = (fallback: number, min: number, max: number) =>
     .transform((value) => Number(value))
     .pipe(
       z
-        .number({ message: 'القيمة يجب أن تكون رقمًا' })
-        .int('القيمة يجب أن تكون رقمًا صحيحًا')
+        .number({ message: "القيمة يجب أن تكون رقمًا" })
+        .int("القيمة يجب أن تكون رقمًا صحيحًا")
         .min(min, `القيمة يجب ألا تقل عن ${min}`)
         .max(max, `القيمة يجب ألا تزيد عن ${max}`),
-    )
+    );
 
 export const listServersQuerySchema = z.object({
   page: queryInt(1, 1, 100_000),
@@ -707,45 +707,45 @@ export const listServersQuerySchema = z.object({
   search: z.string().trim().min(1).max(100).optional(),
 
   sortBy: z
-    .enum(['createdAt', 'updatedAt', 'domain', 'status', 'lastAgentAt'])
-    .default('createdAt'),
-  sortOrder: z.enum(['asc', 'desc']).default('desc'),
-})
+    .enum(["createdAt", "updatedAt", "domain", "status", "lastAgentAt"])
+    .default("createdAt"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
+});
 
-export const VERIFY_STEPS = ['ownership', 'routing', 'all'] as const
+export const VERIFY_STEPS = ["ownership", "routing", "all"] as const;
 
 /** POST /:id/verify — لسيرفرات ORIGIN فقط (الـ service يستدعي assertFeature('DNS_VERIFY')) */
 export const verifyServerSchema = z
   .object({
-    step: z.enum(VERIFY_STEPS).default('all'),
+    step: z.enum(VERIFY_STEPS).default("all"),
   })
-  .strict()
+  .strict();
 
 export const maintenanceSchema = z
   .object({
-    enabled: z.boolean({ message: 'enabled يجب أن يكون true أو false' }),
+    enabled: z.boolean({ message: "enabled يجب أن يكون true أو false" }),
   })
-  .strict()
+  .strict();
 
 export const hostSchema = z
-  .string({ message: 'host مطلوب' })
+  .string({ message: "host مطلوب" })
   .trim()
-  .min(1, 'host مطلوب')
-  .max(300, 'host طويل جدًا')
+  .min(1, "host مطلوب")
+  .max(300, "host طويل جدًا")
   .transform((raw, ctx) => {
-    const host = normalizeHostHeader(raw)
+    const host = normalizeHostHeader(raw);
 
     if (!host) {
-      ctx.addIssue({ code: 'custom', message: 'host غير صالح' })
-      return z.NEVER
+      ctx.addIssue({ code: "custom", message: "host غير صالح" });
+      return z.NEVER;
     }
 
-    return host
-  })
+    return host;
+  });
 
 export const deleteServerQuerySchema = z.object({
   confirmDomain: hostSchema,
-})
+});
 
 // ==================================================================
 // 11) الـ Gateway
@@ -753,18 +753,18 @@ export const deleteServerQuerySchema = z.object({
 
 export const gatewayServersQuerySchema = z.object({
   limit: queryInt(500, 1, 1000),
-  cursor: z.string().uuid('cursor غير صالح').optional(),
+  cursor: z.string().uuid("cursor غير صالح").optional(),
   updatedSince: z
     .string()
     .datetime({
-      message: 'updatedSince يجب أن يكون تاريخ ISO بصيغة UTC (ينتهي بـ Z)',
+      message: "updatedSince يجب أن يكون تاريخ ISO بصيغة UTC (ينتهي بـ Z)",
     })
     .optional(),
-})
+});
 
 export const gatewayServerResolveQuerySchema = z.object({
   host: hostSchema,
-})
+});
 
 // ---- POST /internal/gateway/servers/:id/health ----
 // يدعم تقارير الصحة العادية + نتائج Origin Probe الكاملة (ORIGIN فقط)
@@ -774,7 +774,7 @@ const probeStepSchema = z.object({
   rps: z.number().int().min(0),
   p99Ms: z.number().int().min(0),
   errorRate: z.number().min(0).max(100),
-})
+});
 
 export const gatewayHealthReportSchema = z
   .object({
@@ -787,9 +787,9 @@ export const gatewayHealthReportSchema = z
     maxRequestsPerSecond: z.number().int().min(0).optional(),
     safeRequestsPerSecond: z.number().int().min(0).optional(),
     probeErrorRate: z.number().min(0).max(100).optional(),
-    probeConfidence: z.enum(['high', 'medium', 'low']).optional(),
+    probeConfidence: z.enum(["high", "medium", "low"]).optional(),
     probeRecommendation: z
-      .enum(['excellent', 'good', 'fair', 'poor', 'down'])
+      .enum(["excellent", "good", "fair", "poor", "down"])
       .optional(),
     probeDetails: z
       .object({
@@ -804,25 +804,23 @@ export const gatewayHealthReportSchema = z
   .strict()
   .refine(
     (d) =>
-      Object.entries(d).some(
-        ([k, v]) => k !== 'lastError' && v !== undefined,
-      ),
-    { message: 'يجب إرسال قيمة صحة واحدة على الأقل' },
-  )
+      Object.entries(d).some(([k, v]) => k !== "lastError" && v !== undefined),
+    { message: "يجب إرسال قيمة صحة واحدة على الأقل" },
+  );
 
-export type GatewayHealthReport = z.infer<typeof gatewayHealthReportSchema>
+export type GatewayHealthReport = z.infer<typeof gatewayHealthReportSchema>;
 
 /** حقول الـ Origin Probe: لا تنطبق على سيرفر GUARD (سعته بتيجي من الـ Agent) */
 const ORIGIN_ONLY_HEALTH_FIELDS = [
-  'originReachable',
-  'loadLatencyP99Ms',
-  'maxRequestsPerSecond',
-  'safeRequestsPerSecond',
-  'probeErrorRate',
-  'probeConfidence',
-  'probeRecommendation',
-  'probeDetails',
-] as const satisfies readonly (keyof GatewayHealthReport)[]
+  "originReachable",
+  "loadLatencyP99Ms",
+  "maxRequestsPerSecond",
+  "safeRequestsPerSecond",
+  "probeErrorRate",
+  "probeConfidence",
+  "probeRecommendation",
+  "probeDetails",
+] as const satisfies readonly (keyof GatewayHealthReport)[];
 
 /**
  * يشيل حقول الأصل/الـ Probe من تقرير الصحة لو السيرفر GUARD.
@@ -833,66 +831,67 @@ export function sanitizeHealthReportForSetupMode(
   setupMode: ServerSetupMode,
   report: GatewayHealthReport,
 ): GatewayHealthReport {
-  if (supportsFeature(setupMode, 'ORIGIN_PROBE')) return report
+  if (supportsFeature(setupMode, "ORIGIN_PROBE")) return report;
 
-  const cleaned: GatewayHealthReport = { ...report }
+  const cleaned: GatewayHealthReport = { ...report };
   for (const key of ORIGIN_ONLY_HEALTH_FIELDS) {
-    delete cleaned[key]
+    delete cleaned[key];
   }
-  return cleaned
+  return cleaned;
 }
 
 /** هل التقرير (بعد التنظيف) لسه فيه قيمة صحة؟ لو لأ، الـ service يتجاهله */
 export function hasHealthValues(report: GatewayHealthReport): boolean {
   return Object.entries(report).some(
-    ([key, value]) => key !== 'lastError' && value !== undefined,
-  )
+    ([key, value]) => key !== "lastError" && value !== undefined,
+  );
 }
 
 // ==================================================================
 // 12) إعدادات وتعليمات الـ DNS (ORIGIN فقط)
 // ==================================================================
 
-export const DNS_TXT_LABEL = '_zeroplus-verify'
-export const DNS_TXT_VALUE_PREFIX = 'zeroplus-verify='
-export const DNS_RECOMMENDED_TTL = 300
+export const DNS_TXT_LABEL = "_zeroplus-verify";
+export const DNS_TXT_VALUE_PREFIX = "zeroplus-verify=";
+export const DNS_RECOMMENDED_TTL = 300;
 
 export interface DnsConfig {
-  cnameTarget: string | null
-  gatewayIps: string[]
+  cnameTarget: string | null;
+  gatewayIps: string[];
 }
 
 export function readDnsConfig(env: NodeJS.ProcessEnv = process.env): DnsConfig {
   const cnameTarget =
-    env.GATEWAY_CNAME_TARGET?.trim().toLowerCase().replace(/\.$/, '') || null
+    env.GATEWAY_CNAME_TARGET?.trim().toLowerCase().replace(/\.$/, "") || null;
 
-  const gatewayIps = (env.GATEWAY_PUBLIC_IPS ?? '')
-    .split(',')
+  const gatewayIps = (env.GATEWAY_PUBLIC_IPS ?? "")
+    .split(",")
     .map((ip) => ip.trim())
-    .filter((ip) => isIP(ip) === 4)
+    .filter((ip) => isIP(ip) === 4);
 
-  return { cnameTarget, gatewayIps }
+  return { cnameTarget, gatewayIps };
 }
 
-export const dnsTxtRecordName = (domain: string) => `${DNS_TXT_LABEL}.${domain}`
+export const dnsTxtRecordName = (domain: string) =>
+  `${DNS_TXT_LABEL}.${domain}`;
 export const dnsTxtRecordValue = (token: string) =>
-  `${DNS_TXT_VALUE_PREFIX}${token}`
+  `${DNS_TXT_VALUE_PREFIX}${token}`;
 
 export interface DnsRecordInstruction {
-  purpose: 'OWNERSHIP' | 'ROUTING'
-  type: 'TXT' | 'CNAME' | 'A'
-  name: string
-  value: string
-  ttl: number
-  note?: string
+  purpose: "OWNERSHIP" | "ROUTING";
+  type: "TXT" | "CNAME" | "A";
+  name: string;
+  value: string;
+  ttl: number;
+  note?: string;
 }
 
 export interface DnsInstructions {
-  domain: string
-  ownership: DnsRecordInstruction
-  routing: DnsRecordInstruction[]
-  steps: string[]
-  warnings: string[]
+  domain: string;
+  ownership: DnsRecordInstruction;
+  routing: DnsRecordInstruction[];
+  steps: string[];
+  warnings: string[];
 }
 
 /**
@@ -904,64 +903,64 @@ export function buildDnsInstructions(
   server: { domain: string; verificationToken: string },
   config: DnsConfig,
 ): DnsInstructions {
-  const { domain, verificationToken } = server
+  const { domain, verificationToken } = server;
 
   const ownership: DnsRecordInstruction = {
-    purpose: 'OWNERSHIP',
-    type: 'TXT',
+    purpose: "OWNERSHIP",
+    type: "TXT",
     name: dnsTxtRecordName(domain),
     value: dnsTxtRecordValue(verificationToken),
     ttl: DNS_RECOMMENDED_TTL,
-    note: 'يثبت إنك مالك الدومين. لا تحذفه بعد التحقق.',
-  }
+    note: "يثبت إنك مالك الدومين. لا تحذفه بعد التحقق.",
+  };
 
-  const routing: DnsRecordInstruction[] = []
+  const routing: DnsRecordInstruction[] = [];
 
   if (config.cnameTarget) {
     routing.push({
-      purpose: 'ROUTING',
-      type: 'CNAME',
+      purpose: "ROUTING",
+      type: "CNAME",
       name: domain,
       value: config.cnameTarget,
       ttl: DNS_RECOMMENDED_TTL,
-      note: 'للنطاقات الفرعية (shop.example.com). لا يصلح مع النطاق الرئيسي.',
-    })
+      note: "للنطاقات الفرعية (shop.example.com). لا يصلح مع النطاق الرئيسي.",
+    });
   }
 
   for (const ip of config.gatewayIps) {
     routing.push({
-      purpose: 'ROUTING',
-      type: 'A',
+      purpose: "ROUTING",
+      type: "A",
       name: domain,
       value: ip,
       ttl: DNS_RECOMMENDED_TTL,
-      note: 'يصلح للنطاق الرئيسي (example.com) والفرعي.',
-    })
+      note: "يصلح للنطاق الرئيسي (example.com) والفرعي.",
+    });
   }
 
   const warnings: string[] = [
-    'Delete any old A/CNAME record for this domain before adding the routing record, otherwise traffic will keep going straight to the origin server without protection.',
-    'After activation, lock down the origin server to the Gateway addresses only (Firewall). If the attacker knows the origin IP, they will attack it directly and bypass the protection.',
-  ]
+    "Delete any old A/CNAME record for this domain before adding the routing record, otherwise traffic will keep going straight to the origin server without protection.",
+    "After activation, lock down the origin server to the Gateway addresses only (Firewall). If the attacker knows the origin IP, they will attack it directly and bypass the protection.",
+  ];
 
   if (routing.length === 0) {
     warnings.unshift(
-      'إعدادات توجيه الـ Gateway (GATEWAY_CNAME_TARGET / GATEWAY_PUBLIC_IPS) غير مضبوطة في السيرفر.',
-    )
+      "إعدادات توجيه الـ Gateway (GATEWAY_CNAME_TARGET / GATEWAY_PUBLIC_IPS) غير مضبوطة في السيرفر.",
+    );
   }
   return {
     domain,
     ownership,
     routing,
     steps: [
-      'Add a TXT record to verify domain ownership in your DNS panel.',
+      "Add a TXT record to verify domain ownership in your DNS panel.",
       'Click "Verify" (step: ownership) after the record has propagated (it may take a few minutes).',
-      'Point the domain to the Gateway using a CNAME or A record (only one of them).',
+      "Point the domain to the Gateway using a CNAME or A record (only one of them).",
       'Click "Verify" (step: routing). If it succeeds, traffic will start flowing through the protection.',
-      'Start with MONITOR_ONLY mode to observe decisions, then switch to PROTECT.',
+      "Start with MONITOR_ONLY mode to observe decisions, then switch to PROTECT.",
     ],
     warnings,
-  }
+  };
 }
 
 // ------------------------------------------------------------------
@@ -970,67 +969,67 @@ export function buildDnsInstructions(
 
 export interface GuardInstructions {
   /** الخطوة اللي الواجهة تعرض زرارها بعد الإنشاء */
-  nextAction: 'ENABLE_TUNNEL'
-  steps: string[]
-  warnings: string[]
+  nextAction: "ENABLE_TUNNEL";
+  steps: string[];
+  warnings: string[];
 }
 
 export type SetupStep =
-  | 'INSTALL_AGENT'
-  | 'WAIT_FOR_HEARTBEAT'
-  | 'VERIFY_DNS_OWNERSHIP'
-  | 'CONFIGURE_DNS_ROUTING'
-  | 'COMPLETE'
+  | "INSTALL_AGENT"
+  | "WAIT_FOR_HEARTBEAT"
+  | "VERIFY_DNS_OWNERSHIP"
+  | "CONFIGURE_DNS_ROUTING"
+  | "COMPLETE";
 
 export type ServerSetupInstructions =
   | {
-      setupMode: 'ORIGIN'
-      currentStep: SetupStep
-      dns: DnsInstructions
-      guard: null
+      setupMode: "ORIGIN";
+      currentStep: SetupStep;
+      dns: DnsInstructions;
+      guard: null;
     }
   | {
-      setupMode: 'GUARD'
-      currentStep: SetupStep
-      dns: DnsInstructions
-      guard: GuardInstructions
-    }
+      setupMode: "GUARD";
+      currentStep: SetupStep;
+      dns: DnsInstructions;
+      guard: GuardInstructions;
+    };
 
 export function buildGuardInstructions(): GuardInstructions {
   return {
-    nextAction: 'ENABLE_TUNNEL',
+    nextAction: "ENABLE_TUNNEL",
     steps: [
       'Click "Enable tunnel" to generate the agent token and install command, then install the Agent on your server (Linux, Windows, or macOS).',
-      'Wait for the first heartbeat: the tunnel status will turn ONLINE automatically.',
-      'Add the TXT ownership verification record in your DNS panel.',
-      'Configure domain routing using a CNAME or A record (only one of them) pointing to the Gateway.',
-      'Verify DNS (ownership and routing). Start with MONITOR_ONLY mode to observe decisions, then switch to PROTECT.',
+      "Wait for the first heartbeat: the tunnel status will turn ONLINE automatically.",
+      "Add the TXT ownership verification record in your DNS panel.",
+      "Configure domain routing using a CNAME or A record (only one of them) pointing to the Gateway.",
+      "Verify DNS (ownership and routing). Start with MONITOR_ONLY mode to observe decisions, then switch to PROTECT.",
     ],
     warnings: [
-      'Keep the agent token secret. If it leaks, rotate it from the server page.',
-      'No origin IP is required for Guard servers; traffic is routed over the secure Agent tunnel.',
+      "Keep the agent token secret. If it leaks, rotate it from the server page.",
+      "No origin IP is required for Guard servers; traffic is routed over the secure Agent tunnel.",
     ],
-  }
+  };
 }
 
 function resolveSetupStep(server: {
-  setupMode: ServerSetupMode
-  dnsVerified?: boolean
-  gatewayReachable?: boolean
-  tunnelUp?: boolean
-  lastAgentAt?: Date | string | null
+  setupMode: ServerSetupMode;
+  dnsVerified?: boolean;
+  gatewayReachable?: boolean;
+  tunnelUp?: boolean;
+  lastAgentAt?: Date | string | null;
 }): SetupStep {
-  if (server.setupMode === 'GUARD') {
-    if (!server.lastAgentAt && !server.tunnelUp) return 'INSTALL_AGENT'
-    if (!server.tunnelUp) return 'WAIT_FOR_HEARTBEAT'
-    if (!server.dnsVerified) return 'VERIFY_DNS_OWNERSHIP'
-    if (!server.gatewayReachable) return 'CONFIGURE_DNS_ROUTING'
-    return 'COMPLETE'
+  if (server.setupMode === "GUARD") {
+    if (!server.lastAgentAt && !server.tunnelUp) return "INSTALL_AGENT";
+    if (!server.tunnelUp) return "WAIT_FOR_HEARTBEAT";
+    if (!server.dnsVerified) return "VERIFY_DNS_OWNERSHIP";
+    if (!server.gatewayReachable) return "CONFIGURE_DNS_ROUTING";
+    return "COMPLETE";
   }
 
-  if (!server.dnsVerified) return 'VERIFY_DNS_OWNERSHIP'
-  if (!server.gatewayReachable) return 'CONFIGURE_DNS_ROUTING'
-  return 'COMPLETE'
+  if (!server.dnsVerified) return "VERIFY_DNS_OWNERSHIP";
+  if (!server.gatewayReachable) return "CONFIGURE_DNS_ROUTING";
+  return "COMPLETE";
 }
 
 /**
@@ -1040,34 +1039,34 @@ function resolveSetupStep(server: {
  */
 export function buildSetupInstructions(
   server: {
-    setupMode: ServerSetupMode
-    domain: string
-    verificationToken: string
-    dnsVerified?: boolean
-    gatewayReachable?: boolean
-    tunnelUp?: boolean
-    lastAgentAt?: Date | string | null
+    setupMode: ServerSetupMode;
+    domain: string;
+    verificationToken: string;
+    dnsVerified?: boolean;
+    gatewayReachable?: boolean;
+    tunnelUp?: boolean;
+    lastAgentAt?: Date | string | null;
   },
   config: DnsConfig,
 ): ServerSetupInstructions {
-  const dns = buildDnsInstructions(server, config)
-  const currentStep = resolveSetupStep(server)
+  const dns = buildDnsInstructions(server, config);
+  const currentStep = resolveSetupStep(server);
 
-  if (server.setupMode === 'GUARD') {
+  if (server.setupMode === "GUARD") {
     return {
-      setupMode: 'GUARD',
+      setupMode: "GUARD",
       currentStep,
       dns,
       guard: buildGuardInstructions(),
-    }
+    };
   }
 
   return {
-    setupMode: 'ORIGIN',
+    setupMode: "ORIGIN",
     currentStep,
     dns,
     guard: null,
-  }
+  };
 }
 
 // ==================================================================
@@ -1075,73 +1074,73 @@ export function buildSetupInstructions(
 // ==================================================================
 
 export interface DnsCheckResult {
-  verified: boolean
-  expected: string[]
-  found: string[]
-  checkedAt: string
-  message: string
+  verified: boolean;
+  expected: string[];
+  found: string[];
+  checkedAt: string;
+  message: string;
 }
 
 export interface DnsVerificationResult {
-  ownership?: DnsCheckResult
-  routing?: DnsCheckResult
+  ownership?: DnsCheckResult;
+  routing?: DnsCheckResult;
   server: {
-    id: string
-    status: ServerStatus
-    dnsVerified: boolean
-    gatewayReachable: boolean
-  }
+    id: string;
+    status: ServerStatus;
+    dnsVerified: boolean;
+    gatewayReachable: boolean;
+  };
 }
 
 /** السيرفر بالشكل اللي الـ Gateway بيستخدمه */
 export interface GatewayServerPayload {
-  id: string
-  domain: string
-  organizationId: string
-  trackingId: string
+  id: string;
+  domain: string;
+  organizationId: string;
+  trackingId: string;
 
   /** ORIGIN = توجيه مباشر للأصل | GUARD = توجيه عبر النفق */
-  setupMode: ServerSetupMode
+  setupMode: ServerSetupMode;
 
   /** null لسيرفرات GUARD */
-  originIp: string | null
-  originPort: number
-  sslEnabled: boolean
+  originIp: string | null;
+  originPort: number;
+  sslEnabled: boolean;
 
-  status: ServerStatus
-  mode: ServerMode
-  dnsVerified: boolean
-  gatewayReachable: boolean
-  originReachable: boolean
+  status: ServerStatus;
+  mode: ServerMode;
+  dnsVerified: boolean;
+  gatewayReachable: boolean;
+  originReachable: boolean;
 
   /** GUARD: حالة النفق وعنوان الـ peer اللي الـ Gateway يوجّه عليه */
-  tunnelUp: boolean
-  tunnelPeerIp: string | null
-  lastAgentAt: string | null
+  tunnelUp: boolean;
+  tunnelPeerIp: string | null;
+  lastAgentAt: string | null;
 
-  maxRequestsPerSecond: number | null
+  maxRequestsPerSecond: number | null;
   /** رقم التسعير الآمن (ORIGIN: من آخر Probe | GUARD: من تقدير الـ Agent) */
-  safeRequestsPerSecond: number | null
-  updatedAt: string
+  safeRequestsPerSecond: number | null;
+  updatedAt: string;
 }
 
 export interface GatewayServersListResult {
-  servers: GatewayServerPayload[]
-  nextCursor: string | null
-  serverTime: string
+  servers: GatewayServerPayload[];
+  nextCursor: string | null;
+  serverTime: string;
 }
 
 // ==================================================================
 // 14) Types
 // ==================================================================
 
-export type UpdateServerInput = z.infer<typeof updateServerSchema>
-export type ServerIdParams = z.infer<typeof serverIdParamsSchema>
-export type ListServersQuery = z.infer<typeof listServersQuerySchema>
-export type VerifyServerInput = z.infer<typeof verifyServerSchema>
-export type MaintenanceInput = z.infer<typeof maintenanceSchema>
-export type DeleteServerQuery = z.infer<typeof deleteServerQuerySchema>
-export type GatewayServersQuery = z.infer<typeof gatewayServersQuerySchema>
+export type UpdateServerInput = z.infer<typeof updateServerSchema>;
+export type ServerIdParams = z.infer<typeof serverIdParamsSchema>;
+export type ListServersQuery = z.infer<typeof listServersQuerySchema>;
+export type VerifyServerInput = z.infer<typeof verifyServerSchema>;
+export type MaintenanceInput = z.infer<typeof maintenanceSchema>;
+export type DeleteServerQuery = z.infer<typeof deleteServerQuerySchema>;
+export type GatewayServersQuery = z.infer<typeof gatewayServersQuerySchema>;
 export type GatewayServerResolveQuery = z.infer<
   typeof gatewayServerResolveQuerySchema
->
+>;

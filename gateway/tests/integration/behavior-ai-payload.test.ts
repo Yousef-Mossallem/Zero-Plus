@@ -10,8 +10,8 @@
 //     -> buildAnalyzeRequest()            (real AI wire body)
 // ======================================================
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { gzipSync } from 'node:zlib';
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { gzipSync } from "node:zlib";
 
 // ======================================================
 // In-memory Redis (timeline + analytics)
@@ -35,13 +35,13 @@ const mockRedis = {
     return l.length;
   }),
   llen: vi.fn(async (key: string) => lists.get(key)?.length ?? 0),
-  ltrim: vi.fn(async () => 'OK'),
+  ltrim: vi.fn(async () => "OK"),
   expire: vi.fn(async () => 1),
   zcount: vi.fn(async (key: string, min: unknown, max: unknown) => {
     const z = zsets.get(key);
     if (!z) return 0;
     const lo = Number(min);
-    const hi = max === '+inf' ? Number.POSITIVE_INFINITY : Number(max);
+    const hi = max === "+inf" ? Number.POSITIVE_INFINITY : Number(max);
     let n = 0;
     for (const s of z.values()) if (s >= lo && s <= hi) n++;
     return n;
@@ -51,7 +51,7 @@ const mockRedis = {
   zrangebyscore: vi.fn(async () => []),
   zrange: vi.fn(async () => []),
   eval: vi.fn(async (_script: string, numKeys: number, ...rest: unknown[]) => {
-    if (numKeys === 1 && String(rest[0]).includes(':timeline:')) {
+    if (numKeys === 1 && String(rest[0]).includes(":timeline:")) {
       const key = String(rest[0]);
       const l = lists.get(key) ?? [];
       l.push(String(rest[1]));
@@ -62,7 +62,7 @@ const mockRedis = {
   }),
 };
 
-vi.mock('ioredis', () => ({
+vi.mock("ioredis", () => ({
   default: class MockRedis {
     constructor() {
       return mockRedis;
@@ -70,24 +70,24 @@ vi.mock('ioredis', () => ({
   },
 }));
 
-import { runBehaviorPipeline } from '../../src/behavior/pipeline';
-import { resolveBehaviorSettings } from '../../src/behavior/settings';
+import { runBehaviorPipeline } from "../../src/behavior/pipeline";
+import { resolveBehaviorSettings } from "../../src/behavior/settings";
 import {
   collectAiBuild,
   collectRiskSignals,
   type CollectorContext,
-} from '../../src/risk/signalsCollector';
-import { buildAnalyzeRequest } from '../../src/services/ai.client';
-import { aggregateBehaviorBatch } from '../../src/behavior/aggregator';
+} from "../../src/risk/signalsCollector";
+import { buildAnalyzeRequest } from "../../src/services/ai.client";
+import { aggregateBehaviorBatch } from "../../src/behavior/aggregator";
 import {
   BEHAVIOR_PROTOCOL_VERSION,
   type BehaviorClientBatchPayload,
   type BehaviorClientEvent,
   type BehaviorEventType,
-} from '../../src/behavior/contract';
+} from "../../src/behavior/contract";
 
-const SERVER_ID = 'server-e2e';
-const ORG_ID = 'org-e2e';
+const SERVER_ID = "server-e2e";
+const ORG_ID = "org-e2e";
 const BASE_MS = Date.UTC(2026, 0, 2, 11, 55, 0);
 const NOW = BASE_MS + 60_000;
 
@@ -98,7 +98,7 @@ function iso(ms: number): string {
 function ev(
   type: BehaviorEventType,
   offsetMs: number,
-  data: BehaviorClientEvent['data'],
+  data: BehaviorClientEvent["data"],
 ): BehaviorClientEvent {
   return { type, timestamp: iso(BASE_MS + offsetMs), data };
 }
@@ -108,20 +108,24 @@ function buildValidBatch(): BehaviorClientBatchPayload {
   let t = 0;
 
   for (let i = 0; i < 4; i++) {
-    events.push(ev('page_view', t, { path: `/page-${i}` }));
+    events.push(ev("page_view", t, { path: `/page-${i}` }));
     t += 5_000;
   }
   for (let i = 0; i < 5; i++) {
-    events.push(ev('click', t, { path: `/page-${i % 4}`, elementLabel: 'button' }));
+    events.push(
+      ev("click", t, { path: `/page-${i % 4}`, elementLabel: "button" }),
+    );
     t += 2_000;
   }
   for (let i = 0; i < 3; i++) {
-    events.push(ev('scroll', t, { path: `/page-${i % 4}`, scrollDepth: 40 + i * 10 }));
+    events.push(
+      ev("scroll", t, { path: `/page-${i % 4}`, scrollDepth: 40 + i * 10 }),
+    );
     t += 500;
   }
   for (let i = 0; i < 4; i++) {
     events.push(
-      ev('session_heartbeat', t, {
+      ev("session_heartbeat", t, {
         path: `/page-${i % 4}`,
         dwellMs: 5_000 + i * 1_000,
         longPause: false,
@@ -132,21 +136,21 @@ function buildValidBatch(): BehaviorClientBatchPayload {
 
   return {
     version: BEHAVIOR_PROTOCOL_VERSION,
-    trackingId: 'tid-e2e-001',
-    sessionId: 'sid-e2e-001',
+    trackingId: "tid-e2e-001",
+    sessionId: "sid-e2e-001",
     seq: 1,
-    modality: 'mouse',
+    modality: "mouse",
     sentAt: iso(BASE_MS + t + 1_000),
     events,
   };
 }
 
 function encodePayload(batch: BehaviorClientBatchPayload): string {
-  return gzipSync(Buffer.from(JSON.stringify(batch), 'utf8'))
-    .toString('base64')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=/g, '');
+  return gzipSync(Buffer.from(JSON.stringify(batch), "utf8"))
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=/g, "");
 }
 
 /**
@@ -164,21 +168,21 @@ async function runPipeline() {
     serverId: SERVER_ID,
     orgId: ORG_ID,
     rawPayload: encodePayload(buildValidBatch()),
-    trustedIp: '198.51.100.42',
-    userAgent: 'Mozilla/5.0',
-    decision: 'ALLOW',
+    trustedIp: "198.51.100.42",
+    userAgent: "Mozilla/5.0",
+    decision: "ALLOW",
     settings: resolveBehaviorSettings(ENABLED_SETTINGS),
     now: NOW,
   });
 
-  for (let attempt = 0; attempt < 4 && outcome.outcome !== 'valid'; attempt++) {
+  for (let attempt = 0; attempt < 4 && outcome.outcome !== "valid"; attempt++) {
     outcome = await runBehaviorPipeline({
       serverId: SERVER_ID,
       orgId: ORG_ID,
       rawPayload: encodePayload(buildValidBatch()),
-      trustedIp: '198.51.100.42',
-      userAgent: 'Mozilla/5.0',
-      decision: 'ALLOW',
+      trustedIp: "198.51.100.42",
+      userAgent: "Mozilla/5.0",
+      decision: "ALLOW",
       settings: resolveBehaviorSettings(ENABLED_SETTINGS),
       now: NOW,
     });
@@ -202,12 +206,12 @@ function baseContext(
 ): CollectorContext {
   return {
     orgId: ORG_ID,
-    requestId: 'req-e2e',
-    sessionId: 'sess-e2e',
-    ip: '198.51.100.42',
-    path: '/checkout',
-    method: 'GET',
-    userAgent: 'Mozilla/5.0',
+    requestId: "req-e2e",
+    sessionId: "sess-e2e",
+    ip: "198.51.100.42",
+    path: "/checkout",
+    method: "GET",
+    userAgent: "Mozilla/5.0",
     behaviorEnabled: true,
     behaviorSampleIncluded: true,
     behaviorPathExcluded: false,
@@ -223,20 +227,20 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe('behavior result reaches the AI wire body', () => {
-  it('produces a valid pipeline outcome from a real tracker payload', async () => {
+describe("behavior result reaches the AI wire body", () => {
+  it("produces a valid pipeline outcome from a real tracker payload", async () => {
     const outcome = await runPipeline();
 
-    expect(outcome.outcome).toBe('valid');
+    expect(outcome.outcome).toBe("valid");
   });
 
-  it('includes a populated behavior block in the AI request body', async () => {
+  it("includes a populated behavior block in the AI request body", async () => {
     const outcome = await runPipeline();
-    expect(outcome.outcome).toBe('valid');
+    expect(outcome.outcome).toBe("valid");
 
     const build = collectAiBuild(
       baseContext({ behaviorPipelineResult: outcome }),
-      'pre_decision',
+      "pre_decision",
     );
     const body = buildAnalyzeRequest(build);
 
@@ -251,74 +255,83 @@ describe('behavior result reaches the AI wire body', () => {
 
     expect(behavior.batch_number).toBe(1);
     expect(behavior.feature_version).toBe(1);
-    expect(behavior.device_type).toBe('mouse');
+    expect(behavior.device_type).toBe("mouse");
     expect(behavior.confidence).toBeGreaterThanOrEqual(0.5);
     expect(Object.keys(behavior.attributes).length).toBeGreaterThan(0);
 
     for (const value of Object.values(behavior.attributes)) {
-      expect(typeof value).toBe('number');
+      expect(typeof value).toBe("number");
       expect(Number.isFinite(value)).toBe(true);
     }
   });
 
-  it('carries only allow-listed numeric attributes — no raw telemetry', async () => {
+  it("carries only allow-listed numeric attributes — no raw telemetry", async () => {
     const outcome = await runPipeline();
-    expect(outcome.outcome).toBe('valid');
+    expect(outcome.outcome).toBe("valid");
 
     const body = buildAnalyzeRequest(
-      collectAiBuild(baseContext({ behaviorPipelineResult: outcome }), 'pre_decision'),
+      collectAiBuild(
+        baseContext({ behaviorPipelineResult: outcome }),
+        "pre_decision",
+      ),
     );
     const serialized = JSON.stringify(body.behavior);
 
     // No visitor identity, no raw event stream, no paths.
-    expect(serialized).not.toContain('tid-e2e-001');
-    expect(serialized).not.toContain('sid-e2e-001');
-    expect(serialized).not.toContain('/page-0');
-    expect(serialized).not.toContain('198.51.100.42');
+    expect(serialized).not.toContain("tid-e2e-001");
+    expect(serialized).not.toContain("sid-e2e-001");
+    expect(serialized).not.toContain("/page-0");
+    expect(serialized).not.toContain("198.51.100.42");
   });
 
-  it('omits the behavior block entirely when tracking is disabled', async () => {
+  it("omits the behavior block entirely when tracking is disabled", async () => {
     const outcome = await runPipeline();
 
     const body = buildAnalyzeRequest(
       collectAiBuild(
-        baseContext({ behaviorEnabled: false, behaviorPipelineResult: outcome }),
-        'pre_decision',
+        baseContext({
+          behaviorEnabled: false,
+          behaviorPipelineResult: outcome,
+        }),
+        "pre_decision",
       ),
     );
     expect(body.behavior).toBeNull();
   });
 
-  it('omits the behavior block when the visitor is not sampled', async () => {
+  it("omits the behavior block when the visitor is not sampled", async () => {
     const outcome = await runPipeline();
 
     const body = buildAnalyzeRequest(
       collectAiBuild(
-        baseContext({ behaviorSampleIncluded: false, behaviorPipelineResult: outcome }),
-        'pre_decision',
+        baseContext({
+          behaviorSampleIncluded: false,
+          behaviorPipelineResult: outcome,
+        }),
+        "pre_decision",
       ),
     );
     expect(body.behavior).toBeNull();
   });
 
-  it('omits the behavior block when the pipeline produced no valid data', async () => {
+  it("omits the behavior block when the pipeline produced no valid data", async () => {
     const body = buildAnalyzeRequest(
       collectAiBuild(
         baseContext({
           behaviorPipelineResult: {
-            outcome: 'missing',
-            reason: 'No behavior payload was present in the request.',
+            outcome: "missing",
+            reason: "No behavior payload was present in the request.",
           },
         }),
-        'pre_decision',
+        "pre_decision",
       ),
     );
     expect(body.behavior).toBeNull();
   });
 
-  it('feeds the behavior signal into the risk signals as evidence only', async () => {
+  it("feeds the behavior signal into the risk signals as evidence only", async () => {
     const outcome = await runPipeline();
-    expect(outcome.outcome).toBe('valid');
+    expect(outcome.outcome).toBe("valid");
 
     const withBehavior = collectRiskSignals(
       baseContext({ behaviorPipelineResult: outcome }),
@@ -333,15 +346,15 @@ describe('behavior result reaches the AI wire body', () => {
   });
 });
 
-describe('simulation traffic never produces real behavior tracking events', () => {
-  it('excludes simulation traffic from customer aggregation', async () => {
+describe("simulation traffic never produces real behavior tracking events", () => {
+  it("excludes simulation traffic from customer aggregation", async () => {
     const result = await aggregateBehaviorBatch(
       {
         serverId: SERVER_ID,
-        visitorId: 'visitor-sim',
+        visitorId: "visitor-sim",
         batch: buildValidBatch(),
         settings: resolveBehaviorSettings(ENABLED_SETTINGS).settings,
-        decision: 'ALLOW',
+        decision: "ALLOW",
         behaviorScore: 0.1,
         decisiveExclusion: false,
         simulation: true,
@@ -353,14 +366,14 @@ describe('simulation traffic never produces real behavior tracking events', () =
     expect(result.reason).toMatch(/Simulation traffic is excluded/i);
   });
 
-  it('still aggregates equivalent non-simulation traffic', async () => {
+  it("still aggregates equivalent non-simulation traffic", async () => {
     const result = await aggregateBehaviorBatch(
       {
         serverId: SERVER_ID,
-        visitorId: 'visitor-real',
+        visitorId: "visitor-real",
         batch: buildValidBatch(),
         settings: resolveBehaviorSettings(ENABLED_SETTINGS).settings,
-        decision: 'ALLOW',
+        decision: "ALLOW",
         behaviorScore: 0.1,
         decisiveExclusion: false,
         simulation: false,
@@ -368,19 +381,19 @@ describe('simulation traffic never produces real behavior tracking events', () =
       { now: NOW },
     );
 
-    expect(result.status).not.toBe('excluded');
+    expect(result.status).not.toBe("excluded");
   });
 });
 
-describe('behavior score vs AI anomaly score distinction', () => {
-  it('uses behavior pipeline score, not AI anomaly score, for analytics', async () => {
+describe("behavior score vs AI anomaly score distinction", () => {
+  it("uses behavior pipeline score, not AI anomaly score, for analytics", async () => {
     const outcome = await runPipeline();
-    expect(outcome.outcome).toBe('valid');
+    expect(outcome.outcome).toBe("valid");
 
     // Behavior pipeline produces its own independent score
     const behaviorScore = outcome.signals.score;
     expect(behaviorScore).not.toBeNull();
-    expect(typeof behaviorScore).toBe('number');
+    expect(typeof behaviorScore).toBe("number");
     expect(behaviorScore).toBeGreaterThanOrEqual(0);
     expect(behaviorScore).toBeLessThanOrEqual(1);
 
@@ -389,15 +402,15 @@ describe('behavior score vs AI anomaly score distinction', () => {
     expect(behaviorScore).toBeDefined();
   });
 
-  it('handles missing behavior score safely without substituting AI score', async () => {
+  it("handles missing behavior score safely without substituting AI score", async () => {
     // When pipeline outcome is not valid, behavior score should be null
     const missingOutcome: BehaviorPipelineOutcome = {
-      outcome: 'missing',
-      reason: 'No behavior payload was present in the request.',
+      outcome: "missing",
+      reason: "No behavior payload was present in the request.",
     };
 
     // Attempting analytics with this outcome should reject it
     // (tested separately in pipeline.test.ts)
-    expect(missingOutcome.outcome).not.toBe('valid');
+    expect(missingOutcome.outcome).not.toBe("valid");
   });
 });

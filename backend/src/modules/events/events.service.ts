@@ -4,27 +4,24 @@
 // بعد إنشاء الحدث: بث لحظي للـ Dashboard عبر Socket.IO
 // ==================================================================
 
-import type { FastifyInstance } from 'fastify'
-import { Prisma } from '@prisma/client'
+import type { FastifyInstance } from "fastify";
+import { Prisma } from "@prisma/client";
 
-import type {
-  CreateEventInput,
-  GetEventsQuery,
-} from './events.schema.js'
-import { SocketEvents } from '../../plugins/socket.plugin.js'
-import type { GatewayEventInput } from './events.internal.routes.js'
+import type { CreateEventInput, GetEventsQuery } from "./events.schema.js";
+import { SocketEvents } from "../../plugins/socket.plugin.js";
+import type { GatewayEventInput } from "./events.internal.routes.js";
 
 // ------------------------------------------------------------------
 // Errors
 // ------------------------------------------------------------------
 
 class EventServiceError extends Error {
-  public readonly statusCode: number
+  public readonly statusCode: number;
 
   constructor(message: string, statusCode: number) {
-    super(message)
-    this.name = 'EventServiceError'
-    this.statusCode = statusCode
+    super(message);
+    this.name = "EventServiceError";
+    this.statusCode = statusCode;
   }
 }
 
@@ -36,28 +33,33 @@ class EventServiceError extends Error {
  * قرارات تستحق ظهور فوري أوضح في الـ Live feed.
  * باقي الأحداث برضو بتتبعت، بس الفرونت يقدر يفلتر.
  */
-const HIGHLIGHT_DECISIONS = new Set(['BLOCK', 'CHALLENGE', 'RATE_LIMIT', 'MONITOR'])
+const HIGHLIGHT_DECISIONS = new Set([
+  "BLOCK",
+  "CHALLENGE",
+  "RATE_LIMIT",
+  "MONITOR",
+]);
 
 /**
  * Payload خفيف للـ Socket — مش الصف كامل من DB.
  */
 function toRealtimePayload(event: {
-  id: string
-  organizationId: string
-  serverId: string
-  ipAddress: string
-  path: string
-  method: string
-  riskScore: number
-  anomalyScore: number | null
-  confidence: number | null
-  decision: string
-  reasonSummary: string | null
-  countryCode: string | null
-  ipType: string | null
-  isChallenged: boolean
-  challengePassed: boolean | null
-  createdAt: Date
+  id: string;
+  organizationId: string;
+  serverId: string;
+  ipAddress: string;
+  path: string;
+  method: string;
+  riskScore: number;
+  anomalyScore: number | null;
+  confidence: number | null;
+  decision: string;
+  reasonSummary: string | null;
+  countryCode: string | null;
+  ipType: string | null;
+  isChallenged: boolean;
+  challengePassed: boolean | null;
+  createdAt: Date;
 }) {
   return {
     id: event.id,
@@ -77,7 +79,7 @@ function toRealtimePayload(event: {
     challengePassed: event.challengePassed,
     createdAt: event.createdAt.toISOString(),
     highlight: HIGHLIGHT_DECISIONS.has(event.decision),
-  }
+  };
 }
 
 /**
@@ -89,15 +91,18 @@ function emitSecurityEvent(
   payload: ReturnType<typeof toRealtimePayload>,
 ) {
   try {
-    if (typeof fastify.broadcastToOrg === 'function') {
+    if (typeof fastify.broadcastToOrg === "function") {
       fastify.broadcastToOrg(
         organizationId,
         SocketEvents.SECURITY_EVENT_NEW,
         payload,
-      )
+      );
     }
   } catch (err) {
-    fastify.log.warn({ err, organizationId }, 'Failed to broadcast security_event:new')
+    fastify.log.warn(
+      { err, organizationId },
+      "Failed to broadcast security_event:new",
+    );
   }
 }
 
@@ -118,32 +123,31 @@ export async function createEvent(
     select: {
       id: true,
     },
-  })
+  });
 
   if (!server) {
     throw new EventServiceError(
-      'السيرفر غير موجود أو لا ينتمي إلى هذه المؤسسة',
+      "السيرفر غير موجود أو لا ينتمي إلى هذه المؤسسة",
       404,
-    )
+    );
   }
 
   if (data.reputationEntryId) {
-    const reputationEntry =
-      await fastify.prisma.reputationEntry.findFirst({
-        where: {
-          id: data.reputationEntryId,
-          organizationId,
-        },
-        select: {
-          id: true,
-        },
-      })
+    const reputationEntry = await fastify.prisma.reputationEntry.findFirst({
+      where: {
+        id: data.reputationEntryId,
+        organizationId,
+      },
+      select: {
+        id: true,
+      },
+    });
 
     if (!reputationEntry) {
       throw new EventServiceError(
-        'Reputation Entry غير موجود أو لا ينتمي إلى هذه المؤسسة',
+        "Reputation Entry غير موجود أو لا ينتمي إلى هذه المؤسسة",
         404,
-      )
+      );
     }
   }
 
@@ -181,18 +185,14 @@ export async function createEvent(
 
       reputationEntryId: data.reputationEntryId ?? null,
     },
-  })
+  });
 
   // ------------------------------------------------------------------
   // Realtime: Dashboard Live Traffic / Security Events
   // ------------------------------------------------------------------
-  emitSecurityEvent(
-    fastify,
-    organizationId,
-    toRealtimePayload(event),
-  )
+  emitSecurityEvent(fastify, organizationId, toRealtimePayload(event));
 
-  return event
+  return event;
 }
 
 // ------------------------------------------------------------------
@@ -204,84 +204,81 @@ export async function getEvents(
   organizationId: string,
   query: GetEventsQuery,
 ) {
-  const page = query.page
-  const limit = query.limit
-  const skip = (page - 1) * limit
+  const page = query.page;
+  const limit = query.limit;
+  const skip = (page - 1) * limit;
 
   const where: Prisma.SecurityEventWhereInput = {
     organizationId,
-  }
+  };
 
   if (query.serverId) {
-    where.serverId = query.serverId
+    where.serverId = query.serverId;
   }
 
   if (query.decision) {
-    where.decision = query.decision
+    where.decision = query.decision;
   }
 
   if (query.ipAddress) {
     where.ipAddress = {
       contains: query.ipAddress,
-      mode: 'insensitive',
-    }
+      mode: "insensitive",
+    };
   }
 
   if (query.countryCode) {
-    where.countryCode = query.countryCode
+    where.countryCode = query.countryCode;
   }
 
   if (query.ipType) {
-    where.ipType = query.ipType
+    where.ipType = query.ipType;
   }
 
   if (query.method) {
-    where.method = query.method
+    where.method = query.method;
   }
 
   if (query.path) {
     where.path = {
       contains: query.path,
-      mode: 'insensitive',
-    }
+      mode: "insensitive",
+    };
   }
 
-  if (
-    query.minRiskScore !== undefined ||
-    query.maxRiskScore !== undefined
-  ) {
-    where.riskScore = {}
+  if (query.minRiskScore !== undefined || query.maxRiskScore !== undefined) {
+    where.riskScore = {};
 
     if (query.minRiskScore !== undefined) {
-      where.riskScore.gte = query.minRiskScore
+      where.riskScore.gte = query.minRiskScore;
     }
 
     if (query.maxRiskScore !== undefined) {
-      where.riskScore.lte = query.maxRiskScore
+      where.riskScore.lte = query.maxRiskScore;
     }
   }
 
   if (query.isChallenged !== undefined) {
-    where.isChallenged = query.isChallenged
+    where.isChallenged = query.isChallenged;
   }
 
   if (query.challengePassed !== undefined) {
-    where.challengePassed = query.challengePassed
+    where.challengePassed = query.challengePassed;
   }
 
   if (query.reputationEntryId) {
-    where.reputationEntryId = query.reputationEntryId
+    where.reputationEntryId = query.reputationEntryId;
   }
 
   if (query.startDate || query.endDate) {
-    where.createdAt = {}
+    where.createdAt = {};
 
     if (query.startDate) {
-      where.createdAt.gte = new Date(query.startDate)
+      where.createdAt.gte = new Date(query.startDate);
     }
 
     if (query.endDate) {
-      where.createdAt.lte = new Date(query.endDate)
+      where.createdAt.lte = new Date(query.endDate);
     }
   }
 
@@ -290,55 +287,55 @@ export async function getEvents(
       {
         ipAddress: {
           contains: query.search,
-          mode: 'insensitive',
+          mode: "insensitive",
         },
       },
       {
         path: {
           contains: query.search,
-          mode: 'insensitive',
+          mode: "insensitive",
         },
       },
       {
         userAgent: {
           contains: query.search,
-          mode: 'insensitive',
+          mode: "insensitive",
         },
       },
       {
         referer: {
           contains: query.search,
-          mode: 'insensitive',
+          mode: "insensitive",
         },
       },
       {
         requestId: {
           contains: query.search,
-          mode: 'insensitive',
+          mode: "insensitive",
         },
       },
       {
         reasonSummary: {
           contains: query.search,
-          mode: 'insensitive',
+          mode: "insensitive",
         },
       },
-    ]
+    ];
   }
 
   const sortFieldMap = {
-    createdAt: 'createdAt',
-    riskScore: 'riskScore',
-    ipAddress: 'ipAddress',
-    decision: 'decision',
-    serverId: 'serverId',
-  } as const
+    createdAt: "createdAt",
+    riskScore: "riskScore",
+    ipAddress: "ipAddress",
+    decision: "decision",
+    serverId: "serverId",
+  } as const;
 
-  const sortField = sortFieldMap[query.sortBy]
+  const sortField = sortFieldMap[query.sortBy];
 
   const orderBy: Prisma.SecurityEventOrderByWithRelationInput = {
     [sortField]: query.sortOrder,
-  }
+  };
 
   const [events, total, aggregate] = await Promise.all([
     fastify.prisma.securityEvent.findMany({
@@ -366,12 +363,12 @@ export async function getEvents(
         riskScore: true,
       },
     }),
-  ])
+  ]);
 
   const summary = {
     totalEvents: total,
     averageRiskScore: aggregate._avg.riskScore ?? 0,
-  }
+  };
 
   return {
     success: true,
@@ -388,14 +385,12 @@ export async function getEvents(
     },
 
     summary,
-  }
+  };
 }
 
 // ------------------------------------------------------------------
 // GET EVENT BY ID
 // ------------------------------------------------------------------
-
-
 
 export async function getEventById(
   fastify: FastifyInstance,
@@ -427,9 +422,9 @@ export async function getEventById(
         },
       },
     },
-  })
+  });
 
-  return event
+  return event;
 }
 // ------------------------------------------------------------------
 // CREATE EVENT (من الـ Gateway) — بيدعم كل حقول السكيما
@@ -439,31 +434,31 @@ export async function createGatewayEvent(
   fastify: FastifyInstance,
   data: GatewayEventInput,
 ) {
-  const { organizationId } = data
+  const { organizationId } = data;
 
   const server = await fastify.prisma.server.findFirst({
     where: { id: data.serverId, organizationId },
     select: { id: true },
-  })
+  });
 
   if (!server) {
     throw new EventServiceError(
-      'السيرفر غير موجود أو لا ينتمي إلى هذه المؤسسة',
+      "السيرفر غير موجود أو لا ينتمي إلى هذه المؤسسة",
       404,
-    )
+    );
   }
 
   if (data.reputationEntryId) {
     const entry = await fastify.prisma.reputationEntry.findFirst({
       where: { id: data.reputationEntryId, organizationId },
       select: { id: true },
-    })
+    });
 
     if (!entry) {
       throw new EventServiceError(
-        'Reputation Entry غير موجود أو لا ينتمي إلى هذه المؤسسة',
+        "Reputation Entry غير موجود أو لا ينتمي إلى هذه المؤسسة",
         404,
-      )
+      );
     }
   }
 
@@ -504,9 +499,9 @@ export async function createGatewayEvent(
 
       reputationEntryId: data.reputationEntryId ?? null,
     },
-  })
+  });
 
-  emitSecurityEvent(fastify, organizationId, toRealtimePayload(event))
+  emitSecurityEvent(fastify, organizationId, toRealtimePayload(event));
 
-  return event
+  return event;
 }

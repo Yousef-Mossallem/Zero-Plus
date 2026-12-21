@@ -1,0 +1,74 @@
+{
+  "createdAt": "2026-12-19T16:22:06.917Z",
+  "organization": {
+    "id": "1afbe8fe-327b-41ec-8552-e99690278086",
+    "name": "Zero Plus Security Lab",
+    "slug": "zero-plus-security-lab",
+    "sizeProfile": "medium"
+  },
+  "owner": {
+    "id": "b12c10d5-42c6-4855-b876-b1e6fec77a4a",
+    "email": "lab-owner@zero-plus-lab.test",
+    "role": "OWNER"
+  },
+  "server": {
+    "id": "a53640cf-efa0-490e-ac41-1d9739d58381",
+    "domain": "zero-plus-lab.test",
+    "setupMode": "ORIGIN",
+    "originIp": "127.0.0.1",
+    "originPort": 5055,
+    "sslEnabled": false,
+    "status": "ONLINE",
+    "mode": "PROTECT",
+    "dnsVerified": true,
+    "trackingId": "Edq82-0QGRR7OXMVO-rXFA"
+  },
+  "baselinePolicy": {
+    "enableBehaviorTracking": false,
+    "behaviorSampleRate": 100,
+    "enableJsChallenge": true,
+    "challengeAllVisitors": false,
+    "enableAiAnomaly": true
+  },
+  "aiProvisioning": {
+    "triggerResponse": {
+      "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
+      "status": "requested",
+      "message": "Provisioning is already in progress",
+      "size": "medium"
+    },
+    "finalStatus": {
+      "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
+      "status": "ready",
+      "model_ready": true,
+      "size": "medium",
+      "attempts": 1,
+      "updated_at": 1797697317.7834594,
+      "error": null,
+      "stage": "ready",
+      "model_version": 1,
+      "trained_at": 1797697317.5945666,
+      "training_source": "bootstrap"
+    },
+    "statesSeenCount": 18
+  },
+  "aiAnalyzeSmoke": {
+    "httpStatus": 200,
+    "anomalyScore": 0.8544112630120839,
+    "recommendation": "advanced_fingerprint",
+    "modelVersion": "1",
+    "behaviorStatus": "disabled",
+    "behaviorRolloutMode": "disabled"
+  },
+  "nginxToGatewayToOrigin": {
+    "httpStatus": 502,
+    "isOriginResponse": false
+  },
+  "labPaths": {
+    "trackingScriptUrl": "http://127.0.0.1/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
+    "gatewayDirectUrl": "http://127.0.0.1:3000",
+    "nginxUrl": "http://127.0.0.1",
+    "backendUrl": "http://127.0.0.1:4000",
+    "aiUrl": "http://127.0.0.1:8001"
+  }
+}

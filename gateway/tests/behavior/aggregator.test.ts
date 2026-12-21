@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createHmac } from 'node:crypto';
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createHmac } from "node:crypto";
 
 // ======================================================
 // Fake Redis (in-memory, no network)
@@ -59,7 +59,7 @@ const mockRedis = {
   }),
   hincrby: vi.fn(async (key: string, field: string, delta: number) => {
     const h = getHash(key);
-    const current = Number(h.get(field) ?? '0');
+    const current = Number(h.get(field) ?? "0");
     const next = current + delta;
     h.set(field, String(next));
     return next;
@@ -79,20 +79,22 @@ const mockRedis = {
   get: vi.fn(async (key: string) => {
     return strings.get(key) ?? null;
   }),
-  set: vi.fn(async (key: string, value: string, ...args: Array<string | number>) => {
-    strings.set(key, value);
-    // Handle SET ... NX and SET ... EX
-    for (let i = 0; i < args.length; i++) {
-      if (String(args[i]).toUpperCase() === 'EX' && i + 1 < args.length) {
-        ttls.set(key, Number(args[i + 1]));
+  set: vi.fn(
+    async (key: string, value: string, ...args: Array<string | number>) => {
+      strings.set(key, value);
+      // Handle SET ... NX and SET ... EX
+      for (let i = 0; i < args.length; i++) {
+        if (String(args[i]).toUpperCase() === "EX" && i + 1 < args.length) {
+          ttls.set(key, Number(args[i + 1]));
+        }
+        if (String(args[i]).toUpperCase() === "NX") {
+          // NX: only set if not exists. But we already set above.
+          // For the fake, we check if the key existed before
+        }
       }
-      if (String(args[i]).toUpperCase() === 'NX') {
-        // NX: only set if not exists. But we already set above.
-        // For the fake, we check if the key existed before
-      }
-    }
-    return 'OK';
-  }),
+      return "OK";
+    },
+  ),
   exists: vi.fn(async (...keys: string[]) => {
     let count = 0;
     for (const key of keys) {
@@ -148,8 +150,8 @@ const mockRedis = {
   zcount: vi.fn(async (key: string, min: unknown, max: unknown) => {
     const z = zsets.get(key);
     if (!z) return 0;
-    const lo = min === '-inf' ? Number.NEGATIVE_INFINITY : Number(min);
-    const hi = max === '+inf' ? Number.POSITIVE_INFINITY : Number(max);
+    const lo = min === "-inf" ? Number.NEGATIVE_INFINITY : Number(min);
+    const hi = max === "+inf" ? Number.POSITIVE_INFINITY : Number(max);
     let count = 0;
     for (const score of z.values()) {
       if (score >= lo && score <= hi) count++;
@@ -168,26 +170,39 @@ const mockRedis = {
     }
     return count;
   }),
-  zrangebyscore: vi.fn(async (key: string, min: unknown, max: unknown, ...args: Array<string | number>) => {
-    const z = zsets.get(key);
-    if (!z) return [];
-    const lo = (min === '-inf' || min === '-Infinity') ? Number.NEGATIVE_INFINITY : Number(min);
-    const hi = (max === '+inf' || max === '+Infinity') ? Number.POSITIVE_INFINITY : Number(max);
-    const entries = [...z.entries()]
-      .filter(([, score]) => score >= lo && score <= hi)
-      .sort((a, b) => a[1] - b[1]);
-    // Handle LIMIT offset count
-    let result = entries.map(([member]) => member);
-    for (let i = 0; i < args.length; i++) {
-      if (String(args[i]).toUpperCase() === 'LIMIT' && i + 2 < args.length) {
-        const offset = Number(args[i + 1]);
-        const count = Number(args[i + 2]);
-        result = result.slice(offset, offset + count);
-        break;
+  zrangebyscore: vi.fn(
+    async (
+      key: string,
+      min: unknown,
+      max: unknown,
+      ...args: Array<string | number>
+    ) => {
+      const z = zsets.get(key);
+      if (!z) return [];
+      const lo =
+        min === "-inf" || min === "-Infinity"
+          ? Number.NEGATIVE_INFINITY
+          : Number(min);
+      const hi =
+        max === "+inf" || max === "+Infinity"
+          ? Number.POSITIVE_INFINITY
+          : Number(max);
+      const entries = [...z.entries()]
+        .filter(([, score]) => score >= lo && score <= hi)
+        .sort((a, b) => a[1] - b[1]);
+      // Handle LIMIT offset count
+      let result = entries.map(([member]) => member);
+      for (let i = 0; i < args.length; i++) {
+        if (String(args[i]).toUpperCase() === "LIMIT" && i + 2 < args.length) {
+          const offset = Number(args[i + 1]);
+          const count = Number(args[i + 2]);
+          result = result.slice(offset, offset + count);
+          break;
+        }
       }
-    }
-    return result;
-  }),
+      return result;
+    },
+  ),
   zrange: vi.fn(async (key: string, start: number, stop: number) => {
     const z = zsets.get(key);
     if (!z) return [];
@@ -219,7 +234,7 @@ const mockRedis = {
     ) => {
       // ---- AGGREGATE_LUA: 5 keys ----
       // KEYS: dedup, capacity, session, sessionIndex, pending
-      if (numKeys === 5 && String(rest[0]).includes(':dedup:')) {
+      if (numKeys === 5 && String(rest[0]).includes(":dedup:")) {
         const dedupKey = String(rest[0]);
         const capacityKey = String(rest[1]);
         const sessionKey = String(rest[2]);
@@ -236,7 +251,7 @@ const mockRedis = {
         const maxSessionPages = Number(args[7]);
         const daysJson = String(args[8]);
         const activityJson = String(args[9]);
-        const returning = String(args[10]) === '1';
+        const returning = String(args[10]) === "1";
         const otherDigest = String(args[11]);
         const otherPath = String(args[12]);
         const otherLabelDigest = String(args[13]);
@@ -248,9 +263,9 @@ const mockRedis = {
 
         // Dedup check
         if (strings.has(dedupKey)) {
-          return ['duplicate'];
+          return ["duplicate"];
         }
-        strings.set(dedupKey, '1');
+        strings.set(dedupKey, "1");
         ttls.set(dedupKey, dedupTtl);
 
         // Capacity check
@@ -260,7 +275,7 @@ const mockRedis = {
         }
         if (capacityZ.size >= maxDynamicKeys) {
           strings.delete(dedupKey);
-          return ['capacity_exceeded'];
+          return ["capacity_exceeded"];
         }
         capacityZ.set(dedupKey, now + dedupTtl * 1000);
         ttls.set(capacityKey, retention);
@@ -284,15 +299,24 @@ const mockRedis = {
 
           // Set up /other entries
           pathsH.set(otherDigest, otherPath);
-          transitionsH.set(`${otherDigest}:${otherDigest}`, JSON.stringify({ s: otherPath, d: otherPath }));
-          clicksH.set(`${otherDigest}:${otherLabelDigest}`, JSON.stringify({ p: otherPath, l: 'other' }));
+          transitionsH.set(
+            `${otherDigest}:${otherDigest}`,
+            JSON.stringify({ s: otherPath, d: otherPath }),
+          );
+          clicksH.set(
+            `${otherDigest}:${otherLabelDigest}`,
+            JSON.stringify({ p: otherPath, l: "other" }),
+          );
 
           // Add visitor to HLL
           getHll(visitorsKey).add(visitorDigest);
 
           // Increment page view count
-          const pvCurrent = Number(activeH.get('d:pageViewCount') ?? '0');
-          activeH.set('d:pageViewCount', String(Math.min(pvCurrent + day.pageViews, maxCounter)));
+          const pvCurrent = Number(activeH.get("d:pageViewCount") ?? "0");
+          activeH.set(
+            "d:pageViewCount",
+            String(Math.min(pvCurrent + day.pageViews, maxCounter)),
+          );
 
           // Process pages
           for (const page of day.pages) {
@@ -302,11 +326,17 @@ const mockRedis = {
 
             const prefix = `p:${digest}:`;
             const incField = (field: string, delta: number, isMax = false) => {
-              const current = Number(activeH.get(field) ?? '0');
+              const current = Number(activeH.get(field) ?? "0");
               if (isMax) {
-                activeH.set(field, String(Math.min(Math.max(current, delta), maxCounter)));
+                activeH.set(
+                  field,
+                  String(Math.min(Math.max(current, delta), maxCounter)),
+                );
               } else {
-                activeH.set(field, String(Math.min(current + delta, maxCounter)));
+                activeH.set(
+                  field,
+                  String(Math.min(current + delta, maxCounter)),
+                );
               }
             };
 
@@ -322,10 +352,13 @@ const mockRedis = {
           for (const trans of day.transitions) {
             const pair = `${trans.sd}:${trans.dd}`;
             if (!transitionsH.has(pair)) {
-              transitionsH.set(pair, JSON.stringify({ s: trans.sp, d: trans.dp }));
+              transitionsH.set(
+                pair,
+                JSON.stringify({ s: trans.sp, d: trans.dp }),
+              );
             }
             const field = `t:${pair}:transitionCount`;
-            const current = Number(activeH.get(field) ?? '0');
+            const current = Number(activeH.get(field) ?? "0");
             activeH.set(field, String(Math.min(current + trans.c, maxCounter)));
           }
 
@@ -337,10 +370,16 @@ const mockRedis = {
             }
             const cField = `c:${pair}:clickCount`;
             const rcField = `c:${pair}:rageClickCount`;
-            const cCurrent = Number(activeH.get(cField) ?? '0');
-            const rcCurrent = Number(activeH.get(rcField) ?? '0');
-            activeH.set(cField, String(Math.min(cCurrent + click.c, maxCounter)));
-            activeH.set(rcField, String(Math.min(rcCurrent + click.rc, maxCounter)));
+            const cCurrent = Number(activeH.get(cField) ?? "0");
+            const rcCurrent = Number(activeH.get(rcField) ?? "0");
+            activeH.set(
+              cField,
+              String(Math.min(cCurrent + click.c, maxCounter)),
+            );
+            activeH.set(
+              rcField,
+              String(Math.min(rcCurrent + click.rc, maxCounter)),
+            );
           }
 
           // Touch pending
@@ -358,8 +397,12 @@ const mockRedis = {
           const firstActivity = activity[0];
 
           // Shared helper for incrementing hash fields
-          const incField = (h: Map<string, string>, field: string, delta: number) => {
-            const current = Number(h.get(field) ?? '0');
+          const incField = (
+            h: Map<string, string>,
+            field: string,
+            delta: number,
+          ) => {
+            const current = Number(h.get(field) ?? "0");
             h.set(field, String(Math.min(current + delta, maxCounter)));
           };
 
@@ -375,21 +418,34 @@ const mockRedis = {
           }
 
           // Check session timeout
-          if (state && firstActivity.t >= Number(state.lastActivity) &&
-              firstActivity.t - Number(state.lastActivity) >= sessionTimeout) {
+          if (
+            state &&
+            firstActivity.t >= Number(state.lastActivity) &&
+            firstActivity.t - Number(state.lastActivity) >= sessionTimeout
+          ) {
             // Finalize session
-            const duration = Number(state.lastActivity) - Number(state.startedAt);
-            const startDayActive = getHash(`${base}:day:${state.startDay}:active`);
-            incField(startDayActive, 'd:visitCount', 1);
-            incField(startDayActive, 'd:sessionDurationCount', 1);
-            incField(startDayActive, 'd:totalSessionDurationMs', Math.max(0, duration));
+            const duration =
+              Number(state.lastActivity) - Number(state.startedAt);
+            const startDayActive = getHash(
+              `${base}:day:${state.startDay}:active`,
+            );
+            incField(startDayActive, "d:visitCount", 1);
+            incField(startDayActive, "d:sessionDurationCount", 1);
+            incField(
+              startDayActive,
+              "d:totalSessionDurationMs",
+              Math.max(0, duration),
+            );
             if (Number(state.pageViewCount) === 1) {
-              incField(startDayActive, 'd:bounceCount', 1);
+              incField(startDayActive, "d:bounceCount", 1);
             }
             if (state.returning === true) {
-              incField(startDayActive, 'd:returningVisitCount', 1);
+              incField(startDayActive, "d:returningVisitCount", 1);
             }
-            getZset(pendingKey).set(String(state.startDay), Number(state.startDayMs));
+            getZset(pendingKey).set(
+              String(state.startDay),
+              Number(state.startDayMs),
+            );
 
             const exitKey = `${base}:day:${state.lastDay}:active`;
             incField(getHash(exitKey), `p:${state.lastDigest}:exitCount`, 1);
@@ -421,7 +477,11 @@ const mockRedis = {
             };
 
             const entryActiveKey = `${base}:day:${firstActivity.day}:active`;
-            incField(getHash(entryActiveKey), `p:${firstActivity.d}:entryCount`, 1);
+            incField(
+              getHash(entryActiveKey),
+              `p:${firstActivity.d}:entryCount`,
+              1,
+            );
             getZset(pendingKey).set(firstActivity.day, firstActivity.dayMs);
           }
 
@@ -433,7 +493,11 @@ const mockRedis = {
 
             if (item.pv) {
               state.pageViewCount = Number(state.pageViewCount) + 1;
-              (state.pages as unknown[]).push({ d: item.d, p: item.p, t: item.t });
+              (state.pages as unknown[]).push({
+                d: item.d,
+                p: item.p,
+                t: item.t,
+              });
               while ((state.pages as unknown[]).length > maxSessionPages) {
                 (state.pages as unknown[]).shift();
               }
@@ -448,17 +512,23 @@ const mockRedis = {
           }
 
           strings.set(sessionKey, JSON.stringify(state));
-          getZset(sessionIndexKey).set(visitorDigest, Number(state.lastActivity));
+          getZset(sessionIndexKey).set(
+            visitorDigest,
+            Number(state.lastActivity),
+          );
           ttls.set(sessionIndexKey, retention);
           ttls.set(sessionKey, sessionStateTtl);
-          getZset(capacityKey).set(sessionKey, Number(state.lastActivity) + sessionStateTtl * 1000);
+          getZset(capacityKey).set(
+            sessionKey,
+            Number(state.lastActivity) + sessionStateTtl * 1000,
+          );
         }
 
-        return ['aggregated'];
+        return ["aggregated"];
       }
 
       // ---- FINALIZE_IDLE_LUA: 4 keys ----
-      if (numKeys === 4 && String(rest[0]).includes(':session:')) {
+      if (numKeys === 4 && String(rest[0]).includes(":session:")) {
         const sessionKey = String(rest[0]);
         const sessionIndexKey = String(rest[1]);
         const pendingKey = String(rest[2]);
@@ -473,7 +543,7 @@ const mockRedis = {
         const rawState = strings.get(sessionKey);
         if (!rawState) {
           getZset(sessionIndexKey).delete(visitorDigest);
-          return ['missing'];
+          return ["missing"];
         }
 
         let state: Record<string, unknown>;
@@ -482,35 +552,51 @@ const mockRedis = {
         } catch {
           strings.delete(sessionKey);
           getZset(sessionIndexKey).delete(visitorDigest);
-          return ['corrupted'];
+          return ["corrupted"];
         }
 
         if (Number(state.lastActivity) > cutoff) {
-          getZset(sessionIndexKey).set(visitorDigest, Number(state.lastActivity));
-          return ['active'];
+          getZset(sessionIndexKey).set(
+            visitorDigest,
+            Number(state.lastActivity),
+          );
+          return ["active"];
         }
 
         // Finalize
         const duration = Number(state.lastActivity) - Number(state.startedAt);
         const startDayActive = getHash(`${base}:day:${state.startDay}:active`);
-        const incField = (h: Map<string, string>, field: string, delta: number) => {
-          const current = Number(h.get(field) ?? '0');
+        const incField = (
+          h: Map<string, string>,
+          field: string,
+          delta: number,
+        ) => {
+          const current = Number(h.get(field) ?? "0");
           h.set(field, String(Math.min(current + delta, maxCounter)));
         };
-        incField(startDayActive, 'd:visitCount', 1);
-        incField(startDayActive, 'd:sessionDurationCount', 1);
-        incField(startDayActive, 'd:totalSessionDurationMs', Math.max(0, duration));
-        if (Number(state.pageViewCount) === 1) incField(startDayActive, 'd:bounceCount', 1);
-        if (state.returning === true) incField(startDayActive, 'd:returningVisitCount', 1);
-        getZset(pendingKey).set(String(state.startDay), Number(state.startDayMs));
+        incField(startDayActive, "d:visitCount", 1);
+        incField(startDayActive, "d:sessionDurationCount", 1);
+        incField(
+          startDayActive,
+          "d:totalSessionDurationMs",
+          Math.max(0, duration),
+        );
+        if (Number(state.pageViewCount) === 1)
+          incField(startDayActive, "d:bounceCount", 1);
+        if (state.returning === true)
+          incField(startDayActive, "d:returningVisitCount", 1);
+        getZset(pendingKey).set(
+          String(state.startDay),
+          Number(state.startDayMs),
+        );
 
         strings.delete(sessionKey);
         getZset(sessionIndexKey).delete(visitorDigest);
-        return ['finalized'];
+        return ["finalized"];
       }
 
       // ---- CLAIM_LUA: 2 keys ----
-      if (numKeys === 2 && String(rest[0]).includes(':pending')) {
+      if (numKeys === 2 && String(rest[0]).includes(":pending")) {
         const pendingKey = String(rest[0]);
         const inFlightKey = String(rest[1]);
         const args = rest.slice(2);
@@ -526,36 +612,39 @@ const mockRedis = {
         const maxSingleDwell = Number(args[9]);
         const maxCounter = Number(args[10]);
 
-        if (getZset(inFlightKey).size >= maxInFlight) return ['capacity_exceeded'];
+        if (getZset(inFlightKey).size >= maxInFlight)
+          return ["capacity_exceeded"];
 
         let day = requestedDay;
         let dayMs: number | null = null;
-        if (day !== '') {
+        if (day !== "") {
           const score = getZset(pendingKey).get(day);
           if (score !== undefined) dayMs = score;
         } else {
-          const entries = [...getZset(pendingKey).entries()].sort((a, b) => a[1] - b[1]);
-          if (entries.length === 0) return ['empty'];
+          const entries = [...getZset(pendingKey).entries()].sort(
+            (a, b) => a[1] - b[1],
+          );
+          if (entries.length === 0) return ["empty"];
           day = entries[0][0];
           dayMs = entries[0][1];
         }
         if (dayMs === null) {
           getZset(pendingKey).delete(day);
-          return ['empty'];
+          return ["empty"];
         }
 
         const activeKey = `${base}:day:${day}:active`;
         const activeH = hashes.get(activeKey);
         if (!activeH || activeH.size === 0) {
           getZset(pendingKey).delete(day);
-          return ['empty'];
+          return ["empty"];
         }
 
         // Compute unique delta
         const visitorsKey = `${base}:day:${day}:visitors`;
         const baselineKey = `${base}:day:${day}:unique-baseline`;
         const uniqueTotal = getHll(visitorsKey).size;
-        const baseline = Number(strings.get(baselineKey) ?? '0');
+        const baseline = Number(strings.get(baselineKey) ?? "0");
         let uniqueDelta = Math.max(0, uniqueTotal - baseline);
         if (uniqueDelta > maxOrdinary) uniqueDelta = maxOrdinary;
         if (uniqueTotal > baseline) {
@@ -569,11 +658,11 @@ const mockRedis = {
         const manifestH = getHash(manifestKey);
         const snapshotH = getHash(snapshotKey);
 
-        manifestH.set('trackingId', trackingId);
-        manifestH.set('day', day);
-        manifestH.set('dayMs', String(dayMs));
-        manifestH.set('createdAt', String(now));
-        manifestH.set('uniqueDelta', String(uniqueDelta));
+        manifestH.set("trackingId", trackingId);
+        manifestH.set("day", day);
+        manifestH.set("dayMs", String(dayMs));
+        manifestH.set("createdAt", String(now));
+        manifestH.set("uniqueDelta", String(uniqueDelta));
         ttls.set(manifestKey, retention);
         ttls.set(snapshotKey, retention);
 
@@ -582,9 +671,13 @@ const mockRedis = {
         for (const [field, rawValue] of activeH.entries()) {
           const value = Number(rawValue);
           if (!Number.isFinite(value) || value < 0) continue;
-          const isMaximum = field.endsWith(':maxDwellMs');
-          const limit = (field.includes(':totalDwellMs') || field === 'd:totalSessionDurationMs' || field.includes(':totalScrollDepth'))
-            ? maxDwell : maxOrdinary;
+          const isMaximum = field.endsWith(":maxDwellMs");
+          const limit =
+            field.includes(":totalDwellMs") ||
+            field === "d:totalSessionDurationMs" ||
+            field.includes(":totalScrollDepth")
+              ? maxDwell
+              : maxOrdinary;
           const take = isMaximum ? value : Math.min(value, limit);
           if (take > 0) {
             snapshotH.set(field, String(take));
@@ -608,11 +701,11 @@ const mockRedis = {
           getZset(pendingKey).delete(day);
         }
 
-        return ['claimed', day, String(uniqueDelta)];
+        return ["claimed", day, String(uniqueDelta)];
       }
 
       // ---- ACKNOWLEDGE_LUA: 4 keys ----
-      if (numKeys === 4 && String(rest[0]).includes(':manifest')) {
+      if (numKeys === 4 && String(rest[0]).includes(":manifest")) {
         const manifestKey = String(rest[0]);
         const snapshotKey = String(rest[1]);
         const payloadKey = String(rest[2]);
@@ -631,7 +724,7 @@ const mockRedis = {
       }
 
       // ---- RETAIN_LUA: 5 keys ----
-      if (numKeys === 5 && String(rest[0]).includes(':manifest')) {
+      if (numKeys === 5 && String(rest[0]).includes(":manifest")) {
         const manifestKey = String(rest[0]);
         const snapshotKey = String(rest[1]);
         const payloadKey = String(rest[2]);
@@ -641,14 +734,15 @@ const mockRedis = {
         const base = String(args[0]);
         const retention = Number(args[1]);
 
-        if (!hashes.has(manifestKey) || hashes.get(manifestKey)!.size === 0) return 0;
+        if (!hashes.has(manifestKey) || hashes.get(manifestKey)!.size === 0)
+          return 0;
 
         ttls.set(manifestKey, retention);
         ttls.set(snapshotKey, retention);
         ttls.set(payloadKey, retention);
         ttls.set(inFlightKey, retention);
 
-        const day = hashes.get(manifestKey)?.get('day');
+        const day = hashes.get(manifestKey)?.get("day");
         if (day) {
           ttls.set(`${base}:day:${day}:active`, retention);
           ttls.set(`${base}:day:${day}:visitors`, retention);
@@ -664,10 +758,10 @@ const mockRedis = {
       return null;
     },
   ),
-  quit: vi.fn(async () => 'OK'),
+  quit: vi.fn(async () => "OK"),
 };
 
-vi.mock('ioredis', () => ({
+vi.mock("ioredis", () => ({
   default: class MockRedis {
     constructor() {
       return mockRedis;
@@ -675,13 +769,13 @@ vi.mock('ioredis', () => ({
   },
 }));
 
-import { config } from '../../src/config.js';
+import { config } from "../../src/config.js";
 import {
   BEHAVIOR_PROTOCOL_VERSION,
   type BehaviorClientBatchPayload,
   type BehaviorClientEvent,
   type BehaviorEventType,
-} from '../../src/behavior/contract.js';
+} from "../../src/behavior/contract.js";
 import {
   aggregateBehaviorBatch,
   finalizeIdleBehaviorSessions,
@@ -691,8 +785,8 @@ import {
   BEHAVIOR_ANALYTICS_OTHER_PATH,
   BEHAVIOR_ANALYTICS_SESSION_TIMEOUT_MS,
   type BehaviorAggregationRedis,
-} from '../../src/behavior/aggregator.js';
-import type { BehaviorSettings } from '../../src/behavior/settings.js';
+} from "../../src/behavior/aggregator.js";
+import type { BehaviorSettings } from "../../src/behavior/settings.js";
 
 // ======================================================
 // Fixtures
@@ -704,10 +798,10 @@ function setSecret(value: string): void {
   (config.clearance as { secret: string }).secret = value;
 }
 
-const SERVER_ID = 'srv-agg-test-9f2c';
-const OTHER_SERVER_ID = 'srv-agg-other-41ad';
-const VISITOR_ID = 'visitor-agg-7c1e0a';
-const TRACKING_ID = 'tid-8ab31f';
+const SERVER_ID = "srv-agg-test-9f2c";
+const OTHER_SERVER_ID = "srv-agg-other-41ad";
+const VISITOR_ID = "visitor-agg-7c1e0a";
+const TRACKING_ID = "tid-8ab31f";
 const NOW = Date.UTC(2026, 0, 2, 12, 0, 0);
 const BASE_MS = Date.UTC(2026, 0, 2, 11, 55, 0);
 
@@ -718,29 +812,31 @@ function iso(ms: number): string {
 function ev(
   type: BehaviorEventType,
   offsetMs: number,
-  data: BehaviorClientEvent['data'],
+  data: BehaviorClientEvent["data"],
 ): BehaviorClientEvent {
   return { type, timestamp: iso(BASE_MS + offsetMs), data };
 }
 
-function buildBatch(opts: {
-  seq?: number;
-  pages?: number;
-  clicks?: number;
-  heartbeats?: number;
-  dwellMs?: number;
-  scrollDepth?: number;
-  pathPrefix?: string;
-  longPause?: boolean;
-  pageGapMs?: number;
-  clickGapMs?: number;
-} = {}): BehaviorClientBatchPayload {
+function buildBatch(
+  opts: {
+    seq?: number;
+    pages?: number;
+    clicks?: number;
+    heartbeats?: number;
+    dwellMs?: number;
+    scrollDepth?: number;
+    pathPrefix?: string;
+    longPause?: boolean;
+    pageGapMs?: number;
+    clickGapMs?: number;
+  } = {},
+): BehaviorClientBatchPayload {
   const pages = opts.pages ?? 4;
   const clicks = opts.clicks ?? 3;
   const heartbeats = opts.heartbeats ?? 2;
   const dwellMs = opts.dwellMs ?? 5_000;
   const scrollDepth = opts.scrollDepth ?? 50;
-  const prefix = opts.pathPrefix ?? '/products';
+  const prefix = opts.pathPrefix ?? "/products";
   const pageGapMs = opts.pageGapMs ?? 5_000;
   const clickGapMs = opts.clickGapMs ?? 2_000;
 
@@ -748,21 +844,21 @@ function buildBatch(opts: {
   let t = 0;
 
   for (let i = 0; i < pages; i++) {
-    events.push(ev('page_view', t, { path: `${prefix}/page-${i}` }));
+    events.push(ev("page_view", t, { path: `${prefix}/page-${i}` }));
     t += pageGapMs;
   }
   for (let i = 0; i < clicks; i++) {
     events.push(
-      ev('click', t, {
+      ev("click", t, {
         path: `${prefix}/page-${i % Math.max(pages, 1)}`,
-        elementLabel: 'button',
+        elementLabel: "button",
       }),
     );
     t += clickGapMs;
   }
   for (let i = 0; i < heartbeats; i++) {
     events.push(
-      ev('session_heartbeat', t, {
+      ev("session_heartbeat", t, {
         path: `${prefix}/page-${i % Math.max(pages, 1)}`,
         dwellMs,
         scrollDepth,
@@ -775,9 +871,9 @@ function buildBatch(opts: {
   return {
     version: BEHAVIOR_PROTOCOL_VERSION,
     trackingId: TRACKING_ID,
-    sessionId: 'sid-agg-001',
+    sessionId: "sid-agg-001",
     seq: opts.seq ?? 1,
-    modality: 'mouse',
+    modality: "mouse",
     sentAt: iso(BASE_MS + t + 1_000),
     events,
   };
@@ -818,9 +914,9 @@ beforeEach(() => {
 // Tests
 // ======================================================
 
-describe('Behavior Aggregator', () => {
-  describe('valid event aggregation', () => {
-    it('aggregates a valid batch with ALLOW decision', async () => {
+describe("Behavior Aggregator", () => {
+  describe("valid event aggregation", () => {
+    it("aggregates a valid batch with ALLOW decision", async () => {
       const batch = buildBatch();
       const result = await aggregateBehaviorBatch(
         {
@@ -828,7 +924,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -836,11 +932,11 @@ describe('Behavior Aggregator', () => {
         { redis, now: NOW },
       );
 
-      expect(result.status).toBe('aggregated');
+      expect(result.status).toBe("aggregated");
       expect(result.aggregated).toBe(true);
     });
 
-    it('stores page view counts in the active hash', async () => {
+    it("stores page view counts in the active hash", async () => {
       const batch = buildBatch({ pages: 3 });
       await aggregateBehaviorBatch(
         {
@@ -848,7 +944,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -859,8 +955,8 @@ describe('Behavior Aggregator', () => {
       // Check that some hash was written with page view data
       let foundPageViews = false;
       for (const [key, hash] of hashes.entries()) {
-        if (key.includes(':active')) {
-          const pv = hash.get('d:pageViewCount');
+        if (key.includes(":active")) {
+          const pv = hash.get("d:pageViewCount");
           if (pv && Number(pv) === 3) {
             foundPageViews = true;
           }
@@ -870,8 +966,8 @@ describe('Behavior Aggregator', () => {
     });
   });
 
-  describe('invalid event rejection', () => {
-    it('returns excluded when tracking is disabled', async () => {
+  describe("invalid event rejection", () => {
+    it("returns excluded when tracking is disabled", async () => {
       const batch = buildBatch();
       const result = await aggregateBehaviorBatch(
         {
@@ -879,7 +975,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: DISABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -887,11 +983,11 @@ describe('Behavior Aggregator', () => {
         { redis, now: NOW },
       );
 
-      expect(result.status).toBe('excluded');
+      expect(result.status).toBe("excluded");
       expect(result.aggregated).toBe(false);
     });
 
-    it('returns excluded for simulation traffic', async () => {
+    it("returns excluded for simulation traffic", async () => {
       const batch = buildBatch();
       const result = await aggregateBehaviorBatch(
         {
@@ -899,7 +995,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: true,
@@ -907,10 +1003,10 @@ describe('Behavior Aggregator', () => {
         { redis, now: NOW },
       );
 
-      expect(result.status).toBe('excluded');
+      expect(result.status).toBe("excluded");
     });
 
-    it('returns excluded for non-ALLOW decisions', async () => {
+    it("returns excluded for non-ALLOW decisions", async () => {
       const batch = buildBatch();
       const result = await aggregateBehaviorBatch(
         {
@@ -918,7 +1014,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'BLOCK',
+          decision: "BLOCK",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -926,10 +1022,10 @@ describe('Behavior Aggregator', () => {
         { redis, now: NOW },
       );
 
-      expect(result.status).toBe('excluded');
+      expect(result.status).toBe("excluded");
     });
 
-    it('returns excluded when behavior score exceeds threshold', async () => {
+    it("returns excluded when behavior score exceeds threshold", async () => {
       const batch = buildBatch();
       const result = await aggregateBehaviorBatch(
         {
@@ -937,7 +1033,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.95,
           decisiveExclusion: false,
           simulation: false,
@@ -945,18 +1041,18 @@ describe('Behavior Aggregator', () => {
         { redis, now: NOW },
       );
 
-      expect(result.status).toBe('excluded');
+      expect(result.status).toBe("excluded");
     });
 
-    it('returns invalid_input for missing visitor id', async () => {
+    it("returns invalid_input for missing visitor id", async () => {
       const batch = buildBatch();
       const result = await aggregateBehaviorBatch(
         {
           serverId: SERVER_ID,
-          visitorId: '',
+          visitorId: "",
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -964,21 +1060,21 @@ describe('Behavior Aggregator', () => {
         { redis, now: NOW },
       );
 
-      expect(result.status).toBe('invalid_input');
+      expect(result.status).toBe("invalid_input");
     });
 
-    it('returns invalid_input for missing input', async () => {
+    it("returns invalid_input for missing input", async () => {
       const result = await aggregateBehaviorBatch(
         null as unknown as Parameters<typeof aggregateBehaviorBatch>[0],
         { redis, now: NOW },
       );
 
-      expect(result.status).toBe('invalid_input');
+      expect(result.status).toBe("invalid_input");
     });
   });
 
-  describe('UTC day boundaries', () => {
-    it('assigns events to the correct UTC day', async () => {
+  describe("UTC day boundaries", () => {
+    it("assigns events to the correct UTC day", async () => {
       // Events at 2026-01-02T11:55:00Z should be in day 2026-01-02
       const batch = buildBatch({ pages: 2 });
       await aggregateBehaviorBatch(
@@ -987,7 +1083,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -999,9 +1095,9 @@ describe('Behavior Aggregator', () => {
       const pendingZ = zsets.entries();
       let foundDay = false;
       for (const [key, zset] of pendingZ) {
-        if (key.includes(':pending')) {
+        if (key.includes(":pending")) {
           for (const [day] of zset.entries()) {
-            if (day === '2026-01-02') foundDay = true;
+            if (day === "2026-01-02") foundDay = true;
           }
         }
       }
@@ -1009,21 +1105,21 @@ describe('Behavior Aggregator', () => {
     });
   });
 
-  describe('path cardinality limit', () => {
-    it('stores paths up to the limit', async () => {
+  describe("path cardinality limit", () => {
+    it("stores paths up to the limit", async () => {
       // Create a batch with many distinct paths
       const events: BehaviorClientEvent[] = [];
       let t = 0;
       for (let i = 0; i < 10; i++) {
-        events.push(ev('page_view', t, { path: `/unique-path-${i}` }));
+        events.push(ev("page_view", t, { path: `/unique-path-${i}` }));
         t += 1_000;
       }
       const batch: BehaviorClientBatchPayload = {
         version: BEHAVIOR_PROTOCOL_VERSION,
         trackingId: TRACKING_ID,
-        sessionId: 'sid-card-test',
+        sessionId: "sid-card-test",
         seq: 1,
-        modality: 'mouse',
+        modality: "mouse",
         sentAt: iso(BASE_MS + t + 1_000),
         events,
       };
@@ -1034,7 +1130,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -1042,12 +1138,12 @@ describe('Behavior Aggregator', () => {
         { redis, now: NOW },
       );
 
-      expect(result.status).toBe('aggregated');
+      expect(result.status).toBe("aggregated");
 
       // Check that paths were stored
       let pathCount = 0;
       for (const [key, hash] of hashes.entries()) {
-        if (key.includes(':paths')) {
+        if (key.includes(":paths")) {
           pathCount += hash.size;
         }
       }
@@ -1056,15 +1152,15 @@ describe('Behavior Aggregator', () => {
     });
   });
 
-  describe('duplicate batch idempotency', () => {
-    it('returns duplicate for the same batch submitted twice', async () => {
+  describe("duplicate batch idempotency", () => {
+    it("returns duplicate for the same batch submitted twice", async () => {
       const batch = buildBatch({ seq: 1 });
       const input = {
         serverId: SERVER_ID,
         visitorId: VISITOR_ID,
         batch,
         settings: ENABLED_SETTINGS,
-        decision: 'ALLOW',
+        decision: "ALLOW",
         behaviorScore: 0.1,
         decisiveExclusion: false,
         simulation: false,
@@ -1073,14 +1169,14 @@ describe('Behavior Aggregator', () => {
       const first = await aggregateBehaviorBatch(input, { redis, now: NOW });
       const second = await aggregateBehaviorBatch(input, { redis, now: NOW });
 
-      expect(first.status).toBe('aggregated');
-      expect(second.status).toBe('duplicate');
+      expect(first.status).toBe("aggregated");
+      expect(second.status).toBe("duplicate");
       expect(second.aggregated).toBe(false);
     });
   });
 
-  describe('different batch sequence handling', () => {
-    it('accepts batches with different sequence numbers', async () => {
+  describe("different batch sequence handling", () => {
+    it("accepts batches with different sequence numbers", async () => {
       const batch1 = buildBatch({ seq: 1 });
       const batch2 = buildBatch({ seq: 2 });
 
@@ -1090,7 +1186,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch: batch1,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -1103,7 +1199,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch: batch2,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -1111,13 +1207,13 @@ describe('Behavior Aggregator', () => {
         { redis, now: NOW },
       );
 
-      expect(result1.status).toBe('aggregated');
-      expect(result2.status).toBe('aggregated');
+      expect(result1.status).toBe("aggregated");
+      expect(result2.status).toBe("aggregated");
     });
   });
 
-  describe('session expiration', () => {
-    it('finalizes a session when the timeout is exceeded', async () => {
+  describe("session expiration", () => {
+    it("finalizes a session when the timeout is exceeded", async () => {
       const batch1 = buildBatch({ seq: 1, pages: 2 });
       await aggregateBehaviorBatch(
         {
@@ -1125,7 +1221,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch: batch1,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -1142,7 +1238,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch: batch2,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -1150,14 +1246,14 @@ describe('Behavior Aggregator', () => {
         { redis, now: laterNow },
       );
 
-      expect(result.status).toBe('aggregated');
+      expect(result.status).toBe("aggregated");
 
       // The session should have been finalized and a new one started.
       // After finalization, the old session data is moved to pending
       // and the active hash may be empty. Verify the new session was created.
       let foundSession = false;
       for (const [key] of strings.entries()) {
-        if (key.includes(':session:') && !key.includes(':sessions')) {
+        if (key.includes(":session:") && !key.includes(":sessions")) {
           foundSession = true;
         }
       }
@@ -1165,8 +1261,8 @@ describe('Behavior Aggregator', () => {
     });
   });
 
-  describe('stale-session discovery (finalizeIdleBehaviorSessions)', () => {
-    it('finalizes idle sessions', async () => {
+  describe("stale-session discovery (finalizeIdleBehaviorSessions)", () => {
+    it("finalizes idle sessions", async () => {
       // Create a session
       const batch = buildBatch({ seq: 1, pages: 1 });
       await aggregateBehaviorBatch(
@@ -1175,7 +1271,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -1191,12 +1287,12 @@ describe('Behavior Aggregator', () => {
         now: laterNow,
       });
 
-      expect(result.status).toBe('completed');
+      expect(result.status).toBe("completed");
       expect(result.examined).toBeGreaterThanOrEqual(1);
       expect(result.finalized).toBe(1);
     });
 
-    it('does not finalize active sessions', async () => {
+    it("does not finalize active sessions", async () => {
       const batch = buildBatch({ seq: 1, pages: 1 });
       await aggregateBehaviorBatch(
         {
@@ -1204,7 +1300,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -1221,14 +1317,14 @@ describe('Behavior Aggregator', () => {
         now: NOW + 1_000,
       });
 
-      expect(result.status).toBe('completed');
+      expect(result.status).toBe("completed");
       expect(result.examined).toBe(0);
       expect(result.finalized).toBe(0);
     });
   });
 
-  describe('batch claim and acknowledgment', () => {
-    it('claims and acknowledges a batch', async () => {
+  describe("batch claim and acknowledgment", () => {
+    it("claims and acknowledges a batch", async () => {
       // Aggregate some data first
       const batch = buildBatch({ seq: 1, pages: 2 });
       await aggregateBehaviorBatch(
@@ -1237,7 +1333,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -1253,8 +1349,8 @@ describe('Behavior Aggregator', () => {
         now: NOW,
       });
 
-      expect(claimResult.status).toBe('claimed');
-      if (claimResult.status === 'claimed') {
+      expect(claimResult.status).toBe("claimed");
+      if (claimResult.status === "claimed") {
         expect(claimResult.batch.trackingId).toBe(TRACKING_ID);
         expect(claimResult.batch.day).toBeDefined();
 
@@ -1265,11 +1361,11 @@ describe('Behavior Aggregator', () => {
           redis,
         });
 
-        expect(ackResult.status).toBe('acknowledged');
+        expect(ackResult.status).toBe("acknowledged");
       }
     });
 
-    it('returns empty when nothing to claim', async () => {
+    it("returns empty when nothing to claim", async () => {
       const claimResult = await claimBehaviorAggregationBatch({
         serverId: SERVER_ID,
         trackingId: TRACKING_ID,
@@ -1277,21 +1373,21 @@ describe('Behavior Aggregator', () => {
         now: NOW,
       });
 
-      expect(claimResult.status).toBe('empty');
+      expect(claimResult.status).toBe("empty");
     });
   });
 
-  describe('HyperLogLog delta correctness', () => {
-    it('tracks unique visitors correctly', async () => {
+  describe("HyperLogLog delta correctness", () => {
+    it("tracks unique visitors correctly", async () => {
       // Aggregate from visitor 1
       const batch1 = buildBatch({ seq: 1 });
       await aggregateBehaviorBatch(
         {
           serverId: SERVER_ID,
-          visitorId: 'visitor-1',
+          visitorId: "visitor-1",
           batch: batch1,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -1304,10 +1400,10 @@ describe('Behavior Aggregator', () => {
       await aggregateBehaviorBatch(
         {
           serverId: SERVER_ID,
-          visitorId: 'visitor-2',
+          visitorId: "visitor-2",
           batch: batch2,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -1318,7 +1414,7 @@ describe('Behavior Aggregator', () => {
       // Check HLL has 2 members
       let totalMembers = 0;
       for (const [key, set] of hyperloglogs.entries()) {
-        if (key.includes(':visitors')) {
+        if (key.includes(":visitors")) {
           totalMembers += set.size;
         }
       }
@@ -1326,8 +1422,8 @@ describe('Behavior Aggregator', () => {
     });
   });
 
-  describe('tenant/server isolation', () => {
-    it('isolates data between different servers', async () => {
+  describe("tenant/server isolation", () => {
+    it("isolates data between different servers", async () => {
       const batch = buildBatch({ seq: 1 });
 
       // Aggregate on server 1
@@ -1337,7 +1433,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -1352,7 +1448,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -1364,7 +1460,7 @@ describe('Behavior Aggregator', () => {
       const server1Keys = new Set<string>();
       const server2Keys = new Set<string>();
       for (const key of hashes.keys()) {
-        if (key.includes(SERVER_ID.replace('srv-agg-test-9f2c', ''))) {
+        if (key.includes(SERVER_ID.replace("srv-agg-test-9f2c", ""))) {
           // We can't check by raw server ID since it's digested,
           // but we can check that there are multiple distinct analytics bases
         }
@@ -1377,13 +1473,13 @@ describe('Behavior Aggregator', () => {
 
       // Verify that the two servers produce different key prefixes
       // by checking that we have keys from both aggregations
-      const activeKeys = allKeys.filter((k) => k.includes(':active'));
+      const activeKeys = allKeys.filter((k) => k.includes(":active"));
       expect(activeKeys.length).toBeGreaterThanOrEqual(2);
     });
   });
 
-  describe('decisive exclusion', () => {
-    it('excludes when decisiveExclusion is true', async () => {
+  describe("decisive exclusion", () => {
+    it("excludes when decisiveExclusion is true", async () => {
       const batch = buildBatch();
       const result = await aggregateBehaviorBatch(
         {
@@ -1391,7 +1487,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: true,
           simulation: false,
@@ -1399,13 +1495,13 @@ describe('Behavior Aggregator', () => {
         { redis, now: NOW },
       );
 
-      expect(result.status).toBe('excluded');
+      expect(result.status).toBe("excluded");
     });
   });
 
-  describe('missing secret', () => {
-    it('returns missing_secret when secret is empty', async () => {
-      setSecret('');
+  describe("missing secret", () => {
+    it("returns missing_secret when secret is empty", async () => {
+      setSecret("");
       const batch = buildBatch();
       const result = await aggregateBehaviorBatch(
         {
@@ -1413,7 +1509,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -1421,13 +1517,13 @@ describe('Behavior Aggregator', () => {
         { redis, now: NOW },
       );
 
-      expect(result.status).toBe('missing_secret');
+      expect(result.status).toBe("missing_secret");
     });
   });
 
-  describe('redis failure handling', () => {
-    it('returns redis_unavailable when Redis eval throws', async () => {
-      mockRedis.eval.mockRejectedValueOnce(new Error('Redis down'));
+  describe("redis failure handling", () => {
+    it("returns redis_unavailable when Redis eval throws", async () => {
+      mockRedis.eval.mockRejectedValueOnce(new Error("Redis down"));
 
       const batch = buildBatch();
       const result = await aggregateBehaviorBatch(
@@ -1436,7 +1532,7 @@ describe('Behavior Aggregator', () => {
           visitorId: VISITOR_ID,
           batch,
           settings: ENABLED_SETTINGS,
-          decision: 'ALLOW',
+          decision: "ALLOW",
           behaviorScore: 0.1,
           decisiveExclusion: false,
           simulation: false,
@@ -1444,14 +1540,14 @@ describe('Behavior Aggregator', () => {
         { redis, now: NOW },
       );
 
-      expect(result.status).toBe('redis_unavailable');
+      expect(result.status).toBe("redis_unavailable");
     });
   });
 
-  describe('constants', () => {
-    it('exports expected constants', () => {
+  describe("constants", () => {
+    it("exports expected constants", () => {
       expect(BEHAVIOR_ANALYTICS_MAX_PATHS).toBe(200);
-      expect(BEHAVIOR_ANALYTICS_OTHER_PATH).toBe('/other');
+      expect(BEHAVIOR_ANALYTICS_OTHER_PATH).toBe("/other");
       expect(BEHAVIOR_ANALYTICS_SESSION_TIMEOUT_MS).toBe(30 * 60 * 1000);
     });
   });
@@ -1462,8 +1558,8 @@ describe('Behavior Aggregator', () => {
 // marketing/visitor statistics aggregation boundary.
 // ======================================================
 
-describe('Step 78.4 — simulation traffic exclusion', () => {
-  it('performs no storage write for simulation traffic', async () => {
+describe("Step 78.4 — simulation traffic exclusion", () => {
+  it("performs no storage write for simulation traffic", async () => {
     const batch = buildBatch();
 
     const result = await aggregateBehaviorBatch(
@@ -1472,7 +1568,7 @@ describe('Step 78.4 — simulation traffic exclusion', () => {
         visitorId: VISITOR_ID,
         batch,
         settings: ENABLED_SETTINGS,
-        decision: 'ALLOW',
+        decision: "ALLOW",
         behaviorScore: 0.1,
         decisiveExclusion: false,
         simulation: true,
@@ -1480,7 +1576,7 @@ describe('Step 78.4 — simulation traffic exclusion', () => {
       { redis, now: NOW },
     );
 
-    expect(result.status).toBe('excluded');
+    expect(result.status).toBe("excluded");
     expect(result.aggregated).toBe(false);
     expect(mockRedis.eval).not.toHaveBeenCalled();
     expect(hashes.size).toBe(0);
@@ -1489,7 +1585,7 @@ describe('Step 78.4 — simulation traffic exclusion', () => {
     expect(hyperloglogs.size).toBe(0);
   });
 
-  it('excludes simulation traffic even when every other gate would pass', async () => {
+  it("excludes simulation traffic even when every other gate would pass", async () => {
     const batch = buildBatch();
 
     const result = await aggregateBehaviorBatch(
@@ -1498,7 +1594,7 @@ describe('Step 78.4 — simulation traffic exclusion', () => {
         visitorId: VISITOR_ID,
         batch,
         settings: ENABLED_SETTINGS,
-        decision: 'ALLOW',
+        decision: "ALLOW",
         behaviorScore: 0,
         decisiveExclusion: false,
         simulation: true,
@@ -1506,11 +1602,11 @@ describe('Step 78.4 — simulation traffic exclusion', () => {
       { redis, now: NOW },
     );
 
-    expect(result.status).toBe('excluded');
-    expect(result.reason).toBe('Simulation traffic is excluded.');
+    expect(result.status).toBe("excluded");
+    expect(result.reason).toBe("Simulation traffic is excluded.");
   });
 
-  it('still aggregates the identical payload when it is not simulation traffic', async () => {
+  it("still aggregates the identical payload when it is not simulation traffic", async () => {
     const batch = buildBatch();
 
     const excluded = await aggregateBehaviorBatch(
@@ -1519,14 +1615,14 @@ describe('Step 78.4 — simulation traffic exclusion', () => {
         visitorId: VISITOR_ID,
         batch,
         settings: ENABLED_SETTINGS,
-        decision: 'ALLOW',
+        decision: "ALLOW",
         behaviorScore: 0.1,
         decisiveExclusion: false,
         simulation: true,
       },
       { redis, now: NOW },
     );
-    expect(excluded.status).toBe('excluded');
+    expect(excluded.status).toBe("excluded");
     expect(hashes.size).toBe(0);
 
     const aggregated = await aggregateBehaviorBatch(
@@ -1535,7 +1631,7 @@ describe('Step 78.4 — simulation traffic exclusion', () => {
         visitorId: VISITOR_ID,
         batch,
         settings: ENABLED_SETTINGS,
-        decision: 'ALLOW',
+        decision: "ALLOW",
         behaviorScore: 0.1,
         decisiveExclusion: false,
         simulation: false,
@@ -1543,12 +1639,12 @@ describe('Step 78.4 — simulation traffic exclusion', () => {
       { redis, now: NOW },
     );
 
-    expect(aggregated.status).toBe('aggregated');
+    expect(aggregated.status).toBe("aggregated");
     expect(aggregated.aggregated).toBe(true);
     expect(mockRedis.eval).toHaveBeenCalledTimes(1);
   });
 
-  it('does not create a session entry for simulation traffic', async () => {
+  it("does not create a session entry for simulation traffic", async () => {
     const batch = buildBatch();
 
     await aggregateBehaviorBatch(
@@ -1557,7 +1653,7 @@ describe('Step 78.4 — simulation traffic exclusion', () => {
         visitorId: VISITOR_ID,
         batch,
         settings: ENABLED_SETTINGS,
-        decision: 'ALLOW',
+        decision: "ALLOW",
         behaviorScore: 0.1,
         decisiveExclusion: false,
         simulation: true,

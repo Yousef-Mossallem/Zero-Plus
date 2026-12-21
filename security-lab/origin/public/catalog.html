@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Catalog — Zero Plus Lab Store</title>
+  <link rel="stylesheet" href="/styles.css">
+  <meta name="zp-tracking-id" content="Edq82-0QGRR7OXMVO-rXFA">
+  <script src="/zp-tracker-loader.js"></script>
+</head>
+<body>
+  <header>
+    <strong>Zero Plus Lab Store</strong>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/catalog.html">Catalog</a>
+      <a href="/login.html">Login</a>
+      <a href="/checkout.html">Checkout</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Product Catalog</h1>
+    <div class="grid">
+      <div class="card"><h3>Cloud Router Pro</h3><p>$249</p><a class="btn" href="/checkout.html">Buy</a></div>
+      <div class="card"><h3>Edge Shield Appliance</h3><p>$499</p><a class="btn" href="/checkout.html">Buy</a></div>
+      <div class="card"><h3>Zero Trust Key</h3><p>$79</p><a class="btn" href="/checkout.html">Buy</a></div>
+      <div class="card"><h3>Lab Laptop 14</h3><p>$1199</p><a class="btn" href="/checkout.html">Buy</a></div>
+    </div>
+    <p><button id="load-products" type="button">Refresh from API</button></p>
+    <pre id="output"></pre>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

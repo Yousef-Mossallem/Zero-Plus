@@ -1,0 +1,26 @@
+{
+  "domain": "zero-plus-lab.test",
+  "note": "Local reserved test domain fixture. Public DNS is NOT modified.",
+  "localResolutionStrategy": "Pass Host: zero-plus-lab.test header directly to Nginx/Gateway or add temporary hosts entry if using a standalone browser.",
+  "origin": {
+    "bindIp": "127.0.0.1",
+    "port": 5055,
+    "sslEnabled": false,
+    "setupMode": "ORIGIN"
+  },
+  "records": {
+    "txtOwnership": {
+      "type": "TXT",
+      "name": "_zeroplus-verify.zero-plus-lab.test",
+      "expectedPrefix": "zeroplus-verify=",
+      "expectedValue": "zeroplus-verify=38fac492-b66d-4da5-925d-d4b323189dd7",
+      "validationResult": "LOCAL_DEV_MARKED_VERIFIED_PUBLIC_DNS_NOT_TESTED"
+    },
+    "cnameRouting": {
+      "type": "CNAME",
+      "name": "zero-plus-lab.test",
+      "target": "edge.zeroplus.test",
+      "validationResult": "LOCAL_ROUTING_ONLY"
+    }
+  }
+}

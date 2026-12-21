@@ -7,18 +7,42 @@
 // - الحركة المشروعة (TLS/HTTPS) تمر بسلاسة فائقة إلى الخوادم المحمية
 // ==================================================================
 
-import { ZeroLogo } from '../../components/ZeroLogo'
+import { ZeroLogo } from "../../components/ZeroLogo";
 
 // ---- Threat ingress node ---- //
-function ThreatNode({ cx, cy, label, sub }: { cx: number; cy: number; label: string; sub: string }) {
+function ThreatNode({
+  cx,
+  cy,
+  label,
+  sub,
+}: {
+  cx: number;
+  cy: number;
+  label: string;
+  sub: string;
+}) {
   return (
     <g className="cursor-default">
       {/* Outer subtle sensor ripple */}
-      <circle cx={cx} cy={cy} r="22" fill="none" stroke="rgba(217,101,112,0.15)" strokeWidth="1" />
+      <circle
+        cx={cx}
+        cy={cy}
+        r="22"
+        fill="none"
+        stroke="rgba(217,101,112,0.15)"
+        strokeWidth="1"
+      />
 
       {/* Node base */}
-      <circle cx={cx} cy={cy} r="12" fill="rgba(217,101,112,0.08)" stroke="rgba(217,101,112,0.5)" strokeWidth="1.5" />
-      
+      <circle
+        cx={cx}
+        cy={cy}
+        r="12"
+        fill="rgba(217,101,112,0.08)"
+        stroke="rgba(217,101,112,0.5)"
+        strokeWidth="1.5"
+      />
+
       {/* Blinking threat core */}
       <circle cx={cx} cy={cy} r="4.5" fill="#F28B82" />
 
@@ -46,15 +70,32 @@ function ThreatNode({ cx, cy, label, sub }: { cx: number; cy: number; label: str
         {sub}
       </text>
     </g>
-  )
+  );
 }
 
 // ---- Clean traffic node (Protected Origin Server / CDN Edge) ---- //
-function CleanNode({ cx, cy, label, sub }: { cx: number; cy: number; label: string; sub: string }) {
+function CleanNode({
+  cx,
+  cy,
+  label,
+  sub,
+}: {
+  cx: number;
+  cy: number;
+  label: string;
+  sub: string;
+}) {
   return (
     <g className="cursor-default">
       {/* Glow aura */}
-      <circle cx={cx} cy={cy} r="20" fill="none" stroke="rgba(14,116,144,0.18)" strokeWidth="1" />
+      <circle
+        cx={cx}
+        cy={cy}
+        r="20"
+        fill="none"
+        stroke="rgba(14,116,144,0.18)"
+        strokeWidth="1"
+      />
 
       {/* Hexagonal container */}
       <rect
@@ -69,9 +110,30 @@ function CleanNode({ cx, cy, label, sub }: { cx: number; cy: number; label: stri
       />
 
       {/* Server rack horizontal lines */}
-      <line x1={cx - 10} y1={cy - 6} x2={cx + 10} y2={cy - 6} stroke="rgba(14,116,144,0.4)" strokeWidth="1" />
-      <line x1={cx - 10} y1={cy} x2={cx + 10} y2={cy} stroke="rgba(14,116,144,0.3)" strokeWidth="1" />
-      <line x1={cx - 10} y1={cy + 6} x2={cx + 10} y2={cy + 6} stroke="rgba(14,116,144,0.25)" strokeWidth="1" />
+      <line
+        x1={cx - 10}
+        y1={cy - 6}
+        x2={cx + 10}
+        y2={cy - 6}
+        stroke="rgba(14,116,144,0.4)"
+        strokeWidth="1"
+      />
+      <line
+        x1={cx - 10}
+        y1={cy}
+        x2={cx + 10}
+        y2={cy}
+        stroke="rgba(14,116,144,0.3)"
+        strokeWidth="1"
+      />
+      <line
+        x1={cx - 10}
+        y1={cy + 6}
+        x2={cx + 10}
+        y2={cy + 6}
+        stroke="rgba(14,116,144,0.25)"
+        strokeWidth="1"
+      />
 
       {/* Status LED */}
       <circle cx={cx + 9} cy={cy - 6} r="1.8" fill="#0E7490" />
@@ -99,25 +161,29 @@ function CleanNode({ cx, cy, label, sub }: { cx: number; cy: number; label: stri
         {sub}
       </text>
     </g>
-  )
+  );
 }
 
 // ---- Animated telemetry packet flowing along path ---- //
 interface FlowDotProps {
-  pathId: string
-  dur: string
-  begin: string
-  color: string
-  r?: number
+  pathId: string;
+  dur: string;
+  begin: string;
+  color: string;
+  r?: number;
 }
 
 function FlowDot({ color, r = 3.5 }: FlowDotProps) {
-  return <circle r={r} fill={color} opacity="0.75" />
+  return <circle r={r} fill={color} opacity="0.75" />;
 }
 
 export function HeroIllustration() {
   return (
-    <div dir="ltr" className="relative w-full max-w-2xl select-none" aria-hidden="true">
+    <div
+      dir="ltr"
+      className="relative w-full max-w-2xl select-none"
+      aria-hidden="true"
+    >
       {/* Background ambient light */}
       <div className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-500/10 blur-[100px]" />
 
@@ -129,7 +195,12 @@ export function HeroIllustration() {
       >
         <defs>
           {/* Subtle matrix dot pattern */}
-          <pattern id="hero-dotgrid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <pattern
+            id="hero-dotgrid"
+            width="24"
+            height="24"
+            patternUnits="userSpaceOnUse"
+          >
             <circle cx="12" cy="12" r="0.8" fill="rgba(148,163,184,0.1)" />
           </pattern>
 
@@ -158,17 +229,30 @@ export function HeroIllustration() {
         <rect width="640" height="480" fill="url(#hero-dotgrid)" rx="16" />
 
         {/* Perimeter coordinate arcs */}
-        <circle cx="320" cy="240" r="180" stroke="rgba(14,116,144,0.06)" strokeWidth="1" strokeDasharray="3 6" />
-        <circle cx="320" cy="240" r="140" stroke="rgba(99,102,241,0.08)" strokeWidth="1" />
+        <circle
+          cx="320"
+          cy="240"
+          r="180"
+          stroke="rgba(14,116,144,0.06)"
+          strokeWidth="1"
+          strokeDasharray="3 6"
+        />
+        <circle
+          cx="320"
+          cy="240"
+          r="140"
+          stroke="rgba(99,102,241,0.08)"
+          strokeWidth="1"
+        />
 
         {/* Threat intake connection dashed vectors */}
         {[
-          'M 64 64 L 248 184',
-          'M 32 240 L 220 240',
-          'M 64 416 L 248 296',
-          'M 576 64 L 392 184',
-          'M 608 240 L 420 240',
-          'M 576 416 L 392 296',
+          "M 64 64 L 248 184",
+          "M 32 240 L 220 240",
+          "M 64 416 L 248 296",
+          "M 576 64 L 392 184",
+          "M 608 240 L 420 240",
+          "M 576 416 L 392 296",
         ].map((d, i) => (
           <path
             key={i}
@@ -177,13 +261,11 @@ export function HeroIllustration() {
             strokeWidth="1.5"
             strokeDasharray="4 8"
             strokeLinecap="round"
-          >
-            
-          </path>
+          ></path>
         ))}
 
         {/* Clean transit channels (Cyan / Mint) */}
-        {['M 320 24 L 320 180', 'M 320 456 L 320 300'].map((d, i) => (
+        {["M 320 24 L 320 180", "M 320 456 L 320 300"].map((d, i) => (
           <path
             key={i}
             d={d}
@@ -191,9 +273,7 @@ export function HeroIllustration() {
             strokeWidth="2"
             strokeDasharray="6 8"
             strokeLinecap="round"
-          >
-            
-          </path>
+          ></path>
         ))}
 
         {/* ============================================================== */}
@@ -209,9 +289,7 @@ export function HeroIllustration() {
             stroke="url(#hero-scrub-grad)"
             strokeWidth="2"
             strokeDasharray="16 8 4 8"
-          >
-            
-          </circle>
+          ></circle>
 
           {/* Dynamic Dissipation Sinkhole Pips (Where attacks dissolve) */}
           {[
@@ -223,9 +301,30 @@ export function HeroIllustration() {
             { cx: 392, cy: 296 },
           ].map((pt, idx) => (
             <g key={idx}>
-              <circle cx={pt.cx} cy={pt.cy} r="6" fill="rgba(217,101,112,0.2)" stroke="#F28B82" strokeWidth="1" />
-              <line x1={pt.cx - 4} y1={pt.cy - 4} x2={pt.cx + 4} y2={pt.cy + 4} stroke="rgba(255,255,255,0.7)" strokeWidth="1" />
-              <line x1={pt.cx + 4} y1={pt.cy - 4} x2={pt.cx - 4} y2={pt.cy + 4} stroke="rgba(255,255,255,0.7)" strokeWidth="1" />
+              <circle
+                cx={pt.cx}
+                cy={pt.cy}
+                r="6"
+                fill="rgba(217,101,112,0.2)"
+                stroke="#F28B82"
+                strokeWidth="1"
+              />
+              <line
+                x1={pt.cx - 4}
+                y1={pt.cy - 4}
+                x2={pt.cx + 4}
+                y2={pt.cy + 4}
+                stroke="rgba(255,255,255,0.7)"
+                strokeWidth="1"
+              />
+              <line
+                x1={pt.cx + 4}
+                y1={pt.cy - 4}
+                x2={pt.cx - 4}
+                y2={pt.cy + 4}
+                stroke="rgba(255,255,255,0.7)"
+                strokeWidth="1"
+              />
             </g>
           ))}
 
@@ -238,20 +337,34 @@ export function HeroIllustration() {
             stroke="rgba(14,116,144,0.2)"
             strokeWidth="1.2"
             strokeDasharray="2 6"
-          >
-            
-          </circle>
+          ></circle>
 
           {/* Central Protected Vault */}
-          <circle cx="320" cy="240" r="62" fill="rgba(8,16,36,0.95)" stroke="rgba(14,116,144,0.4)" strokeWidth="1.5" />
+          <circle
+            cx="320"
+            cy="240"
+            r="62"
+            fill="rgba(8,16,36,0.95)"
+            stroke="rgba(14,116,144,0.4)"
+            strokeWidth="1.5"
+          />
 
           {/* Radar Sweep Ray */}
-          <line x1="320" y1="240" x2="320" y2="178" stroke="rgba(14,116,144,0.6)" strokeWidth="1.5" strokeLinecap="round">
-            
-          </line>
+          <line
+            x1="320"
+            y1="240"
+            x2="320"
+            y2="178"
+            stroke="rgba(14,116,144,0.6)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          ></line>
 
           {/* Radar Cone Sector */}
-          <path d="M 320 240 L 320 178 A 62 62 0 0 1 378 240 Z" fill="rgba(14,116,144,0.06)" />
+          <path
+            d="M 320 240 L 320 178 A 62 62 0 0 1 378 240 Z"
+            fill="rgba(14,116,144,0.06)"
+          />
 
           {/* ZERO-PLUS OFFICIAL EMBLEM AT CORE */}
           <g transform="translate(294, 214)">
@@ -286,16 +399,56 @@ export function HeroIllustration() {
         {/* ============================================================== */}
         {/* INGRESS NODES & TELEMETRY LABELS                               */}
         {/* ============================================================== */}
-        <ThreatNode cx={64} cy={64} label="185.220.101.x" sub="SYN Flood 28.4Mpps" />
-        <ThreatNode cx={32} cy={240} label="45.142.212.x" sub="DNS Amplification" />
-        <ThreatNode cx={64} cy={416} label="5.188.206.x" sub="HTTP/2 Rapid Reset" />
+        <ThreatNode
+          cx={64}
+          cy={64}
+          label="185.220.101.x"
+          sub="SYN Flood 28.4Mpps"
+        />
+        <ThreatNode
+          cx={32}
+          cy={240}
+          label="45.142.212.x"
+          sub="DNS Amplification"
+        />
+        <ThreatNode
+          cx={64}
+          cy={416}
+          label="5.188.206.x"
+          sub="HTTP/2 Rapid Reset"
+        />
 
-        <ThreatNode cx={576} cy={64} label="194.165.16.x" sub="NTP Reflection" />
-        <ThreatNode cx={608} cy={240} label="89.248.167.x" sub="Memcached 1.2Tbps" />
-        <ThreatNode cx={576} cy={416} label="198.98.51.x" sub="ACK Flood 12.8Mpps" />
+        <ThreatNode
+          cx={576}
+          cy={64}
+          label="194.165.16.x"
+          sub="NTP Reflection"
+        />
+        <ThreatNode
+          cx={608}
+          cy={240}
+          label="89.248.167.x"
+          sub="Memcached 1.2Tbps"
+        />
+        <ThreatNode
+          cx={576}
+          cy={416}
+          label="198.98.51.x"
+          sub="ACK Flood 12.8Mpps"
+        />
 
-        <CleanNode cx={320} cy={24} label="GLOBAL CDN EDGE" sub="TLS 1.3 Anycast Ingress" />
-        <CleanNode cx={320} cy={456} label="PROTECTED ORIGIN" sub="High-Availability Cluster" />
+        <CleanNode
+          cx={320}
+          cy={24}
+          label="GLOBAL CDN EDGE"
+          sub="TLS 1.3 Anycast Ingress"
+        />
+        <CleanNode
+          cx={320}
+          cy={456}
+          label="PROTECTED ORIGIN"
+          sub="High-Availability Cluster"
+        />
 
         {/* ============================================================== */}
         {/* ANIMATED PACKET PULSES                                         */}
@@ -316,10 +469,34 @@ export function HeroIllustration() {
         <FlowDot pathId="hp-br" dur="2.6s" begin="-1.7s" color="#F28B82" />
 
         {/* Legitimate traffic packets passing through cleanly */}
-        <FlowDot pathId="hp-top" dur="1.8s" begin="0s" color="#0E7490" r={4.5} />
-        <FlowDot pathId="hp-top" dur="1.8s" begin="-0.9s" color="#0E7490" r={4} />
-        <FlowDot pathId="hp-bottom" dur="1.8s" begin="-0.4s" color="#0E7490" r={4.5} />
-        <FlowDot pathId="hp-bottom" dur="1.8s" begin="-1.3s" color="#0E7490" r={4} />
+        <FlowDot
+          pathId="hp-top"
+          dur="1.8s"
+          begin="0s"
+          color="#0E7490"
+          r={4.5}
+        />
+        <FlowDot
+          pathId="hp-top"
+          dur="1.8s"
+          begin="-0.9s"
+          color="#0E7490"
+          r={4}
+        />
+        <FlowDot
+          pathId="hp-bottom"
+          dur="1.8s"
+          begin="-0.4s"
+          color="#0E7490"
+          r={4.5}
+        />
+        <FlowDot
+          pathId="hp-bottom"
+          dur="1.8s"
+          begin="-1.3s"
+          color="#0E7490"
+          r={4}
+        />
 
         {/* ============================================================== */}
         {/* FLOATING HUD BADGES (Luxury Glassmorphic Security Markers)     */}
@@ -334,7 +511,14 @@ export function HeroIllustration() {
             strokeWidth="1"
           />
           <circle cx="12" cy="13" r="3" fill="#0E7490" />
-          <text x="22" y="17" fill="#E8EAED" fontSize="8" fontFamily="sans-serif" fontWeight="bold">
+          <text
+            x="22"
+            y="17"
+            fill="#E8EAED"
+            fontSize="8"
+            fontFamily="sans-serif"
+            fontWeight="bold"
+          >
             SCRUBBING: 31.4 Tbps
           </text>
         </g>
@@ -349,11 +533,18 @@ export function HeroIllustration() {
             strokeWidth="1"
           />
           <circle cx="12" cy="13" r="3" fill="#0E7490" />
-          <text x="22" y="17" fill="#E8EAED" fontSize="8" fontFamily="sans-serif" fontWeight="bold">
+          <text
+            x="22"
+            y="17"
+            fill="#E8EAED"
+            fontSize="8"
+            fontFamily="sans-serif"
+            fontWeight="bold"
+          >
             ZERO ZERO-DAY LEAK
           </text>
         </g>
       </svg>
     </div>
-  )
+  );
 }

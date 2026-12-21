@@ -4,48 +4,48 @@
 // كل صفحات النظام وتوزيعها على المسارات (Routes) — نسخة مدمجة
 // ==================================================================
 
-import { useEffect, type ReactElement } from 'react'
-import { Routes, Route, Navigate, Outlet, useParams } from 'react-router-dom'
+import { useEffect, type ReactElement } from "react";
+import { Routes, Route, Navigate, Outlet, useParams } from "react-router-dom";
 
-import i18n from '../i18n'
-import { isSupported, toSupported } from '../i18n/languages'
+import i18n from "../i18n";
+import { isSupported, toSupported } from "../i18n/languages";
 
 // ------------------------------------------------------------------
 // Landing Pages (الموقع العام)
 // ------------------------------------------------------------------
 
-import LandingPage from '../pages/landing/LandingPage'
-import AboutPage from '../pages/landing/AboutPage'
-import ContactPage from '../pages/landing/ContactPage'
-import SitePoliciesPage from '../pages/landing/SitePoliciesPage'
+import LandingPage from "../pages/landing/LandingPage";
+import AboutPage from "../pages/landing/AboutPage";
+import ContactPage from "../pages/landing/ContactPage";
+import SitePoliciesPage from "../pages/landing/SitePoliciesPage";
 
 // ------------------------------------------------------------------
 // Auth Pages
 // ------------------------------------------------------------------
 
-import SignupPage from '../pages/SignupPage'
-import LoginPage from '../pages/LoginPage'
-import AddDeviceInvitePage from '../pages/AddDeviceInvitePage'
-import AcceptInvitePage from '../pages/AcceptInvitePage'
+import SignupPage from "../pages/SignupPage";
+import LoginPage from "../pages/LoginPage";
+import AddDeviceInvitePage from "../pages/AddDeviceInvitePage";
+import AcceptInvitePage from "../pages/AcceptInvitePage";
 
 // ------------------------------------------------------------------
 // Core / Dashboard Pages
 // ------------------------------------------------------------------
 
-import DashboardPage from '../pages/DashboardPage'
-import ServersPage from '../pages/ServersPage'
-import SecurityEventsPage from '../pages/SecurityEventsPage'
-import ReputationPage from '../pages/ReputationPage'
-import OrganizationsPage from '../pages/OrganizationsPage'
-import PoliciesPage from '../pages/PoliciesPage'
-import ReportsPage from '../pages/ReportsPage'
-import NotificationsPage from '../pages/NotificationsPage'
-import SimulationPage from '../pages/SimulationPage'
-import ProfilePage from '../pages/ProfilePage'
-import TeamPage from '../pages/TeamPage'
-import BehaviorAnalyticsPage from '../pages/BehaviorAnalyticsPage'
-import RequirePermission from '../components/RequirePermission'
-import DashboardLayout from '../components/DashboardLayout'
+import DashboardPage from "../pages/DashboardPage";
+import ServersPage from "../pages/ServersPage";
+import SecurityEventsPage from "../pages/SecurityEventsPage";
+import ReputationPage from "../pages/ReputationPage";
+import OrganizationsPage from "../pages/OrganizationsPage";
+import PoliciesPage from "../pages/PoliciesPage";
+import ReportsPage from "../pages/ReportsPage";
+import NotificationsPage from "../pages/NotificationsPage";
+import SimulationPage from "../pages/SimulationPage";
+import ProfilePage from "../pages/ProfilePage";
+import TeamPage from "../pages/TeamPage";
+import BehaviorAnalyticsPage from "../pages/BehaviorAnalyticsPage";
+import RequirePermission from "../components/RequirePermission";
+import DashboardLayout from "../components/DashboardLayout";
 
 // ------------------------------------------------------------------
 // Secondary (تفعّل لما الملفات تبقى جاهزة)
@@ -58,23 +58,23 @@ import DashboardLayout from '../components/DashboardLayout'
 // Protected Route
 // ------------------------------------------------------------------
 
-import ProtectedRoute from '../components/ProtectedRoute'
+import ProtectedRoute from "../components/ProtectedRoute";
 
 // ==================================================================
 // Language Helpers (اللغة في أول رابط اللاندينج)
 // ==================================================================
 
 /** اللغة المناسبة حالياً: (المحفوظة ← لغة المتصفح ← الإنجليزي) والـ detector بيرتبهم */
-const currentLang = () => toSupported(i18n.resolvedLanguage ?? i18n.language)
+const currentLang = () => toSupported(i18n.resolvedLanguage ?? i18n.language);
 
 /** "/" من غير لغة → تحويل تلقائي لـ /ar أو /en أو /de */
 function RootRedirect() {
-  return <Navigate to={`/${currentLang()}`} replace />
+  return <Navigate to={`/${currentLang()}`} replace />;
 }
 
 /** روابط قديمة (/about /contact /legal) → نفس الصفحة بس بلغة في أولها */
 function LegacyRedirect({ page }: { page: string }) {
-  return <Navigate to={`/${currentLang()}/${page}`} replace />
+  return <Navigate to={`/${currentLang()}/${page}`} replace />;
 }
 
 /**
@@ -82,19 +82,19 @@ function LegacyRedirect({ page }: { page: string }) {
  * لو أول جزء مش لغة مدعومة (مسار غير معروف) → نفس سلوك الـ fallback القديم (/dashboard).
  */
 function LangGate() {
-  const { lng } = useParams()
-  const valid = isSupported(lng)
+  const { lng } = useParams();
+  const valid = isSupported(lng);
 
   useEffect(() => {
-    if (valid && i18n.resolvedLanguage !== lng) void i18n.changeLanguage(lng)
-  }, [valid, lng])
+    if (valid && i18n.resolvedLanguage !== lng) void i18n.changeLanguage(lng);
+  }, [valid, lng]);
 
-  if (!valid) return <Navigate to="/dashboard" replace />
-  return <Outlet />
+  if (!valid) return <Navigate to="/dashboard" replace />;
+  return <Outlet />;
 }
 
 /** اختصار: بيلف الصفحة بـ ProtectedRoute بدل تكرار الكود 10 مرات */
-const guard = (page: ReactElement) => <ProtectedRoute>{page}</ProtectedRoute>
+const guard = (page: ReactElement) => <ProtectedRoute>{page}</ProtectedRoute>;
 
 // ==================================================================
 // Router
@@ -140,7 +140,10 @@ export default function AppRouter() {
       <Route element={<DashboardLayout />}>
         <Route path="/dashboard" element={guard(<DashboardPage />)} />
         <Route path="/servers" element={guard(<ServersPage />)} />
-        <Route path="/security-events" element={guard(<SecurityEventsPage />)} />
+        <Route
+          path="/security-events"
+          element={guard(<SecurityEventsPage />)}
+        />
         <Route path="/reputation" element={guard(<ReputationPage />)} />
         <Route path="/organizations" element={guard(<OrganizationsPage />)} />
         <Route
@@ -178,5 +181,5 @@ export default function AppRouter() {
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
-  )
+  );
 }

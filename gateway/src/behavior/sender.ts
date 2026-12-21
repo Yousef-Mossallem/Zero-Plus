@@ -15,7 +15,7 @@
 //   - Bounded shutdown with 5-second maximum flush attempt.
 // ==================================================================
 
-import { randomUUID } from 'node:crypto';
+import { randomUUID } from "node:crypto";
 import {
   claimBehaviorAggregationBatch,
   acknowledgeBehaviorAggregationBatch,
@@ -25,14 +25,14 @@ import {
   type ClaimBehaviorAggregationResult,
   type AcknowledgeBehaviorAggregationResult,
   type FinalizeIdleBehaviorSessionsResult,
-} from './aggregator.js';
+} from "./aggregator.js";
 import {
   deliverBehaviorBatch,
   type BehaviorDeliveryResult,
   type BehaviorIngestBatchPayload,
-} from '../services/backend.client.js';
-import { getRedis } from '../services/redis.client.js';
-import { config } from '../config.js';
+} from "../services/backend.client.js";
+import { getRedis } from "../services/redis.client.js";
+import { config } from "../config.js";
 
 // ======================================================
 // 1. Configuration & Constants
@@ -158,13 +158,16 @@ async function acquireDistributedLock(): Promise<string | null> {
     const acquired = await redis.set(
       DISTRIBUTED_LOCK_KEY,
       token,
-      'PX',
+      "PX",
       DISTRIBUTED_LOCK_TTL_MS,
-      'NX'
+      "NX",
     );
-    return acquired === 'OK' ? token : null;
+    return acquired === "OK" ? token : null;
   } catch (err) {
-    console.error('[BehaviorSender] Lock acquisition error:', (err as Error).message);
+    console.error(
+      "[BehaviorSender] Lock acquisition error:",
+      (err as Error).message,
+    );
     return null;
   }
 }
@@ -177,11 +180,14 @@ async function renewDistributedLock(token: string): Promise<boolean> {
       1,
       DISTRIBUTED_LOCK_KEY,
       token,
-      DISTRIBUTED_LOCK_TTL_MS
+      DISTRIBUTED_LOCK_TTL_MS,
     );
     return Number(result) === 1;
   } catch (err) {
-    console.error('[BehaviorSender] Lock renewal error:', (err as Error).message);
+    console.error(
+      "[BehaviorSender] Lock renewal error:",
+      (err as Error).message,
+    );
     return false;
   }
 }
@@ -198,7 +204,10 @@ async function releaseDistributedLock(token: string): Promise<void> {
     `;
     await redis.eval(script, 1, DISTRIBUTED_LOCK_KEY, token);
   } catch (err) {
-    console.error('[BehaviorSender] Lock release error:', (err as Error).message);
+    console.error(
+      "[BehaviorSender] Lock release error:",
+      (err as Error).message,
+    );
   }
 }
 
@@ -211,7 +220,7 @@ function startLockRenewal(token: string): void {
     }
     const renewed = await renewDistributedLock(token);
     if (!renewed) {
-      console.error('[BehaviorSender] Lock renewal failed — ownership lost');
+      console.error("[BehaviorSender] Lock renewal failed — ownership lost");
       senderState.lockLost = true;
       stopLockRenewal();
     }
@@ -231,18 +240,20 @@ function stopLockRenewal(): void {
 
 async function deliverSingleBatch(
   serverId: string,
-  batch: BehaviorClaimedAggregationBatch
+  batch: BehaviorClaimedAggregationBatch,
 ): Promise<BehaviorDeliveryResult> {
   return await deliverBehaviorBatch(serverId, batch.payload);
 }
 
 async function processBatch(
   serverId: string,
-  batch: BehaviorClaimedAggregationBatch
+  batch: BehaviorClaimedAggregationBatch,
 ): Promise<void> {
   // Do not start new deliveries if lock ownership was lost or we are stopping
   if (senderState.lockLost || senderState.stopping) {
-    console.warn(`[BehaviorSender] Skipping batch ${batch.batchId} — lock lost or stopping`);
+    console.warn(
+      `[BehaviorSender] Skipping batch ${batch.batchId} — lock lost or stopping`,
+    );
     return;
   }
 
@@ -250,33 +261,43 @@ async function processBatch(
 
   // After delivery, re-check ownership before acknowledging
   if (senderState.lockLost) {
-    console.warn(`[BehaviorSender] Lock lost during delivery of ${batch.batchId} — not acknowledging`);
+    console.warn(
+      `[BehaviorSender] Lock lost during delivery of ${batch.batchId} — not acknowledging`,
+    );
     metrics.failedRetryableBatches++;
     return;
   }
 
-  if (result.status === 'success') {
+  if (result.status === "success") {
     metrics.deliveredBatches++;
     const ackResult = await acknowledgeBehaviorAggregationBatch({
       serverId,
       batchId: batch.batchId,
     });
-    if (ackResult.status === 'acknowledged') {
-      console.log(`[BehaviorSender] Batch ${batch.batchId} delivered and acknowledged for server ${serverId}`);
+    if (ackResult.status === "acknowledged") {
+      console.log(
+        `[BehaviorSender] Batch ${batch.batchId} delivered and acknowledged for server ${serverId}`,
+      );
     }
-  } else if (result.status === 'permanent_invalid_batch') {
+  } else if (result.status === "permanent_invalid_batch") {
     metrics.droppedInvalidBatches++;
-    console.warn(`[BehaviorSender] Dropping invalid batch ${batch.batchId}: ${result.message}`);
+    console.warn(
+      `[BehaviorSender] Dropping invalid batch ${batch.batchId}: ${result.message}`,
+    );
     await acknowledgeBehaviorAggregationBatch({
       serverId,
       batchId: batch.batchId,
     });
-  } else if (result.status === 'circuit_open') {
-    console.warn(`[BehaviorSender] Circuit open, deferring batch ${batch.batchId}`);
+  } else if (result.status === "circuit_open") {
+    console.warn(
+      `[BehaviorSender] Circuit open, deferring batch ${batch.batchId}`,
+    );
     metrics.failedRetryableBatches++;
   } else {
     metrics.failedRetryableBatches++;
-    console.warn(`[BehaviorSender] Retryable failure for batch ${batch.batchId}: ${result.status}`);
+    console.warn(
+      `[BehaviorSender] Retryable failure for batch ${batch.batchId}: ${result.status}`,
+    );
   }
 }
 
@@ -290,8 +311,10 @@ async function recoverInterruptedBatches(serverId: string): Promise<number> {
     limit: MAX_RECOVERY_BATCHES,
   });
 
-  if (result.status !== 'completed') {
-    console.warn(`[BehaviorSender] Recovery list failed for ${serverId}: ${result.status}`);
+  if (result.status !== "completed") {
+    console.warn(
+      `[BehaviorSender] Recovery list failed for ${serverId}: ${result.status}`,
+    );
     return 0;
   }
 
@@ -312,7 +335,7 @@ async function recoverInterruptedBatches(serverId: string): Promise<number> {
 const TRACKING_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 function isUsableTrackingId(value: string | undefined): value is string {
-  return typeof value === 'string' && TRACKING_ID_PATTERN.test(value);
+  return typeof value === "string" && TRACKING_ID_PATTERN.test(value);
 }
 
 async function claimAndDeliverBatches(
@@ -326,7 +349,9 @@ async function claimAndDeliverBatches(
   while (consecutiveEmpty < 3) {
     // Stop claiming if shutting down (unless this is the final flush) or lock lost
     if ((senderState.stopping && !force) || senderState.lockLost) {
-      console.log(`[BehaviorSender] Stopping claim loop for ${serverId} — stopping=${senderState.stopping}, lockLost=${senderState.lockLost}`);
+      console.log(
+        `[BehaviorSender] Stopping claim loop for ${serverId} — stopping=${senderState.stopping}, lockLost=${senderState.lockLost}`,
+      );
       break;
     }
 
@@ -335,13 +360,15 @@ async function claimAndDeliverBatches(
       trackingId,
     });
 
-    if (claimResult.status === 'empty') {
+    if (claimResult.status === "empty") {
       consecutiveEmpty++;
       continue;
     }
 
-    if (claimResult.status !== 'claimed') {
-      console.warn(`[BehaviorSender] Claim failed for ${serverId}: ${claimResult.status}`);
+    if (claimResult.status !== "claimed") {
+      console.warn(
+        `[BehaviorSender] Claim failed for ${serverId}: ${claimResult.status}`,
+      );
       break;
     }
 
@@ -364,12 +391,12 @@ async function claimAndDeliverBatches(
 
 async function executeSender(force = false): Promise<void> {
   if (senderState.executing) {
-    console.log('[BehaviorSender] Execution already in progress, skipping');
+    console.log("[BehaviorSender] Execution already in progress, skipping");
     return;
   }
 
   if (senderState.stopping && !force) {
-    console.log('[BehaviorSender] Sender is stopping, skipping execution');
+    console.log("[BehaviorSender] Sender is stopping, skipping execution");
     return;
   }
 
@@ -382,14 +409,16 @@ async function executeSender(force = false): Promise<void> {
       const token = await acquireDistributedLock();
       if (!token) {
         metrics.lockAcquisitionFailures++;
-        console.log('[BehaviorSender] Failed to acquire distributed lock, another instance is active');
+        console.log(
+          "[BehaviorSender] Failed to acquire distributed lock, another instance is active",
+        );
         return;
       }
 
       senderState.lockOwnershipToken = token;
       startLockRenewal(token);
 
-      console.log('[BehaviorSender] Starting execution');
+      console.log("[BehaviorSender] Starting execution");
 
       for (const serverId of senderState.servers) {
         if (senderState.lockLost || (senderState.stopping && !force)) break;
@@ -409,7 +438,9 @@ async function executeSender(force = false): Promise<void> {
           const recovered = await recoverInterruptedBatches(serverId);
           if (recovered > 0) {
             metrics.recoveredBatches += recovered;
-            console.log(`[BehaviorSender] Recovered ${recovered} batches for ${serverId}`);
+            console.log(
+              `[BehaviorSender] Recovered ${recovered} batches for ${serverId}`,
+            );
           }
 
           const delivered = await claimAndDeliverBatches(
@@ -417,18 +448,27 @@ async function executeSender(force = false): Promise<void> {
             trackingId,
             force,
           );
-          console.log(`[BehaviorSender] Delivered ${delivered} new batches for ${serverId}`);
-          metrics.pendingBatches = delivered >= MAX_BACKLOG_SIZE ? metrics.pendingBatches + 1 : 0;
+          console.log(
+            `[BehaviorSender] Delivered ${delivered} new batches for ${serverId}`,
+          );
+          metrics.pendingBatches =
+            delivered >= MAX_BACKLOG_SIZE ? metrics.pendingBatches + 1 : 0;
         } catch (err) {
           failed = true;
-          console.error(`[BehaviorSender] Error processing server ${serverId}:`, (err as Error).message);
+          console.error(
+            `[BehaviorSender] Error processing server ${serverId}:`,
+            (err as Error).message,
+          );
           metrics.executionFailures++;
         }
       }
 
       if (!failed) metrics.lastSuccessfulFlushAt = Date.now();
     } catch (err) {
-      console.error('[BehaviorSender] Execution error:', (err as Error).message);
+      console.error(
+        "[BehaviorSender] Execution error:",
+        (err as Error).message,
+      );
       metrics.executionFailures++;
     } finally {
       // Always clean up lock ownership when the operation actually settles.
@@ -460,12 +500,17 @@ async function sweepIdleSessions(): Promise<void> {
         limit: 100,
       });
 
-      if (result.status === 'completed' && result.finalized > 0) {
+      if (result.status === "completed" && result.finalized > 0) {
         metrics.idleSessionsFinalized += result.finalized;
-        console.log(`[BehaviorSender] Finalized ${result.finalized} idle sessions for ${serverId}`);
+        console.log(
+          `[BehaviorSender] Finalized ${result.finalized} idle sessions for ${serverId}`,
+        );
       }
     } catch (err) {
-      console.error(`[BehaviorSender] Session sweep error for ${serverId}:`, (err as Error).message);
+      console.error(
+        `[BehaviorSender] Session sweep error for ${serverId}:`,
+        (err as Error).message,
+      );
     }
   }
 }
@@ -482,7 +527,7 @@ function scheduleNextExecution(): void {
 
   senderState.schedulerHandle = setTimeout(() => {
     executeSender().catch((err) => {
-      console.error('[BehaviorSender] Unhandled execution error:', err);
+      console.error("[BehaviorSender] Unhandled execution error:", err);
     });
     scheduleNextExecution();
   }, delay);
@@ -493,7 +538,7 @@ function scheduleSessionSweep(): void {
 
   senderState.sessionSweeperHandle = setTimeout(() => {
     sweepIdleSessions().catch((err) => {
-      console.error('[BehaviorSender] Unhandled session sweep error:', err);
+      console.error("[BehaviorSender] Unhandled session sweep error:", err);
     });
     scheduleSessionSweep();
   }, IDLE_SESSION_SWEEP_MS);
@@ -516,7 +561,7 @@ export function startBehaviorSender(
   trackingIds?: ReadonlyMap<string, string> | Record<string, string>,
 ): void {
   if (senderState.started) {
-    console.warn('[BehaviorSender] Already started');
+    console.warn("[BehaviorSender] Already started");
     return;
   }
 
@@ -533,7 +578,7 @@ export function startBehaviorSender(
 
   // Immediate initial execution
   executeSender().catch((err) => {
-    console.error('[BehaviorSender] Initial execution error:', err);
+    console.error("[BehaviorSender] Initial execution error:", err);
   });
 
   scheduleNextExecution();
@@ -542,11 +587,11 @@ export function startBehaviorSender(
 
 export async function stopBehaviorSender(): Promise<void> {
   if (!senderState.started && !senderState.stopping) {
-    console.log('[BehaviorSender] Not started, nothing to stop');
+    console.log("[BehaviorSender] Not started, nothing to stop");
     return;
   }
 
-  console.log('[BehaviorSender] Stopping...');
+  console.log("[BehaviorSender] Stopping...");
   senderState.stopping = true;
   senderState.started = false;
 
@@ -584,7 +629,7 @@ export async function stopBehaviorSender(): Promise<void> {
         ]);
       } catch (err) {
         console.error(
-          '[BehaviorSender] Final flush error:',
+          "[BehaviorSender] Final flush error:",
           (err as Error).message,
         );
       }
@@ -598,21 +643,24 @@ export async function stopBehaviorSender(): Promise<void> {
     // protected operation actually completes or loses ownership.
     // Lock renewal continues to protect ownership in the background.
     console.warn(
-      '[BehaviorSender] Shutdown budget expired while delivery is still active. ' +
-      'Lock ownership and renewal are preserved until the active operation settles. ' +
-      'The shutdown caller may proceed, but the protected operation retains safe semantics.'
+      "[BehaviorSender] Shutdown budget expired while delivery is still active. " +
+        "Lock ownership and renewal are preserved until the active operation settles. " +
+        "The shutdown caller may proceed, but the protected operation retains safe semantics.",
     );
 
     // Attach a background handler so the execution promise settles cleanly
     // even though the shutdown caller is no longer waiting.
     if (activeExecution) {
       activeExecution.catch((err) => {
-        console.error('[BehaviorSender] Background execution error after shutdown:', (err as Error).message);
+        console.error(
+          "[BehaviorSender] Background execution error after shutdown:",
+          (err as Error).message,
+        );
       });
     }
   }
 
-  console.log('[BehaviorSender] Stopped');
+  console.log("[BehaviorSender] Stopped");
 }
 
 export function isBehaviorSenderActive(): boolean {
@@ -636,13 +684,97 @@ export function addServerToSender(serverId: string, trackingId?: string): void {
   if (trackingId !== undefined) {
     senderState.trackingIds.set(serverId, trackingId);
   }
-  console.log(`[BehaviorSender] Added server ${serverId}, total: ${senderState.servers.size}`);
+  console.log(
+    `[BehaviorSender] Added server ${serverId}, total: ${senderState.servers.size}`,
+  );
 }
 
 export function removeServerFromSender(serverId: string): void {
   senderState.servers.delete(serverId);
   senderState.trackingIds.delete(serverId);
-  console.log(`[BehaviorSender] Removed server ${serverId}, remaining: ${senderState.servers.size}`);
+  console.log(
+    `[BehaviorSender] Removed server ${serverId}, remaining: ${senderState.servers.size}`,
+  );
+}
+
+/**
+ * Current server set, for observability and reconciliation diffing.
+ * A copy — callers can never mutate sender state through it.
+ */
+export function getBehaviorSenderServers(): {
+  serverIds: string[];
+  trackingIds: Record<string, string>;
+} {
+  return {
+    serverIds: [...senderState.servers],
+    trackingIds: Object.fromEntries(senderState.trackingIds),
+  };
+}
+
+export interface BehaviorSenderSyncResult {
+  added: number;
+  removed: number;
+  trackingIdChanged: number;
+  total: number;
+}
+
+/**
+ * Reconciles the sender's server set with the authoritative Backend list.
+ *
+ * This is the single mutation point for "which servers exist", so there is no
+ * second registry to drift:
+ *   • a newly available server becomes deliverable without a Gateway restart;
+ *   • existing servers keep working;
+ *   • a deleted or deactivated server leaves no stale entry (its tracking
+ *     identifier is dropped with it, so no batch can be mis-attributed);
+ *   • a regenerated tracking identifier replaces the old one;
+ *   • a server that lost its identifier is kept but skipped by the delivery
+ *     loop, exactly like at startup.
+ *
+ * Callers must only invoke this with a list they actually fetched — passing
+ * an empty list because the Backend was unreachable would drop every server.
+ */
+export function syncBehaviorSenderServers(
+  servers: readonly string[],
+  trackingIds?: ReadonlyMap<string, string> | Record<string, string>,
+): BehaviorSenderSyncResult {
+  const nextServers = new Set<string>();
+  for (const id of servers) {
+    if (typeof id === "string" && id.length > 0) nextServers.add(id);
+  }
+
+  const source =
+    trackingIds instanceof Map
+      ? [...trackingIds.entries()]
+      : Object.entries(trackingIds ?? {});
+  const nextTrackingIds = new Map<string, string>();
+  for (const [serverId, trackingId] of source) {
+    if (!nextServers.has(serverId)) continue;
+    if (typeof trackingId !== "string" || trackingId.length === 0) continue;
+    nextTrackingIds.set(serverId, trackingId);
+  }
+
+  let added = 0;
+  let removed = 0;
+  let trackingIdChanged = 0;
+
+  for (const serverId of nextServers) {
+    if (!senderState.servers.has(serverId)) {
+      added++;
+      continue;
+    }
+    const previous = senderState.trackingIds.get(serverId);
+    const next = nextTrackingIds.get(serverId);
+    if (previous !== next) trackingIdChanged++;
+  }
+  for (const serverId of senderState.servers) {
+    if (!nextServers.has(serverId)) removed++;
+  }
+
+  senderState.servers = nextServers;
+  senderState.trackingIds = nextTrackingIds;
+
+  return { added, removed, trackingIdChanged, total: nextServers.size };
 }
 
 // Exported for testing only

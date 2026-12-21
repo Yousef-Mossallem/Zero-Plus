@@ -48,19 +48,58 @@
     }
   },
   "fields": {
-    "allowMaxScore": { "label": "放行上限分值", "hint": "风险分低于或等于该值的请求将被直接放行。" },
-    "rateLimitMaxScore": { "label": "限流上限分值", "hint": "风险分处于此区间内的请求将受到平滑限流。" },
-    "challengeMaxScore": { "label": "质询上限分值", "hint": "风险分高于此阈值的请求将被立即阻断拦截。" },
-    "passTokenTtlMinutes": { "label": "验证免检有效期", "hint": "访客成功通过 JS 质询后保留放行凭据的有效时长。" },
-    "rateLimitRequests": { "label": "软限制 — 请求数", "hint": "时间窗口内单个 IP 允许通过的最大请求量。" },
-    "rateLimitWindowSec": { "label": "软限制 — 监控窗口", "hint": "软限制统计滑动时间窗口大小（秒）。" },
-    "maxRequestsPerIp": { "label": "硬限制 — 请求数", "hint": "时间窗口内单个 IP 绝不允许超过的绝对峰值。" },
-    "maxRequestsWindowSec": { "label": "硬限制 — 监控窗口", "hint": "硬限制统计滑动时间窗口大小（秒）。" },
-    "maxServerRps": { "label": "手动指定源站容量", "hint": "留空则自动采用基准探测所测得的服务器容量。" },
-    "capacityWarnPercent": { "label": "容量预警水位线", "hint": "当服务器实际承载负荷达到此百分比时触发告警通知。" },
-    "autoBanAfterFails": { "label": "连续失败封禁阈值", "hint": "设备高级校验连续失败达到此频次后自动施加封禁。" },
-    "temporaryBanMinutes": { "label": "临时封禁时长", "hint": "系统触发自动临时封禁的惩戒持续时间（分钟）。" },
-    "permanentBanScore": { "label": "永久封禁信誉阈值", "hint": "设备累积信誉分 (1–10) 恶化至此级别时触发永久封禁。" }
+    "allowMaxScore": {
+      "label": "放行上限分值",
+      "hint": "风险分低于或等于该值的请求将被直接放行。"
+    },
+    "rateLimitMaxScore": {
+      "label": "限流上限分值",
+      "hint": "风险分处于此区间内的请求将受到平滑限流。"
+    },
+    "challengeMaxScore": {
+      "label": "质询上限分值",
+      "hint": "风险分高于此阈值的请求将被立即阻断拦截。"
+    },
+    "passTokenTtlMinutes": {
+      "label": "验证免检有效期",
+      "hint": "访客成功通过 JS 质询后保留放行凭据的有效时长。"
+    },
+    "rateLimitRequests": {
+      "label": "软限制 — 请求数",
+      "hint": "时间窗口内单个 IP 允许通过的最大请求量。"
+    },
+    "rateLimitWindowSec": {
+      "label": "软限制 — 监控窗口",
+      "hint": "软限制统计滑动时间窗口大小（秒）。"
+    },
+    "maxRequestsPerIp": {
+      "label": "硬限制 — 请求数",
+      "hint": "时间窗口内单个 IP 绝不允许超过的绝对峰值。"
+    },
+    "maxRequestsWindowSec": {
+      "label": "硬限制 — 监控窗口",
+      "hint": "硬限制统计滑动时间窗口大小（秒）。"
+    },
+    "maxServerRps": {
+      "label": "手动指定源站容量",
+      "hint": "留空则自动采用基准探测所测得的服务器容量。"
+    },
+    "capacityWarnPercent": {
+      "label": "容量预警水位线",
+      "hint": "当服务器实际承载负荷达到此百分比时触发告警通知。"
+    },
+    "autoBanAfterFails": {
+      "label": "连续失败封禁阈值",
+      "hint": "设备高级校验连续失败达到此频次后自动施加封禁。"
+    },
+    "temporaryBanMinutes": {
+      "label": "临时封禁时长",
+      "hint": "系统触发自动临时封禁的惩戒持续时间（分钟）。"
+    },
+    "permanentBanScore": {
+      "label": "永久封禁信誉阈值",
+      "hint": "设备累积信誉分 (1–10) 恶化至此级别时触发永久封禁。"
+    }
   },
   "defaultSuffix": "默认值: {{val}}",
   "auto": "自动",

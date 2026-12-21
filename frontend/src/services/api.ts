@@ -14,16 +14,16 @@
 //   ولا بنبعت SESSION_EXPIRED (عشان منبوظش باقي الصفحات)
 // ==================================================================
 
-import axios, { type InternalAxiosRequestConfig } from 'axios'
+import axios, { type InternalAxiosRequestConfig } from "axios";
 
 // ------------------------------------------------------------------
 // Environment
 // ------------------------------------------------------------------
 
-const API_URL = import.meta.env.VITE_API_URL
+const API_URL = import.meta.env.VITE_API_URL;
 
 if (!API_URL) {
-  throw new Error('❌ VITE_API_URL is missing in environment variables')
+  throw new Error("❌ VITE_API_URL is missing in environment variables");
 }
 
 // ------------------------------------------------------------------
@@ -31,13 +31,13 @@ if (!API_URL) {
 // ------------------------------------------------------------------
 
 /** مفتاح Zustand persist في auth.store.ts → name: 'zero-plus-auth' */
-const AUTH_STORAGE_KEY = 'zero-plus-auth'
+const AUTH_STORAGE_KEY = "zero-plus-auth";
 
 /**
  * مفتاح احتياطي لو auth.service حفظ التوكن مباشرة
  * (saveToken / saveAuthSession)
  */
-const LEGACY_TOKEN_KEY = 'zp_token'
+const LEGACY_TOKEN_KEY = "zp_token";
 
 // ------------------------------------------------------------------
 // Session expired event
@@ -47,7 +47,7 @@ const LEGACY_TOKEN_KEY = 'zp_token'
  * AppRouter (أو Layout) يسمع الحدث ده ويعمل redirect لـ /login
  * لما الجلسة تنتهي أثناء استخدام التطبيق — مش أثناء محاولة دخول فاشلة.
  */
-export const SESSION_EXPIRED_EVENT = 'zp:session-expired'
+export const SESSION_EXPIRED_EVENT = "zp:session-expired";
 
 // ------------------------------------------------------------------
 // Read token
@@ -59,15 +59,15 @@ export const SESSION_EXPIRED_EVENT = 'zp:session-expired'
  */
 function getStoredToken(): string | null {
   try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY)
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
 
     if (raw) {
-      const parsed = JSON.parse(raw)
+      const parsed = JSON.parse(raw);
 
       // Type-safe access
-      const fromStore = parsed?.state?.token
+      const fromStore = parsed?.state?.token;
       if (fromStore) {
-        return fromStore
+        return fromStore;
       }
     }
   } catch {
@@ -75,9 +75,9 @@ function getStoredToken(): string | null {
   }
 
   try {
-    return localStorage.getItem(LEGACY_TOKEN_KEY)
+    return localStorage.getItem(LEGACY_TOKEN_KEY);
   } catch {
-    return null
+    return null;
   }
 }
 
@@ -87,15 +87,15 @@ function getStoredToken(): string | null {
 
 function clearStoredAuth(): void {
   try {
-    localStorage.removeItem(AUTH_STORAGE_KEY)
+    localStorage.removeItem(AUTH_STORAGE_KEY);
   } catch {
     // ignore
   }
 
   try {
-    localStorage.removeItem(LEGACY_TOKEN_KEY)
-    localStorage.removeItem('zp_user')
-    localStorage.removeItem('zp_organization')
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+    localStorage.removeItem("zp_user");
+    localStorage.removeItem("zp_organization");
   } catch {
     // ignore
   }
@@ -107,24 +107,24 @@ function clearStoredAuth(): void {
 // ------------------------------------------------------------------
 
 function isPublicAuthRequest(url?: string): boolean {
-  if (!url) return false
+  if (!url) return false;
 
   // url ممكن يكون نسبي: /auth/login/start
-  const path = url.replace(/^https?:\/\/[^/]+/i, '')
+  const path = url.replace(/^https?:\/\/[^/]+/i, "");
 
   const publicPaths = [
-    '/auth/register/start',
-    '/auth/register/finish',
-    '/auth/login/start',
-    '/auth/login/finish',
+    "/auth/register/start",
+    "/auth/register/finish",
+    "/auth/login/start",
+    "/auth/login/finish",
     // لو لسه فيه مسارات قديمة في مكان ما
-    '/auth/signup',
-    '/auth/login',
+    "/auth/signup",
+    "/auth/login",
     // دعوة فريق — راوت عام
-    '/auth/team-invite/',
+    "/auth/team-invite/",
     // دعوة جهاز — راوت عام
-    '/auth/passkeys/invite/',
-  ]
+    "/auth/passkeys/invite/",
+  ];
 
   return publicPaths.some(
     (p) =>
@@ -132,7 +132,7 @@ function isPublicAuthRequest(url?: string): boolean {
       path.startsWith(`${p}?`) ||
       path.endsWith(p) ||
       path.includes(p),
-  )
+  );
 }
 
 // ------------------------------------------------------------------
@@ -142,11 +142,11 @@ function isPublicAuthRequest(url?: string): boolean {
 export const api = axios.create({
   baseURL: API_URL,
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
   // WebAuthn finish ممكن ياخد لحظة على أجهزة بطيئة
   timeout: 20000,
-})
+});
 
 // ------------------------------------------------------------------
 // Request: Bearer token
@@ -154,16 +154,16 @@ export const api = axios.create({
 
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = getStoredToken()
+    const token = getStoredToken();
 
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`
+      config.headers.Authorization = `Bearer ${token}`;
     }
 
-    return config
+    return config;
   },
   (error) => Promise.reject(error),
-)
+);
 
 // ------------------------------------------------------------------
 // Response: 401 handling
@@ -172,25 +172,25 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    const status = error.response?.status
+    const status = error.response?.status;
     const requestUrl =
       (error.config?.url as string | undefined) ??
-      (error.config?.baseURL as string | undefined)
+      (error.config?.baseURL as string | undefined);
 
     if (status === 401) {
       // فشل login/register بالبصمة → متعملش clear ولا redirect
       if (!isPublicAuthRequest(requestUrl)) {
-        clearStoredAuth()
-        window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT))
+        clearStoredAuth();
+        window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
       }
     }
 
-    return Promise.reject(error)
+    return Promise.reject(error);
   },
-)
+);
 
 // ------------------------------------------------------------------
 // Export
 // ------------------------------------------------------------------
 
-export default api
+export default api;

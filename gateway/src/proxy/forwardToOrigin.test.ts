@@ -3,19 +3,22 @@
 // Step 51 — Origin Forwarding Tests (Strip & Reserved Path)
 // ==================================================================
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from "vitest";
 import {
   stripBehaviorTrackingFromHeaders,
   hasBehaviorTrackingCookie,
   buildBehaviorCookieDeletion,
   appendSetCookieDeletion,
   type StrippableHeaders,
-} from '../behavior/strip';
-import { BEHAVIOR_COOKIE_NAME, BEHAVIOR_HEADER_NAME } from '../behavior/contract';
+} from "../behavior/strip";
+import {
+  BEHAVIOR_COOKIE_NAME,
+  BEHAVIOR_HEADER_NAME,
+} from "../behavior/contract";
 
-describe('Step 51 — Origin Forwarding', () => {
-  describe('Behavior tracking strip', () => {
-    it('should remove tracking cookie while preserving other cookies', () => {
+describe("Step 51 — Origin Forwarding", () => {
+  describe("Behavior tracking strip", () => {
+    it("should remove tracking cookie while preserving other cookies", () => {
       const headers: StrippableHeaders = {
         cookie: `session=abc123; ${BEHAVIOR_COOKIE_NAME}=tracking_data; user=guest`,
       };
@@ -23,24 +26,24 @@ describe('Step 51 — Origin Forwarding', () => {
       const result = stripBehaviorTrackingFromHeaders(headers);
 
       expect(result.hadTrackingCookie).toBe(true);
-      expect(result.headers.cookie).toBe('session=abc123; user=guest');
+      expect(result.headers.cookie).toBe("session=abc123; user=guest");
       expect(result.headers.cookie).not.toContain(BEHAVIOR_COOKIE_NAME);
     });
 
-    it('should remove tracking header case-insensitively', () => {
+    it("should remove tracking header case-insensitively", () => {
       const headers: StrippableHeaders = {
-        'X-ZP-Tracking-ID': 'tracking123',
-        'content-type': 'application/json',
+        "X-ZP-Tracking-ID": "tracking123",
+        "content-type": "application/json",
       };
 
       const result = stripBehaviorTrackingFromHeaders(headers);
 
       expect(result.removedTrackingHeader).toBe(true);
-      expect(result.headers['X-ZP-Tracking-ID']).toBeUndefined();
-      expect(result.headers['content-type']).toBe('application/json');
+      expect(result.headers["X-ZP-Tracking-ID"]).toBeUndefined();
+      expect(result.headers["content-type"]).toBe("application/json");
     });
 
-    it('should preserve empty cookie header when only tracking cookie present', () => {
+    it("should preserve empty cookie header when only tracking cookie present", () => {
       const headers: StrippableHeaders = {
         cookie: `${BEHAVIOR_COOKIE_NAME}=tracking_data`,
       };
@@ -51,44 +54,41 @@ describe('Step 51 — Origin Forwarding', () => {
       expect(result.headers.cookie).toBeUndefined();
     });
 
-    it('should handle missing cookie header', () => {
+    it("should handle missing cookie header", () => {
       const headers: StrippableHeaders = {
-        'user-agent': 'test',
+        "user-agent": "test",
       };
 
       const result = stripBehaviorTrackingFromHeaders(headers);
 
       expect(result.hadTrackingCookie).toBe(false);
-      expect(result.headers['user-agent']).toBe('test');
+      expect(result.headers["user-agent"]).toBe("test");
     });
 
-    it('should handle array-valued cookie headers', () => {
+    it("should handle array-valued cookie headers", () => {
       const headers: StrippableHeaders = {
-        cookie: [
-          `session=abc; ${BEHAVIOR_COOKIE_NAME}=data`,
-          'user=guest',
-        ],
+        cookie: [`session=abc; ${BEHAVIOR_COOKIE_NAME}=data`, "user=guest"],
       };
 
       const result = stripBehaviorTrackingFromHeaders(headers);
 
       expect(result.hadTrackingCookie).toBe(true);
-      expect(result.headers.cookie).toEqual(['session=abc', 'user=guest']);
+      expect(result.headers.cookie).toEqual(["session=abc", "user=guest"]);
     });
 
-    it('should preserve cookie with equals sign in value', () => {
+    it("should preserve cookie with equals sign in value", () => {
       const headers: StrippableHeaders = {
         cookie: `token=abc=def=ghi; ${BEHAVIOR_COOKIE_NAME}=data; session=xyz`,
       };
 
       const result = stripBehaviorTrackingFromHeaders(headers);
 
-      expect(result.headers.cookie).toContain('token=abc=def=ghi');
-      expect(result.headers.cookie).toContain('session=xyz');
+      expect(result.headers.cookie).toContain("token=abc=def=ghi");
+      expect(result.headers.cookie).toContain("session=xyz");
       expect(result.headers.cookie).not.toContain(BEHAVIOR_COOKIE_NAME);
     });
 
-    it('should handle whitespace correctly', () => {
+    it("should handle whitespace correctly", () => {
       const headers: StrippableHeaders = {
         cookie: `  session=abc  ;  ${BEHAVIOR_COOKIE_NAME}=data  ;  user=guest  `,
       };
@@ -96,12 +96,12 @@ describe('Step 51 — Origin Forwarding', () => {
       const result = stripBehaviorTrackingFromHeaders(headers);
 
       expect(result.hadTrackingCookie).toBe(true);
-      expect(result.headers.cookie).toContain('session=abc');
-      expect(result.headers.cookie).toContain('user=guest');
+      expect(result.headers.cookie).toContain("session=abc");
+      expect(result.headers.cookie).toContain("user=guest");
       expect(result.headers.cookie).not.toContain(BEHAVIOR_COOKIE_NAME);
     });
 
-    it('should not mutate original headers', () => {
+    it("should not mutate original headers", () => {
       const originalHeaders: StrippableHeaders = {
         cookie: `session=abc; ${BEHAVIOR_COOKIE_NAME}=data`,
       };
@@ -113,8 +113,8 @@ describe('Step 51 — Origin Forwarding', () => {
     });
   });
 
-  describe('hasBehaviorTrackingCookie detection', () => {
-    it('should detect tracking cookie presence', () => {
+  describe("hasBehaviorTrackingCookie detection", () => {
+    it("should detect tracking cookie presence", () => {
       expect(
         hasBehaviorTrackingCookie({
           cookie: `${BEHAVIOR_COOKIE_NAME}=data`,
@@ -122,7 +122,7 @@ describe('Step 51 — Origin Forwarding', () => {
       ).toBe(true);
     });
 
-    it('should detect tracking cookie among multiple cookies', () => {
+    it("should detect tracking cookie among multiple cookies", () => {
       expect(
         hasBehaviorTrackingCookie({
           cookie: `session=abc; ${BEHAVIOR_COOKIE_NAME}=data; user=guest`,
@@ -130,24 +130,24 @@ describe('Step 51 — Origin Forwarding', () => {
       ).toBe(true);
     });
 
-    it('should return false when tracking cookie not present', () => {
+    it("should return false when tracking cookie not present", () => {
       expect(
         hasBehaviorTrackingCookie({
-          cookie: 'session=abc; user=guest',
+          cookie: "session=abc; user=guest",
         }),
       ).toBe(false);
     });
 
-    it('should return false when cookie header missing', () => {
+    it("should return false when cookie header missing", () => {
       expect(hasBehaviorTrackingCookie({})).toBe(false);
     });
 
-    it('should handle null/undefined headers', () => {
+    it("should handle null/undefined headers", () => {
       expect(hasBehaviorTrackingCookie(null)).toBe(false);
       expect(hasBehaviorTrackingCookie(undefined)).toBe(false);
     });
 
-    it('should handle array cookie headers', () => {
+    it("should handle array cookie headers", () => {
       expect(
         hasBehaviorTrackingCookie({
           cookie: [`session=abc`, `${BEHAVIOR_COOKIE_NAME}=data`],
@@ -156,74 +156,74 @@ describe('Step 51 — Origin Forwarding', () => {
     });
   });
 
-  describe('Cookie deletion instruction', () => {
-    it('should build basic deletion instruction', () => {
+  describe("Cookie deletion instruction", () => {
+    it("should build basic deletion instruction", () => {
       const deletion = buildBehaviorCookieDeletion();
 
       expect(deletion).toContain(`${BEHAVIOR_COOKIE_NAME}=`);
-      expect(deletion).toContain('Path=/');
-      expect(deletion).toContain('Max-Age=0');
-      expect(deletion).toContain('SameSite=Lax');
-      expect(deletion).toContain('Expires=Thu, 01 Jan 1970');
+      expect(deletion).toContain("Path=/");
+      expect(deletion).toContain("Max-Age=0");
+      expect(deletion).toContain("SameSite=Lax");
+      expect(deletion).toContain("Expires=Thu, 01 Jan 1970");
     });
 
-    it('should include Secure when requested', () => {
+    it("should include Secure when requested", () => {
       const deletion = buildBehaviorCookieDeletion({ secure: true });
 
-      expect(deletion).toContain('Secure');
+      expect(deletion).toContain("Secure");
     });
 
-    it('should not include Secure by default', () => {
+    it("should not include Secure by default", () => {
       const deletion = buildBehaviorCookieDeletion({ secure: false });
 
-      expect(deletion).not.toContain('Secure');
+      expect(deletion).not.toContain("Secure");
     });
 
-    it('should include Domain when provided', () => {
-      const deletion = buildBehaviorCookieDeletion({ domain: '.example.com' });
+    it("should include Domain when provided", () => {
+      const deletion = buildBehaviorCookieDeletion({ domain: ".example.com" });
 
-      expect(deletion).toContain('Domain=.example.com');
+      expect(deletion).toContain("Domain=.example.com");
     });
 
-    it('should not include Domain by default', () => {
+    it("should not include Domain by default", () => {
       const deletion = buildBehaviorCookieDeletion();
 
-      expect(deletion).not.toContain('Domain=');
+      expect(deletion).not.toContain("Domain=");
     });
 
-    it('should not include HttpOnly', () => {
+    it("should not include HttpOnly", () => {
       // Tracker needs to read/write this cookie from JS
       const deletion = buildBehaviorCookieDeletion();
 
-      expect(deletion).not.toContain('HttpOnly');
+      expect(deletion).not.toContain("HttpOnly");
     });
   });
 
-  describe('Set-Cookie append', () => {
-    it('should append to string Set-Cookie', () => {
-      const existing = 'session=abc; Path=/';
+  describe("Set-Cookie append", () => {
+    it("should append to string Set-Cookie", () => {
+      const existing = "session=abc; Path=/";
       const deletion = `${BEHAVIOR_COOKIE_NAME}=; Max-Age=0`;
 
       const result = appendSetCookieDeletion(existing, deletion);
 
       expect(result).toHaveLength(2);
-      expect(result[0]).toBe('session=abc; Path=/');
+      expect(result[0]).toBe("session=abc; Path=/");
       expect(result[1]).toBe(deletion);
     });
 
-    it('should append to array Set-Cookie', () => {
-      const existing = ['session=abc', 'user=guest'];
+    it("should append to array Set-Cookie", () => {
+      const existing = ["session=abc", "user=guest"];
       const deletion = `${BEHAVIOR_COOKIE_NAME}=; Max-Age=0`;
 
       const result = appendSetCookieDeletion(existing, deletion);
 
       expect(result).toHaveLength(3);
-      expect(result[0]).toBe('session=abc');
-      expect(result[1]).toBe('user=guest');
+      expect(result[0]).toBe("session=abc");
+      expect(result[1]).toBe("user=guest");
       expect(result[2]).toBe(deletion);
     });
 
-    it('should handle undefined existing', () => {
+    it("should handle undefined existing", () => {
       const deletion = `${BEHAVIOR_COOKIE_NAME}=; Max-Age=0`;
 
       const result = appendSetCookieDeletion(undefined, deletion);
@@ -232,44 +232,44 @@ describe('Step 51 — Origin Forwarding', () => {
       expect(result[0]).toBe(deletion);
     });
 
-    it('should handle empty string', () => {
+    it("should handle empty string", () => {
       const deletion = `${BEHAVIOR_COOKIE_NAME}=; Max-Age=0`;
 
-      const result = appendSetCookieDeletion('', deletion);
+      const result = appendSetCookieDeletion("", deletion);
 
       expect(result).toHaveLength(1);
       expect(result[0]).toBe(deletion);
     });
 
-    it('should handle number (edge case)', () => {
+    it("should handle number (edge case)", () => {
       const deletion = `${BEHAVIOR_COOKIE_NAME}=; Max-Age=0`;
 
       const result = appendSetCookieDeletion(123 as any, deletion);
 
       expect(result).toHaveLength(2);
-      expect(result[0]).toBe('123');
+      expect(result[0]).toBe("123");
       expect(result[1]).toBe(deletion);
     });
 
-    it('should filter out empty array entries', () => {
-      const existing = ['session=abc', '', 'user=guest'];
+    it("should filter out empty array entries", () => {
+      const existing = ["session=abc", "", "user=guest"];
       const deletion = `${BEHAVIOR_COOKIE_NAME}=; Max-Age=0`;
 
       const result = appendSetCookieDeletion(existing, deletion);
 
       expect(result).toHaveLength(3);
-      expect(result).toEqual(['session=abc', 'user=guest', deletion]);
+      expect(result).toEqual(["session=abc", "user=guest", deletion]);
     });
   });
 
-  describe('Reserved path blocking', () => {
+  describe("Reserved path blocking", () => {
     function isReservedZeroPlusPath(urlPath: string): boolean {
-      if (!urlPath || typeof urlPath !== 'string') return false;
+      if (!urlPath || typeof urlPath !== "string") return false;
 
       let path = urlPath;
-      const qIdx = path.indexOf('?');
+      const qIdx = path.indexOf("?");
       if (qIdx !== -1) path = path.slice(0, qIdx);
-      const hIdx = path.indexOf('#');
+      const hIdx = path.indexOf("#");
       if (hIdx !== -1) path = path.slice(0, hIdx);
 
       let normalized: string;
@@ -285,7 +285,7 @@ describe('Step 51 — Origin Forwarding', () => {
       }
 
       for (const p of pathsToCheck) {
-        if (p === '/_zp' || p.startsWith('/_zp/')) {
+        if (p === "/_zp" || p.startsWith("/_zp/")) {
           return true;
         }
       }
@@ -293,63 +293,63 @@ describe('Step 51 — Origin Forwarding', () => {
       return false;
     }
 
-    it('should block unknown /_zp/ paths', () => {
-      expect(isReservedZeroPlusPath('/_zp/unknown')).toBe(true);
-      expect(isReservedZeroPlusPath('/_zp/admin')).toBe(true);
-      expect(isReservedZeroPlusPath('/_zp/test/nested')).toBe(true);
+    it("should block unknown /_zp/ paths", () => {
+      expect(isReservedZeroPlusPath("/_zp/unknown")).toBe(true);
+      expect(isReservedZeroPlusPath("/_zp/admin")).toBe(true);
+      expect(isReservedZeroPlusPath("/_zp/test/nested")).toBe(true);
     });
 
-    it('should not block ordinary paths', () => {
-      expect(isReservedZeroPlusPath('/page')).toBe(false);
-      expect(isReservedZeroPlusPath('/api/data')).toBe(false);
-      expect(isReservedZeroPlusPath('/ordinary_zp')).toBe(false);
+    it("should not block ordinary paths", () => {
+      expect(isReservedZeroPlusPath("/page")).toBe(false);
+      expect(isReservedZeroPlusPath("/api/data")).toBe(false);
+      expect(isReservedZeroPlusPath("/ordinary_zp")).toBe(false);
     });
 
-    it('should handle query strings', () => {
-      expect(isReservedZeroPlusPath('/_zp/test?query=1')).toBe(true);
-      expect(isReservedZeroPlusPath('/page?zp=test')).toBe(false);
+    it("should handle query strings", () => {
+      expect(isReservedZeroPlusPath("/_zp/test?query=1")).toBe(true);
+      expect(isReservedZeroPlusPath("/page?zp=test")).toBe(false);
     });
 
-    it('should handle fragments', () => {
-      expect(isReservedZeroPlusPath('/_zp/test#anchor')).toBe(true);
-      expect(isReservedZeroPlusPath('/page#_zp')).toBe(false);
+    it("should handle fragments", () => {
+      expect(isReservedZeroPlusPath("/_zp/test#anchor")).toBe(true);
+      expect(isReservedZeroPlusPath("/page#_zp")).toBe(false);
     });
 
-    it('should handle URL encoding', () => {
-      expect(isReservedZeroPlusPath('/%5F%7A%70/test')).toBe(true); // /_zp/
-      expect(isReservedZeroPlusPath('/%5f%7a%70/test')).toBe(true); // lowercase
+    it("should handle URL encoding", () => {
+      expect(isReservedZeroPlusPath("/%5F%7A%70/test")).toBe(true); // /_zp/
+      expect(isReservedZeroPlusPath("/%5f%7a%70/test")).toBe(true); // lowercase
     });
 
-    it('should handle double encoding attempts', () => {
-      expect(isReservedZeroPlusPath('/%255F%257A%2570/')).toBe(false); // %2F becomes / only
+    it("should handle double encoding attempts", () => {
+      expect(isReservedZeroPlusPath("/%255F%257A%2570/")).toBe(false); // %2F becomes / only
       // But the raw path check should still catch malformed attempts
     });
 
-    it('should handle malformed encoding gracefully', () => {
+    it("should handle malformed encoding gracefully", () => {
       // After decodeURIComponent fails, check raw path - still catches /_zp prefix
-      expect(isReservedZeroPlusPath('/_zp/test%')).toBe(true);
-      expect(isReservedZeroPlusPath('/_zp')).toBe(true);
+      expect(isReservedZeroPlusPath("/_zp/test%")).toBe(true);
+      expect(isReservedZeroPlusPath("/_zp")).toBe(true);
     });
 
-    it('should not block paths that just contain _zp', () => {
-      expect(isReservedZeroPlusPath('/_zpfoo')).toBe(false); // No slash after
-      expect(isReservedZeroPlusPath('/prefix_zp')).toBe(false);
-      expect(isReservedZeroPlusPath('/page/_zp_data')).toBe(false);
+    it("should not block paths that just contain _zp", () => {
+      expect(isReservedZeroPlusPath("/_zpfoo")).toBe(false); // No slash after
+      expect(isReservedZeroPlusPath("/prefix_zp")).toBe(false);
+      expect(isReservedZeroPlusPath("/page/_zp_data")).toBe(false);
     });
 
-    it('should block exact /_zp', () => {
-      expect(isReservedZeroPlusPath('/_zp')).toBe(true);
+    it("should block exact /_zp", () => {
+      expect(isReservedZeroPlusPath("/_zp")).toBe(true);
     });
   });
 
-  describe('Complete forwarding workflow', () => {
-    it('should strip tracking before forwarding', () => {
+  describe("Complete forwarding workflow", () => {
+    it("should strip tracking before forwarding", () => {
       // Simulate the workflow: request arrives with tracking cookie
       const incomingHeaders: StrippableHeaders = {
-        host: 'example.com',
-        'user-agent': 'Mozilla/5.0',
+        host: "example.com",
+        "user-agent": "Mozilla/5.0",
         cookie: `session=user123; ${BEHAVIOR_COOKIE_NAME}=tracking_payload; preferences=dark`,
-        [BEHAVIOR_HEADER_NAME]: 'tracking-id-value',
+        [BEHAVIOR_HEADER_NAME]: "tracking-id-value",
       };
 
       // Step 51: Apply stripping
@@ -358,28 +358,28 @@ describe('Step 51 — Origin Forwarding', () => {
       // Verify tracking material removed
       expect(stripResult.hadTrackingCookie).toBe(true);
       expect(stripResult.removedTrackingHeader).toBe(true);
-      
+
       // Verify ordinary data preserved
       const outgoingHeaders = stripResult.headers;
-      expect(outgoingHeaders.cookie).toContain('session=user123');
-      expect(outgoingHeaders.cookie).toContain('preferences=dark');
+      expect(outgoingHeaders.cookie).toContain("session=user123");
+      expect(outgoingHeaders.cookie).toContain("preferences=dark");
       expect(outgoingHeaders.cookie).not.toContain(BEHAVIOR_COOKIE_NAME);
       expect(outgoingHeaders[BEHAVIOR_HEADER_NAME]).toBeUndefined();
-      expect(outgoingHeaders['user-agent']).toBe('Mozilla/5.0');
-      expect(outgoingHeaders.host).toBe('example.com');
+      expect(outgoingHeaders["user-agent"]).toBe("Mozilla/5.0");
+      expect(outgoingHeaders.host).toBe("example.com");
     });
 
-    it('should handle request with no tracking data', () => {
+    it("should handle request with no tracking data", () => {
       const headers: StrippableHeaders = {
-        host: 'example.com',
-        cookie: 'session=user123',
+        host: "example.com",
+        cookie: "session=user123",
       };
 
       const result = stripBehaviorTrackingFromHeaders(headers);
 
       expect(result.hadTrackingCookie).toBe(false);
       expect(result.removedTrackingHeader).toBe(false);
-      expect(result.headers.cookie).toBe('session=user123');
+      expect(result.headers.cookie).toBe("session=user123");
     });
   });
 });

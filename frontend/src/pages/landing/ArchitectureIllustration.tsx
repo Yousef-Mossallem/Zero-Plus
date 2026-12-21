@@ -8,7 +8,11 @@
 
 export function ArchitectureBefore() {
   return (
-    <div dir="ltr" className="relative w-full select-none overflow-hidden rounded-2xl border border-rose-500/20 bg-[#0D1013]/80 p-5 shadow-xl" aria-hidden="true">
+    <div
+      dir="ltr"
+      className="relative w-full select-none overflow-hidden rounded-2xl border border-rose-500/20 bg-[#0D1013]/80 p-5 shadow-xl"
+      aria-hidden="true"
+    >
       <div className="mb-4 flex items-center justify-between border-b border-rose-500/15 pb-3">
         <div className="flex items-center gap-2">
           <span className="flex h-2.5 w-2.5 rounded-full bg-rose-500" />
@@ -30,47 +34,125 @@ export function ArchitectureBefore() {
 
         {/* Attack Ingress Node */}
         <g transform="translate(50, 70)">
-          <circle r="24" fill="rgba(217,101,112,0.12)" stroke="rgba(217,101,112,0.4)" strokeWidth="1.5" />
+          <circle
+            r="24"
+            fill="rgba(217,101,112,0.12)"
+            stroke="rgba(217,101,112,0.4)"
+            strokeWidth="1.5"
+          />
           <circle r="12" fill="rgba(217,101,112,0.2)" />
-          <text y="3" textAnchor="middle" fill="#F2A69D" fontSize="9" fontWeight="bold" fontFamily="monospace">
+          <text
+            y="3"
+            textAnchor="middle"
+            fill="#F2A69D"
+            fontSize="9"
+            fontWeight="bold"
+            fontFamily="monospace"
+          >
             BOTNET
           </text>
-          <text y="36" textAnchor="middle" fill="rgba(217,101,112,0.7)" fontSize="7.5" fontFamily="monospace">
+          <text
+            y="36"
+            textAnchor="middle"
+            fill="rgba(217,101,112,0.7)"
+            fontSize="7.5"
+            fontFamily="monospace"
+          >
             Unfiltered Flood
           </text>
         </g>
 
         {/* Aggressive Red Attack Vectors Slamming Direct into Server */}
-        {['M 74 60 L 420 68', 'M 74 70 L 420 70', 'M 74 80 L 420 72'].map((d, i) => (
-          <path key={i} d={d} stroke="rgba(217,101,112,0.5)" strokeWidth="2.5" strokeDasharray="6 6" />
-        ))}
+        {["M 74 60 L 420 68", "M 74 70 L 420 70", "M 74 80 L 420 72"].map(
+          (d, i) => (
+            <path
+              key={i}
+              d={d}
+              stroke="rgba(217,101,112,0.5)"
+              strokeWidth="2.5"
+              strokeDasharray="6 6"
+            />
+          ),
+        )}
 
         {/* Animated Rapid Attack Packets */}
         {/* Overloaded Origin Server Node */}
         <g transform="translate(460, 70)">
           {/* Overheat warning pulse */}
-          <circle r="32" fill="none" stroke="rgba(217,101,112,0.4)" strokeWidth="1.5" />
+          <circle
+            r="32"
+            fill="none"
+            stroke="rgba(217,101,112,0.4)"
+            strokeWidth="1.5"
+          />
 
-          <rect x="-24" y="-20" width="48" height="40" rx="6" fill="rgba(217,101,112,0.2)" stroke="#F28B82" strokeWidth="2" />
-          <line x1="-16" y1="-8" x2="16" y2="-8" stroke="#F2A69D" strokeWidth="1.5" />
-          <line x1="-16" y1="2" x2="16" y2="2" stroke="#F2A69D" strokeWidth="1.5" />
-          <line x1="-16" y1="12" x2="16" y2="12" stroke="#F2A69D" strokeWidth="1.5" />
+          <rect
+            x="-24"
+            y="-20"
+            width="48"
+            height="40"
+            rx="6"
+            fill="rgba(217,101,112,0.2)"
+            stroke="#F28B82"
+            strokeWidth="2"
+          />
+          <line
+            x1="-16"
+            y1="-8"
+            x2="16"
+            y2="-8"
+            stroke="#F2A69D"
+            strokeWidth="1.5"
+          />
+          <line
+            x1="-16"
+            y1="2"
+            x2="16"
+            y2="2"
+            stroke="#F2A69D"
+            strokeWidth="1.5"
+          />
+          <line
+            x1="-16"
+            y1="12"
+            x2="16"
+            y2="12"
+            stroke="#F2A69D"
+            strokeWidth="1.5"
+          />
 
-          <text y="-28" textAnchor="middle" fill="#F28B82" fontSize="9" fontWeight="bold" fontFamily="monospace">
+          <text
+            y="-28"
+            textAnchor="middle"
+            fill="#F28B82"
+            fontSize="9"
+            fontWeight="bold"
+            fontFamily="monospace"
+          >
             CPU: 99.8% (CRASH)
           </text>
-          <text y="34" textAnchor="middle" fill="rgba(217,101,112,0.8)" fontSize="8" fontFamily="monospace">
+          <text
+            y="34"
+            textAnchor="middle"
+            fill="rgba(217,101,112,0.8)"
+            fontSize="8"
+            fontFamily="monospace"
+          >
             Latency &gt; 4,800ms
           </text>
         </g>
       </svg>
     </div>
-  )
+  );
 }
 
 export function ArchitectureAfter() {
   return (
-    <div dir="ltr" className="relative w-full select-none overflow-hidden rounded-2xl border border-cyan-500/30 bg-[#0D1013]/80 p-5 shadow-xl shadow-cyan-500/5" aria-hidden="true">
+    <div
+      dir="ltr"
+      className="relative w-full select-none overflow-hidden rounded-2xl border border-cyan-500/30 bg-[#0D1013]/80 p-5 shadow-xl shadow-cyan-500/5"
+      aria-hidden="true"
+    >
       <div className="mb-4 flex items-center justify-between border-b border-cyan-500/20 pb-3">
         <div className="flex items-center gap-2">
           <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
@@ -92,20 +174,48 @@ export function ArchitectureAfter() {
 
         {/* Ingress Internet Traffic (Mixed) */}
         <g transform="translate(45, 70)">
-          <circle r="24" fill="rgba(14,116,144,0.1)" stroke="rgba(14,116,144,0.3)" strokeWidth="1.5" />
-          <text y="-4" textAnchor="middle" fill="#E8EAED" fontSize="8.5" fontWeight="bold" fontFamily="monospace">
+          <circle
+            r="24"
+            fill="rgba(14,116,144,0.1)"
+            stroke="rgba(14,116,144,0.3)"
+            strokeWidth="1.5"
+          />
+          <text
+            y="-4"
+            textAnchor="middle"
+            fill="#E8EAED"
+            fontSize="8.5"
+            fontWeight="bold"
+            fontFamily="monospace"
+          >
             INTERNET
           </text>
-          <text y="10" textAnchor="middle" fill="rgba(148,163,184,0.7)" fontSize="7" fontFamily="monospace">
+          <text
+            y="10"
+            textAnchor="middle"
+            fill="rgba(148,163,184,0.7)"
+            fontSize="7"
+            fontFamily="monospace"
+          >
             Global Ingress
           </text>
         </g>
 
         {/* Threat Vector (Red) intercepted at Zero-Plus */}
-        <path d="M 70 50 L 230 65" stroke="rgba(217,101,112,0.4)" strokeWidth="2" strokeDasharray="4 6" />
+        <path
+          d="M 70 50 L 230 65"
+          stroke="rgba(217,101,112,0.4)"
+          strokeWidth="2"
+          strokeDasharray="4 6"
+        />
 
         {/* Clean Vector (Cyan) flowing in */}
-        <path d="M 70 90 L 230 75" stroke="rgba(14,116,144,0.5)" strokeWidth="2" strokeDasharray="5 7" />
+        <path
+          d="M 70 90 L 230 75"
+          stroke="rgba(14,116,144,0.5)"
+          strokeWidth="2"
+          strokeDasharray="5 7"
+        />
 
         {/* Traveling packets before shield */}
         {/* ========================================================= */}
@@ -113,13 +223,42 @@ export function ArchitectureAfter() {
         {/* ========================================================= */}
         <g transform="translate(270, 70)">
           {/* Orbital Shield Ring */}
-          <circle r="36" fill="rgba(6,10,24,0.95)" stroke="rgba(14,116,144,0.6)" strokeWidth="2" />
-          <circle r="30" fill="none" stroke="rgba(14,116,144,0.3)" strokeWidth="1" strokeDasharray="3 5" />
-          <circle r="18" fill="rgba(14,116,144,0.12)" stroke="rgba(14,116,144,0.4)" strokeWidth="1" />
-          <text y="3" textAnchor="middle" fill="#3FC1D1" fontSize="8" fontWeight="bold" fontFamily="monospace">
+          <circle
+            r="36"
+            fill="rgba(6,10,24,0.95)"
+            stroke="rgba(14,116,144,0.6)"
+            strokeWidth="2"
+          />
+          <circle
+            r="30"
+            fill="none"
+            stroke="rgba(14,116,144,0.3)"
+            strokeWidth="1"
+            strokeDasharray="3 5"
+          />
+          <circle
+            r="18"
+            fill="rgba(14,116,144,0.12)"
+            stroke="rgba(14,116,144,0.4)"
+            strokeWidth="1"
+          />
+          <text
+            y="3"
+            textAnchor="middle"
+            fill="#3FC1D1"
+            fontSize="8"
+            fontWeight="bold"
+            fontFamily="monospace"
+          >
             ZP NODE
           </text>
-          <text y="46" textAnchor="middle" fill="rgba(148,163,184,0.7)" fontSize="7" fontFamily="monospace">
+          <text
+            y="46"
+            textAnchor="middle"
+            fill="rgba(148,163,184,0.7)"
+            fontSize="7"
+            fontFamily="monospace"
+          >
             Scrubbing Mesh
           </text>
         </g>
@@ -129,20 +268,61 @@ export function ArchitectureAfter() {
         {/* ========================================================= */}
         <g transform="translate(480, 70)">
           {/* Calm green breathing halo */}
-          <circle r="26" fill="rgba(6,78,59,0.3)" stroke="rgba(14,116,144,0.5)" strokeWidth="1.5" />
-          <rect x="-18" y="-15" width="36" height="30" rx="5" fill="rgba(6,10,24,0.9)" stroke="#0E7490" strokeWidth="1.5" />
-          <line x1="-11" y1="-6" x2="11" y2="-6" stroke="rgba(14,116,144,0.6)" strokeWidth="1.5" />
-          <line x1="-11" y1="1" x2="11" y2="1" stroke="rgba(14,116,144,0.4)" strokeWidth="1.5" />
+          <circle
+            r="26"
+            fill="rgba(6,78,59,0.3)"
+            stroke="rgba(14,116,144,0.5)"
+            strokeWidth="1.5"
+          />
+          <rect
+            x="-18"
+            y="-15"
+            width="36"
+            height="30"
+            rx="5"
+            fill="rgba(6,10,24,0.9)"
+            stroke="#0E7490"
+            strokeWidth="1.5"
+          />
+          <line
+            x1="-11"
+            y1="-6"
+            x2="11"
+            y2="-6"
+            stroke="rgba(14,116,144,0.6)"
+            strokeWidth="1.5"
+          />
+          <line
+            x1="-11"
+            y1="1"
+            x2="11"
+            y2="1"
+            stroke="rgba(14,116,144,0.4)"
+            strokeWidth="1.5"
+          />
           <circle cx="8" cy="8" r="1.6" fill="#0E7490" />
 
-          <text y="-24" textAnchor="middle" fill="#0E7490" fontSize="8.5" fontWeight="bold" fontFamily="monospace">
+          <text
+            y="-24"
+            textAnchor="middle"
+            fill="#0E7490"
+            fontSize="8.5"
+            fontWeight="bold"
+            fontFamily="monospace"
+          >
             CPU: 12% (PRISTINE)
           </text>
-          <text y="30" textAnchor="middle" fill="rgba(148,163,184,0.8)" fontSize="7.5" fontFamily="monospace">
+          <text
+            y="30"
+            textAnchor="middle"
+            fill="rgba(148,163,184,0.8)"
+            fontSize="7.5"
+            fontFamily="monospace"
+          >
             Zero Dropped Packets
           </text>
         </g>
       </svg>
     </div>
-  )
+  );
 }

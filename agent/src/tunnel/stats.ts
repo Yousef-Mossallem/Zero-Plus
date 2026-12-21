@@ -38,9 +38,9 @@
  * ==================================================================
  */
 
-import { execFile } from 'child_process'
-import { readFile } from 'fs/promises'
-import { promisify } from 'util'
+import { execFile } from "child_process";
+import { readFile } from "fs/promises";
+import { promisify } from "util";
 import {
   DEFAULT_MAX_HANDSHAKE_AGE_SEC,
   DEFAULT_WG_INTERFACE,
@@ -51,51 +51,51 @@ import {
   type TunnelStatsOptions,
   type TunnelStatsSource,
   type TunnelStatus,
-} from './types.js'
+} from "./types.js";
 
-const execFileAsync = promisify(execFile)
+const execFileAsync = promisify(execFile);
 
 // ------------------------------------------------------------------
 // ثوابت
 // ------------------------------------------------------------------
 
 /** مهلة تنفيذ `wg show ... dump` */
-const WG_SHOW_TIMEOUT_MS = 4_000
+const WG_SHOW_TIMEOUT_MS = 4_000;
 
 /** كاش قصير جداً — يمنع تكرار exec لو اتنادت الدالة أكتر من مرة في نفس اللحظة */
-const RESULT_CACHE_TTL_MS = 2_000
+const RESULT_CACHE_TTL_MS = 2_000;
 
 /** لو `wg` مش متاح (ENOENT) ما نحاولش تاني قبل مرور الوقت ده */
-const NOT_INSTALLED_BACKOFF_MS = 5 * 60_000
+const NOT_INSTALLED_BACKOFF_MS = 5 * 60_000;
 
 /** لو اتردّ الإذن (permission denied) ما نحاولش تاني قبل مرور الوقت ده */
-const PERMISSION_DENIED_BACKOFF_MS = 60_000
+const PERMISSION_DENIED_BACKOFF_MS = 60_000;
 
 /** IFF_UP = bit 0 في /sys/class/net/<iface>/flags (راجع include/uapi/linux/if.h) */
-const IFF_UP = 0x1
+const IFF_UP = 0x1;
 
 // ------------------------------------------------------------------
 // أدوات صغيرة مشتركة (نفس أسلوب باقي الملفات في المشروع)
 // ------------------------------------------------------------------
 
 function errMsg(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
+  return e instanceof Error ? e.message : String(e);
 }
 
 function nowIso(): string {
-  return new Date().toISOString()
+  return new Date().toISOString();
 }
 
 /** اسم واجهة يصلح يتلزق في مسار /sys من غير ما يطلع برّه المجلد (نفس net.ts) */
 function isSafeIfaceName(name: string): boolean {
-  return /^[A-Za-z0-9._:-]{1,64}$/.test(name)
+  return /^[A-Za-z0-9._:-]{1,64}$/.test(name);
 }
 
 async function tryRead(path: string): Promise<string | null> {
   try {
-    return await readFile(path, 'utf8')
+    return await readFile(path, "utf8");
   } catch {
-    return null
+    return null;
   }
 }
 
@@ -104,57 +104,61 @@ function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
     const timer = setTimeout(
       () => reject(new Error(`${label} timed out after ${ms}ms`)),
       ms,
-    )
+    );
     p.then(
       (v) => {
-        clearTimeout(timer)
-        resolve(v)
+        clearTimeout(timer);
+        resolve(v);
       },
       (e) => {
-        clearTimeout(timer)
-        reject(e)
+        clearTimeout(timer);
+        reject(e);
       },
-    )
-  })
+    );
+  });
 }
 
 /** رقم صحيح غير سالب من نص، أو null */
 function toNonNegInt(raw: string | undefined): number | null {
-  if (raw === undefined) return null
-  const n = Number(raw.trim())
-  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null
+  if (raw === undefined) return null;
+  const n = Number(raw.trim());
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
 }
 
 // ------------------------------------------------------------------
 // تصنيف أخطاء exec إلى TunnelErrorCode
 // ------------------------------------------------------------------
 
-type ExecFailure = { code: TunnelErrorCode; message: string }
+type ExecFailure = { code: TunnelErrorCode; message: string };
 
 function classifyExecError(e: unknown): ExecFailure {
-  const err = e as NodeJS.ErrnoException & { stderr?: unknown; code?: unknown }
-  const stderr = typeof err.stderr === 'string' ? err.stderr : ''
-  const message = errMsg(e)
-  const combined = `${message} ${stderr}`.toLowerCase()
+  const err = e as NodeJS.ErrnoException & { stderr?: unknown; code?: unknown };
+  const stderr = typeof err.stderr === "string" ? err.stderr : "";
+  const message = errMsg(e);
+  const combined = `${message} ${stderr}`.toLowerCase();
 
-  if (err.code === 'ENOENT') {
-    return { code: 'WG_NOT_INSTALLED', message: 'wg binary not found in PATH' }
+  if (err.code === "ENOENT") {
+    return { code: "WG_NOT_INSTALLED", message: "wg binary not found in PATH" };
   }
   if (/timed out/i.test(message)) {
-    return { code: 'TIMEOUT', message }
+    return { code: "TIMEOUT", message };
+  }
+  if (/unable to find device|no such device|does not exist/.test(combined)) {
+    return {
+      code: "INTERFACE_MISSING",
+      message: message || stderr || "interface missing",
+    };
   }
   if (
-    /unable to find device|no such device|does not exist/.test(combined)
-  ) {
-    return { code: 'INTERFACE_MISSING', message: message || stderr || 'interface missing' }
-  }
-  if (
-    err.code === 'EACCES' ||
+    err.code === "EACCES" ||
     /operation not permitted|permission denied/.test(combined)
   ) {
-    return { code: 'PERMISSION_DENIED', message: message || stderr || 'permission denied' }
+    return {
+      code: "PERMISSION_DENIED",
+      message: message || stderr || "permission denied",
+    };
   }
-  return { code: 'COMMAND_FAILED', message: stderr.trim() || message }
+  return { code: "COMMAND_FAILED", message: stderr.trim() || message };
 }
 
 // ------------------------------------------------------------------
@@ -163,16 +167,16 @@ function classifyExecError(e: unknown): ExecFailure {
 
 async function execWgDump(iface: string): Promise<string> {
   const { stdout } = await withTimeout(
-    execFileAsync('wg', ['show', iface, 'dump'], {
+    execFileAsync("wg", ["show", iface, "dump"], {
       timeout: WG_SHOW_TIMEOUT_MS,
       windowsHide: true,
       maxBuffer: 1024 * 1024,
-      env: { ...process.env, LC_ALL: 'C' },
+      env: { ...process.env, LC_ALL: "C" },
     }),
     WG_SHOW_TIMEOUT_MS,
-    'wg show dump',
-  )
-  return stdout
+    "wg show dump",
+  );
+  return stdout;
 }
 
 /**
@@ -182,17 +186,17 @@ async function execWgDump(iface: string): Promise<string> {
 export async function listWgInterfaces(): Promise<string[]> {
   try {
     const { stdout } = await withTimeout(
-      execFileAsync('wg', ['show', 'interfaces'], {
+      execFileAsync("wg", ["show", "interfaces"], {
         timeout: WG_SHOW_TIMEOUT_MS,
         windowsHide: true,
-        env: { ...process.env, LC_ALL: 'C' },
+        env: { ...process.env, LC_ALL: "C" },
       }),
       WG_SHOW_TIMEOUT_MS,
-      'wg show interfaces',
-    )
-    return stdout.trim().split(/\s+/).filter(Boolean)
+      "wg show interfaces",
+    );
+    return stdout.trim().split(/\s+/).filter(Boolean);
   } catch {
-    return []
+    return [];
   }
 }
 
@@ -202,10 +206,10 @@ export async function listWgInterfaces(): Promise<string[]> {
 
 type ParsedDump = {
   /** اسم الواجهة كما طلبناه (dump ما بيرجّعوش) */
-  interfaceName: string
-  listenPort: number | null
-  peers: TunnelPeerInfo[]
-}
+  interfaceName: string;
+  listenPort: number | null;
+  peers: TunnelPeerInfo[];
+};
 
 /**
  * شكل `wg show <iface> dump` (مفصول Tab):
@@ -220,21 +224,22 @@ type ParsedDump = {
  */
 function parseWgDump(text: string, at: string): ParsedDump {
   const lines = text
-    .split('\n')
+    .split("\n")
     .map((l) => l.trim())
-    .filter((l) => l.length > 0)
+    .filter((l) => l.length > 0);
 
   if (lines.length === 0) {
-    throw new TunnelError('PARSE_FAILED', 'wg show dump returned empty output')
+    throw new TunnelError("PARSE_FAILED", "wg show dump returned empty output");
   }
 
-  const ifaceFields = lines[0].split('\t')
-  const listenPort = ifaceFields.length >= 3 ? toNonNegInt(ifaceFields[2]) : null
+  const ifaceFields = lines[0].split("\t");
+  const listenPort =
+    ifaceFields.length >= 3 ? toNonNegInt(ifaceFields[2]) : null;
 
-  const peers: TunnelPeerInfo[] = []
+  const peers: TunnelPeerInfo[] = [];
   for (const line of lines.slice(1)) {
-    const f = line.split('\t')
-    if (f.length < 8) continue // سطر غير متوقَّع — نتجاهله بدل ما نكسر القراءة كلها
+    const f = line.split("\t");
+    if (f.length < 8) continue; // سطر غير متوقَّع — نتجاهله بدل ما نكسر القراءة كلها
 
     const [
       publicKey,
@@ -245,25 +250,27 @@ function parseWgDump(text: string, at: string): ParsedDump {
       rxRaw,
       txRaw,
       keepaliveRaw,
-    ] = f
+    ] = f;
 
-    const endpoint = endpointRaw && endpointRaw !== '(none)' ? endpointRaw : null
-    const allowedIps = allowedIpsRaw && allowedIpsRaw !== '(none)' ? allowedIpsRaw : null
+    const endpoint =
+      endpointRaw && endpointRaw !== "(none)" ? endpointRaw : null;
+    const allowedIps =
+      allowedIpsRaw && allowedIpsRaw !== "(none)" ? allowedIpsRaw : null;
 
-    const handshakeEpoch = Number(handshakeRaw)
-    let lastHandshakeAt: Date | null = null
-    let lastHandshakeAgeSec: number | null = null
+    const handshakeEpoch = Number(handshakeRaw);
+    let lastHandshakeAt: Date | null = null;
+    let lastHandshakeAgeSec: number | null = null;
     if (Number.isFinite(handshakeEpoch) && handshakeEpoch > 0) {
-      lastHandshakeAt = new Date(handshakeEpoch * 1000)
-      const ageMs = Date.parse(at) - lastHandshakeAt.getTime()
-      lastHandshakeAgeSec = Math.max(0, Math.round(ageMs / 1000))
+      lastHandshakeAt = new Date(handshakeEpoch * 1000);
+      const ageMs = Date.parse(at) - lastHandshakeAt.getTime();
+      lastHandshakeAgeSec = Math.max(0, Math.round(ageMs / 1000));
     }
 
     const persistentKeepaliveSec =
-      keepaliveRaw === 'off' ? null : toNonNegInt(keepaliveRaw)
+      keepaliveRaw === "off" ? null : toNonNegInt(keepaliveRaw);
 
     peers.push({
-      publicKey: publicKey && publicKey !== '(none)' ? publicKey : null,
+      publicKey: publicKey && publicKey !== "(none)" ? publicKey : null,
       endpoint,
       allowedIps,
       lastHandshakeAt,
@@ -271,10 +278,10 @@ function parseWgDump(text: string, at: string): ParsedDump {
       rxBytes: toNonNegInt(rxRaw),
       txBytes: toNonNegInt(txRaw),
       persistentKeepaliveSec,
-    })
+    });
   }
 
-  return { interfaceName: '', listenPort, peers }
+  return { interfaceName: "", listenPort, peers };
 }
 
 // ------------------------------------------------------------------
@@ -286,18 +293,18 @@ function parseWgDump(text: string, at: string): ParsedDump {
  * الملف مش موجود — يبقى الواجهة أصلاً مش موجودة أو صلاحيات ناقصة).
  */
 async function sysfsIfaceUp(iface: string): Promise<boolean | null> {
-  if (process.platform !== 'linux') return null
-  const text = await tryRead(`/sys/class/net/${iface}/flags`)
-  if (text === null) return null
-  const flags = Number.parseInt(text.trim(), 16)
-  if (!Number.isFinite(flags)) return null
-  return (flags & IFF_UP) === IFF_UP
+  if (process.platform !== "linux") return null;
+  const text = await tryRead(`/sys/class/net/${iface}/flags`);
+  if (text === null) return null;
+  const flags = Number.parseInt(text.trim(), 16);
+  if (!Number.isFinite(flags)) return null;
+  return (flags & IFF_UP) === IFF_UP;
 }
 
 async function sysfsIfaceExists(iface: string): Promise<boolean | null> {
-  if (process.platform !== 'linux') return null
-  const text = await tryRead(`/sys/class/net/${iface}/operstate`)
-  return text === null ? false : true
+  if (process.platform !== "linux") return null;
+  const text = await tryRead(`/sys/class/net/${iface}/operstate`);
+  return text === null ? false : true;
 }
 
 // ------------------------------------------------------------------
@@ -306,18 +313,19 @@ async function sysfsIfaceExists(iface: string): Promise<boolean | null> {
 
 /** "10.0.0.2/32,fd00::2/128" → "10.0.0.2" (أول عنوان، من غير الـ CIDR) */
 function firstAllowedIpAddress(allowedIps: string | null): string | null {
-  if (!allowedIps) return null
-  const first = allowedIps.split(',')[0]?.trim()
-  if (!first) return null
-  const [addr] = first.split('/')
-  return addr || null
+  if (!allowedIps) return null;
+  const first = allowedIps.split(",")[0]?.trim();
+  if (!first) return null;
+  const [addr] = first.split("/");
+  return addr || null;
 }
 
 /** "203.0.113.5:51820" → "203.0.113.5" (يدعم [IPv6]:port كمان) */
 function endpointHost(endpoint: string | null): string | null {
-  if (!endpoint) return null
-  const m = /^\[([^\]]+)]:\d+$/.exec(endpoint) ?? /^([^:]+):\d+$/.exec(endpoint)
-  return m ? m[1] : endpoint
+  if (!endpoint) return null;
+  const m =
+    /^\[([^\]]+)]:\d+$/.exec(endpoint) ?? /^([^:]+):\d+$/.exec(endpoint);
+  return m ? m[1] : endpoint;
 }
 
 // ------------------------------------------------------------------
@@ -326,30 +334,33 @@ function endpointHost(endpoint: string | null): string | null {
 
 /** لو فيه أكتر من peer (غير معتاد للـ Agent)، الأحدث handshake هو الأساسي */
 function choosePrimaryPeer(peers: TunnelPeerInfo[]): TunnelPeerInfo | null {
-  if (peers.length === 0) return null
-  if (peers.length === 1) return peers[0]
+  if (peers.length === 0) return null;
+  if (peers.length === 1) return peers[0];
   return peers.reduce((best, p) => {
-    const bestAge = best.lastHandshakeAgeSec
-    const curAge = p.lastHandshakeAgeSec
-    if (curAge === null) return best
-    if (bestAge === null) return p
-    return curAge < bestAge ? p : best
-  }, peers[0])
+    const bestAge = best.lastHandshakeAgeSec;
+    const curAge = p.lastHandshakeAgeSec;
+    if (curAge === null) return best;
+    if (bestAge === null) return p;
+    return curAge < bestAge ? p : best;
+  }, peers[0]);
 }
 
-function sumBytes(peers: TunnelPeerInfo[], key: 'rxBytes' | 'txBytes'): number | null {
-  let total = 0
-  let any = false
+function sumBytes(
+  peers: TunnelPeerInfo[],
+  key: "rxBytes" | "txBytes",
+): number | null {
+  let total = 0;
+  let any = false;
   for (const p of peers) {
-    const v = p[key]
-    if (v === null) continue
-    any = true
-    total += v
+    const v = p[key];
+    if (v === null) continue;
+    any = true;
+    total += v;
   }
-  return any ? total : null
+  return any ? total : null;
 }
 
-type HealthResult = { healthy: boolean; detail: string }
+type HealthResult = { healthy: boolean; detail: string };
 
 function evaluateHealth(
   ifaceUp: boolean,
@@ -359,26 +370,29 @@ function evaluateHealth(
   allowUpWithoutHandshake: boolean,
 ): HealthResult {
   if (!ifaceUp) {
-    return { healthy: false, detail: 'interface is not up' }
+    return { healthy: false, detail: "interface is not up" };
   }
   if (peers.length === 0) {
-    return { healthy: false, detail: 'interface up — no peers configured' }
+    return { healthy: false, detail: "interface up — no peers configured" };
   }
   if (!primary || primary.lastHandshakeAgeSec === null) {
     return allowUpWithoutHandshake
-      ? { healthy: true, detail: 'interface up — handshake not established yet (allowed)' }
-      : { healthy: false, detail: 'interface up — no handshake yet' }
+      ? {
+          healthy: true,
+          detail: "interface up — handshake not established yet (allowed)",
+        }
+      : { healthy: false, detail: "interface up — no handshake yet" };
   }
   if (primary.lastHandshakeAgeSec <= maxAgeSec) {
     return {
       healthy: true,
       detail: `handshake ${primary.lastHandshakeAgeSec}s ago (≤ ${maxAgeSec}s threshold)`,
-    }
+    };
   }
   return {
     healthy: false,
     detail: `stale handshake: ${primary.lastHandshakeAgeSec}s ago (> ${maxAgeSec}s threshold)`,
-  }
+  };
 }
 
 // ------------------------------------------------------------------
@@ -387,12 +401,12 @@ function evaluateHealth(
 
 /** خط أساس بيانات للرجوع إليها لو wg show فشل تمامًا ومفيش بديل أفضل */
 export type NetFallback = {
-  interfaceName: string | null
-  rxBytes: number | null
-  txBytes: number | null
-  operUp?: boolean | null
-  peerIp?: string | null
-}
+  interfaceName: string | null;
+  rxBytes: number | null;
+  txBytes: number | null;
+  operUp?: boolean | null;
+  peerIp?: string | null;
+};
 
 function unavailableStatus(
   iface: string,
@@ -401,8 +415,12 @@ function unavailableStatus(
   fallback?: NetFallback,
 ): TunnelStatus {
   if (fallback) {
-    const base = tunnelStatusFromNetCounters(fallback)
-    return { ...base, tunnelInterface: iface, detail: `${detail} — ${base.detail}` }
+    const base = tunnelStatusFromNetCounters(fallback);
+    return {
+      ...base,
+      tunnelInterface: iface,
+      detail: `${detail} — ${base.detail}`,
+    };
   }
   return {
     tunnelUp: false,
@@ -417,36 +435,36 @@ function unavailableStatus(
     peers: [],
     source,
     collectedAt: nowIso(),
-  }
+  };
 }
 
 // ------------------------------------------------------------------
 // كاش قصير + Overlap Guard لكل واجهة (نفس روح collector.ts)
 // ------------------------------------------------------------------
 
-type CacheEntry = { ts: number; status: TunnelStatus }
+type CacheEntry = { ts: number; status: TunnelStatus };
 
-const resultCache = new Map<string, CacheEntry>()
-const inflightByIface = new Map<string, Promise<TunnelStatus>>()
+const resultCache = new Map<string, CacheEntry>();
+const inflightByIface = new Map<string, Promise<TunnelStatus>>();
 
-let notInstalledUntil = 0
-let permissionDeniedUntil = 0
+let notInstalledUntil = 0;
+let permissionDeniedUntil = 0;
 
 function cacheKey(iface: string, opts: TunnelStatsOptions): string {
-  return `${iface}|${opts.maxHandshakeAgeSec ?? ''}|${opts.allowUpWithoutHandshake ? 1 : 0}`
+  return `${iface}|${opts.maxHandshakeAgeSec ?? ""}|${opts.allowUpWithoutHandshake ? 1 : 0}`;
 }
 
 /** يمسح كل الكاش/الـ backoff الداخلي — مفيد للاختبار أو بعد إعادة تشغيل النفق يدويًا */
 export function resetTunnelStatsState(): void {
-  resultCache.clear()
-  inflightByIface.clear()
-  notInstalledUntil = 0
-  permissionDeniedUntil = 0
+  resultCache.clear();
+  inflightByIface.clear();
+  notInstalledUntil = 0;
+  permissionDeniedUntil = 0;
 }
 
 /** يمسح كاش النتائج بس (بيحتفظ بـ backoff التثبيت/الصلاحيات) */
 export function clearTunnelStatsCache(): void {
-  resultCache.clear()
+  resultCache.clear();
 }
 
 // ------------------------------------------------------------------
@@ -459,113 +477,137 @@ async function readTunnelStatsOnce(
   fallback?: NetFallback,
 ): Promise<TunnelStatus> {
   const maxAgeSec =
-    options.maxHandshakeAgeSec !== undefined && Number.isFinite(options.maxHandshakeAgeSec)
+    options.maxHandshakeAgeSec !== undefined &&
+    Number.isFinite(options.maxHandshakeAgeSec)
       ? Math.max(1, Math.round(options.maxHandshakeAgeSec))
-      : DEFAULT_MAX_HANDSHAKE_AGE_SEC
-  const allowUpWithoutHandshake = options.allowUpWithoutHandshake === true
+      : DEFAULT_MAX_HANDSHAKE_AGE_SEC;
+  const allowUpWithoutHandshake = options.allowUpWithoutHandshake === true;
 
   if (!isSafeIfaceName(iface)) {
-    return unavailableStatus(iface, 'unknown', `invalid interface name "${iface}"`, fallback)
+    return unavailableStatus(
+      iface,
+      "unknown",
+      `invalid interface name "${iface}"`,
+      fallback,
+    );
   }
 
-  const now = Date.now()
+  const now = Date.now();
 
   // ---- backoff: wg مش مثبّت ----
   if (now < notInstalledUntil) {
     return unavailableStatus(
       iface,
-      'unknown',
-      'wg command not installed (cached result — retry later)',
+      "unknown",
+      "wg command not installed (cached result — retry later)",
       fallback,
-    )
+    );
   }
   // ---- backoff: اتردّ الإذن قبل كده ----
   if (now < permissionDeniedUntil) {
     return unavailableStatus(
       iface,
-      'unknown',
-      'wg show permission denied (cached result — retry later)',
+      "unknown",
+      "wg show permission denied (cached result — retry later)",
       fallback,
-    )
+    );
   }
 
-  let dumpText: string
+  let dumpText: string;
   try {
-    dumpText = await execWgDump(iface)
+    dumpText = await execWgDump(iface);
   } catch (e) {
-    const fail = classifyExecError(e)
+    const fail = classifyExecError(e);
 
-    if (fail.code === 'WG_NOT_INSTALLED') {
-      notInstalledUntil = now + NOT_INSTALLED_BACKOFF_MS
-      return unavailableStatus(iface, 'unknown', 'wg binary not found in PATH', fallback)
-    }
-    if (fail.code === 'PERMISSION_DENIED') {
-      permissionDeniedUntil = now + PERMISSION_DENIED_BACKOFF_MS
+    if (fail.code === "WG_NOT_INSTALLED") {
+      notInstalledUntil = now + NOT_INSTALLED_BACKOFF_MS;
       return unavailableStatus(
         iface,
-        'unknown',
+        "unknown",
+        "wg binary not found in PATH",
+        fallback,
+      );
+    }
+    if (fail.code === "PERMISSION_DENIED") {
+      permissionDeniedUntil = now + PERMISSION_DENIED_BACKOFF_MS;
+      return unavailableStatus(
+        iface,
+        "unknown",
         `permission denied reading wg state (${fail.message})`,
         fallback,
-      )
+      );
     }
-    if (fail.code === 'INTERFACE_MISSING') {
+    if (fail.code === "INTERFACE_MISSING") {
       // حالة طبيعية (النفق لسه ما اتفتحش) — مفيش backoff، نجرّب تاني فورًا النبضة الجاية
       return unavailableStatus(
         iface,
-        'wg_show',
+        "wg_show",
         `tunnel interface "${iface}" does not exist yet`,
-      )
+      );
     }
-    if (fail.code === 'TIMEOUT') {
-      return unavailableStatus(iface, 'unknown', `wg show timed out: ${fail.message}`, fallback)
+    if (fail.code === "TIMEOUT") {
+      return unavailableStatus(
+        iface,
+        "unknown",
+        `wg show timed out: ${fail.message}`,
+        fallback,
+      );
     }
-    return unavailableStatus(iface, 'unknown', `wg show failed: ${fail.message}`, fallback)
+    return unavailableStatus(
+      iface,
+      "unknown",
+      `wg show failed: ${fail.message}`,
+      fallback,
+    );
   }
 
-  const at = nowIso()
-  let parsed: ParsedDump
+  const at = nowIso();
+  let parsed: ParsedDump;
   try {
-    parsed = parseWgDump(dumpText, at)
+    parsed = parseWgDump(dumpText, at);
   } catch (e) {
     return unavailableStatus(
       iface,
-      'unknown',
+      "unknown",
       `failed to parse wg show output: ${errMsg(e)}`,
       fallback,
-    )
+    );
   }
 
   // wg show نجح ⇒ الكيرنل عارف الواجهة. حالة IFF_UP الحقيقية من sysfs لو متاحة،
   // وإلا نثق إن نجاح الأمر نفسه معناه إنها شغّالة (مفيش طريقة أدق على منصات تانية).
-  const flagsUp = await sysfsIfaceUp(iface)
-  const ifaceUp = flagsUp ?? true
+  const flagsUp = await sysfsIfaceUp(iface);
+  const ifaceUp = flagsUp ?? true;
 
-  const primary = choosePrimaryPeer(parsed.peers)
+  const primary = choosePrimaryPeer(parsed.peers);
   const { healthy, detail } = evaluateHealth(
     ifaceUp,
     parsed.peers,
     primary,
     maxAgeSec,
     allowUpWithoutHandshake,
-  )
+  );
 
   const peerIp =
-    firstAllowedIpAddress(primary?.allowedIps ?? null) ?? endpointHost(primary?.endpoint ?? null)
+    firstAllowedIpAddress(primary?.allowedIps ?? null) ??
+    endpointHost(primary?.endpoint ?? null);
 
   return {
     tunnelUp: ifaceUp,
     tunnelInterface: iface,
     tunnelPeerIp: peerIp,
     lastHandshakeAgeSec: primary?.lastHandshakeAgeSec ?? null,
-    lastHandshakeAt: primary?.lastHandshakeAt ? primary.lastHandshakeAt.toISOString() : null,
-    tunnelRxBytes: sumBytes(parsed.peers, 'rxBytes'),
-    tunnelTxBytes: sumBytes(parsed.peers, 'txBytes'),
+    lastHandshakeAt: primary?.lastHandshakeAt
+      ? primary.lastHandshakeAt.toISOString()
+      : null,
+    tunnelRxBytes: sumBytes(parsed.peers, "rxBytes"),
+    tunnelTxBytes: sumBytes(parsed.peers, "txBytes"),
     healthy,
     detail,
     peers: parsed.peers,
-    source: 'wg_show',
+    source: "wg_show",
     collectedAt: at,
-  }
+  };
 }
 
 // ------------------------------------------------------------------
@@ -589,26 +631,26 @@ export async function readTunnelStats(
   options: TunnelStatsOptions = {},
   fallback?: NetFallback,
 ): Promise<TunnelStatus> {
-  const iface = options.interfaceName?.trim() || DEFAULT_WG_INTERFACE
-  const key = cacheKey(iface, options)
+  const iface = options.interfaceName?.trim() || DEFAULT_WG_INTERFACE;
+  const key = cacheKey(iface, options);
 
-  const cached = resultCache.get(key)
+  const cached = resultCache.get(key);
   if (cached && Date.now() - cached.ts < RESULT_CACHE_TTL_MS) {
-    return cached.status
+    return cached.status;
   }
 
-  const existing = inflightByIface.get(key)
-  if (existing) return existing
+  const existing = inflightByIface.get(key);
+  if (existing) return existing;
 
   const run = readTunnelStatsOnce(iface, options, fallback).then((status) => {
-    resultCache.set(key, { ts: Date.now(), status })
-    return status
-  })
-  inflightByIface.set(key, run)
+    resultCache.set(key, { ts: Date.now(), status });
+    return status;
+  });
+  inflightByIface.set(key, run);
   try {
-    return await run
+    return await run;
   } finally {
-    if (inflightByIface.get(key) === run) inflightByIface.delete(key)
+    if (inflightByIface.get(key) === run) inflightByIface.delete(key);
   }
 }
 
@@ -620,88 +662,111 @@ export async function readTunnelStats(
 export async function readTunnelStatsOrThrow(
   options: TunnelStatsOptions = {},
 ): Promise<TunnelStatus> {
-  const iface = options.interfaceName?.trim() || DEFAULT_WG_INTERFACE
+  const iface = options.interfaceName?.trim() || DEFAULT_WG_INTERFACE;
   if (!isSafeIfaceName(iface)) {
-    throw new TunnelError('CONFIG_MISSING', `invalid interface name "${iface}"`)
+    throw new TunnelError(
+      "CONFIG_MISSING",
+      `invalid interface name "${iface}"`,
+    );
   }
-  const now = Date.now()
+  const now = Date.now();
   if (now < notInstalledUntil) {
-    throw new TunnelError('WG_NOT_INSTALLED', 'wg binary not found in PATH (cached)')
+    throw new TunnelError(
+      "WG_NOT_INSTALLED",
+      "wg binary not found in PATH (cached)",
+    );
   }
   if (now < permissionDeniedUntil) {
-    throw new TunnelError('PERMISSION_DENIED', 'wg show permission denied (cached)')
+    throw new TunnelError(
+      "PERMISSION_DENIED",
+      "wg show permission denied (cached)",
+    );
   }
 
-  let dumpText: string
+  let dumpText: string;
   try {
-    dumpText = await execWgDump(iface)
+    dumpText = await execWgDump(iface);
   } catch (e) {
-    const fail = classifyExecError(e)
-    if (fail.code === 'WG_NOT_INSTALLED') notInstalledUntil = now + NOT_INSTALLED_BACKOFF_MS
-    if (fail.code === 'PERMISSION_DENIED') permissionDeniedUntil = now + PERMISSION_DENIED_BACKOFF_MS
-    throw new TunnelError(fail.code, fail.message, errMsg(e))
+    const fail = classifyExecError(e);
+    if (fail.code === "WG_NOT_INSTALLED")
+      notInstalledUntil = now + NOT_INSTALLED_BACKOFF_MS;
+    if (fail.code === "PERMISSION_DENIED")
+      permissionDeniedUntil = now + PERMISSION_DENIED_BACKOFF_MS;
+    throw new TunnelError(fail.code, fail.message, errMsg(e));
   }
 
-  const at = nowIso()
-  let parsed: ParsedDump
+  const at = nowIso();
+  let parsed: ParsedDump;
   try {
-    parsed = parseWgDump(dumpText, at)
+    parsed = parseWgDump(dumpText, at);
   } catch (e) {
-    if (e instanceof TunnelError) throw e
-    throw new TunnelError('PARSE_FAILED', `failed to parse wg show output: ${errMsg(e)}`)
+    if (e instanceof TunnelError) throw e;
+    throw new TunnelError(
+      "PARSE_FAILED",
+      `failed to parse wg show output: ${errMsg(e)}`,
+    );
   }
 
   const maxAgeSec =
-    options.maxHandshakeAgeSec !== undefined && Number.isFinite(options.maxHandshakeAgeSec)
+    options.maxHandshakeAgeSec !== undefined &&
+    Number.isFinite(options.maxHandshakeAgeSec)
       ? Math.max(1, Math.round(options.maxHandshakeAgeSec))
-      : DEFAULT_MAX_HANDSHAKE_AGE_SEC
-  const flagsUp = await sysfsIfaceUp(iface)
-  const ifaceUp = flagsUp ?? true
-  const primary = choosePrimaryPeer(parsed.peers)
+      : DEFAULT_MAX_HANDSHAKE_AGE_SEC;
+  const flagsUp = await sysfsIfaceUp(iface);
+  const ifaceUp = flagsUp ?? true;
+  const primary = choosePrimaryPeer(parsed.peers);
   const { healthy, detail } = evaluateHealth(
     ifaceUp,
     parsed.peers,
     primary,
     maxAgeSec,
     options.allowUpWithoutHandshake === true,
-  )
+  );
   const peerIp =
-    firstAllowedIpAddress(primary?.allowedIps ?? null) ?? endpointHost(primary?.endpoint ?? null)
+    firstAllowedIpAddress(primary?.allowedIps ?? null) ??
+    endpointHost(primary?.endpoint ?? null);
 
   return {
     tunnelUp: ifaceUp,
     tunnelInterface: iface,
     tunnelPeerIp: peerIp,
     lastHandshakeAgeSec: primary?.lastHandshakeAgeSec ?? null,
-    lastHandshakeAt: primary?.lastHandshakeAt ? primary.lastHandshakeAt.toISOString() : null,
-    tunnelRxBytes: sumBytes(parsed.peers, 'rxBytes'),
-    tunnelTxBytes: sumBytes(parsed.peers, 'txBytes'),
+    lastHandshakeAt: primary?.lastHandshakeAt
+      ? primary.lastHandshakeAt.toISOString()
+      : null,
+    tunnelRxBytes: sumBytes(parsed.peers, "rxBytes"),
+    tunnelTxBytes: sumBytes(parsed.peers, "txBytes"),
     healthy,
     detail,
     peers: parsed.peers,
-    source: 'wg_show',
+    source: "wg_show",
     collectedAt: at,
-  }
+  };
 }
 
 /**
  * تأكيد سريع إن النفق healthy، وإلا رمي TunnelError بسبب واضح.
  * مفيد في نقاط تفتيش manager.ts (health check endpoint مثلاً).
  */
-export async function assertTunnelHealthy(options: TunnelStatsOptions = {}): Promise<TunnelStatus> {
-  const status = await readTunnelStatsOrThrow(options)
+export async function assertTunnelHealthy(
+  options: TunnelStatsOptions = {},
+): Promise<TunnelStatus> {
+  const status = await readTunnelStatsOrThrow(options);
   if (!status.healthy) {
-    throw new TunnelError('COMMAND_FAILED', status.detail ?? 'tunnel is not healthy')
+    throw new TunnelError(
+      "COMMAND_FAILED",
+      status.detail ?? "tunnel is not healthy",
+    );
   }
-  return status
+  return status;
 }
 
 /** هل الواجهة موجودة فعلاً في النظام الآن (بدون استنتاج من wg)؟ Linux فقط — غيره null */
 export async function tunnelInterfaceExists(
   interfaceName: string = DEFAULT_WG_INTERFACE,
 ): Promise<boolean | null> {
-  if (!isSafeIfaceName(interfaceName)) return null
-  return sysfsIfaceExists(interfaceName)
+  if (!isSafeIfaceName(interfaceName)) return null;
+  return sysfsIfaceExists(interfaceName);
 }
 
 // ------------------------------------------------------------------
@@ -709,34 +774,35 @@ export async function tunnelInterfaceExists(
 // ------------------------------------------------------------------
 
 function shortKey(k: string | null): string {
-  if (!k) return '?'
-  return k.length > 10 ? `${k.slice(0, 6)}…${k.slice(-4)}` : k
+  if (!k) return "?";
+  return k.length > 10 ? `${k.slice(0, 6)}…${k.slice(-4)}` : k;
 }
 
 /** سطر ملخّص لـ peer واحد */
 export function peerSummary(p: TunnelPeerInfo): string {
-  const age = p.lastHandshakeAgeSec === null ? 'never' : `${p.lastHandshakeAgeSec}s ago`
+  const age =
+    p.lastHandshakeAgeSec === null ? "never" : `${p.lastHandshakeAgeSec}s ago`;
   return (
     `peer=${shortKey(p.publicKey)}` +
-    ` endpoint=${p.endpoint ?? '?'}` +
-    ` allowed=${p.allowedIps ?? '?'}` +
+    ` endpoint=${p.endpoint ?? "?"}` +
+    ` allowed=${p.allowedIps ?? "?"}` +
     ` handshake=${age}` +
-    ` rx=${p.rxBytes ?? '?'} tx=${p.txBytes ?? '?'}` +
-    (p.persistentKeepaliveSec ? ` keepalive=${p.persistentKeepaliveSec}s` : '')
-  )
+    ` rx=${p.rxBytes ?? "?"} tx=${p.txBytes ?? "?"}` +
+    (p.persistentKeepaliveSec ? ` keepalive=${p.persistentKeepaliveSec}s` : "")
+  );
 }
 
 /** سطر ملخّص للـ log */
 export function tunnelSummary(s: TunnelStatus): string {
   const head =
-    `Tunnel[${s.tunnelInterface ?? '?'}]: ` +
-    `${s.tunnelUp ? 'UP' : 'DOWN'} ` +
-    `${s.healthy ? 'healthy' : 'unhealthy'}` +
-    ` (${s.detail ?? '-'})` +
-    ` rx=${s.tunnelRxBytes ?? '?'} tx=${s.tunnelTxBytes ?? '?'}` +
-    ` [${s.source}]`
-  if (s.peers.length === 0) return head
-  return `${head}\n  ${s.peers.map(peerSummary).join('\n  ')}`
+    `Tunnel[${s.tunnelInterface ?? "?"}]: ` +
+    `${s.tunnelUp ? "UP" : "DOWN"} ` +
+    `${s.healthy ? "healthy" : "unhealthy"}` +
+    ` (${s.detail ?? "-"})` +
+    ` rx=${s.tunnelRxBytes ?? "?"} tx=${s.tunnelTxBytes ?? "?"}` +
+    ` [${s.source}]`;
+  if (s.peers.length === 0) return head;
+  return `${head}\n  ${s.peers.map(peerSummary).join("\n  ")}`;
 }
 
 /** دوال داخلية متاحة للاختبار فقط */
@@ -748,7 +814,7 @@ export const _internal = {
   firstAllowedIpAddress,
   endpointHost,
   sysfsIfaceUp,
-}
+};
 
 export default {
   readTunnelStats,
@@ -760,4 +826,4 @@ export default {
   clearTunnelStatsCache,
   tunnelSummary,
   peerSummary,
-}
+};

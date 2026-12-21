@@ -20,6 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import Settings, get_settings
+from app.models.behavior_lifecycle import MIN_REAL_SAMPLES_FOR_READY
 from app.persistence.redis_client import ProvisioningStatus, get_redis
 
 logger = logging.getLogger("zero-plus-ai.admin")
@@ -77,6 +78,46 @@ class RetrainResponse(BaseModel):
     org_id: str
     status: str
     message: str
+
+
+class BehaviorStatusResponse(BaseModel):
+    org_id: str
+    training_status: str
+    rollout_mode: str
+    n_samples: int
+    evaluated: bool
+    evaluation_passed: bool
+    evaluation_metrics: Optional[Dict[str, Any]] = None
+    model_ready: bool
+    model_version: str
+    pending_samples: int = 0
+    # Threshold actually enforced by the training worker for this deployment.
+    # Exposed so callers can confirm sample eligibility without duplicating
+    # (and drifting from) the AI-side constant.
+    min_samples: int = MIN_REAL_SAMPLES_FOR_READY
+    last_trained_at: Optional[float] = None
+    training_error: Optional[str] = None
+
+
+class BehaviorRolloutRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    mode: str = Field(..., pattern="^(disabled|shadow|active)$")
+
+
+class BehaviorRolloutResponse(BaseModel):
+    org_id: str
+    rollout_mode: str
+    success: bool
+    reason: Optional[str] = None
+    message: str
+
+
+class BehaviorTrainResponse(BaseModel):
+    org_id: str
+    status: str
+    message: str
+    outcome: Optional[Dict[str, Any]] = None
 
 
 # =============================================================================
@@ -475,4 +516,166 @@ async def retrain_org(
     raise HTTPException(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         detail="Retraining cannot be accepted at this time",
+    )
+
+
+# =============================================================================
+# Behavior model lifecycle endpoints
+# =============================================================================
+
+def _behavior_model_artifact_ready(org_id: str) -> bool:
+    try:
+        from app.models.base_model import ModelKind
+        from app.persistence.model_store import get_model_store
+
+        store = get_model_store()
+        return store.model_path(org_id, ModelKind.BEHAVIOR).exists()
+    except Exception:
+        return False
+
+
+@router.get(
+    "/behavior/{org_id}/status",
+    response_model=BehaviorStatusResponse,
+    summary="Behavior model lifecycle status for one organization",
+)
+async def behavior_status(
+    org_id: str,
+    _auth: None = Depends(_verify_admin_key),
+) -> BehaviorStatusResponse:
+    org_id = _validate_org_id(org_id)
+    try:
+        from app.models.behavior_lifecycle import BehaviorLifecycleManager
+        from app.training.behavior_collector import pending_behavior_samples
+        from app.training.behavior_worker import get_behavior_worker
+
+        redis = get_redis()
+        manager = BehaviorLifecycleManager(redis)
+        state = manager.get_state(org_id)
+        pending = pending_behavior_samples(redis, org_id)
+        # Report the threshold the worker actually enforces, not a copy of the
+        # constant, so an operator raising the setting sees it here too.
+        worker = get_behavior_worker()
+        min_samples = (
+            int(worker.min_samples) if worker is not None else MIN_REAL_SAMPLES_FOR_READY
+        )
+    except Exception as exc:
+        logger.warning("Behavior status failed org=%s: %s", org_id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Behavior lifecycle state unavailable",
+        )
+    return BehaviorStatusResponse(
+        org_id=org_id,
+        training_status=state.training_status.value,
+        rollout_mode=state.rollout_mode.value,
+        n_samples=state.n_samples,
+        evaluated=state.evaluated,
+        evaluation_passed=state.evaluation_passed,
+        evaluation_metrics=state.evaluation_metrics,
+        model_ready=_behavior_model_artifact_ready(org_id),
+        model_version=state.model_version,
+        pending_samples=pending,
+        min_samples=min_samples,
+        last_trained_at=state.last_trained_at,
+        training_error=state.training_error,
+    )
+
+
+@router.post(
+    "/behavior/{org_id}/rollout",
+    response_model=BehaviorRolloutResponse,
+    summary="Change behavior model rollout mode (disabled | shadow | active)",
+)
+async def behavior_rollout(
+    org_id: str,
+    body: BehaviorRolloutRequest,
+    _auth: None = Depends(_verify_admin_key),
+) -> BehaviorRolloutResponse:
+    org_id = _validate_org_id(org_id)
+    mode = body.mode.strip().lower()
+    try:
+        from app.models.behavior_lifecycle import BehaviorLifecycleManager
+
+        manager = BehaviorLifecycleManager(get_redis())
+    except Exception as exc:
+        logger.warning("Behavior rollout init failed org=%s: %s", org_id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Behavior lifecycle state unavailable",
+        )
+
+    if mode == "disabled":
+        manager.disable(org_id)
+        state = manager.get_state(org_id)
+        return BehaviorRolloutResponse(
+            org_id=org_id,
+            rollout_mode=state.rollout_mode.value,
+            success=True,
+            message="Behavior model disabled",
+        )
+    if mode == "shadow":
+        manager.set_shadow(org_id)
+        state = manager.get_state(org_id)
+        return BehaviorRolloutResponse(
+            org_id=org_id,
+            rollout_mode=state.rollout_mode.value,
+            success=True,
+            message="Behavior model set to SHADOW (score exposed, decision unchanged)",
+        )
+
+    success, reason = manager.activate(org_id)
+    state = manager.get_state(org_id)
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Behavior model cannot be activated: {reason}",
+        )
+    return BehaviorRolloutResponse(
+        org_id=org_id,
+        rollout_mode=state.rollout_mode.value,
+        success=True,
+        reason=None,
+        message="Behavior model activated",
+    )
+
+
+@router.post(
+    "/behavior/{org_id}/train",
+    response_model=BehaviorTrainResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Run behavior training once from buffered clean observations",
+)
+async def behavior_train(
+    org_id: str,
+    _auth: None = Depends(_verify_admin_key),
+) -> BehaviorTrainResponse:
+    org_id = _validate_org_id(org_id)
+    try:
+        from starlette.concurrency import run_in_threadpool
+        from app.training.behavior_worker import get_behavior_worker
+
+        worker = get_behavior_worker()
+        if worker is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Behavior training worker is not running",
+            )
+        outcomes = await run_in_threadpool(worker.run_once, [org_id])
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Manual behavior training failed org=%s: %s", org_id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Behavior training failed to run",
+        )
+
+    outcome = outcomes[0] if outcomes else None
+    action = (outcome or {}).get("action", "skipped")
+    return BehaviorTrainResponse(
+        org_id=org_id,
+        status=action,
+        message=f"Behavior training cycle finished: {action}",
+        outcome=outcome,
     )

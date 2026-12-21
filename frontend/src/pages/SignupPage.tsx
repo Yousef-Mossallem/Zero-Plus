@@ -16,52 +16,52 @@ import {
   Shield,
   User,
   Zap,
-} from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+} from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
-import type { RegisterStartRequest } from '../services/authService'
-import { useAuthStore } from '../store/authStore'
-import { ZeroLogo } from '../components/ZeroLogo'
-import GeminiAura from './landing/GeminiAura'
+import type { RegisterStartRequest } from "../services/authService";
+import { useAuthStore } from "../store/authStore";
+import { ZeroLogo } from "../components/ZeroLogo";
+import GeminiAura from "./landing/GeminiAura";
 
 // ==================================================================
 // Types
 // ==================================================================
 
 interface FormErrors {
-  organizationName?: string
-  fullName?: string
-  email?: string
+  organizationName?: string;
+  fullName?: string;
+  email?: string;
 }
 
-type SizeProfile = 'small' | 'medium' | 'large'
+type SizeProfile = "small" | "medium" | "large";
 
 // ==================================================================
 // Component
 // ==================================================================
 
 export default function SignupPage() {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
-  const signup = useAuthStore((s) => s.signup)
-  const status = useAuthStore((s) => s.status)
-  const error = useAuthStore((s) => s.error)
-  const clearError = useAuthStore((s) => s.clearError)
-  const isAuthenticated = useAuthStore((s) => s.status === 'authenticated')
+  const signup = useAuthStore((s) => s.signup);
+  const status = useAuthStore((s) => s.status);
+  const error = useAuthStore((s) => s.error);
+  const clearError = useAuthStore((s) => s.clearError);
+  const isAuthenticated = useAuthStore((s) => s.status === "authenticated");
 
   const [form, setForm] = useState({
-    organizationName: '',
-    fullName: '',
-    email: '',
-    sizeProfile: 'medium' as SizeProfile,
-  })
+    organizationName: "",
+    fullName: "",
+    email: "",
+    sizeProfile: "medium" as SizeProfile,
+  });
 
-  const [formErrors, setFormErrors] = useState<FormErrors>({})
-  const [touched, setTouched] = useState<Record<string, boolean>>({})
-  const [webAuthnSupported, setWebAuthnSupported] = useState(true)
+  const [formErrors, setFormErrors] = useState<FormErrors>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [webAuthnSupported, setWebAuthnSupported] = useState(true);
 
-  const isLoading = status === 'loading'
+  const isLoading = status === "loading";
 
   // ------------------------------------------------------------------
   // هل المتصفح يدعم WebAuthn؟
@@ -69,76 +69,80 @@ export default function SignupPage() {
 
   useEffect(() => {
     const ok =
-      typeof window !== 'undefined' &&
+      typeof window !== "undefined" &&
       !!window.PublicKeyCredential &&
-      typeof window.PublicKeyCredential === 'function'
-    setWebAuthnSupported(ok)
-  }, [])
+      typeof window.PublicKeyCredential === "function";
+    setWebAuthnSupported(ok);
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/dashboard', { replace: true })
+      navigate("/dashboard", { replace: true });
     }
-  }, [isAuthenticated, navigate])
+  }, [isAuthenticated, navigate]);
 
   useEffect(() => {
-    return () => clearError()
-  }, [clearError])
+    return () => clearError();
+  }, [clearError]);
 
   // ------------------------------------------------------------------
   // Form helpers
   // ------------------------------------------------------------------
 
   const handleChange = (field: keyof typeof form, value: string) => {
-    setForm((prev) => ({ ...prev, [field]: value }))
+    setForm((prev) => ({ ...prev, [field]: value }));
     if (formErrors[field as keyof FormErrors]) {
-      setFormErrors((prev) => ({ ...prev, [field]: undefined }))
+      setFormErrors((prev) => ({ ...prev, [field]: undefined }));
     }
-    if (error) clearError()
-  }
+    if (error) clearError();
+  };
 
   const handleBlur = (field: string) => {
-    setTouched((prev) => ({ ...prev, [field]: true }))
-  }
+    setTouched((prev) => ({ ...prev, [field]: true }));
+  };
 
   const validate = (): boolean => {
-    const errors: FormErrors = {}
+    const errors: FormErrors = {};
 
-    if (!form.organizationName.trim() || form.organizationName.trim().length < 2) {
-      errors.organizationName = 'Organization name must be at least 2 characters'
+    if (
+      !form.organizationName.trim() ||
+      form.organizationName.trim().length < 2
+    ) {
+      errors.organizationName =
+        "Organization name must be at least 2 characters";
     }
 
     if (!form.fullName.trim() || form.fullName.trim().length < 2) {
-      errors.fullName = 'Full name must be at least 2 characters'
+      errors.fullName = "Full name must be at least 2 characters";
     }
 
     if (!form.email.trim()) {
-      errors.email = 'Email is required'
+      errors.email = "Email is required";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      errors.email = 'Invalid email format'
+      errors.email = "Invalid email format";
     }
 
-    setFormErrors(errors)
-    return Object.keys(errors).length === 0
-  }
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
 
   // ------------------------------------------------------------------
   // Submit → Store يعمل: register/start → بصمة → register/finish
   // ------------------------------------------------------------------
 
   const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
 
     setTouched({
       organizationName: true,
       fullName: true,
       email: true,
-    })
+    });
 
-    if (!validate()) return
+    if (!validate()) return;
 
     if (!webAuthnSupported) {
-      return
+      return;
     }
 
     const payload: RegisterStartRequest = {
@@ -146,14 +150,14 @@ export default function SignupPage() {
       fullName: form.fullName.trim(),
       email: form.email.trim().toLowerCase(),
       sizeProfile: form.sizeProfile,
-    }
+    };
 
-    const result = await signup(payload)
+    const result = await signup(payload);
 
     if (result.success) {
-      navigate('/dashboard', { replace: true })
+      navigate("/dashboard", { replace: true });
     }
-  }
+  };
 
   // ------------------------------------------------------------------
   // UI
@@ -171,7 +175,7 @@ export default function SignupPage() {
             linear-gradient(rgba(14, 116, 144, 0.10) 1px, transparent 1px),
             linear-gradient(90deg, rgba(14, 116, 144, 0.10) 1px, transparent 1px)
           `,
-          backgroundSize: '64px 64px',
+          backgroundSize: "64px 64px",
         }}
       />
       <div className="pointer-events-none absolute -left-40 top-1/4 h-105 w-105 rounded-full bg-cyan-500/10 blur-[120px]" />
@@ -208,17 +212,17 @@ export default function SignupPage() {
               <p className="text-base leading-relaxed text-slate-400">
                 Zero Plus stands between the internet and your servers.
                 Intelligent detection, silent challenges, and real-time
-                visibility — sign up with your fingerprint or face. No
-                password stored on our servers.
+                visibility — sign up with your fingerprint or face. No password
+                stored on our servers.
               </p>
             </div>
 
             <div className="flex flex-wrap gap-3">
               {[
-                { icon: Activity, label: 'Real-time Detection' },
-                { icon: Fingerprint, label: 'Passkey Auth' },
-                { icon: LockKeyhole, label: 'Silent JS Challenge' },
-                { icon: Shield, label: 'Adaptive Risk Engine' },
+                { icon: Activity, label: "Real-time Detection" },
+                { icon: Fingerprint, label: "Passkey Auth" },
+                { icon: LockKeyhole, label: "Silent JS Challenge" },
+                { icon: Shield, label: "Adaptive Risk Engine" },
               ].map(({ icon: Icon, label }) => (
                 <div
                   key={label}
@@ -254,8 +258,8 @@ export default function SignupPage() {
                   Create your account
                 </h2>
                 <p className="text-sm text-slate-400">
-                  After you submit, your device will ask for fingerprint or
-                  Face ID. We only store a public key — never your biometrics.
+                  After you submit, your device will ask for fingerprint or Face
+                  ID. We only store a public key — never your biometrics.
                 </p>
               </div>
 
@@ -288,9 +292,9 @@ export default function SignupPage() {
                       type="text"
                       value={form.organizationName}
                       onChange={(e) =>
-                        handleChange('organizationName', e.target.value)
+                        handleChange("organizationName", e.target.value)
                       }
-                      onBlur={() => handleBlur('organizationName')}
+                      onBlur={() => handleBlur("organizationName")}
                       placeholder="Acme Security"
                       disabled={isLoading}
                       className={`
@@ -300,9 +304,10 @@ export default function SignupPage() {
                         focus:border-cyan-500/50 focus:bg-white/5 focus:ring-2 focus:ring-cyan-500/20
                         disabled:opacity-50
                         ${
-                          touched.organizationName && formErrors.organizationName
-                            ? 'border-rose-500/50'
-                            : 'border-white/10 hover:border-white/20'
+                          touched.organizationName &&
+                          formErrors.organizationName
+                            ? "border-rose-500/50"
+                            : "border-white/10 hover:border-white/20"
                         }
                       `}
                     />
@@ -324,8 +329,8 @@ export default function SignupPage() {
                     <input
                       type="text"
                       value={form.fullName}
-                      onChange={(e) => handleChange('fullName', e.target.value)}
-                      onBlur={() => handleBlur('fullName')}
+                      onChange={(e) => handleChange("fullName", e.target.value)}
+                      onBlur={() => handleBlur("fullName")}
                       placeholder="John Doe"
                       disabled={isLoading}
                       className={`
@@ -336,14 +341,16 @@ export default function SignupPage() {
                         disabled:opacity-50
                         ${
                           touched.fullName && formErrors.fullName
-                            ? 'border-rose-500/50'
-                            : 'border-white/10 hover:border-white/20'
+                            ? "border-rose-500/50"
+                            : "border-white/10 hover:border-white/20"
                         }
                       `}
                     />
                   </div>
                   {touched.fullName && formErrors.fullName && (
-                    <p className="text-xs text-rose-400">{formErrors.fullName}</p>
+                    <p className="text-xs text-rose-400">
+                      {formErrors.fullName}
+                    </p>
                   )}
                 </div>
 
@@ -357,8 +364,8 @@ export default function SignupPage() {
                     <input
                       type="email"
                       value={form.email}
-                      onChange={(e) => handleChange('email', e.target.value)}
-                      onBlur={() => handleBlur('email')}
+                      onChange={(e) => handleChange("email", e.target.value)}
+                      onBlur={() => handleBlur("email")}
                       placeholder="you@company.com"
                       disabled={isLoading}
                       autoComplete="email"
@@ -370,8 +377,8 @@ export default function SignupPage() {
                         disabled:opacity-50
                         ${
                           touched.email && formErrors.email
-                            ? 'border-rose-500/50'
-                            : 'border-white/10 hover:border-white/20'
+                            ? "border-rose-500/50"
+                            : "border-white/10 hover:border-white/20"
                         }
                       `}
                     />
@@ -389,22 +396,22 @@ export default function SignupPage() {
                   <div className="grid grid-cols-3 gap-2">
                     {(
                       [
-                        { id: 'small', label: 'Small' },
-                        { id: 'medium', label: 'Medium' },
-                        { id: 'large', label: 'Large' },
+                        { id: "small", label: "Small" },
+                        { id: "medium", label: "Medium" },
+                        { id: "large", label: "Large" },
                       ] as const
                     ).map((opt) => (
                       <button
                         key={opt.id}
                         type="button"
                         disabled={isLoading}
-                        onClick={() => handleChange('sizeProfile', opt.id)}
+                        onClick={() => handleChange("sizeProfile", opt.id)}
                         className={`
                           rounded-xl border px-3 py-2.5 text-sm font-medium transition-all
                           ${
                             form.sizeProfile === opt.id
-                              ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-300'
-                              : 'border-white/10 bg-white/3 text-slate-400 hover:border-white/20'
+                              ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-300"
+                              : "border-white/10 bg-white/3 text-slate-400 hover:border-white/20"
                           }
                         `}
                       >
@@ -423,7 +430,9 @@ export default function SignupPage() {
                     <Fingerprint className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 text-sm text-slate-300">
-                    <p className="font-medium text-cyan-200">Passkey required</p>
+                    <p className="font-medium text-cyan-200">
+                      Passkey required
+                    </p>
                     <p className="text-xs text-slate-500">
                       Next step: fingerprint, Face ID, or Windows Hello on this
                       device.
@@ -462,7 +471,7 @@ export default function SignupPage() {
               </form>
 
               <p className="mt-8 text-center text-sm text-slate-500">
-                Already have an account?{' '}
+                Already have an account?{" "}
                 <Link
                   to="/login"
                   className="font-medium text-cyan-400 transition hover:text-cyan-300"
@@ -473,11 +482,12 @@ export default function SignupPage() {
             </div>
 
             <p className="mt-6 text-center text-[11px] text-slate-600">
-              Public key only on our servers • Biometrics never leave your device
+              Public key only on our servers • Biometrics never leave your
+              device
             </p>
           </div>
         </div>
       </div>
     </div>
-  )
+  );
 }

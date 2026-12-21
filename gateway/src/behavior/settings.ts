@@ -14,7 +14,7 @@
 //   - Does NOT introduce a second policy cache or network calls.
 // ==================================================================
 
-import type { BehaviorPolicySettings } from '../types/index.js';
+import type { BehaviorPolicySettings } from "../types/index.js";
 
 export const BEHAVIOR_MIN_RETENTION_DAYS = 1;
 export const BEHAVIOR_MAX_RETENTION_DAYS = 365;
@@ -48,7 +48,7 @@ export const DEFAULT_BEHAVIOR_SETTINGS: BehaviorSettings = Object.freeze({
 
 function isValidRetentionDays(value: unknown): value is number {
   return (
-    typeof value === 'number' &&
+    typeof value === "number" &&
     Number.isInteger(value) &&
     value >= BEHAVIOR_MIN_RETENTION_DAYS &&
     value <= BEHAVIOR_MAX_RETENTION_DAYS
@@ -57,7 +57,7 @@ function isValidRetentionDays(value: unknown): value is number {
 
 function isValidSamplingPercentage(value: unknown): value is number {
   return (
-    typeof value === 'number' &&
+    typeof value === "number" &&
     Number.isFinite(value) &&
     value >= BEHAVIOR_MIN_SAMPLE_RATE &&
     value <= BEHAVIOR_MAX_SAMPLE_RATE
@@ -83,7 +83,7 @@ function normalizeExcludedPaths(value: unknown): {
 
   for (let i = 0; i < scanLimit; i++) {
     const entry: unknown = value[i];
-    if (typeof entry !== 'string') {
+    if (typeof entry !== "string") {
       usedFallback = true;
       continue;
     }
@@ -122,7 +122,7 @@ function normalizeExcludedPaths(value: unknown): {
 export function resolveBehaviorSettings(
   raw?: Partial<BehaviorPolicySettings> | Record<string, unknown> | null,
 ): ResolvedBehaviorSettings {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return {
       settings: Object.freeze({
         ...DEFAULT_BEHAVIOR_SETTINGS,
@@ -137,7 +137,7 @@ export function resolveBehaviorSettings(
   let usedFallback = false;
 
   let enableBehaviorTracking = DEFAULT_BEHAVIOR_SETTINGS.enableBehaviorTracking;
-  if (typeof input.enableBehaviorTracking === 'boolean') {
+  if (typeof input.enableBehaviorTracking === "boolean") {
     enableBehaviorTracking = input.enableBehaviorTracking;
   } else {
     usedFallback = true;
@@ -163,21 +163,21 @@ export function resolveBehaviorSettings(
   }
 
   let behaviorCollectMouse = DEFAULT_BEHAVIOR_SETTINGS.behaviorCollectMouse;
-  if (typeof input.behaviorCollectMouse === 'boolean') {
+  if (typeof input.behaviorCollectMouse === "boolean") {
     behaviorCollectMouse = input.behaviorCollectMouse;
   } else {
     usedFallback = true;
   }
 
   let behaviorRequireConsent = DEFAULT_BEHAVIOR_SETTINGS.behaviorRequireConsent;
-  if (typeof input.behaviorRequireConsent === 'boolean') {
+  if (typeof input.behaviorRequireConsent === "boolean") {
     behaviorRequireConsent = input.behaviorRequireConsent;
   } else {
     usedFallback = true;
   }
 
   let behaviorUseBeacon = DEFAULT_BEHAVIOR_SETTINGS.behaviorUseBeacon;
-  if (typeof input.behaviorUseBeacon === 'boolean') {
+  if (typeof input.behaviorUseBeacon === "boolean") {
     behaviorUseBeacon = input.behaviorUseBeacon;
   } else {
     usedFallback = true;
@@ -187,7 +187,9 @@ export function resolveBehaviorSettings(
     enableBehaviorTracking,
     behaviorRetentionDays,
     behaviorSampleRate,
-    behaviorExcludedPaths: Object.freeze(excludedResult.paths) as unknown as string[],
+    behaviorExcludedPaths: Object.freeze(
+      excludedResult.paths,
+    ) as unknown as string[],
     behaviorCollectMouse,
     behaviorRequireConsent,
     behaviorUseBeacon,

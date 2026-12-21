@@ -10,7 +10,7 @@
 //   4. ip          — network intelligence, never a visitor identity
 // ==================================================================
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // ======================================================
 // In-memory Redis stand-in
@@ -32,7 +32,7 @@ const mockRedis = {
   ),
   set: vi.fn(async (key: string, value: string, ..._rest: unknown[]) => {
     strings.set(key, value);
-    return 'OK';
+    return "OK";
   }),
   del: vi.fn(async (...keys: string[]) => {
     let removed = 0;
@@ -80,7 +80,7 @@ const mockRedis = {
   }),
 };
 
-vi.mock('ioredis', () => ({
+vi.mock("ioredis", () => ({
   default: class MockRedis {
     constructor() {
       return mockRedis;
@@ -94,28 +94,32 @@ import {
   liftBan,
   applyBanFromDecision,
   type BanScope,
-} from '../../src/detection/ban.manager';
+} from "../../src/detection/ban.manager";
 import {
   generateIdentityToken,
   digestIdentityToken,
-} from '../../src/detection/identity';
+} from "../../src/detection/identity";
 
 // ======================================================
 // Fixtures
 // ======================================================
 
-const ORG_A = 'org-alpha';
-const ORG_B = 'org-beta';
-const IP_A = '203.0.113.10';
-const IP_B = '198.51.100.20';
-const FP_1 = 'fp-abcdef123456';
+const ORG_A = "org-alpha";
+const ORG_B = "org-beta";
+const IP_A = "203.0.113.10";
+const IP_B = "198.51.100.20";
+const FP_1 = "fp-abcdef123456";
 
 const D1 = digestIdentityToken(generateIdentityToken());
 const D2 = digestIdentityToken(generateIdentityToken());
 const S1 = digestIdentityToken(generateIdentityToken());
 const S2 = digestIdentityToken(generateIdentityToken());
 
-const DEVICE_SCOPE: readonly BanScope[] = ['device_id', 'session', 'fingerprint'];
+const DEVICE_SCOPE: readonly BanScope[] = [
+  "device_id",
+  "session",
+  "fingerprint",
+];
 
 function keysFor(orgId: string): string[] {
   return [...strings.keys()].filter((k) => k.includes(`:${orgId}:`)).sort();
@@ -126,37 +130,45 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe('Scenario A — same IP, different devices', () => {
-  it('does not let a device ban on D1 block D2 on the shared IP', async () => {
+describe("Scenario A — same IP, different devices", () => {
+  it("does not let a device ban on D1 block D2 on the shared IP", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
       scope: DEVICE_SCOPE,
       banMinutes: 60,
-      reason: 'device_incident',
+      reason: "device_incident",
     });
 
-    const d1 = await checkBan({ organizationId: ORG_A, ip: IP_A, deviceId: D1 });
+    const d1 = await checkBan({
+      organizationId: ORG_A,
+      ip: IP_A,
+      deviceId: D1,
+    });
     expect(d1.banned).toBe(true);
-    expect(d1.matchedBy).toBe('device_id');
+    expect(d1.matchedBy).toBe("device_id");
 
-    const d2 = await checkBan({ organizationId: ORG_A, ip: IP_A, deviceId: D2 });
+    const d2 = await checkBan({
+      organizationId: ORG_A,
+      ip: IP_A,
+      deviceId: D2,
+    });
     expect(d2.banned).toBe(false);
   });
 
-  it('does not create an IP-wide ban from a device-only incident', async () => {
+  it("does not create an IP-wide ban from a device-only incident", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
       scope: DEVICE_SCOPE,
       banMinutes: 60,
-      reason: 'device_incident',
+      reason: "device_incident",
     });
 
     expect(strings.has(`zp:ban:ip:${ORG_A}:${IP_A}`)).toBe(false);
-    expect(keysFor(ORG_A).some((k) => k.startsWith('zp:ban:ip:'))).toBe(false);
+    expect(keysFor(ORG_A).some((k) => k.startsWith("zp:ban:ip:"))).toBe(false);
 
     // A visitor with no identity at all on the same IP is not blocked.
     const anonymous = await checkBan({ organizationId: ORG_A, ip: IP_A });
@@ -164,15 +176,15 @@ describe('Scenario A — same IP, different devices', () => {
   });
 });
 
-describe('Scenario B — same device, different IP', () => {
-  it('matches the persistent device restriction after the IP changes', async () => {
+describe("Scenario B — same device, different IP", () => {
+  it("matches the persistent device restriction after the IP changes", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
       scope: DEVICE_SCOPE,
       banMinutes: 60,
-      reason: 'device_incident',
+      reason: "device_incident",
     });
 
     const afterRouterRestart = await checkBan({
@@ -181,17 +193,17 @@ describe('Scenario B — same device, different IP', () => {
       deviceId: D1,
     });
     expect(afterRouterRestart.banned).toBe(true);
-    expect(afterRouterRestart.matchedBy).toBe('device_id');
+    expect(afterRouterRestart.matchedBy).toBe("device_id");
   });
 
-  it('does not create an IP ban as a side effect of the device ban', async () => {
+  it("does not create an IP ban as a side effect of the device ban", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
       scope: DEVICE_SCOPE,
       banMinutes: 60,
-      reason: 'device_incident',
+      reason: "device_incident",
     });
 
     expect(strings.has(`zp:ban:ip:${ORG_A}:${IP_A}`)).toBe(false);
@@ -199,16 +211,16 @@ describe('Scenario B — same device, different IP', () => {
   });
 });
 
-describe('Scenario C — same fingerprint, different persistent IDs', () => {
-  it('does not merge identities or ban the second device', async () => {
+describe("Scenario C — same fingerprint, different persistent IDs", () => {
+  it("does not merge identities or ban the second device", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
       deviceFingerprint: FP_1,
-      scope: ['device_id'],
+      scope: ["device_id"],
       banMinutes: 60,
-      reason: 'device_incident',
+      reason: "device_incident",
     });
 
     const second = await checkBan({
@@ -220,14 +232,14 @@ describe('Scenario C — same fingerprint, different persistent IDs', () => {
     expect(second.banned).toBe(false);
   });
 
-  it('a fingerprint-only restriction stays a fingerprint restriction', async () => {
+  it("a fingerprint-only restriction stays a fingerprint restriction", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceFingerprint: FP_1,
-      scope: ['fingerprint'],
+      scope: ["fingerprint"],
       banMinutes: 60,
-      reason: 'fingerprint_signal',
+      reason: "fingerprint_signal",
     });
 
     const byFp = await checkBan({
@@ -236,45 +248,45 @@ describe('Scenario C — same fingerprint, different persistent IDs', () => {
       deviceFingerprint: FP_1,
     });
     expect(byFp.banned).toBe(true);
-    expect(byFp.matchedBy).toBe('fingerprint');
+    expect(byFp.matchedBy).toBe("fingerprint");
 
     // No persistent device record was created.
     expect(strings.has(`zp:ban:device:${ORG_A}:${D1}`)).toBe(false);
   });
 });
 
-describe('Scenario D — same persistent ID, changed fingerprint', () => {
-  it('keeps the same device identity when the fingerprint changes', async () => {
+describe("Scenario D — same persistent ID, changed fingerprint", () => {
+  it("keeps the same device identity when the fingerprint changes", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
       deviceFingerprint: FP_1,
-      scope: ['device_id'],
+      scope: ["device_id"],
       banMinutes: 60,
-      reason: 'device_incident',
+      reason: "device_incident",
     });
 
     const changed = await checkBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
-      deviceFingerprint: 'fp-totally-different-9999',
+      deviceFingerprint: "fp-totally-different-9999",
     });
     expect(changed.banned).toBe(true);
-    expect(changed.matchedBy).toBe('device_id');
+    expect(changed.matchedBy).toBe("device_id");
   });
 });
 
-describe('Scenario E — same device, new browser session', () => {
-  it('keeps a device-level restriction across sessions', async () => {
+describe("Scenario E — same device, new browser session", () => {
+  it("keeps a device-level restriction across sessions", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
-      scope: ['device_id'],
+      scope: ["device_id"],
       banMinutes: 60,
-      reason: 'device_incident',
+      reason: "device_incident",
     });
 
     const newSession = await checkBan({
@@ -284,18 +296,18 @@ describe('Scenario E — same device, new browser session', () => {
       sessionId: S2,
     });
     expect(newSession.banned).toBe(true);
-    expect(newSession.matchedBy).toBe('device_id');
+    expect(newSession.matchedBy).toBe("device_id");
   });
 
-  it('a session-only restriction does not become a device restriction', async () => {
+  it("a session-only restriction does not become a device restriction", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
       sessionId: S1,
-      scope: ['session'],
+      scope: ["session"],
       banMinutes: 60,
-      reason: 'session_incident',
+      reason: "session_incident",
     });
 
     const sameSession = await checkBan({
@@ -305,7 +317,7 @@ describe('Scenario E — same device, new browser session', () => {
       sessionId: S1,
     });
     expect(sameSession.banned).toBe(true);
-    expect(sameSession.matchedBy).toBe('session');
+    expect(sameSession.matchedBy).toBe("session");
 
     const nextSession = await checkBan({
       organizationId: ORG_A,
@@ -317,8 +329,8 @@ describe('Scenario E — same device, new browser session', () => {
   });
 });
 
-describe('Scenario F — new device and new IP', () => {
-  it('produces no ban without any evidence', async () => {
+describe("Scenario F — new device and new IP", () => {
+  it("produces no ban without any evidence", async () => {
     const result = await checkBan({
       organizationId: ORG_A,
       ip: IP_B,
@@ -330,15 +342,15 @@ describe('Scenario F — new device and new IP', () => {
   });
 });
 
-describe('Scenario G — same IP across organizations', () => {
-  it('never leaks a ban from org A into org B', async () => {
+describe("Scenario G — same IP across organizations", () => {
+  it("never leaks a ban from org A into org B", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
-      scope: ['device_id', 'ip'],
+      scope: ["device_id", "ip"],
       banMinutes: 60,
-      reason: 'incident',
+      reason: "incident",
     });
 
     const inB = await checkBan({
@@ -350,15 +362,15 @@ describe('Scenario G — same IP across organizations', () => {
   });
 });
 
-describe('Scenario H — expired restrictions', () => {
-  it('stops matching a temporary device restriction after expiry', async () => {
+describe("Scenario H — expired restrictions", () => {
+  it("stops matching a temporary device restriction after expiry", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
-      scope: ['device_id'],
+      scope: ["device_id"],
       banMinutes: 60,
-      reason: 'device_incident',
+      reason: "device_incident",
     });
 
     const key = `zp:ban:device:${ORG_A}:${D1}`;
@@ -376,14 +388,14 @@ describe('Scenario H — expired restrictions', () => {
     expect(strings.has(key)).toBe(false);
   });
 
-  it('stops matching an expired session restriction', async () => {
+  it("stops matching an expired session restriction", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       sessionId: S1,
-      scope: ['session'],
+      scope: ["session"],
       banMinutes: 5,
-      reason: 'session_incident',
+      reason: "session_incident",
     });
 
     const key = `zp:ban:session:${ORG_A}:${S1}`;
@@ -399,13 +411,13 @@ describe('Scenario H — expired restrictions', () => {
     expect(result.banned).toBe(false);
   });
 
-  it('stops matching an expired IP restriction', async () => {
+  it("stops matching an expired IP restriction", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
-      scope: ['ip'],
+      scope: ["ip"],
       banMinutes: 5,
-      reason: 'network_abuse',
+      reason: "network_abuse",
     });
 
     const key = `zp:ban:ip:${ORG_A}:${IP_A}`;
@@ -418,18 +430,18 @@ describe('Scenario H — expired restrictions', () => {
   });
 });
 
-describe('Scenario I — legacy record compatibility', () => {
-  it('still matches a legacy fingerprint record lacking scope metadata', async () => {
+describe("Scenario I — legacy record compatibility", () => {
+  it("still matches a legacy fingerprint record lacking scope metadata", async () => {
     strings.set(
       `zp:ban:dev:${ORG_A}:${FP_1}`,
       JSON.stringify({
         orgId: ORG_A,
         ip: IP_A,
         deviceFingerprint: FP_1,
-        kind: 'TEMPORARY',
+        kind: "TEMPORARY",
         bannedUntil: Date.now() + 60_000,
-        reason: 'legacy',
-        source: 'backend_sync',
+        reason: "legacy",
+        source: "backend_sync",
         createdAt: Date.now(),
         updatedAt: Date.now(),
       }),
@@ -442,22 +454,22 @@ describe('Scenario I — legacy record compatibility', () => {
       deviceId: D2,
     });
     expect(result.banned).toBe(true);
-    expect(result.matchedBy).toBe('fingerprint');
+    expect(result.matchedBy).toBe("fingerprint");
     // The legacy record is never reinterpreted as a persistent device record.
     expect(strings.has(`zp:ban:device:${ORG_A}:${D2}`)).toBe(false);
   });
 
-  it('still matches a legacy IP record lacking scope metadata', async () => {
+  it("still matches a legacy IP record lacking scope metadata", async () => {
     strings.set(
       `zp:ban:ip:${ORG_A}:${IP_A}`,
       JSON.stringify({
         orgId: ORG_A,
         ip: IP_A,
         deviceFingerprint: null,
-        kind: 'PERMANENT',
+        kind: "PERMANENT",
         bannedUntil: null,
-        reason: 'admin_policy',
-        source: 'manual',
+        reason: "admin_policy",
+        source: "manual",
         createdAt: Date.now(),
         updatedAt: Date.now(),
       }),
@@ -465,41 +477,41 @@ describe('Scenario I — legacy record compatibility', () => {
 
     const result = await checkBan({ organizationId: ORG_A, ip: IP_A });
     expect(result.banned).toBe(true);
-    expect(result.matchedBy).toBe('ip');
+    expect(result.matchedBy).toBe("ip");
   });
 });
 
-describe('malformed input safety', () => {
-  it('never builds a Redis key from a malformed device digest', async () => {
+describe("malformed input safety", () => {
+  it("never builds a Redis key from a malformed device digest", async () => {
     const result = await checkBan({
       organizationId: ORG_A,
       ip: IP_A,
-      deviceId: '../../etc/passwd',
-      sessionId: 'x'.repeat(200),
+      deviceId: "../../etc/passwd",
+      sessionId: "x".repeat(200),
     });
     expect(result.banned).toBe(false);
     expect(mockRedis.mget).toHaveBeenCalledWith(`zp:ban:ip:${ORG_A}:${IP_A}`);
   });
 
-  it('returns no ban when no usable identity is present', async () => {
-    const result = await checkBan({ organizationId: ORG_A, ip: '' });
+  it("returns no ban when no usable identity is present", async () => {
+    const result = await checkBan({ organizationId: ORG_A, ip: "" });
     expect(result.banned).toBe(false);
     expect(result.matchedBy).toBeNull();
   });
 
-  it('rejects an organization id that could break out of the key namespace', async () => {
+  it("rejects an organization id that could break out of the key namespace", async () => {
     await expect(
-      checkBan({ organizationId: 'org:evil', ip: IP_A }),
+      checkBan({ organizationId: "org:evil", ip: IP_A }),
     ).rejects.toThrow();
   });
 
-  it('writes nothing when the requested scope has no identity available', async () => {
+  it("writes nothing when the requested scope has no identity available", async () => {
     const record = await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
-      scope: ['device_id'],
+      scope: ["device_id"],
       banMinutes: 60,
-      reason: 'no_device_cookie',
+      reason: "no_device_cookie",
     });
 
     expect(record).toBeNull();
@@ -507,15 +519,15 @@ describe('malformed input safety', () => {
   });
 });
 
-describe('untrusted device header', () => {
-  it('cannot override the trusted cookie — checkBan only sees server-side digests', async () => {
+describe("untrusted device header", () => {
+  it("cannot override the trusted cookie — checkBan only sees server-side digests", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
-      scope: ['device_id'],
+      scope: ["device_id"],
       banMinutes: 60,
-      reason: 'device_incident',
+      reason: "device_incident",
     });
 
     // A client-supplied X-ZP-Device-ID would have to arrive as a digest here;
@@ -523,14 +535,14 @@ describe('untrusted device header', () => {
     const spoofed = await checkBan({
       organizationId: ORG_A,
       ip: IP_A,
-      deviceId: digestIdentityToken('X-ZP-Device-ID'),
+      deviceId: digestIdentityToken("X-ZP-Device-ID"),
     });
     expect(spoofed.banned).toBe(false);
   });
 });
 
-describe('missing cookies', () => {
-  it('produces no false ban', async () => {
+describe("missing cookies", () => {
+  it("produces no false ban", async () => {
     const result = await checkBan({
       organizationId: ORG_A,
       ip: IP_B,
@@ -542,80 +554,84 @@ describe('missing cookies', () => {
   });
 });
 
-describe('IP-only network abuse', () => {
-  it('creates a bounded temporary IP restriction that does not touch identities', async () => {
+describe("IP-only network abuse", () => {
+  it("creates a bounded temporary IP restriction that does not touch identities", async () => {
     const record = await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
       deviceFingerprint: FP_1,
-      scope: ['ip'],
+      scope: ["ip"],
       banMinutes: 30,
-      reason: 'hard_rate_limit',
+      reason: "hard_rate_limit",
     });
 
-    expect(record?.kind).toBe('TEMPORARY');
-    expect(record?.scope).toBe('ip');
+    expect(record?.kind).toBe("TEMPORARY");
+    expect(record?.scope).toBe("ip");
     expect(strings.has(`zp:ban:ip:${ORG_A}:${IP_A}`)).toBe(true);
     expect(strings.has(`zp:ban:device:${ORG_A}:${D1}`)).toBe(false);
     expect(strings.has(`zp:ban:dev:${ORG_A}:${FP_1}`)).toBe(false);
 
-    const blocked = await checkBan({ organizationId: ORG_A, ip: IP_A, deviceId: D2 });
+    const blocked = await checkBan({
+      organizationId: ORG_A,
+      ip: IP_A,
+      deviceId: D2,
+    });
     expect(blocked.banned).toBe(true);
-    expect(blocked.matchedBy).toBe('ip');
+    expect(blocked.matchedBy).toBe("ip");
   });
 });
 
-describe('applyBanFromDecision scope handling', () => {
-  it('keeps an automated decision off the IP layer', async () => {
+describe("applyBanFromDecision scope handling", () => {
+  it("keeps an automated decision off the IP layer", async () => {
     const record = await applyBanFromDecision({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
       deviceFingerprint: FP_1,
       scope: DEVICE_SCOPE,
-      decision: { action: 'temporary_ban', banMinutes: 45, reason: 'risk' },
+      decision: { action: "temporary_ban", banMinutes: 45, reason: "risk" },
     });
 
-    expect(record?.scope).toBe('device_id');
+    expect(record?.scope).toBe("device_id");
     expect(strings.has(`zp:ban:ip:${ORG_A}:${IP_A}`)).toBe(false);
     expect(strings.has(`zp:ban:device:${ORG_A}:${D1}`)).toBe(true);
   });
 
-  it('preserves the legacy two-key behaviour when no scope is supplied', async () => {
+  it("preserves the legacy two-key behaviour when no scope is supplied", async () => {
     await applyBanFromDecision({
       organizationId: ORG_A,
       ip: IP_A,
       deviceFingerprint: FP_1,
-      decision: { action: 'permanent_ban', reason: 'admin' },
+      decision: { action: "permanent_ban", reason: "admin" },
     });
 
     expect(strings.has(`zp:ban:ip:${ORG_A}:${IP_A}`)).toBe(true);
     expect(strings.has(`zp:ban:dev:${ORG_A}:${FP_1}`)).toBe(true);
   });
 
-  it('ignores non-ban actions', async () => {
+  it("ignores non-ban actions", async () => {
     const record = await applyBanFromDecision({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
-      decision: { action: 'rate_limit' },
+      decision: { action: "rate_limit" },
     });
     expect(record).toBeNull();
     expect(keysFor(ORG_A)).toEqual([]);
   });
 });
 
-describe('liftBan', () => {
-  it('removes only the requested layers', async () => {
+describe("liftBan", () => {
+  it("removes only the requested layers", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
       deviceFingerprint: FP_1,
-      scope: ['device_id', 'fingerprint', 'ip'],
+      scope: ["device_id", "fingerprint", "ip"],
       banMinutes: 60,
-      reason: 'incident',
+      reason: "incident",
     });
 
     const { removed } = await liftBan({
@@ -623,7 +639,7 @@ describe('liftBan', () => {
       ip: IP_A,
       deviceId: D1,
       deviceFingerprint: FP_1,
-      scope: ['device_id'],
+      scope: ["device_id"],
     });
 
     expect(removed).toBe(1);
@@ -633,17 +649,17 @@ describe('liftBan', () => {
   });
 });
 
-describe('match precedence', () => {
-  it('reports the most specific matching layer', async () => {
+describe("match precedence", () => {
+  it("reports the most specific matching layer", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
       sessionId: S1,
       deviceFingerprint: FP_1,
-      scope: ['device_id', 'session', 'fingerprint', 'ip'],
+      scope: ["device_id", "session", "fingerprint", "ip"],
       banMinutes: 60,
-      reason: 'incident',
+      reason: "incident",
     });
 
     const result = await checkBan({
@@ -653,6 +669,6 @@ describe('match precedence', () => {
       sessionId: S1,
       deviceFingerprint: FP_1,
     });
-    expect(result.matchedBy).toBe('device_id');
+    expect(result.matchedBy).toBe("device_id");
   });
 });

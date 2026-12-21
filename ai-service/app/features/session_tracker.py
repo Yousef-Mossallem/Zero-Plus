@@ -535,8 +535,42 @@ class SessionTracker:
         store: bool,
         trusted: bool,
     ) -> SessionUpdateResult:
-        meta = self._load_meta(identity)
-        entries = self._load_history(identity)
+        meta_key = identity + META_SUFFIX
+        rot_key = self._rotation_key_for(req, kind)
+        batch_factory = getattr(self.redis, "pipeline", None)
+        use_batch = callable(batch_factory)
+
+        meta: Optional[Dict[str, Any]] = None
+        raw_entries: List[Any] = []
+        rot_raw: List[Any] = []
+
+        if use_batch:
+            # One round trip: meta + history + rotation list.
+            batch = batch_factory()
+            if batch is not None:
+                batch.get(meta_key)
+                batch.lrange(identity, 0, -1)
+                if rot_key:
+                    batch.lrange(rot_key, 0, -1)
+                results = batch.execute()
+                if results is None:
+                    raise RuntimeError("session state read pipeline failed")
+                meta = self._decode_meta(results[0])
+                raw_entries = list(results[1] or [])
+                if rot_key and len(results) > 2:
+                    rot_raw = list(results[2] or [])
+            else:
+                use_batch = False
+
+        if not use_batch:
+            meta = self._load_meta(identity)
+            raw_entries = self.redis.list_lrange(identity, 0, -1) or []
+
+        entries: List[Dict[str, Any]] = []
+        for raw in raw_entries:
+            item = _deserialize_entry(raw)
+            if item is not None:
+                entries.append(item)
 
         feature_keys, entries, schema_reset = self._resolve_schema(features, entries, meta)
         if schema_reset:
@@ -564,8 +598,16 @@ class SessionTracker:
             reasons.append("weak_identity_ip_only")
 
         # ---- identity rotation (many identities from one IP) ----
+        rotation_push = False
         if self.rotation_check:
-            distinct = self._track_rotation(req, identity, kind, store=store and trusted)
+            if use_batch and rot_key:
+                distinct, rotation_push = self._rotation_from_raw(
+                    identity, rot_raw, store=store and trusted
+                )
+            else:
+                distinct = self._track_rotation(
+                    req, identity, kind, store=store and trusted
+                )
             if distinct:
                 drift.details["ip_distinct_identities"] = float(distinct)
             if distinct >= self.rotation_threshold:
@@ -599,16 +641,57 @@ class SessionTracker:
         stored = False
         size_after = len(history_vectors)
 
-        if schema_reset and write_allowed:
-            self.redis.delete(identity, identity + META_SUFFIX)
+        # ---- one write round trip: delete (schema reset) + append + meta + rotation ----
+        needs_write = write_allowed or rotation_push
+        if needs_write:
+            wrote = False
+            if use_batch:
+                wb = batch_factory()
+                if wb is not None:
+                    if schema_reset and write_allowed:
+                        wb.delete(identity, meta_key)
+                    if push:
+                        wb.rpush(identity, _serialize_entry(time.time(), current_vector))
+                        wb.ltrim(identity, -self.history_size, -1)
+                        wb.expire(identity, self.ttl_sec)
+                    if write_allowed:
+                        wb.set(
+                            meta_key,
+                            json.dumps(
+                                self._meta_payload(feature_keys, streak),
+                                ensure_ascii=False,
+                            ),
+                            ttl_sec=self.ttl_sec,
+                        )
+                    if rotation_push and rot_key:
+                        wb.rpush(rot_key, identity)
+                        wb.ltrim(rot_key, -ROTATION_WINDOW, -1)
+                        wb.expire(rot_key, self.ttl_sec)
+                    wrote = wb.execute() is not None
+                    if not wrote:
+                        logger.warning("Failed to write session state for %s", identity)
+                else:
+                    use_batch = False
 
-        if push:
-            stored = self._append(identity=identity, vector=current_vector)
-            if stored:
+            if not use_batch:
+                if schema_reset and write_allowed:
+                    self.redis.delete(identity, meta_key)
+                if push:
+                    stored = self._append(identity=identity, vector=current_vector)
+                    if stored:
+                        size_after = min(len(history_vectors) + 1, self.history_size)
+                if write_allowed:
+                    self._write_meta(identity, feature_keys, streak)
+                if rotation_push and rot_key:
+                    self.redis.list_push_cap(
+                        rot_key,
+                        identity,
+                        max_len=ROTATION_WINDOW,
+                        ttl_sec=self.ttl_sec,
+                    )
+            elif push and wrote:
+                stored = True
                 size_after = min(len(history_vectors) + 1, self.history_size)
-
-        if write_allowed:
-            self._write_meta(identity, feature_keys, streak)
 
         return SessionUpdateResult(
             identity_key=identity,
@@ -616,6 +699,56 @@ class SessionTracker:
             stored=stored,
             drift=drift,
         )
+
+    # ---------- pipelined helpers ----------
+
+    def _rotation_key_for(self, req: AnalyzeRequest, kind: str) -> Optional[str]:
+        if not self.rotation_check or kind not in ("sid", "dfp"):
+            return None
+        ip = _clean(req.ip)
+        if not ip:
+            return None
+        org = _clean(req.org_id) or "unknown"
+        return f"{ROTATION_PREFIX}:{org}:{_short_hash(ip, salt=self.salt)}"
+
+    @staticmethod
+    def _decode_meta(raw: Any) -> Optional[Dict[str, Any]]:
+        if raw is None:
+            return None
+        if isinstance(raw, bytes):
+            raw = raw.decode("utf-8", "ignore")
+        try:
+            data = json.loads(raw)
+        except (json.JSONDecodeError, TypeError, ValueError):
+            return None
+        return data if isinstance(data, dict) else None
+
+    def _rotation_from_raw(
+        self,
+        identity: str,
+        raw_items: Sequence[Any],
+        *,
+        store: bool,
+    ) -> Tuple[int, bool]:
+        """Compute distinct identity count + whether to push, from prefetched list."""
+        seen = set()
+        for item in raw_items or []:
+            if isinstance(item, bytes):
+                item = item.decode("utf-8", "ignore")
+            seen.add(str(item))
+        is_new = identity not in seen
+        seen.add(identity)
+        return len(seen), bool(store and is_new)
+
+    def _meta_payload(self, feature_keys: List[str], high_streak: int) -> Dict[str, Any]:
+        return {
+            "schema": SCHEMA_VERSION,
+            "feature_keys": feature_keys,
+            "updated_at": time.time(),
+            "history_size": self.history_size,
+            "ttl_sec": self.ttl_sec,
+            "high_streak": int(high_streak),
+        }
 
     # ---------- loading ----------
 

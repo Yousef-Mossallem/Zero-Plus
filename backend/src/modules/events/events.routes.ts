@@ -1,18 +1,14 @@
 // backend/src/modules/events/events.routes.ts
 
-import type {
-  FastifyInstance,
-  FastifyReply,
-  FastifyRequest,
-} from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
-import * as eventsService from './events.service.js';
+import * as eventsService from "./events.service.js";
 
 import {
   createEventSchema,
   getEventByIdSchema,
   getEventsQuerySchema,
-} from './events.schema.js';
+} from "./events.schema.js";
 
 /**
  * ================================================================
@@ -53,7 +49,7 @@ import {
 function getOrganizationId(request: FastifyRequest): string | null {
   const organizationId = request.user?.organizationId;
 
-  if (!organizationId || typeof organizationId !== 'string') {
+  if (!organizationId || typeof organizationId !== "string") {
     return null;
   }
 
@@ -80,23 +76,23 @@ function handleRouteError(
     {
       err: error,
     },
-    'Events route error',
+    "Events route error",
   );
 
   const statusCode =
-    typeof error === 'object' &&
+    typeof error === "object" &&
     error !== null &&
-    'statusCode' in error &&
-    typeof error.statusCode === 'number'
+    "statusCode" in error &&
+    typeof error.statusCode === "number"
       ? error.statusCode
       : 500;
 
   const message =
     statusCode >= 500
-      ? 'حدث خطأ داخلي أثناء معالجة طلب الـ Security Event'
+      ? "حدث خطأ داخلي أثناء معالجة طلب الـ Security Event"
       : error instanceof Error
         ? error.message
-        : 'حدث خطأ أثناء معالجة الطلب';
+        : "حدث خطأ أثناء معالجة الطلب";
 
   return reply.code(statusCode).send({
     success: false,
@@ -124,14 +120,11 @@ export default async function eventRoutes(fastify: FastifyInstance) {
    * يتم أخذه من JWT وليس من Body.
    */
   fastify.post(
-    '/',
+    "/",
     {
       preHandler: fastify.authenticate,
     },
-    async (
-      request: FastifyRequest,
-      reply: FastifyReply,
-    ) => {
+    async (request: FastifyRequest, reply: FastifyReply) => {
       try {
         /**
          * --------------------------------------------------------
@@ -143,7 +136,7 @@ export default async function eventRoutes(fastify: FastifyInstance) {
         if (!organizationId) {
           return reply.code(403).send({
             success: false,
-            message: 'معرف المؤسسة غير موجود في التوكن',
+            message: "معرف المؤسسة غير موجود في التوكن",
           });
         }
 
@@ -152,14 +145,12 @@ export default async function eventRoutes(fastify: FastifyInstance) {
          * 2. Validate Body
          * --------------------------------------------------------
          */
-        const validationResult = createEventSchema.safeParse(
-          request.body,
-        );
+        const validationResult = createEventSchema.safeParse(request.body);
 
         if (!validationResult.success) {
           return reply.code(400).send({
             success: false,
-            message: 'بيانات إنشاء الـ Security Event غير صالحة',
+            message: "بيانات إنشاء الـ Security Event غير صالحة",
             details: validationResult.error.format(),
           });
         }
@@ -182,7 +173,7 @@ export default async function eventRoutes(fastify: FastifyInstance) {
          */
         return reply.code(201).send({
           success: true,
-          message: 'تم إنشاء الـ Security Event بنجاح',
+          message: "تم إنشاء الـ Security Event بنجاح",
           data: newEvent,
         });
       } catch (error) {
@@ -208,14 +199,11 @@ export default async function eventRoutes(fastify: FastifyInstance) {
    * - Sorting
    */
   fastify.get(
-    '/',
+    "/",
     {
       preHandler: fastify.authenticate,
     },
-    async (
-      request: FastifyRequest,
-      reply: FastifyReply,
-    ) => {
+    async (request: FastifyRequest, reply: FastifyReply) => {
       try {
         /**
          * --------------------------------------------------------
@@ -227,7 +215,7 @@ export default async function eventRoutes(fastify: FastifyInstance) {
         if (!organizationId) {
           return reply.code(403).send({
             success: false,
-            message: 'معرف المؤسسة غير موجود في التوكن',
+            message: "معرف المؤسسة غير موجود في التوكن",
           });
         }
 
@@ -236,14 +224,12 @@ export default async function eventRoutes(fastify: FastifyInstance) {
          * 2. Validate Query Parameters
          * --------------------------------------------------------
          */
-        const validationResult = getEventsQuerySchema.safeParse(
-          request.query,
-        );
+        const validationResult = getEventsQuerySchema.safeParse(request.query);
 
         if (!validationResult.success) {
           return reply.code(400).send({
             success: false,
-            message: 'معلمات الاستعلام غير صالحة',
+            message: "معلمات الاستعلام غير صالحة",
             details: validationResult.error.format(),
           });
         }
@@ -283,15 +269,12 @@ export default async function eventRoutes(fastify: FastifyInstance) {
    * الموجود في JWT.
    */
   fastify.get(
-    '/:id',
+    "/:id",
     {
       preHandler: fastify.authenticate,
     },
 
-    async (
-      request,
-      reply: FastifyReply,
-    ) => {
+    async (request, reply: FastifyReply) => {
       try {
         /**
          * --------------------------------------------------------
@@ -303,7 +286,7 @@ export default async function eventRoutes(fastify: FastifyInstance) {
         if (!organizationId) {
           return reply.code(403).send({
             success: false,
-            message: 'معرف المؤسسة غير موجود في التوكن',
+            message: "معرف المؤسسة غير موجود في التوكن",
           });
         }
 
@@ -312,14 +295,12 @@ export default async function eventRoutes(fastify: FastifyInstance) {
          * 2. Validate Event ID
          * --------------------------------------------------------
          */
-        const validationResult = getEventByIdSchema.safeParse(
-          request.params,
-        );
+        const validationResult = getEventByIdSchema.safeParse(request.params);
 
         if (!validationResult.success) {
           return reply.code(400).send({
             success: false,
-            message: 'معرف الـ Security Event غير صالح',
+            message: "معرف الـ Security Event غير صالح",
             details: validationResult.error.format(),
           });
         }
@@ -344,7 +325,7 @@ export default async function eventRoutes(fastify: FastifyInstance) {
           return reply.code(404).send({
             success: false,
             message:
-              'الـ Security Event غير موجود أو ليس لديك صلاحية الوصول إليه',
+              "الـ Security Event غير موجود أو ليس لديك صلاحية الوصول إليه",
           });
         }
 

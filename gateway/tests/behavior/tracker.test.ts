@@ -1,8 +1,8 @@
-﻿import { describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import vm from 'node:vm';
-import { gunzipSync, gzipSync } from 'node:zlib';
+﻿import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import vm from "node:vm";
+import { gunzipSync, gzipSync } from "node:zlib";
 import {
   BEHAVIOR_COOKIE_NAME,
   BEHAVIOR_EVENT_TYPE_SET,
@@ -12,13 +12,13 @@ import {
   BEHAVIOR_PROTOCOL_VERSION,
   isValidBehaviorModality,
   isValidBehaviorSeq,
-} from '../../src/behavior/contract.js';
+} from "../../src/behavior/contract.js";
 
 const TRACKER_PATH = resolve(
   __dirname,
-  '../../src/behavior/client/tracker.source.js',
+  "../../src/behavior/client/tracker.source.js",
 );
-const TRACKER_CODE = readFileSync(TRACKER_PATH, 'utf8');
+const TRACKER_CODE = readFileSync(TRACKER_PATH, "utf8");
 
 interface MockEnvOptions {
   config?: unknown;
@@ -44,9 +44,9 @@ function createMockEnvironment(opts: MockEnvOptions = {}) {
   const docListeners = new Map<string, Array<(e: unknown) => void>>();
   const cookieJar = new Map<string, string>();
   if (opts.initialCookie) {
-    for (const pair of opts.initialCookie.split(';')) {
-      const [k, ...rest] = pair.trim().split('=');
-      if (k) cookieJar.set(k, rest.join('='));
+    for (const pair of opts.initialCookie.split(";")) {
+      const [k, ...rest] = pair.trim().split("=");
+      if (k) cookieJar.set(k, rest.join("="));
     }
   }
 
@@ -59,97 +59,110 @@ function createMockEnvironment(opts: MockEnvOptions = {}) {
 
   const makeStorage = (store: Map<string, string>, shouldThrow?: boolean) => ({
     getItem(k: string) {
-      if (shouldThrow) throw new Error('Storage blocked');
+      if (shouldThrow) throw new Error("Storage blocked");
       return store.has(k) ? store.get(k)! : null;
     },
     setItem(k: string, v: string) {
-      if (shouldThrow) throw new Error('Storage blocked');
+      if (shouldThrow) throw new Error("Storage blocked");
       store.set(k, String(v));
     },
     removeItem(k: string) {
-      if (shouldThrow) throw new Error('Storage blocked');
+      if (shouldThrow) throw new Error("Storage blocked");
       store.delete(k);
     },
   });
 
-  const fetchCalls: Array<{ url: string; headers: Record<string, string> }> = [];
-  const origFetch = vi.fn(async (input: unknown, init?: { headers?: Headers | Record<string, string> }) => {
-    const url = typeof input === 'string' ? input : (input as { url: string }).url;
-    const hObj: Record<string, string> = {};
-    const hSrc =
-      init?.headers ??
-      (input && typeof input === 'object' ? (input as { headers?: Headers }).headers : undefined);
-    if (hSrc instanceof Headers) {
-      hSrc.forEach((v, k) => {
-        hObj[k.toLowerCase()] = v;
-      });
-    } else if (hSrc && typeof hSrc === 'object') {
-      for (const [k, v] of Object.entries(hSrc)) {
-        hObj[k.toLowerCase()] = String(v);
+  const fetchCalls: Array<{ url: string; headers: Record<string, string> }> =
+    [];
+  const origFetch = vi.fn(
+    async (
+      input: unknown,
+      init?: { headers?: Headers | Record<string, string> },
+    ) => {
+      const url =
+        typeof input === "string" ? input : (input as { url: string }).url;
+      const hObj: Record<string, string> = {};
+      const hSrc =
+        init?.headers ??
+        (input && typeof input === "object"
+          ? (input as { headers?: Headers }).headers
+          : undefined);
+      if (hSrc instanceof Headers) {
+        hSrc.forEach((v, k) => {
+          hObj[k.toLowerCase()] = v;
+        });
+      } else if (hSrc && typeof hSrc === "object") {
+        for (const [k, v] of Object.entries(hSrc)) {
+          hObj[k.toLowerCase()] = String(v);
+        }
       }
-    }
-    fetchCalls.push({ url, headers: hObj });
-    if (url.includes('reject')) {
-      throw new Error('network down');
-    }
-    return { status: 200, ok: true };
-  });
+      fetchCalls.push({ url, headers: hObj });
+      if (url.includes("reject")) {
+        throw new Error("network down");
+      }
+      return { status: 200, ok: true };
+    },
+  );
 
-  const xhrHeaders: Array<{ url: string; headers: Record<string, string> }> = [];
+  const xhrHeaders: Array<{ url: string; headers: Record<string, string> }> =
+    [];
   class MockXMLHttpRequest {
-    private _url = '';
+    private _url = "";
     private _headers: Record<string, string> = {};
     open(_method: string, url: string) {
       this._url = url;
       this._headers = {};
-      return 'open-ok';
+      return "open-ok";
     }
     setRequestHeader(k: string, v: string) {
       this._headers[k.toLowerCase()] = v;
     }
     send() {
       xhrHeaders.push({ url: this._url, headers: { ...this._headers } });
-      return 'send-ok';
+      return "send-ok";
     }
   }
 
   let nextTimerId = 1;
-  const activeTimers = new Map<number, { fn: () => void; interval?: boolean }>();
+  const activeTimers = new Map<
+    number,
+    { fn: () => void; interval?: boolean }
+  >();
 
   const locationObj = {
-    protocol: opts.protocol ?? 'https:',
-    origin: 'https://shop.example.com',
-    href: `https://shop.example.com${opts.pathname ?? '/'}${opts.search ?? ''}${opts.hash ?? ''}`,
-    pathname: opts.pathname ?? '/',
-    search: opts.search ?? '',
-    hash: opts.hash ?? '',
+    protocol: opts.protocol ?? "https:",
+    origin: "https://shop.example.com",
+    href: `https://shop.example.com${opts.pathname ?? "/"}${opts.search ?? ""}${opts.hash ?? ""}`,
+    pathname: opts.pathname ?? "/",
+    search: opts.search ?? "",
+    hash: opts.hash ?? "",
   };
 
   const historyObj = {
     pushState(_state: unknown, _title: string, url?: string) {
       if (url) {
-        const u = new URL(url, 'https://shop.example.com');
+        const u = new URL(url, "https://shop.example.com");
         locationObj.pathname = u.pathname;
         locationObj.search = u.search;
         locationObj.hash = u.hash;
         locationObj.href = u.href;
       }
-      return 'pushed';
+      return "pushed";
     },
     replaceState(_state: unknown, _title: string, url?: string) {
       if (url) {
-        const u = new URL(url, 'https://shop.example.com');
+        const u = new URL(url, "https://shop.example.com");
         locationObj.pathname = u.pathname;
         locationObj.search = u.search;
         locationObj.hash = u.hash;
         locationObj.href = u.href;
       }
-      return 'replaced';
+      return "replaced";
     },
   };
 
   const docObj = {
-    visibilityState: 'visible',
+    visibilityState: "visible",
     documentElement: { scrollHeight: 2000, clientHeight: 500, scrollTop: 0 },
     body: { scrollHeight: 2000 },
     addEventListener(type: string, fn: (e: unknown) => void) {
@@ -165,19 +178,19 @@ function createMockEnvironment(opts: MockEnvOptions = {}) {
       );
     },
     get cookie() {
-      if (opts.throwCookie) throw new Error('Cookie blocked');
+      if (opts.throwCookie) throw new Error("Cookie blocked");
       return Array.from(cookieJar.entries())
         .map(([k, v]) => `${k}=${v}`)
-        .join('; ');
+        .join("; ");
     },
     set cookie(val: string) {
-      if (opts.throwCookie) throw new Error('Cookie blocked');
-      const [first, ...attrs] = val.split(';');
-      const eq = first.indexOf('=');
+      if (opts.throwCookie) throw new Error("Cookie blocked");
+      const [first, ...attrs] = val.split(";");
+      const eq = first.indexOf("=");
       if (eq === -1) return;
       const name = first.slice(0, eq).trim();
       const value = first.slice(eq + 1);
-      if (attrs.some((a) => a.trim().toLowerCase() === 'max-age=0')) {
+      if (attrs.some((a) => a.trim().toLowerCase() === "max-age=0")) {
         cookieJar.delete(name);
       } else {
         cookieJar.set(name, value);
@@ -207,7 +220,7 @@ function createMockEnvironment(opts: MockEnvOptions = {}) {
     Request,
     URL,
     TextEncoder,
-    btoa: (s: string) => Buffer.from(s, 'binary').toString('base64'),
+    btoa: (s: string) => Buffer.from(s, "binary").toString("base64"),
     crypto: {
       getRandomValues(arr: Uint8Array) {
         for (let i = 0; i < arr.length; i++) arr[i] = (i * 17 + 5) & 0xff;
@@ -284,19 +297,19 @@ function createMockEnvironment(opts: MockEnvOptions = {}) {
   }
 
   async function triggerFlush() {
-    docObj.visibilityState = 'hidden';
-    for (const fn of docListeners.get('visibilitychange') ?? []) fn({});
+    docObj.visibilityState = "hidden";
+    for (const fn of docListeners.get("visibilitychange") ?? []) fn({});
     await new Promise((r) => setTimeout(r, 25));
-    docObj.visibilityState = 'visible';
-    for (const fn of docListeners.get('visibilitychange') ?? []) fn({});
+    docObj.visibilityState = "visible";
+    for (const fn of docListeners.get("visibilitychange") ?? []) fn({});
     return cookieJar.has(BEHAVIOR_COOKIE_NAME);
   }
 
   function decodeCookieBatch() {
     const raw = cookieJar.get(BEHAVIOR_COOKIE_NAME);
     if (!raw) return null;
-    const gz = Buffer.from(raw, 'base64url');
-    return JSON.parse(gunzipSync(gz).toString('utf8'));
+    const gz = Buffer.from(raw, "base64url");
+    return JSON.parse(gunzipSync(gz).toString("utf8"));
   }
 
   return {
@@ -323,55 +336,57 @@ function createMockEnvironment(opts: MockEnvOptions = {}) {
   };
 }
 
-describe('Step 39: tracker.source.js', () => {
-  it('16.1 initialization: missing/disabled/excluded config fails closed and repeated init does not double-wrap', () => {
+describe("Step 39: tracker.source.js", () => {
+  it("16.1 initialization: missing/disabled/excluded config fails closed and repeated init does not double-wrap", () => {
     const envMissing = createMockEnvironment({ config: undefined });
     envMissing.runTracker();
     expect(envMissing.docListeners.size).toBe(0);
     expect(envMissing.fetchCalls.length).toBe(0);
 
     const envDisabled = createMockEnvironment({
-      config: { enabled: false, trackingId: 'zp_test_1', sampleRate: 100 },
+      config: { enabled: false, trackingId: "zp_test_1", sampleRate: 100 },
     });
     envDisabled.runTracker();
     expect(envDisabled.docListeners.size).toBe(0);
 
     const envExcluded = createMockEnvironment({
-      pathname: '/admin/users',
+      pathname: "/admin/users",
       config: {
         enabled: true,
-        trackingId: 'zp_test_1',
+        trackingId: "zp_test_1",
         sampleRate: 100,
-        excludedPaths: ['/admin'],
+        excludedPaths: ["/admin"],
       },
     });
     envExcluded.runTracker();
     // Active for SPA/navigation, but no initial page_view emitted on excluded path
-    envExcluded.emitDoc('click', {
-      target: { nodeType: 1, tagName: 'BUTTON', getAttribute: () => null },
+    envExcluded.emitDoc("click", {
+      target: { nodeType: 1, tagName: "BUTTON", getAttribute: () => null },
     });
     expect(envExcluded.cookieJar.has(BEHAVIOR_COOKIE_NAME)).toBe(false);
 
     const envValid = createMockEnvironment({
-      config: { enabled: true, trackingId: 'zp_test_1', sampleRate: 100 },
+      config: { enabled: true, trackingId: "zp_test_1", sampleRate: 100 },
     });
     envValid.runTracker();
     const fetchAfterFirst = (envValid.context as { fetch: unknown }).fetch;
     envValid.runTracker();
-    expect((envValid.context as { fetch: unknown }).fetch).toBe(fetchAfterFirst);
+    expect((envValid.context as { fetch: unknown }).fetch).toBe(
+      fetchAfterFirst,
+    );
   });
 
-  it('16.2 privacy: DNT, GPC, consent, form/text avoidance, and query/hash stripping', async () => {
+  it("16.2 privacy: DNT, GPC, consent, form/text avoidance, and query/hash stripping", async () => {
     const dntEnv = createMockEnvironment({
-      dnt: '1',
-      config: { enabled: true, trackingId: 'zp_priv', sampleRate: 100 },
+      dnt: "1",
+      config: { enabled: true, trackingId: "zp_priv", sampleRate: 100 },
     });
     dntEnv.runTracker();
     expect(dntEnv.docListeners.size).toBe(0);
 
     const gpcEnv = createMockEnvironment({
       gpc: true,
-      config: { enabled: true, trackingId: 'zp_priv', sampleRate: 100 },
+      config: { enabled: true, trackingId: "zp_priv", sampleRate: 100 },
     });
     gpcEnv.runTracker();
     expect(gpcEnv.docListeners.size).toBe(0);
@@ -379,7 +394,7 @@ describe('Step 39: tracker.source.js', () => {
     const noConsentEnv = createMockEnvironment({
       config: {
         enabled: true,
-        trackingId: 'zp_priv',
+        trackingId: "zp_priv",
         sampleRate: 100,
         requireConsent: true,
       },
@@ -388,13 +403,13 @@ describe('Step 39: tracker.source.js', () => {
     expect(noConsentEnv.docListeners.size).toBe(0);
 
     const env = createMockEnvironment({
-      pathname: '/checkout',
-      search: '?secretToken=abc',
-      hash: '#password=xyz',
+      pathname: "/checkout",
+      search: "?secretToken=abc",
+      hash: "#password=xyz",
       consentGlobal: true,
       config: {
         enabled: true,
-        trackingId: 'zp_priv',
+        trackingId: "zp_priv",
         sampleRate: 100,
         requireConsent: true,
       },
@@ -405,72 +420,74 @@ describe('Step 39: tracker.source.js', () => {
     let valueAccessed = false;
     const passwordInput = {
       nodeType: 1,
-      tagName: 'INPUT',
-      getAttribute: (name: string) => (name === 'type' ? 'password' : null),
+      tagName: "INPUT",
+      getAttribute: (name: string) => (name === "type" ? "password" : null),
       get value() {
         valueAccessed = true;
-        return 'MySecretPass123';
+        return "MySecretPass123";
       },
     };
-    env.emitDoc('keydown', { key: 'S', code: 'KeyS', target: passwordInput });
-    env.emitDoc('click', { target: passwordInput });
+    env.emitDoc("keydown", { key: "S", code: "KeyS", target: passwordInput });
+    env.emitDoc("click", { target: passwordInput });
 
     const sensitiveBtn = {
       nodeType: 1,
-      tagName: 'BUTTON',
-      innerText: 'Pay $500 Now',
-      textContent: 'Pay $500 Now',
+      tagName: "BUTTON",
+      innerText: "Pay $500 Now",
+      textContent: "Pay $500 Now",
       getAttribute: (name: string) =>
-        name === 'aria-label'
-          ? 'Secret Aria'
-          : name === 'title'
-            ? 'Secret Title'
+        name === "aria-label"
+          ? "Secret Aria"
+          : name === "title"
+            ? "Secret Title"
             : null,
     };
-    env.emitDoc('click', { target: sensitiveBtn });
+    env.emitDoc("click", { target: sensitiveBtn });
 
     await env.triggerFlush();
     expect(valueAccessed).toBe(false);
 
     const batch = env.decodeCookieBatch();
     const rawJson = JSON.stringify(batch);
-    expect(rawJson).not.toContain('MySecretPass123');
-    expect(rawJson).not.toContain('Pay $500 Now');
-    expect(rawJson).not.toContain('Secret Aria');
-    expect(rawJson).not.toContain('Secret Title');
-    expect(rawJson).not.toContain('secretToken');
-    expect(rawJson).not.toContain('password=xyz');
-    expect(rawJson).not.toContain('KeyS');
-    expect(batch.events[0].data.path).toBe('/checkout');
-    expect(batch.events[1].data.elementLabel).toBe('button');
+    expect(rawJson).not.toContain("MySecretPass123");
+    expect(rawJson).not.toContain("Pay $500 Now");
+    expect(rawJson).not.toContain("Secret Aria");
+    expect(rawJson).not.toContain("Secret Title");
+    expect(rawJson).not.toContain("secretToken");
+    expect(rawJson).not.toContain("password=xyz");
+    expect(rawJson).not.toContain("KeyS");
+    expect(batch.events[0].data.path).toBe("/checkout");
+    expect(batch.events[1].data.elementLabel).toBe("button");
   });
 
-  it('16.3 sampling: persists once per visitor+trackingId and reuses persisted decision', () => {
+  it("16.3 sampling: persists once per visitor+trackingId and reuses persisted decision", () => {
     const env = createMockEnvironment({
       randomValues: [0.9], // 90 >= 50 -> false
-      config: { enabled: true, trackingId: 'zp_samp', sampleRate: 50 },
+      config: { enabled: true, trackingId: "zp_samp", sampleRate: 50 },
     });
     env.runTracker();
-    expect(env.localStore.get('__zp_zp_samp_sample')).toBe(
+    expect(env.localStore.get("__zp_zp_samp_sample")).toBe(
       JSON.stringify({ sampled: false }),
     );
     expect(env.docListeners.size).toBe(0);
 
     // Persisted positive decision remains positive even if sampleRate drops
     const envPos = createMockEnvironment({
-      preLocalStorage: { __zp_zp_samp_sample: JSON.stringify({ sampled: true }) },
-      config: { enabled: true, trackingId: 'zp_samp', sampleRate: 0 },
+      preLocalStorage: {
+        __zp_zp_samp_sample: JSON.stringify({ sampled: true }),
+      },
+      config: { enabled: true, trackingId: "zp_samp", sampleRate: 0 },
     });
     envPos.runTracker();
     expect(envPos.docListeners.size).toBeGreaterThan(0);
   });
 
-  it('16.4 & 16.5 collection: SPA navigation, scroll depth, rage clicks, modality, and dwell', async () => {
+  it("16.4 & 16.5 collection: SPA navigation, scroll depth, rage clicks, modality, and dwell", async () => {
     const env = createMockEnvironment({
-      pathname: '/home',
+      pathname: "/home",
       config: {
         enabled: true,
-        trackingId: 'zp_col',
+        trackingId: "zp_col",
         sampleRate: 100,
         collectMouse: true,
       },
@@ -478,24 +495,24 @@ describe('Step 39: tracker.source.js', () => {
     env.runTracker();
 
     // Touch -> mouse -> keyboard hybrid modality
-    env.emitDoc('pointerdown', { pointerType: 'touch' });
-    env.emitDoc('keydown', {});
-    env.emitDoc('pointerdown', { pointerType: 'mouse' });
-    env.emitDoc('mousemove', {});
+    env.emitDoc("pointerdown", { pointerType: "touch" });
+    env.emitDoc("keydown", {});
+    env.emitDoc("pointerdown", { pointerType: "mouse" });
+    env.emitDoc("mousemove", {});
 
     // Rage click (3 rapid clicks on same button)
     const btn = {
       nodeType: 1,
-      tagName: 'BUTTON',
+      tagName: "BUTTON",
       getAttribute: () => null,
     };
-    env.emitDoc('click', { target: btn });
-    env.emitDoc('click', { target: btn });
-    env.emitDoc('click', { target: btn });
+    env.emitDoc("click", { target: btn });
+    env.emitDoc("click", { target: btn });
+    env.emitDoc("click", { target: btn });
 
     // Scroll depth
     (env.context as { scrollY: number }).scrollY = 500; // (500 + 500) / 2000 = 50%
-    env.emitWin('scroll', {});
+    env.emitWin("scroll", {});
     for (const [id, t] of env.activeTimers.entries()) {
       if (!t.interval) {
         env.activeTimers.delete(id);
@@ -504,58 +521,60 @@ describe('Step 39: tracker.source.js', () => {
     }
 
     // SPA pushState preserves return value & records transition + page_view
-    const ret = (env.context as { history: { pushState: Function } }).history.pushState(
-      {},
-      '',
-      '/pricing?plan=pro#top',
-    );
-    expect(ret).toBe('pushed');
+    const ret = (
+      env.context as { history: { pushState: Function } }
+    ).history.pushState({}, "", "/pricing?plan=pro#top");
+    expect(ret).toBe("pushed");
 
     await env.triggerFlush();
 
     const batch = env.decodeCookieBatch();
     expect(batch.version).toBe(BEHAVIOR_PROTOCOL_VERSION);
-    expect(batch.trackingId).toBe('zp_col');
+    expect(batch.trackingId).toBe("zp_col");
     for (const ev of batch.events) {
       expect(BEHAVIOR_EVENT_TYPE_SET.has(ev.type)).toBe(true);
     }
 
     const types = batch.events.map((e: { type: string }) => e.type);
-    expect(types).toContain('page_view');
-    expect(types).toContain('click');
-    expect(types).toContain('scroll');
-    expect(types).toContain('transition');
+    expect(types).toContain("page_view");
+    expect(types).toContain("click");
+    expect(types).toContain("scroll");
+    expect(types).toContain("transition");
 
     const rageEv = batch.events.find(
       (e: { type: string; data: { rageClick?: boolean } }) =>
-        e.type === 'click' && e.data.rageClick === true,
+        e.type === "click" && e.data.rageClick === true,
     );
     expect(rageEv).toBeTruthy();
 
-    const transEv = batch.events.find((e: { type: string }) => e.type === 'transition');
-    expect(transEv.data).toEqual({ path: '/pricing', referrerPath: '/home' });
+    const transEv = batch.events.find(
+      (e: { type: string }) => e.type === "transition",
+    );
+    expect(transEv.data).toEqual({ path: "/pricing", referrerPath: "/home" });
   });
 
-  it('16.6 batch & cookie: gzip+base64url decodable, implicit ack clears prior cookie only, sequence increments', async () => {
+  it("16.6 batch & cookie: gzip+base64url decodable, implicit ack clears prior cookie only, sequence increments", async () => {
     const priorPayload = Buffer.from(
       gzipSync(Buffer.from(JSON.stringify({ version: 1, old: true }))),
-    ).toString('base64url');
+    ).toString("base64url");
 
     const env = createMockEnvironment({
       initialCookie: `other_app_cookie=keepme; ${BEHAVIOR_COOKIE_NAME}=${priorPayload}`,
-      config: { enabled: true, trackingId: 'zp_batch', sampleRate: 100 },
+      config: { enabled: true, trackingId: "zp_batch", sampleRate: 100 },
     });
     env.runTracker();
 
     // Prior batch cookie was implicitly acknowledged (deleted), unrelated cookie untouched
     expect(env.cookieJar.has(BEHAVIOR_COOKIE_NAME)).toBe(false);
-    expect(env.cookieJar.get('other_app_cookie')).toBe('keepme');
+    expect(env.cookieJar.get("other_app_cookie")).toBe("keepme");
 
     await env.triggerFlush();
     expect(env.cookieJar.has(BEHAVIOR_COOKIE_NAME)).toBe(true);
-    expect(env.localStore.get('__zp_zp_batch_seq')).toBe('1');
+    expect(env.localStore.get("__zp_zp_batch_seq")).toBe("1");
     const cookieVal = env.cookieJar.get(BEHAVIOR_COOKIE_NAME)!;
-    expect(Buffer.byteLength(`${BEHAVIOR_COOKIE_NAME}=${cookieVal}`, 'utf8')).toBeLessThanOrEqual(4096);
+    expect(
+      Buffer.byteLength(`${BEHAVIOR_COOKIE_NAME}=${cookieVal}`, "utf8"),
+    ).toBeLessThanOrEqual(4096);
     expect(JSON.stringify(env.decodeCookieBatch()).length).toBeLessThanOrEqual(
       BEHAVIOR_MAX_PAYLOAD_BYTES,
     );
@@ -564,56 +583,66 @@ describe('Step 39: tracker.source.js', () => {
     );
   });
 
-  it('16.7 fetch/XHR: attaches header to same-origin only and preserves rejection', async () => {
+  it("16.7 fetch/XHR: attaches header to same-origin only and preserves rejection", async () => {
     const env = createMockEnvironment({
-      config: { enabled: true, trackingId: 'zp_net', sampleRate: 100 },
+      config: { enabled: true, trackingId: "zp_net", sampleRate: 100 },
     });
     env.runTracker();
 
-    const fetchFn = (env.context as { fetch: (u: string, i?: unknown) => Promise<unknown> }).fetch;
-    await fetchFn('/api/orders', { headers: { 'x-custom': '1' } });
-    await fetchFn('https://evil.example.com/collect', { headers: { 'x-custom': '2' } });
-    await expect(fetchFn('/api/reject')).rejects.toThrow('network down');
+    const fetchFn = (
+      env.context as { fetch: (u: string, i?: unknown) => Promise<unknown> }
+    ).fetch;
+    await fetchFn("/api/orders", { headers: { "x-custom": "1" } });
+    await fetchFn("https://evil.example.com/collect", {
+      headers: { "x-custom": "2" },
+    });
+    await expect(fetchFn("/api/reject")).rejects.toThrow("network down");
 
-    expect(env.fetchCalls[0].headers[BEHAVIOR_HEADER_NAME]).toBe('zp_net');
-    expect(env.fetchCalls[0].headers['x-custom']).toBe('1');
+    expect(env.fetchCalls[0].headers[BEHAVIOR_HEADER_NAME]).toBe("zp_net");
+    expect(env.fetchCalls[0].headers["x-custom"]).toBe("1");
     expect(env.fetchCalls[1].headers[BEHAVIOR_HEADER_NAME]).toBeUndefined();
 
-    const XHR = (env.context as { XMLHttpRequest: new () => { open: Function; send: Function } }).XMLHttpRequest;
+    const XHR = (
+      env.context as {
+        XMLHttpRequest: new () => { open: Function; send: Function };
+      }
+    ).XMLHttpRequest;
     const x1 = new XHR();
-    expect(x1.open('GET', '/api/profile')).toBe('open-ok');
-    expect(x1.send()).toBe('send-ok');
+    expect(x1.open("GET", "/api/profile")).toBe("open-ok");
+    expect(x1.send()).toBe("send-ok");
 
     const x2 = new XHR();
-    x2.open('POST', 'https://thirdparty.example.org/hook');
+    x2.open("POST", "https://thirdparty.example.org/hook");
     x2.send();
 
-    expect(env.xhrHeaders[0].headers[BEHAVIOR_HEADER_NAME]).toBe('zp_net');
+    expect(env.xhrHeaders[0].headers[BEHAVIOR_HEADER_NAME]).toBe("zp_net");
     expect(env.xhrHeaders[1].headers[BEHAVIOR_HEADER_NAME]).toBeUndefined();
   });
 
-  it('16.9 failure isolation: blocked storage, cookie error, and missing CompressionStream do not throw', async () => {
+  it("16.9 failure isolation: blocked storage, cookie error, and missing CompressionStream do not throw", async () => {
     const env = createMockEnvironment({
       throwLocalStorage: true,
       throwSessionStorage: true,
       throwCookie: true,
       noCompression: true,
-      config: { enabled: true, trackingId: 'zp_fail', sampleRate: 100 },
+      config: { enabled: true, trackingId: "zp_fail", sampleRate: 100 },
     });
 
     expect(() => env.runTracker()).not.toThrow();
     await expect(env.triggerFlush()).resolves.toBe(false);
 
     // Host fetch still succeeds cleanly
-    const fetchFn = (env.context as { fetch: (u: string) => Promise<{ ok: boolean }> }).fetch;
-    const res = await fetchFn('/api/health');
+    const fetchFn = (
+      env.context as { fetch: (u: string) => Promise<{ ok: boolean }> }
+    ).fetch;
+    const res = await fetchFn("/api/health");
     expect(res.ok).toBe(true);
   });
 
-  it('seq regression: serializes incrementing seq, persists across reloads, handles corrupt values, and keeps seq stable on size trimming', async () => {
+  it("seq regression: serializes incrementing seq, persists across reloads, handles corrupt values, and keeps seq stable on size trimming", async () => {
     // 1. Fresh start -> seq = 1, second flush -> seq = 2
     const env = createMockEnvironment({
-      config: { enabled: true, trackingId: 'zp_seq', sampleRate: 100 },
+      config: { enabled: true, trackingId: "zp_seq", sampleRate: 100 },
     });
     env.runTracker();
     await env.triggerFlush();
@@ -621,8 +650,8 @@ describe('Step 39: tracker.source.js', () => {
     expect(b1.seq).toBe(1);
     expect(isValidBehaviorSeq(b1.seq)).toBe(true);
 
-    env.emitDoc('click', {
-      target: { nodeType: 1, tagName: 'BUTTON', getAttribute: () => null },
+    env.emitDoc("click", {
+      target: { nodeType: 1, tagName: "BUTTON", getAttribute: () => null },
     });
     await env.triggerFlush();
     const b2 = env.decodeCookieBatch();
@@ -631,20 +660,20 @@ describe('Step 39: tracker.source.js', () => {
     // 2. Simulated reload reuses persisted seq -> seq = 3
     const reloaded = createMockEnvironment({
       preLocalStorage: {
-        __zp_zp_seq_sample: env.localStore.get('__zp_zp_seq_sample')!,
-        __zp_zp_seq_seq: env.localStore.get('__zp_zp_seq_seq')!,
+        __zp_zp_seq_sample: env.localStore.get("__zp_zp_seq_sample")!,
+        __zp_zp_seq_seq: env.localStore.get("__zp_zp_seq_seq")!,
       },
-      config: { enabled: true, trackingId: 'zp_seq', sampleRate: 100 },
+      config: { enabled: true, trackingId: "zp_seq", sampleRate: 100 },
     });
     reloaded.runTracker();
     await reloaded.triggerFlush();
     expect(reloaded.decodeCookieBatch().seq).toBe(3);
 
     // 3. Corrupt persisted seq values fall back safely to 1
-    for (const badSeq of ['-5', '1.5', 'NaN', '12abc']) {
+    for (const badSeq of ["-5", "1.5", "NaN", "12abc"]) {
       const badEnv = createMockEnvironment({
         preLocalStorage: { __zp_zp_seqbad_seq: badSeq },
-        config: { enabled: true, trackingId: 'zp_seqbad', sampleRate: 100 },
+        config: { enabled: true, trackingId: "zp_seqbad", sampleRate: 100 },
       });
       badEnv.runTracker();
       await badEnv.triggerFlush();
@@ -653,79 +682,95 @@ describe('Step 39: tracker.source.js', () => {
 
     // 4. Cookie-size trimming retries do not increment seq twice for one batch
     const trimEnv = createMockEnvironment({
-      config: { enabled: true, trackingId: 'zp_trim', sampleRate: 100 },
+      config: { enabled: true, trackingId: "zp_trim", sampleRate: 100 },
     });
     trimEnv.runTracker();
     for (let i = 0; i < 60; i++) {
-      trimEnv.emitDoc('click', {
+      trimEnv.emitDoc("click", {
         target: {
           nodeType: 1,
-          tagName: 'BUTTON',
+          tagName: "BUTTON",
           getAttribute: () => null,
         },
       });
-      (trimEnv.context as { history: { pushState: Function } }).history.pushState(
+      (
+        trimEnv.context as { history: { pushState: Function } }
+      ).history.pushState(
         {},
-        '',
-        `/very-long-unique-path-segment-${i}-${'x'.repeat(120)}`,
+        "",
+        `/very-long-unique-path-segment-${i}-${"x".repeat(120)}`,
       );
     }
     await trimEnv.triggerFlush();
-    expect(trimEnv.localStore.get('__zp_zp_trim_seq')).toBe('1');
+    expect(trimEnv.localStore.get("__zp_zp_trim_seq")).toBe("1");
     if (trimEnv.cookieJar.has(BEHAVIOR_COOKIE_NAME)) {
       expect(trimEnv.decodeCookieBatch().seq).toBe(1);
     }
   });
 
-  it('modality regression: defaults to unknown and reflects mouse, touch, keyboard, and hybrid transitions', async () => {
+  it("modality regression: defaults to unknown and reflects mouse, touch, keyboard, and hybrid transitions", async () => {
     const env = createMockEnvironment({
-      config: { enabled: true, trackingId: 'zp_mod', sampleRate: 100 },
+      config: { enabled: true, trackingId: "zp_mod", sampleRate: 100 },
     });
     env.runTracker();
 
     // Initial state before any input -> unknown
     await env.triggerFlush();
     const bInit = env.decodeCookieBatch();
-    expect(bInit.modality).toBe('unknown');
+    expect(bInit.modality).toBe("unknown");
     expect(isValidBehaviorModality(bInit.modality)).toBe(true);
 
     // Touch -> modality = touch
-    env.emitDoc('pointerdown', { pointerType: 'touch' });
-    env.emitDoc('click', { target: { nodeType: 1, tagName: 'BUTTON', getAttribute: () => null } });
+    env.emitDoc("pointerdown", { pointerType: "touch" });
+    env.emitDoc("click", {
+      target: { nodeType: 1, tagName: "BUTTON", getAttribute: () => null },
+    });
     await env.triggerFlush();
-    expect(env.decodeCookieBatch().modality).toBe('touch');
+    expect(env.decodeCookieBatch().modality).toBe("touch");
 
     // Keyboard -> modality = keyboard (and no key values leaked)
-    env.emitDoc('keydown', { key: 'SecretChar', code: 'KeyS' });
-    env.emitDoc('click', { target: { nodeType: 1, tagName: 'BUTTON', getAttribute: () => null } });
+    env.emitDoc("keydown", { key: "SecretChar", code: "KeyS" });
+    env.emitDoc("click", {
+      target: { nodeType: 1, tagName: "BUTTON", getAttribute: () => null },
+    });
     await env.triggerFlush();
     const bKey = env.decodeCookieBatch();
-    expect(bKey.modality).toBe('keyboard');
-    expect(JSON.stringify(bKey)).not.toContain('SecretChar');
+    expect(bKey.modality).toBe("keyboard");
+    expect(JSON.stringify(bKey)).not.toContain("SecretChar");
 
     // Mouse -> modality = mouse
-    env.emitDoc('pointerdown', { pointerType: 'mouse' });
-    env.emitDoc('click', { target: { nodeType: 1, tagName: 'BUTTON', getAttribute: () => null } });
+    env.emitDoc("pointerdown", { pointerType: "mouse" });
+    env.emitDoc("click", {
+      target: { nodeType: 1, tagName: "BUTTON", getAttribute: () => null },
+    });
     await env.triggerFlush();
-    expect(env.decodeCookieBatch().modality).toBe('mouse');  });
+    expect(env.decodeCookieBatch().modality).toBe("mouse");
+  });
 
-  it('16.8 decoder compatibility: decoder accepts genuine tracker payload', async () => {
+  it("16.8 decoder compatibility: decoder accepts genuine tracker payload", async () => {
     // Import the decoder to verify it accepts real tracker payloads
-    const { decodeBehaviorPayload } = await import('../../src/behavior/decoder.js');
-    
+    const { decodeBehaviorPayload } =
+      await import("../../src/behavior/decoder.js");
+
     const env = createMockEnvironment({
-      config: { enabled: true, trackingId: 'zp_compat', sampleRate: 100 },
+      config: { enabled: true, trackingId: "zp_compat", sampleRate: 100 },
     });
     env.runTracker();
-    
+
     // Generate some events
-    env.emitDoc('click', {
-      target: { tagName: 'BUTTON', type: '', hasAttribute: () => false, getAttribute: () => null, closest: () => null },
+    env.emitDoc("click", {
+      target: {
+        tagName: "BUTTON",
+        type: "",
+        hasAttribute: () => false,
+        getAttribute: () => null,
+        closest: () => null,
+      },
       isTrusted: true,
       clientX: 100,
       clientY: 200,
     });
-    
+
     await env.triggerFlush();
 
     // Extract the real cookie value
@@ -734,14 +779,16 @@ describe('Step 39: tracker.source.js', () => {
 
     // Verify the decoder accepts it
     const result = decodeBehaviorPayload(rawCookie!, { now: Date.now() });
-    expect(result.outcome).toBe('valid');
+    expect(result.outcome).toBe("valid");
 
-    if (result.outcome === 'valid') {
+    if (result.outcome === "valid") {
       expect(result.batch.version).toBe(BEHAVIOR_PROTOCOL_VERSION);
-      expect(result.batch.trackingId).toBe('zp_compat');
+      expect(result.batch.trackingId).toBe("zp_compat");
       expect(result.batch.sessionId).toBeTruthy();
       expect(result.batch.seq).toBeGreaterThan(0);
-      expect(['mouse', 'touch', 'keyboard', 'unknown']).toContain(result.batch.modality);
+      expect(["mouse", "touch", "keyboard", "unknown"]).toContain(
+        result.batch.modality,
+      );
       expect(result.batch.sentAt).toBeTruthy();
       expect(Array.isArray(result.batch.events)).toBe(true);
       expect(result.batch.events.length).toBeGreaterThan(0);

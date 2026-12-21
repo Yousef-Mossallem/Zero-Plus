@@ -16,7 +16,9 @@ from enum import Enum
 from typing import Any, Dict, Generator, List, Optional, Union
 
 import redis
+from redis.backoff import NoBackoff
 from redis.exceptions import RedisError
+from redis.retry import Retry
 
 from app.config import Settings, get_settings
 
@@ -44,6 +46,71 @@ class ProvisioningStatus(str, Enum):
     TRAINING = "training"
     READY = "ready"
     FAILED = "failed"
+
+
+class RedisBatch:
+    """
+    Small pipeline wrapper used by the analysis hot path.
+
+    Commands are queued and sent in ONE round trip by execute(). Command
+    ordering and TTLs are preserved (redis-py pipelines are transactional by
+    default). Never raises: execute() returns None on failure so callers can
+    stay fail-open.
+    """
+
+    def __init__(self, pipe: Any) -> None:
+        self._pipe = pipe
+        self._size = 0
+
+    def get(self, key: str) -> "RedisBatch":
+        self._pipe.get(key)
+        self._size += 1
+        return self
+
+    def lrange(self, key: str, start: int = 0, end: int = -1) -> "RedisBatch":
+        self._pipe.lrange(key, start, end)
+        self._size += 1
+        return self
+
+    def rpush(self, key: str, value: Any) -> "RedisBatch":
+        self._pipe.rpush(key, value)
+        self._size += 1
+        return self
+
+    def ltrim(self, key: str, start: int, end: int) -> "RedisBatch":
+        self._pipe.ltrim(key, start, end)
+        self._size += 1
+        return self
+
+    def expire(self, key: str, ttl_sec: int) -> "RedisBatch":
+        self._pipe.expire(key, ttl_sec)
+        self._size += 1
+        return self
+
+    def set(self, key: str, value: Any, *, ttl_sec: Optional[int] = None) -> "RedisBatch":
+        self._pipe.set(key, value, ex=ttl_sec)
+        self._size += 1
+        return self
+
+    def delete(self, *keys: str) -> "RedisBatch":
+        if keys:
+            self._pipe.delete(*keys)
+            self._size += 1
+        return self
+
+    def incrby(self, key: str, amount: int = 1) -> "RedisBatch":
+        self._pipe.incrby(key, amount)
+        self._size += 1
+        return self
+
+    def execute(self) -> Optional[List[Any]]:
+        if self._size == 0:
+            return []
+        try:
+            return list(self._pipe.execute())
+        except Exception as exc:
+            logger.warning("Redis pipeline failed: %s", exc)
+            return None
 
 
 class RedisClient:
@@ -85,7 +152,7 @@ class RedisClient:
                 decode_responses=True,          # we always work with str
                 socket_connect_timeout=2.0,
                 socket_timeout=2.0,
-                retry_on_timeout=True,
+                retry=Retry(NoBackoff(), 0),
                 health_check_interval=30,
             )
             # Force a round-trip to verify
@@ -138,6 +205,71 @@ class RedisClient:
         if self._client is None or not self._connected:
             self.connect()
         return self._client if self._connected else None
+
+    @property
+    def is_connected(self) -> bool:
+        """Cheap connection flag (no PING round trip)."""
+        return bool(self._connected and self._client is not None)
+
+    # ------------------------------------------------------------------
+    # Pipeline / multi-key helpers (hot path round-trip reduction)
+    # ------------------------------------------------------------------
+
+    def pipeline(self) -> Optional[RedisBatch]:
+        """Return a RedisBatch for grouped commands, or None if unavailable."""
+        client = self._ensure()
+        if client is None:
+            return None
+        try:
+            return RedisBatch(client.pipeline())
+        except Exception as exc:
+            logger.warning("Redis pipeline creation failed: %s", exc)
+            return None
+
+    def get_many_json(self, keys: List[str]) -> Optional[List[Optional[Any]]]:
+        """
+        MGET several JSON keys in one round trip.
+
+        Returns None when Redis is unavailable or the command fails (caller
+        can distinguish an outage from missing keys, which decode to None).
+        """
+        if not keys:
+            return []
+        client = self._ensure()
+        if client is None:
+            return None
+        try:
+            raw_values = client.mget(*keys)
+        except RedisError as exc:
+            logger.warning("Redis MGET failed: %s", exc)
+            return None
+        decoded: List[Optional[Any]] = []
+        for raw in raw_values:
+            if raw is None:
+                decoded.append(None)
+                continue
+            try:
+                decoded.append(json.loads(raw))
+            except (json.JSONDecodeError, TypeError):
+                decoded.append(None)
+        return decoded
+
+    def incr_with_ttl(self, key: str, ttl_sec: int) -> Optional[int]:
+        """INCRBY + EXPIRE in one round trip (atomic pipeline)."""
+        client = self._ensure()
+        if client is None:
+            return None
+        try:
+            pipe = client.pipeline()
+            pipe.incrby(key, 1)
+            pipe.expire(key, int(ttl_sec))
+            result = pipe.execute()
+            if not result:
+                return None
+            return int(result[0])
+        except Exception as exc:
+            logger.warning("Redis INCR_WITH_TTL %s failed: %s", key, exc)
+            return None
 
     # ------------------------------------------------------------------
     # Basic key/value
@@ -732,6 +864,7 @@ def redis_connection(settings: Optional[Settings] = None) -> Generator[RedisClie
 
 __all__ = [
     "RedisClient",
+    "RedisBatch",
     "ProvisioningStatus",
     "get_redis",
     "init_redis",

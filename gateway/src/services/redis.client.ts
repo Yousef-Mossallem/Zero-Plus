@@ -17,9 +17,9 @@
 //
 // ======================================================
 
-import Redis from 'ioredis';
-import { config } from '../config';
-import type { BanEntry, ReputationEntry, ClearancePayload } from '../types';
+import Redis from "ioredis";
+import { config } from "../config";
+import type { BanEntry, ReputationEntry, ClearancePayload } from "../types";
 
 // ======================================================
 // إنشاء الاتصال (Singleton)
@@ -38,11 +38,13 @@ export function getRedis(): Redis {
     maxRetriesPerRequest: config.redis.maxRetriesPerRequest,
     retryStrategy(times) {
       const delay = Math.min(times * config.redis.retryDelayMs, 2000);
-      console.warn(`[Redis] إعادة الاتصال... المحاولة رقم ${times} بعد ${delay}ms`);
+      console.warn(
+        `[Redis] إعادة الاتصال... المحاولة رقم ${times} بعد ${delay}ms`,
+      );
       return delay;
     },
     reconnectOnError(err) {
-      const targetErrors = ['READONLY', 'ECONNRESET', 'ETIMEDOUT'];
+      const targetErrors = ["READONLY", "ECONNRESET", "ETIMEDOUT"];
       return targetErrors.some((e) => err.message.includes(e));
     },
     lazyConnect: false,
@@ -50,24 +52,24 @@ export function getRedis(): Redis {
     enableOfflineQueue: true,
   });
 
-  redisInstance.on('connect', () => {
-    console.log('[Redis] متصل بنجاح');
+  redisInstance.on("connect", () => {
+    console.log("[Redis] متصل بنجاح");
   });
 
-  redisInstance.on('ready', () => {
-    console.log('[Redis] جاهز لاستقبال الأوامر');
+  redisInstance.on("ready", () => {
+    console.log("[Redis] جاهز لاستقبال الأوامر");
   });
 
-  redisInstance.on('error', (err) => {
-    console.error('[Redis] خطأ:', err.message);
+  redisInstance.on("error", (err) => {
+    console.error("[Redis] خطأ:", err.message);
   });
 
-  redisInstance.on('close', () => {
-    console.warn('[Redis] الاتصال اتقفل');
+  redisInstance.on("close", () => {
+    console.warn("[Redis] الاتصال اتقفل");
   });
 
-  redisInstance.on('reconnecting', () => {
-    console.warn('[Redis] جاري إعادة الاتصال...');
+  redisInstance.on("reconnecting", () => {
+    console.warn("[Redis] جاري إعادة الاتصال...");
   });
 
   return redisInstance;
@@ -118,8 +120,7 @@ const keys = {
     `${prefix}behavior:${serverId}:agg:transition:${day}`,
   behaviorAggClick: (serverId: string, day: string) =>
     `${prefix}behavior:${serverId}:agg:click:${day}`,
-  behaviorKeyIndex: (serverId: string) =>
-    `${prefix}behavior:${serverId}:keys`,
+  behaviorKeyIndex: (serverId: string) => `${prefix}behavior:${serverId}:keys`,
 };
 
 // ======================================================
@@ -129,9 +130,7 @@ const keys = {
 /**
  * بيحظر IP أو (IP + Device Fingerprint)
  */
-export async function ban(
-  entry: BanEntry
-): Promise<void> {
+export async function ban(entry: BanEntry): Promise<void> {
   const redis = getRedis();
   const key = keys.ban(entry.ip, entry.deviceFingerprint);
 
@@ -151,9 +150,9 @@ export async function ban(
     // حظر مؤقت
     const ttlSeconds = Math.max(
       1,
-      Math.ceil((entry.bannedUntil - Date.now()) / 1000)
+      Math.ceil((entry.bannedUntil - Date.now()) / 1000),
     );
-    await redis.set(key, payload, 'EX', ttlSeconds);
+    await redis.set(key, payload, "EX", ttlSeconds);
   }
 
   // لو في device fingerprint → نسجله في قائمة الأجهزة المحظورة للـ IP
@@ -167,7 +166,7 @@ export async function ban(
  */
 export async function isBanned(
   ip: string,
-  deviceFingerprint?: string | null
+  deviceFingerprint?: string | null,
 ): Promise<BanEntry | null> {
   const redis = getRedis();
 
@@ -204,7 +203,7 @@ export async function isBanned(
  */
 export async function unban(
   ip: string,
-  deviceFingerprint?: string | null
+  deviceFingerprint?: string | null,
 ): Promise<void> {
   const redis = getRedis();
   const key = keys.ban(ip, deviceFingerprint);
@@ -225,24 +224,19 @@ export async function unban(
 export async function storeClearance(
   token: string,
   payload: ClearancePayload,
-  ttlSeconds: number
+  ttlSeconds: number,
 ): Promise<void> {
   const redis = getRedis();
   const key = keys.clearance(token);
 
-  await redis.set(
-    key,
-    JSON.stringify(payload),
-    'EX',
-    ttlSeconds
-  );
+  await redis.set(key, JSON.stringify(payload), "EX", ttlSeconds);
 }
 
 /**
  * بيجيب بيانات التصريح
  */
 export async function getClearance(
-  token: string
+  token: string,
 ): Promise<ClearancePayload | null> {
   const redis = getRedis();
   const data = await redis.get(keys.clearance(token));
@@ -277,7 +271,7 @@ export async function revokeAllClearancesForIp(ip: string): Promise<void> {
  */
 export async function incrementRate(
   ip: string,
-  windowSeconds: number = config.rateLimit.windowSeconds
+  windowSeconds: number = config.rateLimit.windowSeconds,
 ): Promise<number> {
   const redis = getRedis();
   const windowId = Math.floor(Date.now() / (windowSeconds * 1000));
@@ -298,7 +292,7 @@ export async function incrementRate(
  */
 export async function getRateCount(
   ip: string,
-  windowSeconds: number = config.rateLimit.windowSeconds
+  windowSeconds: number = config.rateLimit.windowSeconds,
 ): Promise<number> {
   const redis = getRedis();
   const windowId = Math.floor(Date.now() / (windowSeconds * 1000));
@@ -314,7 +308,9 @@ export async function getRateCount(
 /**
  * بيجيب سجل السمعة لـ IP
  */
-export async function getReputation(ip: string): Promise<ReputationEntry | null> {
+export async function getReputation(
+  ip: string,
+): Promise<ReputationEntry | null> {
   const redis = getRedis();
   const data = await redis.get(keys.reputation(ip));
   if (!data) return null;
@@ -329,7 +325,7 @@ export async function setReputation(entry: ReputationEntry): Promise<void> {
   const key = keys.reputation(entry.ip);
 
   // السمعة بنخليها تعيش فترة طويلة (30 يوم)
-  await redis.set(key, JSON.stringify(entry), 'EX', 60 * 60 * 24 * 30);
+  await redis.set(key, JSON.stringify(entry), "EX", 60 * 60 * 24 * 30);
 }
 
 /**
@@ -338,7 +334,7 @@ export async function setReputation(entry: ReputationEntry): Promise<void> {
 export async function addReputationPoints(
   ip: string,
   pointsToAdd: number,
-  reason?: string
+  reason?: string,
 ): Promise<ReputationEntry> {
   const current = (await getReputation(ip)) || {
     ip,
@@ -378,11 +374,11 @@ export async function cacheAIResult(
   orgId: string,
   ip: string,
   result: unknown,
-  ttlSeconds: number = config.ai.cacheTtlSeconds
+  ttlSeconds: number = config.ai.cacheTtlSeconds,
 ): Promise<void> {
   const redis = getRedis();
   const key = keys.aiCache(orgId, ip);
-  await redis.set(key, JSON.stringify(result), 'EX', ttlSeconds);
+  await redis.set(key, JSON.stringify(result), "EX", ttlSeconds);
 }
 
 /**
@@ -390,7 +386,7 @@ export async function cacheAIResult(
  */
 export async function getCachedAIResult<T = unknown>(
   orgId: string,
-  ip: string
+  ip: string,
 ): Promise<T | null> {
   const redis = getRedis();
   const data = await redis.get(keys.aiCache(orgId, ip));
@@ -408,17 +404,22 @@ export async function getCachedAIResult<T = unknown>(
 export async function cacheOrgPolicy(
   orgId: string,
   policy: unknown,
-  ttlSeconds: number = 300 // 5 دقايق
+  ttlSeconds: number = 300, // 5 دقايق
 ): Promise<void> {
   const redis = getRedis();
-  await redis.set(keys.orgPolicy(orgId), JSON.stringify(policy), 'EX', ttlSeconds);
+  await redis.set(
+    keys.orgPolicy(orgId),
+    JSON.stringify(policy),
+    "EX",
+    ttlSeconds,
+  );
 }
 
 /**
  * بيجيب سياسة منظمة من الكاش
  */
 export async function getCachedOrgPolicy<T = unknown>(
-  orgId: string
+  orgId: string,
 ): Promise<T | null> {
   const redis = getRedis();
   const data = await redis.get(keys.orgPolicy(orgId));
@@ -432,17 +433,22 @@ export async function getCachedOrgPolicy<T = unknown>(
 export async function cacheOriginInfo(
   orgId: string,
   info: unknown,
-  ttlSeconds: number = 60
+  ttlSeconds: number = 60,
 ): Promise<void> {
   const redis = getRedis();
-  await redis.set(keys.originInfo(orgId), JSON.stringify(info), 'EX', ttlSeconds);
+  await redis.set(
+    keys.originInfo(orgId),
+    JSON.stringify(info),
+    "EX",
+    ttlSeconds,
+  );
 }
 
 /**
  * بيجيب معلومات الـ Origin
  */
 export async function getCachedOriginInfo<T = unknown>(
-  orgId: string
+  orgId: string,
 ): Promise<T | null> {
   const redis = getRedis();
   const data = await redis.get(keys.originInfo(orgId));
@@ -486,7 +492,7 @@ export async function closeRedis(): Promise<void> {
   if (redisInstance) {
     await redisInstance.quit();
     redisInstance = null;
-    console.log('[Redis] الاتصال اتقفل بشكل نظيف');
+    console.log("[Redis] الاتصال اتقفل بشكل نظيف");
   }
 }
 
@@ -511,7 +517,8 @@ export interface BehaviorRedisOptions {
 }
 
 function resolveMaxKeys(options?: BehaviorRedisOptions): number {
-  const limit = options?.maxKeysPerServer ?? BEHAVIOR_DEFAULT_MAX_KEYS_PER_SERVER;
+  const limit =
+    options?.maxKeysPerServer ?? BEHAVIOR_DEFAULT_MAX_KEYS_PER_SERVER;
   return Number.isInteger(limit) && limit > 0
     ? limit
     : BEHAVIOR_DEFAULT_MAX_KEYS_PER_SERVER;
@@ -603,7 +610,7 @@ async function execBehaviorHashWrite(
     ([, v]) => Number.isInteger(v) && v !== 0,
   );
   const floatEntries = Object.entries(floatIncrements).filter(
-    ([, v]) => typeof v === 'number' && Number.isFinite(v) && v !== 0,
+    ([, v]) => typeof v === "number" && Number.isFinite(v) && v !== 0,
   );
 
   // Avoid creating a phantom index entry for a non-existent hash on no-op writes
@@ -619,11 +626,7 @@ async function execBehaviorHashWrite(
   const indexKey = keys.behaviorKeyIndex(serverId);
   const maxKeys = resolveMaxKeys(options);
 
-  const args: Array<string | number> = [
-    maxKeys,
-    ttlSeconds,
-    setEntries.length,
-  ];
+  const args: Array<string | number> = [maxKeys, ttlSeconds, setEntries.length];
 
   for (const [k, v] of setEntries) {
     args.push(k, String(v));

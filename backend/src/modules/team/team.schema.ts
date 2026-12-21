@@ -15,12 +15,12 @@
  * ==================================================================
  */
 
-import { z } from 'zod'
+import { z } from "zod";
 import {
-    PERMISSION_CATALOG,
-    isValidPermission,
-    type Permission,
-} from '../../lib/permissions.js'
+  PERMISSION_CATALOG,
+  isValidPermission,
+  type Permission,
+} from "../../lib/permissions.js";
 
 // ------------------------------------------------------------------
 // مشترك
@@ -28,19 +28,19 @@ import {
 
 const emailSchema = z
   .string()
-  .min(1, 'البريد الإلكتروني مطلوب')
-  .email('صيغة البريد غير صحيحة')
+  .min(1, "البريد الإلكتروني مطلوب")
+  .email("صيغة البريد غير صحيحة")
   .max(255)
-  .transform((v) => v.toLowerCase().trim())
+  .transform((v) => v.toLowerCase().trim());
 
-const uuidSchema = z.string().uuid('معرّف غير صالح')
+const uuidSchema = z.string().uuid("معرّف غير صالح");
 
 /** أدوار النظام — متوافقة مع Prisma UserRole */
-export const userRoleSchema = z.enum(['OWNER', 'ADMIN', 'ANALYST', 'VIEWER'], {
-  message: 'الدور يجب أن يكون OWNER أو ADMIN أو ANALYST أو VIEWER',
-})
+export const userRoleSchema = z.enum(["OWNER", "ADMIN", "ANALYST", "VIEWER"], {
+  message: "الدور يجب أن يكون OWNER أو ADMIN أو ANALYST أو VIEWER",
+});
 
-export type TeamUserRole = z.infer<typeof userRoleSchema>
+export type TeamUserRole = z.infer<typeof userRoleSchema>;
 
 /**
  * صلاحية واحدة من الكتالوج
@@ -51,29 +51,29 @@ export const permissionSchema = z
   .min(3)
   .max(64)
   .refine((p) => isValidPermission(p), {
-    message: `صلاحية غير معروفة. المسموح: ${PERMISSION_CATALOG.slice(0, 8).join(', ')}...`,
-  }) as z.ZodType<Permission>
+    message: `صلاحية غير معروفة. المسموح: ${PERMISSION_CATALOG.slice(0, 8).join(", ")}...`,
+  }) as z.ZodType<Permission>;
 
 /** قائمة صلاحيات (فريدة، غير فارغة عند الإنشاء إن لزم) */
 export const permissionsArraySchema = z
   .array(permissionSchema)
-  .min(1, 'يجب اختيار صلاحية واحدة على الأقل')
-  .max(PERMISSION_CATALOG.length, 'عدد صلاحيات أكبر من الكتالوج')
-  .transform((arr) => [...new Set(arr)])
+  .min(1, "يجب اختيار صلاحية واحدة على الأقل")
+  .max(PERMISSION_CATALOG.length, "عدد صلاحيات أكبر من الكتالوج")
+  .transform((arr) => [...new Set(arr)]);
 
 const groupNameSchema = z
   .string()
-  .min(1, 'اسم المجموعة مطلوب')
-  .min(2, 'اسم المجموعة قصير جدًا')
-  .max(80, 'اسم المجموعة طويل جدًا')
-  .trim()
+  .min(1, "اسم المجموعة مطلوب")
+  .min(2, "اسم المجموعة قصير جدًا")
+  .max(80, "اسم المجموعة طويل جدًا")
+  .trim();
 
 const groupDescriptionSchema = z
   .string()
-  .max(500, 'الوصف طويل جدًا')
+  .max(500, "الوصف طويل جدًا")
   .trim()
   .optional()
-  .nullable()
+  .nullable();
 
 /** مدة صلاحية الدعوة بالساعات (للعرض / الحساب من السيرفر) */
 const inviteTtlHoursSchema = z
@@ -81,7 +81,7 @@ const inviteTtlHoursSchema = z
   .int()
   .min(1)
   .max(720) // 30 يوم كحد أقصى
-  .optional()
+  .optional();
 
 // ==================================================================
 // Permission Groups
@@ -97,7 +97,7 @@ export const createGroupSchema = z
     description: groupDescriptionSchema,
     permissions: permissionsArraySchema,
   })
-  .strict()
+  .strict();
 
 /**
  * PATCH /team/groups/:groupId
@@ -115,8 +115,8 @@ export const updateGroupSchema = z
       d.name !== undefined ||
       d.description !== undefined ||
       d.permissions !== undefined,
-    { message: 'يجب إرسال حقل واحد على الأقل للتحديث' },
-  )
+    { message: "يجب إرسال حقل واحد على الأقل للتحديث" },
+  );
 
 /**
  * POST /team/groups/:groupId/members
@@ -126,11 +126,11 @@ export const addGroupMembersSchema = z
   .object({
     userIds: z
       .array(uuidSchema)
-      .min(1, 'اختر مستخدمًا واحدًا على الأقل')
-      .max(50, 'حد أقصى 50 مستخدم في الطلب')
+      .min(1, "اختر مستخدمًا واحدًا على الأقل")
+      .max(50, "حد أقصى 50 مستخدم في الطلب")
       .transform((ids) => [...new Set(ids)]),
   })
-  .strict()
+  .strict();
 
 /**
  * DELETE /team/groups/:groupId/members
@@ -144,7 +144,7 @@ export const removeGroupMembersSchema = z
       .max(50)
       .transform((ids) => [...new Set(ids)]),
   })
-  .strict()
+  .strict();
 
 // ==================================================================
 // User permission overrides (استثناءات فردية)
@@ -170,17 +170,20 @@ export const setUserOverridesSchema = z
       .max(PERMISSION_CATALOG.length)
       .transform((list) => {
         // آخر ظهور لنفس permission يفوز
-        const map = new Map<string, { permission: Permission; isDeny: boolean }>()
+        const map = new Map<
+          string,
+          { permission: Permission; isDeny: boolean }
+        >();
         for (const o of list) {
           map.set(o.permission, {
             permission: o.permission,
             isDeny: o.isDeny,
-          })
+          });
         }
-        return [...map.values()]
+        return [...map.values()];
       }),
   })
-  .strict()
+  .strict();
 
 /**
  * PATCH /team/members/:userId/overrides  — إضافة/تعديل عنصر واحد
@@ -190,7 +193,7 @@ export const upsertUserOverrideSchema = z
     permission: permissionSchema,
     isDeny: z.boolean().default(false),
   })
-  .strict()
+  .strict();
 
 /**
  * DELETE — إزالة استثناء واحد (permission في body أو query)
@@ -199,7 +202,7 @@ export const deleteUserOverrideSchema = z
   .object({
     permission: permissionSchema,
   })
-  .strict()
+  .strict();
 
 // ==================================================================
 // Members — دور / إزالة
@@ -212,11 +215,11 @@ export const deleteUserOverrideSchema = z
  */
 export const updateMemberRoleSchema = z
   .object({
-    role: userRoleSchema.refine((r) => r !== 'OWNER', {
-      message: 'لا يمكن تعيين OWNER من هنا — انقل الملكية بمسار منفصل إن وُجد',
+    role: userRoleSchema.refine((r) => r !== "OWNER", {
+      message: "لا يمكن تعيين OWNER من هنا — انقل الملكية بمسار منفصل إن وُجد",
     }),
   })
-  .strict()
+  .strict();
 
 /**
  * POST /team/members/:userId/groups
@@ -229,7 +232,7 @@ export const setMemberGroupsSchema = z
       .max(50)
       .transform((ids) => [...new Set(ids)]),
   })
-  .strict()
+  .strict();
 
 // ==================================================================
 // Team invites
@@ -243,7 +246,7 @@ export const createTeamInviteSchema = z
   .object({
     email: emailSchema,
     /** الدور بعد القبول */
-    role: userRoleSchema.default('VIEWER'),
+    role: userRoleSchema.default("VIEWER"),
     /** مجموعات تُطبَّق تلقائيًا بعد القبول */
     initialGroupIds: z
       .array(uuidSchema)
@@ -255,10 +258,10 @@ export const createTeamInviteSchema = z
     expiresInHours: inviteTtlHoursSchema,
   })
   .strict()
-  .refine((d) => d.role !== 'OWNER', {
-    message: 'لا يمكن دعوة عضو بدور OWNER',
-    path: ['role'],
-  })
+  .refine((d) => d.role !== "OWNER", {
+    message: "لا يمكن دعوة عضو بدور OWNER",
+    path: ["role"],
+  });
 
 /**
  * POST /team/invites/:inviteId/resend
@@ -270,7 +273,7 @@ export const resendTeamInviteSchema = z
   })
   .strict()
   .optional()
-  .default({})
+  .default({});
 
 // ==================================================================
 // Query / list filters
@@ -281,39 +284,37 @@ export const listMembersQuerySchema = z.object({
   role: userRoleSchema.optional(),
   groupId: uuidSchema.optional(),
   isActive: z
-    .enum(['true', 'false'])
+    .enum(["true", "false"])
     .optional()
-    .transform((v) => (v === undefined ? undefined : v === 'true')),
+    .transform((v) => (v === undefined ? undefined : v === "true")),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-})
+});
 
 export const listGroupsQuerySchema = z.object({
   q: z.string().max(80).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
-})
+});
 
 export const listInvitesQuerySchema = z.object({
-  status: z
-    .enum(['PENDING', 'ACCEPTED', 'EXPIRED', 'REVOKED'])
-    .optional(),
+  status: z.enum(["PENDING", "ACCEPTED", "EXPIRED", "REVOKED"]).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-})
+});
 
 /** params مشتركة */
 export const groupIdParamsSchema = z.object({
   groupId: uuidSchema,
-})
+});
 
 export const userIdParamsSchema = z.object({
   userId: uuidSchema,
-})
+});
 
 export const inviteIdParamsSchema = z.object({
   inviteId: uuidSchema,
-})
+});
 
 // ==================================================================
 // Catalog (للـ UI)
@@ -324,27 +325,27 @@ export const inviteIdParamsSchema = z.object({
  * مفيش body — الـ service ترجع PERMISSION_CATALOG + labels
  * سكيما فاضي للتوحيد إن احتجت
  */
-export const emptyBodySchema = z.object({}).strict().optional().default({})
+export const emptyBodySchema = z.object({}).strict().optional().default({});
 
 // ==================================================================
 // Types
 // ==================================================================
 
-export type CreateGroupInput = z.infer<typeof createGroupSchema>
-export type UpdateGroupInput = z.infer<typeof updateGroupSchema>
-export type AddGroupMembersInput = z.infer<typeof addGroupMembersSchema>
-export type RemoveGroupMembersInput = z.infer<typeof removeGroupMembersSchema>
+export type CreateGroupInput = z.infer<typeof createGroupSchema>;
+export type UpdateGroupInput = z.infer<typeof updateGroupSchema>;
+export type AddGroupMembersInput = z.infer<typeof addGroupMembersSchema>;
+export type RemoveGroupMembersInput = z.infer<typeof removeGroupMembersSchema>;
 
-export type SetUserOverridesInput = z.infer<typeof setUserOverridesSchema>
-export type UpsertUserOverrideInput = z.infer<typeof upsertUserOverrideSchema>
-export type DeleteUserOverrideInput = z.infer<typeof deleteUserOverrideSchema>
+export type SetUserOverridesInput = z.infer<typeof setUserOverridesSchema>;
+export type UpsertUserOverrideInput = z.infer<typeof upsertUserOverrideSchema>;
+export type DeleteUserOverrideInput = z.infer<typeof deleteUserOverrideSchema>;
 
-export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleSchema>
-export type SetMemberGroupsInput = z.infer<typeof setMemberGroupsSchema>
+export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleSchema>;
+export type SetMemberGroupsInput = z.infer<typeof setMemberGroupsSchema>;
 
-export type CreateTeamInviteInput = z.infer<typeof createTeamInviteSchema>
-export type ResendTeamInviteInput = z.infer<typeof resendTeamInviteSchema>
+export type CreateTeamInviteInput = z.infer<typeof createTeamInviteSchema>;
+export type ResendTeamInviteInput = z.infer<typeof resendTeamInviteSchema>;
 
-export type ListMembersQuery = z.infer<typeof listMembersQuerySchema>
-export type ListGroupsQuery = z.infer<typeof listGroupsQuerySchema>
-export type ListInvitesQuery = z.infer<typeof listInvitesQuerySchema>
+export type ListMembersQuery = z.infer<typeof listMembersQuerySchema>;
+export type ListGroupsQuery = z.infer<typeof listGroupsQuerySchema>;
+export type ListInvitesQuery = z.infer<typeof listInvitesQuerySchema>;

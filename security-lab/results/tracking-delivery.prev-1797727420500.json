@@ -1,0 +1,154 @@
+{
+  "runId": "deliv-1797727169225",
+  "startedAt": "2026-12-20T00:39:29.225Z",
+  "organizationId": "1afbe8fe-327b-41ec-8552-e99690278086",
+  "serverId": "a53640cf-efa0-490e-ac41-1d9739d58381",
+  "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
+  "policyBefore": {
+    "enableJsChallenge": true,
+    "challengeAllVisitors": false,
+    "enableBehaviorTracking": true,
+    "behaviorSampleRate": 100
+  },
+  "policyApplied": {
+    "httpStatus": 200,
+    "enableJsChallenge": false,
+    "enableBehaviorTracking": true,
+    "behaviorSampleRate": 100
+  },
+  "policyAfterRestore": {
+    "httpStatus": 200,
+    "enableJsChallenge": true,
+    "enableBehaviorTracking": true
+  },
+  "navigation": [
+    {
+      "path": "/",
+      "status": 401,
+      "ms": 929
+    },
+    {
+      "path": "/catalog.html",
+      "status": 200,
+      "ms": 1083
+    },
+    {
+      "path": "/login.html",
+      "status": 200,
+      "ms": 39
+    },
+    {
+      "path": "/checkout.html",
+      "status": 200,
+      "ms": 34
+    },
+    {
+      "path": "/",
+      "status": 200,
+      "ms": 1037
+    },
+    {
+      "path": "/catalog.html (cookie-carrying)",
+      "status": 200
+    }
+  ],
+  "cookieBatches": [],
+  "requestsCarryingCookie": [
+    {
+      "path": "/catalog.html",
+      "method": "GET"
+    }
+  ],
+  "execution": {
+    "configPresent": true,
+    "config": {
+      "enabled": true,
+      "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
+      "sampleRate": 100
+    },
+    "trackerTag": "/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA"
+  },
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "policyPropagation": {
+    "attempts": 40,
+    "statuses": [
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502,
+      502
+    ]
+  },
+  "cookiePresent": false,
+  "gateway": {
+    "enabled": true,
+    "disabledReason": null,
+    "senderActive": true,
+    "lastSuccessfulFlushAt": 1797727238806,
+    "pendingBatches": 0,
+    "deliveredBatches": 0,
+    "failedRetryableBatches": 0,
+    "droppedInvalidBatches": 0
+  },
+  "redis": {
+    "behaviorKeys": [],
+    "count": 0
+  },
+  "backend": {
+    "batches": 0,
+    "daily": 0,
+    "pages": 0,
+    "clicks": 0,
+    "transitions": 0,
+    "latest": []
+  },
+  "counts": {
+    "browserEventsInFinalCookie": 0,
+    "browserEventsByType": {},
+    "sessionId": null,
+    "batchSeq": null,
+    "requestsCarryingCookie": 1,
+    "gatewayDeliveredBatches": 0,
+    "gatewayPendingBatches": 0,
+    "redisBehaviorKeys": 0,
+    "backendIngestBatches": 0
+  },
+  "finishedAt": "2026-12-20T00:41:13.023Z"
+}

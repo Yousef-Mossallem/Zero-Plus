@@ -10,60 +10,84 @@
 // بيفضلوا LTR جوه الصفحة العربية، والسهم بيتعكس.
 // ==================================================================
 
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, ShieldQuestion } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
-import RiskGauge from './RiskGauge'
-import { Badge, DecisionBadge, EmptyState, Skeleton } from './ui/kit'
-import DynamicText from './DynamicText'
-import { cn, formatDateTime, timeAgo, truncate } from '../utils/format'
-import type { EventSortBy, SecurityEvent } from '../services/eventsService'
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronRight,
+  ShieldQuestion,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import RiskGauge from "./RiskGauge";
+import { Badge, DecisionBadge, EmptyState, Skeleton } from "./ui/kit";
+import DynamicText from "./DynamicText";
+import { cn, formatDateTime, timeAgo, truncate } from "../utils/format";
+import type { EventSortBy, SecurityEvent } from "../services/eventsService";
 
 interface EventsTableProps {
-  events: SecurityEvent[]
-  loading: boolean
-  sortBy: EventSortBy
-  sortOrder: 'asc' | 'desc'
-  onSort: (field: EventSortBy) => void
-  onRowClick: (event: SecurityEvent) => void
+  events: SecurityEvent[];
+  loading: boolean;
+  sortBy: EventSortBy;
+  sortOrder: "asc" | "desc";
+  onSort: (field: EventSortBy) => void;
+  onRowClick: (event: SecurityEvent) => void;
   /** بيتعرض لما مفيش نتائج */
-  emptyAction?: React.ReactNode
+  emptyAction?: React.ReactNode;
 }
 
-type ColumnKey = 'time' | 'ip' | 'request' | 'server' | 'risk' | 'decision' | 'challenge' | ''
+type ColumnKey =
+  "time" | "ip" | "request" | "server" | "risk" | "decision" | "challenge" | "";
 
 // الأعمدة اللي ينفع الترتيب بيها (الباك بيدعمها بس)
 const SORTABLE: Partial<Record<ColumnKey, EventSortBy>> = {
-  time: 'createdAt',
-  ip: 'ipAddress',
-  risk: 'riskScore',
-  decision: 'decision',
-}
+  time: "createdAt",
+  ip: "ipAddress",
+  risk: "riskScore",
+  decision: "decision",
+};
 
-const COLUMNS: ColumnKey[] = ['time', 'ip', 'request', 'server', 'risk', 'decision', 'challenge', '']
+const COLUMNS: ColumnKey[] = [
+  "time",
+  "ip",
+  "request",
+  "server",
+  "risk",
+  "decision",
+  "challenge",
+  "",
+];
 
 const METHOD_TONE: Record<string, string> = {
-  GET: 'text-emerald-400',
-  POST: 'text-cyan-400',
-  PUT: 'text-amber-400',
-  PATCH: 'text-amber-400',
-  DELETE: 'text-rose-400',
-}
+  GET: "text-emerald-400",
+  POST: "text-cyan-400",
+  PUT: "text-amber-400",
+  PATCH: "text-amber-400",
+  DELETE: "text-rose-400",
+};
 
-function SortIcon({ active, order }: { active: boolean; order: 'asc' | 'desc' }) {
-  if (!active) return <ArrowUpDown className="h-3 w-3 opacity-40" />
-  return order === 'asc' ? (
+function SortIcon({
+  active,
+  order,
+}: {
+  active: boolean;
+  order: "asc" | "desc";
+}) {
+  if (!active) return <ArrowUpDown className="h-3 w-3 opacity-40" />;
+  return order === "asc" ? (
     <ArrowUp className="h-3 w-3 text-cyan-400" />
   ) : (
     <ArrowDown className="h-3 w-3 text-cyan-400" />
-  )
+  );
 }
 
 function ChallengeCell({ event }: { event: SecurityEvent }) {
-  const { t } = useTranslation('events')
-  if (!event.isChallenged) return <span className="text-slate-600">—</span>
-  if (event.challengePassed === true) return <Badge tone="emerald">{t('table.passed')}</Badge>
-  if (event.challengePassed === false) return <Badge tone="rose">{t('table.failed')}</Badge>
-  return <Badge tone="amber">{t('table.pending')}</Badge>
+  const { t } = useTranslation("events");
+  if (!event.isChallenged) return <span className="text-slate-600">—</span>;
+  if (event.challengePassed === true)
+    return <Badge tone="emerald">{t("table.passed")}</Badge>;
+  if (event.challengePassed === false)
+    return <Badge tone="rose">{t("table.failed")}</Badge>;
+  return <Badge tone="amber">{t("table.pending")}</Badge>;
 }
 
 export default function EventsTable({
@@ -75,12 +99,14 @@ export default function EventsTable({
   onRowClick,
   emptyAction,
 }: EventsTableProps) {
-  const { t } = useTranslation('events')
+  const { t } = useTranslation("events");
 
   // نوع الـ IP جاي من الباك (قيمة ديناميكية): لو مفيش ترجمة بيتعرض زي ما هو
-  const ts = t as unknown as (key: string, opts?: object) => string
+  const ts = t as unknown as (key: string, opts?: object) => string;
   const ipTypeLabel = (type?: string | null) =>
-    type ? ts(`ipTypes.${type}`, { defaultValue: type.replace('_', '/') }) : null
+    type
+      ? ts(`ipTypes.${type}`, { defaultValue: type.replace("_", "/") })
+      : null;
 
   return (
     <div className="overflow-x-auto">
@@ -88,11 +114,11 @@ export default function EventsTable({
         <thead>
           <tr className="border-b border-white/6">
             {COLUMNS.map((col) => {
-              const field = SORTABLE[col]
-              const label = col ? t(`table.columns.${col}` as never) : ''
+              const field = SORTABLE[col];
+              const label = col ? t(`table.columns.${col}` as never) : "";
               return (
                 <th
-                  key={col || 'actions'}
+                  key={col || "actions"}
                   className="px-5 py-3 text-start text-[11px] font-semibold uppercase tracking-wider text-slate-500"
                 >
                   {field ? (
@@ -100,8 +126,8 @@ export default function EventsTable({
                       type="button"
                       onClick={() => onSort(field)}
                       className={cn(
-                        'inline-flex items-center gap-1.5 hover:text-slate-300',
-                        sortBy === field && 'text-slate-300',
+                        "inline-flex items-center gap-1.5 hover:text-slate-300",
+                        sortBy === field && "text-slate-300",
                       )}
                     >
                       {label}
@@ -111,7 +137,7 @@ export default function EventsTable({
                     label
                   )}
                 </th>
-              )
+              );
             })}
           </tr>
         </thead>
@@ -137,21 +163,30 @@ export default function EventsTable({
               onClick={() => onRowClick(event)}
               style={{ animationDelay: `${Math.min(index, 12) * 25}ms` }}
               className={cn(
-                'zp-anim-fade-up group cursor-pointer border-b border-white/4 hover:bg-white/3',
-                loading && 'opacity-60',
+                "zp-anim-fade-up group cursor-pointer border-b border-white/4 hover:bg-white/3",
+                loading && "opacity-60",
               )}
             >
               <td className="px-5 py-3.5">
-                <p className="whitespace-nowrap text-sm text-slate-200">{timeAgo(event.createdAt)}</p>
+                <p className="whitespace-nowrap text-sm text-slate-200">
+                  {timeAgo(event.createdAt)}
+                </p>
                 <p className="whitespace-nowrap text-[11px] text-slate-600">
                   {formatDateTime(event.createdAt)}
                 </p>
               </td>
 
               <td className="px-5 py-3.5">
-                <p dir="ltr" className="text-start font-mono text-sm text-white">{event.ipAddress}</p>
+                <p
+                  dir="ltr"
+                  className="text-start font-mono text-sm text-white"
+                >
+                  {event.ipAddress}
+                </p>
                 <p className="text-[11px] text-slate-500">
-                  {[event.countryCode, ipTypeLabel(event.ipType)].filter(Boolean).join(' · ') || '—'}
+                  {[event.countryCode, ipTypeLabel(event.ipType)]
+                    .filter(Boolean)
+                    .join(" · ") || "—"}
                 </p>
               </td>
 
@@ -162,20 +197,31 @@ export default function EventsTable({
                   className="truncate text-start font-mono text-sm text-slate-200"
                   title={event.path}
                 >
-                  <span className={cn('me-2 font-semibold', METHOD_TONE[event.method] ?? 'text-slate-400')}>
+                  <span
+                    className={cn(
+                      "me-2 font-semibold",
+                      METHOD_TONE[event.method] ?? "text-slate-400",
+                    )}
+                  >
                     {event.method}
                   </span>
                   {truncate(event.path, 36)}
                 </p>
                 {event.reasonSummary && (
-                  <p dir="auto" className="truncate text-[11px] text-slate-500" title={event.reasonSummary}>
+                  <p
+                    dir="auto"
+                    className="truncate text-[11px] text-slate-500"
+                    title={event.reasonSummary}
+                  >
                     <DynamicText text={event.reasonSummary} />
                   </p>
                 )}
               </td>
 
               <td className="px-5 py-3.5 text-sm text-slate-400">
-                <span dir="ltr" className="inline-block">{event.server?.domain ?? '—'}</span>
+                <span dir="ltr" className="inline-block">
+                  {event.server?.domain ?? "—"}
+                </span>
               </td>
 
               <td className="px-5 py-3.5">
@@ -202,11 +248,11 @@ export default function EventsTable({
       {!loading && events.length === 0 && (
         <EmptyState
           icon={ShieldQuestion}
-          title={t('table.empty.title')}
-          description={t('table.empty.description')}
+          title={t("table.empty.title")}
+          description={t("table.empty.description")}
           action={emptyAction}
         />
       )}
     </div>
-  )
+  );
 }

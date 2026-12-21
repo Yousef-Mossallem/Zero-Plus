@@ -6,7 +6,11 @@
 
 export function SetupFlowRail() {
   return (
-    <div dir="ltr" className="relative mx-auto mb-10 h-10 max-w-4xl select-none overflow-hidden" aria-hidden="true">
+    <div
+      dir="ltr"
+      className="relative mx-auto mb-10 h-10 max-w-4xl select-none overflow-hidden"
+      aria-hidden="true"
+    >
       <svg viewBox="0 0 800 40" fill="none" className="w-full h-full">
         <defs>
           <linearGradient id="setup-rail-grad" x1="0" y1="0" x2="1" y2="0">
@@ -18,7 +22,14 @@ export function SetupFlowRail() {
         </defs>
 
         {/* Base rail */}
-        <line x1="40" y1="20" x2="760" y2="20" stroke="rgba(255,255,255,0.06)" strokeWidth="2" />
+        <line
+          x1="40"
+          y1="20"
+          x2="760"
+          y2="20"
+          stroke="rgba(255,255,255,0.06)"
+          strokeWidth="2"
+        />
         <line
           x1="40"
           y1="20"
@@ -27,22 +38,26 @@ export function SetupFlowRail() {
           stroke="url(#setup-rail-grad)"
           strokeWidth="2"
           strokeDasharray="8 12"
-        >
-          
-        </line>
+        ></line>
 
         {/* 5 Milestone Nodes */}
         {[0, 1, 2, 3, 4].map((i) => {
-          const cx = 50 + i * 175
+          const cx = 50 + i * 175;
           return (
             <g key={i}>
-              <circle cx={cx} cy="20" r="11" fill="rgba(6,10,24,0.95)" stroke="rgba(14,116,144,0.5)" strokeWidth="1.5" />
+              <circle
+                cx={cx}
+                cy="20"
+                r="11"
+                fill="rgba(6,10,24,0.95)"
+                stroke="rgba(14,116,144,0.5)"
+                strokeWidth="1.5"
+              />
               <circle cx={cx} cy="20" r="4" fill="#0E7490" />
             </g>
-          )
+          );
         })}
-
       </svg>
     </div>
-  )
+  );
 }

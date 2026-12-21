@@ -99,6 +99,13 @@ enum ReportType {
   PERIODIC
   INCIDENT
   ON_DEMAND
+  MARKETING_ANALYTICS
+}
+
+// مصدر إنشاء التقرير (لا يُستنتج من العنوان)
+enum ReportSource {
+  MANUAL
+  WEEKLY_AUTOMATIC
 }
 
 enum ChallengeType {
@@ -212,6 +219,38 @@ enum AIModelStatus {
 }
 
 // ==================================================================
+// ✅ جديد — AI Assistant (Step 83)
+// ==================================================================
+
+// دور الرسالة داخل محادثة المساعد
+enum AssistantMessageRole {
+  USER
+  ASSISTANT
+}
+
+enum AssistantMessageFeedback {
+  HELPFUL
+  NOT_HELPFUL
+}
+
+// عملية استدعاء مزوّد الذكاء الاصطناعي (محاسبة موحّدة)
+enum AiUsageOperation {
+  ASSISTANT_CHAT
+  MANUAL_REPORT
+  WEEKLY_REPORT
+  REPORT_CHAT
+}
+
+// حالة سجل استخدام AI
+enum AiUsageStatus {
+  RESERVED
+  SETTLED
+  COST_UNKNOWN
+  FAILED
+  RELEASED
+}
+
+// ==================================================================
 // CORE TENANT
 // ==================================================================
 
@@ -247,6 +286,14 @@ model Organization {
   notifications     Notification[]
   reports           Report[]
   simulationRuns    SimulationRun[]
+
+  // ✅ جديد — AI Assistant (Step 83)
+  assistantConversations AssistantConversation[]
+  assistantDailyUsage   AssistantDailyUsage[]
+
+  // محاسبة استخدام AI المشتركة (ميزانية شهرية + سجلات)
+  aiUsageRecords AiUsageRecord[]
+  aiMonthlyUsage AiMonthlyUsage[]
 
   // ✅ جديد — Team
   permissionGroups PermissionGroup[]
@@ -294,6 +341,9 @@ model User {
 
   // ✅ جديد — الدعوات اللي بعتها (كـ Inviter)
   sentInvites TeamInvite[] @relation("InviteSentBy")
+
+  // ✅ AI Assistant — محادثات المستخدم الخاصة (عزل المستخدم داخل نفس المؤسسة)
+  assistantConversations AssistantConversation[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -876,6 +926,13 @@ model Policy {
   behaviorRequireConsent Boolean  @default(false)
   behaviorUseBeacon      Boolean  @default(true)
 
+  // AI Assistant (Step 83)
+  // المساعد مفعّل دائمًا للمستخدم المصادَق صاحب صلاحية assistant:use
+  assistantDailyMessageLimit Int @default(50)
+
+  // ميزانية AI الشهرية الإضافية بالدولار (تُضاف للميزانية الافتراضية)
+  aiAdditionalMonthlyBudgetUsd Decimal @default(0) @db.Decimal(12, 4)
+
   organizationId String       @unique
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
@@ -969,6 +1026,16 @@ model Report {
   modelUsed    String?
   metadata     Json?
 
+  // بيانات التوليد (Step 83)
+  language             String?
+  promptVersion        String?
+  knowledgeBaseVersion String?
+  includesBehaviorData Boolean @default(false)
+
+  // مصدر التقرير + مفتاح فترة التقارير الأسبوعية (لعدم التكرار)
+  source             ReportSource @default(MANUAL)
+  reportingPeriodKey String?
+
   serverId String?
   server   Server? @relation(fields: [serverId], references: [id], onDelete: SetNull)
 
@@ -987,6 +1054,7 @@ model Report {
   @@index([serverId])
   @@index([organizationId, createdAt])
   @@index([organizationId, type])
+  @@unique([organizationId, source, reportingPeriodKey])
 }
 
 // ==================================================================
@@ -1149,4 +1217,169 @@ model BehaviorIngestBatch {
   @@unique([serverId, idempotencyKey])
   @@index([serverId, day])
   @@index([createdAt])
+}
+
+// ==================================================================
+// AI ASSISTANT (Step 83)
+// المحادثة مملوكة للمؤسسة، والرسائل مملوكة للمحادثة.
+// الحذف التلقائي بعد فترة الاحتفاظ يعتمد على expiresAt.
+// ==================================================================
+
+model AssistantConversation {
+  id String @id @default(uuid())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // المحادثة مملوكة لمستخدم واحد داخل المؤسسة (عزل المستخدم إلزامي)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  messages AssistantMessage[]
+
+  expiresAt DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, userId, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([userId])
+  // تنظيف المحادثات المنتهية
+  @@index([expiresAt])
+}
+
+model AssistantMessage {
+  id String @id @default(uuid())
+
+  role    AssistantMessageRole
+  content String
+
+  conversationId String
+  conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  // تقييم رسالة المساعد (helpful / not_helpful فقط)
+  feedback   AssistantMessageFeedback?
+  feedbackAt DateTime?
+
+  // بيانات الاستخدام الفعلية من المزوّد (null = غير متاحة، لا تُخترع أرقام)
+  modelUsed           String?
+  promptTokens        Int?
+  candidatesTokens    Int?
+  totalTokens         Int?
+  cachedContentTokens Int?
+  metadata            Json?
+
+  expiresAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([conversationId])
+  // سجل المحادثة بالترتيب الزمني
+  @@index([conversationId, createdAt])
+  // حساب الاستخدام اليومي للمؤسسة عبر المحادثة
+  @@index([conversationId, role, createdAt])
+  @@index([expiresAt])
+}
+
+// ==================================================================
+// AI ASSISTANT — DAILY USAGE (عدّاد يومي ذرّي لكل مؤسسة)
+// يوم UTC (YYYY-MM-DD) + عدّاد واحد لكل مؤسسة/يوم.
+// الزيادة بتحصل عبر updateMany بشرط used < limit (ذرّي في Postgres).
+// ==================================================================
+
+model AssistantDailyUsage {
+  id String @id @default(uuid())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// UTC calendar day, formatted YYYY-MM-DD
+  day  String
+  used Int    @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([organizationId, day])
+  @@index([day])
+}
+
+// ==================================================================
+// SHARED AI USAGE ACCOUNTING (ميزانية شهرية موحّدة + سجلات الاستخدام)
+// - AiMonthlyUsage: دفتر شهري لكل مؤسسة (period = YYYY-MM UTC)
+//   * usedUsd = المبلغ المثبّت + الحجوزات الجارية (للتحقق الذرّي)
+//   * freeManualReportsUsed = عدّاد التقارير اليدوية المجانية (أول 4)
+// - AiUsageRecord: سجل لكل عملية استدعاء لمزوّد الذكاء الاصطناعي
+//   * تكلفة المزوّد الداخلية منفصلة عن مبلغ فاتورة العميل
+//   * customerBillable=false تعني مجاني للعميل مع تسجيل التكلفة الفعلية
+// ==================================================================
+
+model AiMonthlyUsage {
+  id String @id @default(uuid())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// UTC month, formatted YYYY-MM
+  period String
+
+  usedUsd               Decimal @default(0) @db.Decimal(18, 10)
+  freeManualReportsUsed Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([organizationId, period])
+  @@index([period])
+}
+
+model AiUsageRecord {
+  id String @id @default(uuid())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  userId String?
+
+  /// الوحدة المالكة للعملية: assistant | reports
+  sourceModule String
+
+  operation AiUsageOperation
+  status    AiUsageStatus
+
+  /// UTC month YYYY-MM
+  period String
+
+  customerBillable Boolean @default(false)
+  costUnknown      Boolean @default(false)
+
+  /// مبلغ الحجز المحدود قبل استدعاء المزوّد (USD)
+  reservedUsd Decimal @default(0) @db.Decimal(18, 10)
+  /// تكلفة المزوّد الفعلية الداخلية (USD) — null عند عدم توفر البيانات
+  providerCostUsd Decimal? @db.Decimal(18, 10)
+  /// المبلغ المحتسب على العميل من الميزانية المشتركة (USD)
+  customerChargeUsd Decimal @default(0) @db.Decimal(18, 10)
+
+  model               String?
+  promptTokens        Int?
+  candidatesTokens    Int?
+  totalTokens         Int?
+  cachedContentTokens Int?
+  thoughtsTokens      Int?
+  finishReason        String?
+
+  /// معرف السجل المرتبط (تقرير / رسالة مساعد / محادثة)
+  sourceRecordId String?
+  errorCode      String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  settledAt DateTime?
+
+  @@index([organizationId, period])
+  @@index([organizationId, createdAt])
+  @@index([operation, createdAt])
+  @@index([sourceRecordId])
 }

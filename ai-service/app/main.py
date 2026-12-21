@@ -355,7 +355,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.model_store = None
 
     # ------------------------------------------------------------------
-    # 3) Model registry  (anomaly + surge per org, lazy-loaded)
+    # 3) Model registry  (anomaly + surge per org, RAM-first)
     # ------------------------------------------------------------------
     try:
         from app.models.model_registry import init_registry
@@ -363,6 +363,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         registry = init_registry(store=store_arg, settings=settings)
         app.state.registry = registry
         logger.info("ModelRegistry ready ✓")
+        # Preload valid org models into RAM so requests never wait on disk.
+        if getattr(settings, "model_preload_on_startup", True):
+            try:
+                max_preload = int(getattr(settings, "model_preload_max_orgs", 0) or 0) or None
+                preload_info = registry.preload(max_orgs=max_preload)
+                app.state.preload_info = preload_info
+                logger.info(
+                    "ModelRegistry preload complete: loaded=%s skipped=%s failed=%s ms=%s",
+                    preload_info.get("loaded"),
+                    preload_info.get("skipped"),
+                    preload_info.get("failed"),
+                    preload_info.get("duration_ms"),
+                )
+            except Exception as exc:
+                logger.error("Model preload error (non-fatal): %s", exc)
     except Exception as exc:
         logger.error("ModelRegistry init error (non-fatal): %s", exc)
         app.state.registry = None
@@ -403,6 +418,31 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     except Exception as exc:
         logger.error("Retraining scheduler init error (non-fatal): %s", exc)
         app.state.retraining_scheduler = None
+
+    # ------------------------------------------------------------------
+    # 3e) Background behavior model training worker
+    # ------------------------------------------------------------------
+    try:
+        from app.training.behavior_worker import (
+            BehaviorTrainingWorker,
+            set_behavior_worker,
+        )
+
+        behavior_worker = BehaviorTrainingWorker(
+            settings=settings,
+            store=getattr(app.state, "model_store", None),
+            redis=getattr(app.state, "redis", None),
+            registry=getattr(app.state, "registry", None),
+        )
+        app.state.behavior_worker = behavior_worker
+        set_behavior_worker(behavior_worker)
+        if behavior_worker.enabled:
+            behavior_worker.start()
+        else:
+            logger.info("Behavior training worker disabled by configuration")
+    except Exception as exc:
+        logger.error("Behavior training worker init error (non-fatal): %s", exc)
+        app.state.behavior_worker = None
 
     # ------------------------------------------------------------------
     # 4) Clearance monitor singleton  (wire revoke callback if available)
@@ -457,6 +497,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     except Exception as exc:
         logger.error("Retraining scheduler shutdown error (non-fatal): %s", exc)
 
+    # Stop background behavior training worker (waits for in-flight run)
+    try:
+        from app.training.behavior_worker import set_behavior_worker
+        behavior_worker = getattr(app.state, "behavior_worker", None)
+        if behavior_worker is not None:
+            behavior_worker.stop(flush=True)
+        set_behavior_worker(None)
+    except Exception as exc:
+        logger.error("Behavior worker shutdown error (non-fatal): %s", exc)
+
     # Step 67: Terminate active worker processes first
     try:
         max_duration = getattr(settings, "max_training_duration_sec", 1800)
@@ -465,15 +515,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     except Exception as exc:
         logger.error("Worker shutdown error (non-fatal): %s", exc)
 
-    # حفظ كل الموديلات المتعلّمة
+    # حفظ كل الموديلات المتعلّمة (dirty فقط عبر close)
     try:
         from app.models.model_registry import close_registry
         reg = getattr(app.state, "registry", None)
         if reg is not None and not reg.closed:
-            saved = reg.save_all(force=True)
-            logger.info("ModelRegistry: flushed %s orgs", saved)
-        close_registry()
-        logger.info("ModelRegistry closed ✓")
+            close_registry()
+            logger.info("ModelRegistry flushed & closed ✓")
+        else:
+            close_registry()
+            logger.info("ModelRegistry closed ✓")
     except Exception as exc:
         logger.error("ModelRegistry shutdown error: %s", exc)
 
@@ -520,6 +571,7 @@ def create_app() -> FastAPI:
     app.state.model_store      = None
     app.state.clearance_monitor = None
     app.state.retraining_scheduler = None
+    app.state.behavior_worker = None
 
     # ------------------------------------------------------------------
     # CORS  (الـ Gateway هو الـ caller الحقيقي)

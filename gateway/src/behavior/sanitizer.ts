@@ -23,8 +23,8 @@ import {
   type BehaviorClientBatchPayload,
   type BehaviorClientEvent,
   type BehaviorClientEventData,
-} from './contract.js';
-import type { BehaviorSettings } from './settings.js';
+} from "./contract.js";
+import type { BehaviorSettings } from "./settings.js";
 
 // ======================================================
 // 1. Sanitization Result
@@ -48,7 +48,8 @@ export interface SanitizationResult {
 // 2. PII Detection Patterns
 // ======================================================
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const NUMERIC_ID_PATTERN = /^\d{6,}$/;
 const EMAIL_PATTERN = /^[^@]+@[^@]+\.[^@]+$/;
@@ -78,28 +79,28 @@ function isLongToken(segment: string): boolean {
 // 3. Path Normalization
 // ======================================================
 
-const OVERFLOW_PATH = '/overflow';
+const OVERFLOW_PATH = "/overflow";
 
 function normalizePathSegment(segment: string): string {
-  if (!segment || segment === '') {
+  if (!segment || segment === "") {
     return segment;
   }
 
   // Deterministic replacement order
   if (isUuid(segment)) {
-    return ':uuid';
+    return ":uuid";
   }
   if (isDateLike(segment)) {
-    return ':date';
+    return ":date";
   }
   if (isEmailLike(segment)) {
-    return ':email';
+    return ":email";
   }
   if (isNumericId(segment)) {
-    return ':id';
+    return ":id";
   }
   if (isLongToken(segment)) {
-    return ':token';
+    return ":token";
   }
 
   return segment;
@@ -110,32 +111,32 @@ export function normalizePath(rawPath: string): {
   didNormalize: boolean;
   isOverflow: boolean;
 } {
-  if (!rawPath || typeof rawPath !== 'string') {
-    return { normalized: '/', didNormalize: false, isOverflow: false };
+  if (!rawPath || typeof rawPath !== "string") {
+    return { normalized: "/", didNormalize: false, isOverflow: false };
   }
 
   let path = rawPath;
 
   // Remove query string and fragment
-  const queryIndex = path.indexOf('?');
+  const queryIndex = path.indexOf("?");
   if (queryIndex !== -1) {
     path = path.slice(0, queryIndex);
   }
-  const fragmentIndex = path.indexOf('#');
+  const fragmentIndex = path.indexOf("#");
   if (fragmentIndex !== -1) {
     path = path.slice(0, fragmentIndex);
   }
 
   // Collapse repeated slashes
-  path = path.replace(/\/+/g, '/');
+  path = path.replace(/\/+/g, "/");
 
   // Ensure leading slash
-  if (!path.startsWith('/')) {
-    path = '/' + path;
+  if (!path.startsWith("/")) {
+    path = "/" + path;
   }
 
   // Remove trailing slash except for root
-  if (path.length > 1 && path.endsWith('/')) {
+  if (path.length > 1 && path.endsWith("/")) {
     path = path.slice(0, -1);
   }
 
@@ -145,7 +146,7 @@ export function normalizePath(rawPath: string): {
   }
 
   // Split into segments and normalize each
-  const segments = path.split('/').filter((s) => s !== '');
+  const segments = path.split("/").filter((s) => s !== "");
 
   // Check segment count
   if (segments.length > BEHAVIOR_MAX_PATH_SEGMENTS) {
@@ -161,7 +162,8 @@ export function normalizePath(rawPath: string): {
     return normalized;
   });
 
-  const result = segments.length === 0 ? '/' : '/' + normalizedSegments.join('/');
+  const result =
+    segments.length === 0 ? "/" : "/" + normalizedSegments.join("/");
 
   // Final length check
   if (result.length > BEHAVIOR_MAX_PATH_LENGTH) {
@@ -194,16 +196,19 @@ export function isPathExcluded(
     }
 
     // Root exclusion matches only exactly
-    if (excluded === '/') {
+    if (excluded === "/") {
       continue;
     }
 
     // Prefix match (normalized to avoid trailing slash issues)
-    const normalizedExcluded = excluded.endsWith('/')
+    const normalizedExcluded = excluded.endsWith("/")
       ? excluded.slice(0, -1)
       : excluded;
 
-    if (path === normalizedExcluded || path.startsWith(normalizedExcluded + '/')) {
+    if (
+      path === normalizedExcluded ||
+      path.startsWith(normalizedExcluded + "/")
+    ) {
       return true;
     }
   }
@@ -216,28 +221,28 @@ export function isPathExcluded(
 // ======================================================
 
 const ALLOWED_LABELS = new Set([
-  'button',
-  'a',
-  'summary',
-  'label',
-  'input:submit',
-  'input:button',
-  'input:reset',
-  'input:checkbox',
-  'input:radio',
-  'other', // Generic fallback - must be in allowed set for idempotence
+  "button",
+  "a",
+  "summary",
+  "label",
+  "input:submit",
+  "input:button",
+  "input:reset",
+  "input:checkbox",
+  "input:radio",
+  "other", // Generic fallback - must be in allowed set for idempotence
 ]);
 
 const ALLOWED_ROLE_PREFIXES = [
-  'button[role=',
-  'a[role=',
-  'summary[role=',
-  'label[role=',
-  'input:submit[role=',
-  'input:button[role=',
-  'input:reset[role=',
-  'input:checkbox[role=',
-  'input:radio[role=',
+  "button[role=",
+  "a[role=",
+  "summary[role=",
+  "label[role=",
+  "input:submit[role=",
+  "input:button[role=",
+  "input:reset[role=",
+  "input:checkbox[role=",
+  "input:radio[role=",
 ];
 
 function isAllowedLabel(label: string): boolean {
@@ -246,7 +251,7 @@ function isAllowedLabel(label: string): boolean {
   }
   // Check for role-based labels
   for (const prefix of ALLOWED_ROLE_PREFIXES) {
-    if (label.startsWith(prefix) && label.endsWith(']')) {
+    if (label.startsWith(prefix) && label.endsWith("]")) {
       return true;
     }
   }
@@ -261,13 +266,13 @@ export function sanitizeElementLabel(rawLabel: string | undefined): {
     return { sanitized: undefined, didReplace: false };
   }
 
-  if (typeof rawLabel !== 'string' || rawLabel === '') {
+  if (typeof rawLabel !== "string" || rawLabel === "") {
     return { sanitized: undefined, didReplace: true };
   }
 
   // Check for PII patterns
   if (isEmailLike(rawLabel) || isNumericId(rawLabel) || isLongToken(rawLabel)) {
-    return { sanitized: 'other', didReplace: true };
+    return { sanitized: "other", didReplace: true };
   }
 
   // Check against allowlist
@@ -275,7 +280,7 @@ export function sanitizeElementLabel(rawLabel: string | undefined): {
     return { sanitized: rawLabel, didReplace: false };
   }
 
-  return { sanitized: 'other', didReplace: true };
+  return { sanitized: "other", didReplace: true };
 }
 
 // ======================================================
@@ -285,7 +290,11 @@ export function sanitizeElementLabel(rawLabel: string | undefined): {
 function sanitizeEventData(
   data: BehaviorClientEventData,
   excludedPaths: readonly string[],
-  stats: { normalizedPaths: number; overflowPaths: number; replacedLabels: number },
+  stats: {
+    normalizedPaths: number;
+    overflowPaths: number;
+    replacedLabels: number;
+  },
 ): BehaviorClientEventData | null {
   // Normalize path
   const pathResult = normalizePath(data.path);
@@ -329,8 +338,12 @@ function sanitizeEventData(
   // Reconstruct sanitized data - use object spread to avoid mutation
   return {
     path: pathResult.normalized,
-    ...(normalizedReferrerPath !== undefined && { referrerPath: normalizedReferrerPath }),
-    ...(labelResult.sanitized !== undefined && { elementLabel: labelResult.sanitized }),
+    ...(normalizedReferrerPath !== undefined && {
+      referrerPath: normalizedReferrerPath,
+    }),
+    ...(labelResult.sanitized !== undefined && {
+      elementLabel: labelResult.sanitized,
+    }),
     ...(data.dwellMs !== undefined && { dwellMs: data.dwellMs }),
     ...(data.scrollDepth !== undefined && { scrollDepth: data.scrollDepth }),
     ...(data.rageClick !== undefined && { rageClick: data.rageClick }),
@@ -358,7 +371,7 @@ function sanitizeEvent(
   const sanitizedData = sanitizeEventData(event.data, excludedPaths, stats);
 
   if (sanitizedData === null) {
-    if (event.type === 'transition') {
+    if (event.type === "transition") {
       stats.removedExcludedTransitions++;
     } else {
       stats.removedExcludedEvents++;

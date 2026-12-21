@@ -9,26 +9,26 @@
  *   - Never runs FLUSHALL / FLUSHDB and never touches production keys.
  */
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { getRedis, closeRedis } from '../../src/services/redis.client';
+import { getRedis, closeRedis } from "../../src/services/redis.client";
 import {
   checkBan,
   applyBan,
   liftBan,
   type BanRecord,
-} from '../../src/detection/ban.manager';
+} from "../../src/detection/ban.manager";
 import {
   generateIdentityToken,
   digestIdentityToken,
-} from '../../src/detection/identity';
+} from "../../src/detection/identity";
 
 const RUN = Date.now();
 const ORG_A = `zptest-a-${RUN}`;
 const ORG_B = `zptest-b-${RUN}`;
 
-const IP_A = '198.51.100.7';
-const IP_B = '203.0.113.9';
+const IP_A = "198.51.100.7";
+const IP_B = "203.0.113.9";
 const FP = `zptest-fp-${RUN}`;
 
 const D1_TOKEN = generateIdentityToken();
@@ -72,24 +72,24 @@ afterAll(async () => {
   await closeRedis();
 });
 
-describe('real Redis — device restriction', () => {
-  it('creates a device restriction and looks it up', async () => {
+describe("real Redis — device restriction", () => {
+  it("creates a device restriction and looks it up", async () => {
     const record = await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
-      scope: ['device_id'],
+      scope: ["device_id"],
       banMinutes: 60,
-      reason: 'device_incident',
+      reason: "device_incident",
     });
 
-    expect(record?.scope).toBe('device_id');
+    expect(record?.scope).toBe("device_id");
 
     const raw = await getRedis().get(deviceKey(ORG_A, D1));
     expect(raw).not.toBeNull();
     const parsed = JSON.parse(raw as string) as BanRecord;
-    expect(parsed.kind).toBe('TEMPORARY');
-    expect(parsed.scope).toBe('device_id');
+    expect(parsed.kind).toBe("TEMPORARY");
+    expect(parsed.scope).toBe("device_id");
     expect(parsed.deviceDigest).toBe(D1);
     // The raw cookie token is never stored.
     expect(raw).not.toContain(D1_TOKEN);
@@ -100,27 +100,27 @@ describe('real Redis — device restriction', () => {
       deviceId: D1,
     });
     expect(result.banned).toBe(true);
-    expect(result.matchedBy).toBe('device_id');
+    expect(result.matchedBy).toBe("device_id");
     expect(result.minutesLeft).toBeGreaterThan(0);
   });
 
-  it('stores no raw device token in Redis', async () => {
+  it("stores no raw device token in Redis", async () => {
     const raw = (await getRedis().get(deviceKey(ORG_A, D1))) as string;
     expect(raw).toContain(D1);
     expect(raw).not.toContain(D1_TOKEN);
   });
 
-  it('keeps a device ban across an IP change', async () => {
+  it("keeps a device ban across an IP change", async () => {
     const result = await checkBan({
       organizationId: ORG_A,
       ip: IP_B,
       deviceId: D1,
     });
     expect(result.banned).toBe(true);
-    expect(result.matchedBy).toBe('device_id');
+    expect(result.matchedBy).toBe("device_id");
   });
 
-  it('does not block a different device on the same IP', async () => {
+  it("does not block a different device on the same IP", async () => {
     const result = await checkBan({
       organizationId: ORG_A,
       ip: IP_A,
@@ -129,11 +129,11 @@ describe('real Redis — device restriction', () => {
     expect(result.banned).toBe(false);
   });
 
-  it('does not create an IP key from a device-only incident', async () => {
+  it("does not create an IP key from a device-only incident", async () => {
     expect(await getRedis().exists(ipKey(ORG_A, IP_A))).toBe(0);
   });
 
-  it('isolates the same device digest across organizations', async () => {
+  it("isolates the same device digest across organizations", async () => {
     const result = await checkBan({
       organizationId: ORG_B,
       ip: IP_A,
@@ -143,16 +143,16 @@ describe('real Redis — device restriction', () => {
   });
 });
 
-describe('real Redis — session restriction', () => {
-  it('creates and looks up a session restriction without touching the device key', async () => {
+describe("real Redis — session restriction", () => {
+  it("creates and looks up a session restriction without touching the device key", async () => {
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
       deviceId: D1,
       sessionId: S1,
-      scope: ['session'],
+      scope: ["session"],
       banMinutes: 30,
-      reason: 'session_incident',
+      reason: "session_incident",
     });
 
     const same = await checkBan({
@@ -162,28 +162,28 @@ describe('real Redis — session restriction', () => {
       sessionId: S1,
     });
     expect(same.banned).toBe(true);
-    expect(same.matchedBy).toBe('session');
+    expect(same.matchedBy).toBe("session");
 
     const raw = await getRedis().get(sessionKey(ORG_A, S1));
     const parsed = JSON.parse(raw as string) as BanRecord;
-    expect(parsed.scope).toBe('session');
+    expect(parsed.scope).toBe("session");
     expect(parsed.sessionDigest).toBe(S1);
   });
 });
 
-describe('real Redis — independent IP restriction', () => {
-  it('creates a bounded temporary IP restriction', async () => {
+describe("real Redis — independent IP restriction", () => {
+  it("creates a bounded temporary IP restriction", async () => {
     const record = await applyBan({
       organizationId: ORG_A,
       ip: IP_B,
       deviceId: D2,
       deviceFingerprint: FP,
-      scope: ['ip'],
+      scope: ["ip"],
       banMinutes: 30,
-      reason: 'network_abuse',
+      reason: "network_abuse",
     });
 
-    expect(record?.scope).toBe('ip');
+    expect(record?.scope).toBe("ip");
 
     const ttl = await getRedis().ttl(ipKey(ORG_A, IP_B));
     expect(ttl).toBeGreaterThan(0);
@@ -195,33 +195,33 @@ describe('real Redis — independent IP restriction', () => {
       deviceId: D1,
     });
     expect(blocked.banned).toBe(true);
-    expect(blocked.matchedBy).toBe('device_id');
+    expect(blocked.matchedBy).toBe("device_id");
 
     const anonymous = await checkBan({ organizationId: ORG_A, ip: IP_B });
     expect(anonymous.banned).toBe(true);
-    expect(anonymous.matchedBy).toBe('ip');
+    expect(anonymous.matchedBy).toBe("ip");
   });
 
-  it('keeps the IP restriction scoped to its organization', async () => {
+  it("keeps the IP restriction scoped to its organization", async () => {
     const result = await checkBan({ organizationId: ORG_B, ip: IP_B });
     expect(result.banned).toBe(false);
   });
 });
 
-describe('real Redis — legacy key compatibility', () => {
-  it('reads a legacy fingerprint record written without scope metadata', async () => {
+describe("real Redis — legacy key compatibility", () => {
+  it("reads a legacy fingerprint record written without scope metadata", async () => {
     const legacy = {
       orgId: ORG_A,
       ip: IP_A,
       deviceFingerprint: FP,
-      kind: 'TEMPORARY',
+      kind: "TEMPORARY",
       bannedUntil: Date.now() + 60_000,
-      reason: 'legacy',
-      source: 'backend_sync',
+      reason: "legacy",
+      source: "backend_sync",
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
-    await getRedis().set(fpKey(ORG_A, FP), JSON.stringify(legacy), 'EX', 120);
+    await getRedis().set(fpKey(ORG_A, FP), JSON.stringify(legacy), "EX", 120);
 
     const result = await checkBan({
       organizationId: ORG_A,
@@ -230,20 +230,20 @@ describe('real Redis — legacy key compatibility', () => {
       deviceId: D2,
     });
     expect(result.banned).toBe(true);
-    expect(result.matchedBy).toBe('fingerprint');
+    expect(result.matchedBy).toBe("fingerprint");
     // Not reinterpreted as a persistent device record.
     expect(await getRedis().exists(deviceKey(ORG_A, D2))).toBe(0);
   });
 
-  it('reads a legacy IP record written without scope metadata', async () => {
+  it("reads a legacy IP record written without scope metadata", async () => {
     const legacy = {
       orgId: ORG_A,
       ip: IP_A,
       deviceFingerprint: null,
-      kind: 'PERMANENT',
+      kind: "PERMANENT",
       bannedUntil: null,
-      reason: 'admin_policy',
-      source: 'manual',
+      reason: "admin_policy",
+      source: "manual",
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
@@ -251,12 +251,12 @@ describe('real Redis — legacy key compatibility', () => {
 
     const result = await checkBan({ organizationId: ORG_A, ip: IP_A });
     expect(result.banned).toBe(true);
-    expect(result.matchedBy).toBe('ip');
+    expect(result.matchedBy).toBe("ip");
   });
 });
 
-describe('real Redis — TTL expiration', () => {
-  it('stops matching after the TTL elapses', async () => {
+describe("real Redis — TTL expiration", () => {
+  it("stops matching after the TTL elapses", async () => {
     const shortOrg = `zptest-ttl-${RUN}`;
     const digest = digestIdentityToken(generateIdentityToken());
     const key = deviceKey(shortOrg, digest);
@@ -267,9 +267,9 @@ describe('real Redis — TTL expiration', () => {
       organizationId: shortOrg,
       ip: IP_A,
       deviceId: digest,
-      scope: ['device_id'],
+      scope: ["device_id"],
       banMinutes: 1,
-      reason: 'ttl_check',
+      reason: "ttl_check",
     });
 
     // Force expiry without waiting a full minute.
@@ -293,14 +293,14 @@ describe('real Redis — TTL expiration', () => {
   }, 15_000);
 });
 
-describe('real Redis — lifting', () => {
-  it('removes only the requested layers', async () => {
+describe("real Redis — lifting", () => {
+  it("removes only the requested layers", async () => {
     const { removed } = await liftBan({
       organizationId: ORG_A,
       ip: IP_B,
       deviceId: D1,
       deviceFingerprint: FP,
-      scope: ['device_id'],
+      scope: ["device_id"],
     });
 
     expect(removed).toBe(1);

@@ -8,17 +8,17 @@
  * Requirements: Redis must be running at the URL in .env.
  */
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createHmac } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createHmac } from "node:crypto";
 
-import { config } from '../../src/config.js';
-import { getRedis } from '../../src/services/redis.client.js';
+import { config } from "../../src/config.js";
+import { getRedis } from "../../src/services/redis.client.js";
 import {
   BEHAVIOR_PROTOCOL_VERSION,
   type BehaviorClientBatchPayload,
   type BehaviorClientEvent,
   type BehaviorEventType,
-} from '../../src/behavior/contract.js';
+} from "../../src/behavior/contract.js";
 import {
   aggregateBehaviorBatch,
   finalizeIdleBehaviorSessions,
@@ -26,8 +26,8 @@ import {
   acknowledgeBehaviorAggregationBatch,
   BEHAVIOR_ANALYTICS_SESSION_TIMEOUT_MS,
   type BehaviorAggregationRedis,
-} from '../../src/behavior/aggregator.js';
-import type { BehaviorSettings } from '../../src/behavior/settings.js';
+} from "../../src/behavior/aggregator.js";
+import type { BehaviorSettings } from "../../src/behavior/settings.js";
 
 // ======================================================
 // Constants & Helpers
@@ -36,7 +36,7 @@ import type { BehaviorSettings } from '../../src/behavior/settings.js';
 const TEST_TIMESTAMP = Date.now();
 const TEST_SERVER_ID = `verify-srv-${TEST_TIMESTAMP}`;
 const OTHER_SERVER_ID = `verify-srv-other-${TEST_TIMESTAMP}`;
-const TRACKING_ID = 'tid-verify-01';
+const TRACKING_ID = "tid-verify-01";
 
 const NOW = Date.UTC(2026, 5, 15, 12, 0, 0); // June 15, 2026 noon UTC
 
@@ -47,7 +47,7 @@ function iso(ms: number): string {
 function ev(
   type: BehaviorEventType,
   timestamp: string,
-  data: BehaviorClientEvent['data'],
+  data: BehaviorClientEvent["data"],
 ): BehaviorClientEvent {
   return { type, timestamp, data };
 }
@@ -67,48 +67,56 @@ function createTestBatch(
   const events: BehaviorClientEvent[] = [];
   let t = 0;
 
-  const paths = opts.pagePaths ?? ['/page-a', '/page-b', '/page-c'];
+  const paths = opts.pagePaths ?? ["/page-a", "/page-b", "/page-c"];
   for (const p of paths) {
-    events.push(ev('page_view', iso(baseTimeMs + t), { path: p }));
+    events.push(ev("page_view", iso(baseTimeMs + t), { path: p }));
     t += 3_000;
   }
 
   if (opts.transitions) {
     for (const tr of opts.transitions) {
-      events.push(ev('transition', iso(baseTimeMs + t), {
-        path: tr.to,
-        referrerPath: tr.from,
-      }));
+      events.push(
+        ev("transition", iso(baseTimeMs + t), {
+          path: tr.to,
+          referrerPath: tr.from,
+        }),
+      );
       t += 1_000;
     }
   }
 
   if (opts.clicks) {
     for (const c of opts.clicks) {
-      events.push(ev('click', iso(baseTimeMs + t), {
-        path: c.path,
-        elementLabel: c.label,
-        rageClick: c.rageClick ?? false,
-      }));
+      events.push(
+        ev("click", iso(baseTimeMs + t), {
+          path: c.path,
+          elementLabel: c.label,
+          rageClick: c.rageClick ?? false,
+        }),
+      );
       t += 500;
     }
   }
 
   // Add scroll/heartbeat data
   for (const p of paths) {
-    events.push(ev('scroll', iso(baseTimeMs + t), {
-      path: p,
-      scrollDepth: opts.scrollDepth ?? 50,
-    }));
+    events.push(
+      ev("scroll", iso(baseTimeMs + t), {
+        path: p,
+        scrollDepth: opts.scrollDepth ?? 50,
+      }),
+    );
     t += 200;
   }
 
   for (const p of paths) {
-    events.push(ev('session_heartbeat', iso(baseTimeMs + t), {
-      path: p,
-      dwellMs: opts.dwellMs ?? 5_000,
-      scrollDepth: opts.scrollDepth ?? 50,
-    }));
+    events.push(
+      ev("session_heartbeat", iso(baseTimeMs + t), {
+        path: p,
+        dwellMs: opts.dwellMs ?? 5_000,
+        scrollDepth: opts.scrollDepth ?? 50,
+      }),
+    );
     t += 1_000;
   }
 
@@ -117,7 +125,7 @@ function createTestBatch(
     trackingId: TRACKING_ID,
     sessionId: `sid-verify-${TEST_TIMESTAMP}`,
     seq: opts.seq ?? 1,
-    modality: 'mouse',
+    modality: "mouse",
     sentAt: iso(baseTimeMs + t + 1_000),
     events,
   };
@@ -159,9 +167,7 @@ async function cleanupTestKeys(): Promise<void> {
   // Since the server ID is digested, we use the test prefix approach:
   // all keys created by our test share the same base prefix pattern.
   const prefix = config.redis.keyPrefix;
-  const patterns = [
-    `${prefix}behavior:*`,
-  ];
+  const patterns = [`${prefix}behavior:*`];
 
   for (const pattern of patterns) {
     const keys = await getRedisKeys(pattern);
@@ -202,9 +208,9 @@ async function cleanupTestKeys(): Promise<void> {
 
 function digestForTest(serverId: string): string {
   const secret = config.clearance.secret;
-  return createHmac('sha256', secret)
-    .update(`behavior-analytics-server\0${serverId}`, 'utf8')
-    .digest('hex')
+  return createHmac("sha256", secret)
+    .update(`behavior-analytics-server\0${serverId}`, "utf8")
+    .digest("hex")
     .slice(0, 32);
 }
 
@@ -240,7 +246,7 @@ async function aggregateAndTrack(
       visitorId,
       batch,
       settings: ENABLED_SETTINGS,
-      decision: 'ALLOW',
+      decision: "ALLOW",
       behaviorScore: 0.1,
       decisiveExclusion: false,
       simulation: false,
@@ -255,16 +261,16 @@ async function aggregateAndTrack(
 // Tests
 // ======================================================
 
-describe('Aggregator - Real Redis Integration', () => {
+describe("Aggregator - Real Redis Integration", () => {
   // --------------------------------------------------
   // 1. Valid event aggregation
   // --------------------------------------------------
-  it('1. aggregates a valid batch and verifies Redis state', async () => {
+  it("1. aggregates a valid batch and verifies Redis state", async () => {
     await cleanupTestKeys();
     const batch = createTestBatch({ seq: 1 });
-    const result = await aggregateAndTrack(TEST_SERVER_ID, 'visitor-v1', batch);
+    const result = await aggregateAndTrack(TEST_SERVER_ID, "visitor-v1", batch);
 
-    expect(result.status).toBe('aggregated');
+    expect(result.status).toBe("aggregated");
     expect(result.aggregated).toBe(true);
 
     // Verify Redis has the expected keys
@@ -273,7 +279,9 @@ describe('Aggregator - Real Redis Integration', () => {
 
     // Check pending ZSET has the day
     const pendingMembers = await (getRedis() as any).zrangebyscore(
-      `${base}:pending`, '-inf', '+inf',
+      `${base}:pending`,
+      "-inf",
+      "+inf",
     );
     expect(pendingMembers.length).toBeGreaterThanOrEqual(1);
 
@@ -281,7 +289,7 @@ describe('Aggregator - Real Redis Integration', () => {
     const day = new Date(NOW - 60_000).toISOString().slice(0, 10);
     const activeKey = `${base}:day:${day}:active`;
     const activeData = await (getRedis() as any).hgetall(activeKey);
-    expect(Number(activeData['d:pageViewCount'])).toBeGreaterThanOrEqual(3);
+    expect(Number(activeData["d:pageViewCount"])).toBeGreaterThanOrEqual(3);
 
     // Check HLL has the visitor
     const visitorsKey = `${base}:day:${day}:visitors`;
@@ -294,16 +302,16 @@ describe('Aggregator - Real Redis Integration', () => {
   // --------------------------------------------------
   // 2. Duplicate batch idempotency
   // --------------------------------------------------
-  it('2. returns duplicate for the same batch submitted twice', async () => {
+  it("2. returns duplicate for the same batch submitted twice", async () => {
     await cleanupTestKeys();
     const batch = createTestBatch({ seq: 10 });
-    const visitorId = 'visitor-dup';
+    const visitorId = "visitor-dup";
 
     const first = await aggregateAndTrack(TEST_SERVER_ID, visitorId, batch);
-    expect(first.status).toBe('aggregated');
+    expect(first.status).toBe("aggregated");
 
     const second = await aggregateAndTrack(TEST_SERVER_ID, visitorId, batch);
-    expect(second.status).toBe('duplicate');
+    expect(second.status).toBe("duplicate");
     expect(second.aggregated).toBe(false);
 
     // Verify counters were NOT doubled
@@ -313,7 +321,7 @@ describe('Aggregator - Real Redis Integration', () => {
     const activeKey = `${base}:day:${day}:active`;
     const activeData = await (getRedis() as any).hgetall(activeKey);
     // pageViewCount should be from one batch only (3 pages)
-    expect(Number(activeData['d:pageViewCount'])).toBe(3);
+    expect(Number(activeData["d:pageViewCount"])).toBe(3);
 
     await cleanupTestKeys();
   });
@@ -321,7 +329,7 @@ describe('Aggregator - Real Redis Integration', () => {
   // --------------------------------------------------
   // 3. Concurrent aggregation (10 concurrent calls)
   // --------------------------------------------------
-  it('3. handles 10 concurrent aggregate calls without data loss', async () => {
+  it("3. handles 10 concurrent aggregate calls without data loss", async () => {
     await cleanupTestKeys();
     const promises: Promise<any>[] = [];
     for (let i = 0; i < 10; i++) {
@@ -336,7 +344,7 @@ describe('Aggregator - Real Redis Integration', () => {
     }
 
     const results = await Promise.all(promises);
-    const aggregated = results.filter((r) => r.status === 'aggregated');
+    const aggregated = results.filter((r) => r.status === "aggregated");
     expect(aggregated.length).toBe(10);
 
     // Verify all 10 visitors are in the HLL
@@ -353,7 +361,7 @@ describe('Aggregator - Real Redis Integration', () => {
   // --------------------------------------------------
   // 4. Path cardinality limit
   // --------------------------------------------------
-  it('4. creates /other bucket when path limit is exceeded', async () => {
+  it("4. creates /other bucket when path limit is exceeded", async () => {
     await cleanupTestKeys();
     // Create 250 distinct paths (limit is 200) across multiple batches
     const allPaths: string[] = [];
@@ -371,8 +379,12 @@ describe('Aggregator - Real Redis Integration', () => {
         pagePaths: batchPaths,
         baseTimeMs: NOW - 10_000,
       });
-      const result = await aggregateAndTrack(TEST_SERVER_ID, 'visitor-card', batch);
-      expect(result.status).toBe('aggregated');
+      const result = await aggregateAndTrack(
+        TEST_SERVER_ID,
+        "visitor-card",
+        batch,
+      );
+      expect(result.status).toBe("aggregated");
     }
 
     // Verify path registry has capped at the limit + /other
@@ -392,7 +404,7 @@ describe('Aggregator - Real Redis Integration', () => {
   // --------------------------------------------------
   // 5. UTC daily boundaries
   // --------------------------------------------------
-  it('5. separates events across midnight UTC into different days', async () => {
+  it("5. separates events across midnight UTC into different days", async () => {
     await cleanupTestKeys();
     // Event just before midnight UTC
     const beforeMidnight = Date.UTC(2026, 5, 15, 23, 59, 0);
@@ -401,29 +413,35 @@ describe('Aggregator - Real Redis Integration', () => {
 
     const batch1 = createTestBatch({
       seq: 1,
-      pagePaths: ['/late-night'],
+      pagePaths: ["/late-night"],
       baseTimeMs: beforeMidnight,
     });
     const batch2 = createTestBatch({
       seq: 2,
-      pagePaths: ['/early-morning'],
+      pagePaths: ["/early-morning"],
       baseTimeMs: afterMidnight,
     });
 
-    const r1 = await aggregateAndTrack(TEST_SERVER_ID, 'visitor-utc', batch1, { now: beforeMidnight });
-    expect(r1.status).toBe('aggregated');
+    const r1 = await aggregateAndTrack(TEST_SERVER_ID, "visitor-utc", batch1, {
+      now: beforeMidnight,
+    });
+    expect(r1.status).toBe("aggregated");
 
-    const r2 = await aggregateAndTrack(TEST_SERVER_ID, 'visitor-utc', batch2, { now: afterMidnight });
-    expect(r2.status).toBe('aggregated');
+    const r2 = await aggregateAndTrack(TEST_SERVER_ID, "visitor-utc", batch2, {
+      now: afterMidnight,
+    });
+    expect(r2.status).toBe("aggregated");
 
     // Verify two separate days exist in pending
     const serverDigest = digestForTest(TEST_SERVER_ID);
     const base = `${config.redis.keyPrefix}behavior:${serverDigest}:analytics`;
     const pendingMembers = await (getRedis() as any).zrangebyscore(
-      `${base}:pending`, '-inf', '+inf',
+      `${base}:pending`,
+      "-inf",
+      "+inf",
     );
-    expect(pendingMembers).toContain('2026-06-15');
-    expect(pendingMembers).toContain('2026-06-16');
+    expect(pendingMembers).toContain("2026-06-15");
+    expect(pendingMembers).toContain("2026-06-16");
 
     await cleanupTestKeys();
   });
@@ -431,18 +449,24 @@ describe('Aggregator - Real Redis Integration', () => {
   // --------------------------------------------------
   // 6. Session expiration
   // --------------------------------------------------
-  it('6. creates a session that can be detected as idle', async () => {
+  it("6. creates a session that can be detected as idle", async () => {
     await cleanupTestKeys();
-    const batch = createTestBatch({ seq: 1, pagePaths: ['/session-test'] });
-    const result = await aggregateAndTrack(TEST_SERVER_ID, 'visitor-session', batch);
-    expect(result.status).toBe('aggregated');
+    const batch = createTestBatch({ seq: 1, pagePaths: ["/session-test"] });
+    const result = await aggregateAndTrack(
+      TEST_SERVER_ID,
+      "visitor-session",
+      batch,
+    );
+    expect(result.status).toBe("aggregated");
 
     // Verify session key exists
     const serverDigest = digestForTest(TEST_SERVER_ID);
     const base = `${config.redis.keyPrefix}behavior:${serverDigest}:analytics`;
     const sessionsKey = `${base}:sessions`;
     const members = await (getRedis() as any).zrangebyscore(
-      sessionsKey, '-inf', '+inf',
+      sessionsKey,
+      "-inf",
+      "+inf",
     );
     expect(members.length).toBeGreaterThanOrEqual(1);
 
@@ -452,10 +476,10 @@ describe('Aggregator - Real Redis Integration', () => {
   // --------------------------------------------------
   // 7. Stale-session finalization
   // --------------------------------------------------
-  it('7. finalizes idle sessions via finalizeIdleBehaviorSessions', async () => {
+  it("7. finalizes idle sessions via finalizeIdleBehaviorSessions", async () => {
     await cleanupTestKeys();
-    const batch = createTestBatch({ seq: 1, pagePaths: ['/idle-test'] });
-    await aggregateAndTrack(TEST_SERVER_ID, 'visitor-idle', batch);
+    const batch = createTestBatch({ seq: 1, pagePaths: ["/idle-test"] });
+    await aggregateAndTrack(TEST_SERVER_ID, "visitor-idle", batch);
 
     // Finalize after timeout
     const laterNow = NOW + BEHAVIOR_ANALYTICS_SESSION_TIMEOUT_MS + 60_000;
@@ -464,7 +488,7 @@ describe('Aggregator - Real Redis Integration', () => {
       now: laterNow,
     });
 
-    expect(result.status).toBe('completed');
+    expect(result.status).toBe("completed");
     expect(result.examined).toBeGreaterThanOrEqual(1);
     expect(result.finalized).toBe(1);
 
@@ -473,7 +497,9 @@ describe('Aggregator - Real Redis Integration', () => {
     const base = `${config.redis.keyPrefix}behavior:${serverDigest}:analytics`;
     const sessionsKey = `${base}:sessions`;
     const members = await (getRedis() as any).zrangebyscore(
-      sessionsKey, '-inf', '+inf',
+      sessionsKey,
+      "-inf",
+      "+inf",
     );
     expect(members.length).toBe(0);
 
@@ -483,10 +509,10 @@ describe('Aggregator - Real Redis Integration', () => {
   // --------------------------------------------------
   // 8. Exactly-once finalization
   // --------------------------------------------------
-  it('8. finalizes the same session only once', async () => {
+  it("8. finalizes the same session only once", async () => {
     await cleanupTestKeys();
-    const batch = createTestBatch({ seq: 1, pagePaths: ['/once-test'] });
-    await aggregateAndTrack(TEST_SERVER_ID, 'visitor-once', batch);
+    const batch = createTestBatch({ seq: 1, pagePaths: ["/once-test"] });
+    await aggregateAndTrack(TEST_SERVER_ID, "visitor-once", batch);
 
     const laterNow = NOW + BEHAVIOR_ANALYTICS_SESSION_TIMEOUT_MS + 60_000;
 
@@ -510,18 +536,18 @@ describe('Aggregator - Real Redis Integration', () => {
   // --------------------------------------------------
   // 9. Batch claiming
   // --------------------------------------------------
-  it('9. claims a batch and creates manifest/snapshot', async () => {
+  it("9. claims a batch and creates manifest/snapshot", async () => {
     await cleanupTestKeys();
-    const batch = createTestBatch({ seq: 1, pagePaths: ['/claim-test'] });
-    await aggregateAndTrack(TEST_SERVER_ID, 'visitor-claim', batch);
+    const batch = createTestBatch({ seq: 1, pagePaths: ["/claim-test"] });
+    await aggregateAndTrack(TEST_SERVER_ID, "visitor-claim", batch);
 
     const claimResult = await claimBehaviorAggregationBatch({
       serverId: TEST_SERVER_ID,
       trackingId: TRACKING_ID,
     });
 
-    expect(claimResult.status).toBe('claimed');
-    if (claimResult.status === 'claimed') {
+    expect(claimResult.status).toBe("claimed");
+    if (claimResult.status === "claimed") {
       expect(claimResult.batch.trackingId).toBe(TRACKING_ID);
       expect(claimResult.batch.day).toBeDefined();
       expect(claimResult.batch.payload).toBeDefined();
@@ -546,23 +572,23 @@ describe('Aggregator - Real Redis Integration', () => {
   // --------------------------------------------------
   // 10. Batch acknowledgment
   // --------------------------------------------------
-  it('10. acknowledges a claimed batch and cleans up', async () => {
+  it("10. acknowledges a claimed batch and cleans up", async () => {
     await cleanupTestKeys();
-    const batch = createTestBatch({ seq: 1, pagePaths: ['/ack-test'] });
-    await aggregateAndTrack(TEST_SERVER_ID, 'visitor-ack', batch);
+    const batch = createTestBatch({ seq: 1, pagePaths: ["/ack-test"] });
+    await aggregateAndTrack(TEST_SERVER_ID, "visitor-ack", batch);
 
     const claimResult = await claimBehaviorAggregationBatch({
       serverId: TEST_SERVER_ID,
       trackingId: TRACKING_ID,
     });
-    expect(claimResult.status).toBe('claimed');
+    expect(claimResult.status).toBe("claimed");
 
-    if (claimResult.status === 'claimed') {
+    if (claimResult.status === "claimed") {
       const ackResult = await acknowledgeBehaviorAggregationBatch({
         serverId: TEST_SERVER_ID,
         batchId: claimResult.batch.batchId,
       });
-      expect(ackResult.status).toBe('acknowledged');
+      expect(ackResult.status).toBe("acknowledged");
 
       // Verify manifest is gone
       const serverDigest = digestForTest(TEST_SERVER_ID);
@@ -573,7 +599,9 @@ describe('Aggregator - Real Redis Integration', () => {
 
       // Verify inflight ZSET no longer contains the batch
       const inflightMembers = await (getRedis() as any).zrange(
-        `${base}:inflight`, 0, -1,
+        `${base}:inflight`,
+        0,
+        -1,
       );
       expect(inflightMembers).not.toContain(claimResult.batch.batchId);
     }
@@ -584,18 +612,18 @@ describe('Aggregator - Real Redis Integration', () => {
   // --------------------------------------------------
   // 11. Interrupted claim recovery
   // --------------------------------------------------
-  it('11. keeps batch recoverable after claim without ack', async () => {
+  it("11. keeps batch recoverable after claim without ack", async () => {
     await cleanupTestKeys();
-    const batch = createTestBatch({ seq: 1, pagePaths: ['/interrupt-test'] });
-    await aggregateAndTrack(TEST_SERVER_ID, 'visitor-intr', batch);
+    const batch = createTestBatch({ seq: 1, pagePaths: ["/interrupt-test"] });
+    await aggregateAndTrack(TEST_SERVER_ID, "visitor-intr", batch);
 
     const claimResult = await claimBehaviorAggregationBatch({
       serverId: TEST_SERVER_ID,
       trackingId: TRACKING_ID,
     });
-    expect(claimResult.status).toBe('claimed');
+    expect(claimResult.status).toBe("claimed");
 
-    if (claimResult.status === 'claimed') {
+    if (claimResult.status === "claimed") {
       // Don't acknowledge - simulate interruption
       // The batch should still be retrievable
       const serverDigest = digestForTest(TEST_SERVER_ID);
@@ -606,7 +634,9 @@ describe('Aggregator - Real Redis Integration', () => {
 
       // The batch should appear in the inflight list
       const inflightMembers = await (getRedis() as any).zrange(
-        `${base}:inflight`, 0, -1,
+        `${base}:inflight`,
+        0,
+        -1,
       );
       expect(inflightMembers).toContain(claimResult.batch.batchId);
     }
@@ -617,31 +647,35 @@ describe('Aggregator - Real Redis Integration', () => {
   // --------------------------------------------------
   // 12. No lost increments during in-flight
   // --------------------------------------------------
-  it('12. preserves new events after claim while batch is in-flight', async () => {
+  it("12. preserves new events after claim while batch is in-flight", async () => {
     await cleanupTestKeys();
     // First batch
     const batch1 = createTestBatch({
       seq: 1,
-      pagePaths: ['/inflight-a'],
+      pagePaths: ["/inflight-a"],
       baseTimeMs: NOW - 60_000,
     });
-    await aggregateAndTrack(TEST_SERVER_ID, 'visitor-inflight', batch1);
+    await aggregateAndTrack(TEST_SERVER_ID, "visitor-inflight", batch1);
 
     // Claim the first batch
     const claimResult = await claimBehaviorAggregationBatch({
       serverId: TEST_SERVER_ID,
       trackingId: TRACKING_ID,
     });
-    expect(claimResult.status).toBe('claimed');
+    expect(claimResult.status).toBe("claimed");
 
     // Send new events after claim
     const batch2 = createTestBatch({
       seq: 2,
-      pagePaths: ['/inflight-b'],
+      pagePaths: ["/inflight-b"],
       baseTimeMs: NOW - 30_000,
     });
-    const r2 = await aggregateAndTrack(TEST_SERVER_ID, 'visitor-inflight', batch2);
-    expect(r2.status).toBe('aggregated');
+    const r2 = await aggregateAndTrack(
+      TEST_SERVER_ID,
+      "visitor-inflight",
+      batch2,
+    );
+    expect(r2.status).toBe("aggregated");
 
     // Verify new events were aggregated (active hash has new data)
     const serverDigest = digestForTest(TEST_SERVER_ID);
@@ -650,7 +684,7 @@ describe('Aggregator - Real Redis Integration', () => {
     const activeKey = `${base}:day:${day}:active`;
     const activeData = await (getRedis() as any).hgetall(activeKey);
     // The new batch should have added page views
-    expect(Number(activeData['d:pageViewCount'])).toBeGreaterThanOrEqual(1);
+    expect(Number(activeData["d:pageViewCount"])).toBeGreaterThanOrEqual(1);
 
     await cleanupTestKeys();
   });
@@ -658,12 +692,12 @@ describe('Aggregator - Real Redis Integration', () => {
   // --------------------------------------------------
   // 13. HyperLogLog unique visitors
   // --------------------------------------------------
-  it('13. tracks 5 unique visitors via HyperLogLog', async () => {
+  it("13. tracks 5 unique visitors via HyperLogLog", async () => {
     await cleanupTestKeys();
     for (let i = 0; i < 5; i++) {
       const batch = createTestBatch({
         seq: 1,
-        pagePaths: ['/hll-test'],
+        pagePaths: ["/hll-test"],
         baseTimeMs: NOW - 50_000 + i * 1_000,
       });
       const result = await aggregateAndTrack(
@@ -671,7 +705,7 @@ describe('Aggregator - Real Redis Integration', () => {
         `visitor-hll-${i}`,
         batch,
       );
-      expect(result.status).toBe('aggregated');
+      expect(result.status).toBe("aggregated");
     }
 
     const serverDigest = digestForTest(TEST_SERVER_ID);
@@ -687,20 +721,16 @@ describe('Aggregator - Real Redis Integration', () => {
   // --------------------------------------------------
   // 14. Unique visitor delta correctness
   // --------------------------------------------------
-  it('14. reports correct uniqueDelta in claimed batch manifest', async () => {
+  it("14. reports correct uniqueDelta in claimed batch manifest", async () => {
     await cleanupTestKeys();
     // Add 3 visitors
     for (let i = 0; i < 3; i++) {
       const batch = createTestBatch({
         seq: 1,
-        pagePaths: ['/delta-test'],
+        pagePaths: ["/delta-test"],
         baseTimeMs: NOW - 40_000 + i * 1_000,
       });
-      await aggregateAndTrack(
-        TEST_SERVER_ID,
-        `visitor-delta-${i}`,
-        batch,
-      );
+      await aggregateAndTrack(TEST_SERVER_ID, `visitor-delta-${i}`, batch);
     }
 
     // Claim the batch
@@ -708,9 +738,9 @@ describe('Aggregator - Real Redis Integration', () => {
       serverId: TEST_SERVER_ID,
       trackingId: TRACKING_ID,
     });
-    expect(claimResult.status).toBe('claimed');
+    expect(claimResult.status).toBe("claimed");
 
-    if (claimResult.status === 'claimed') {
+    if (claimResult.status === "claimed") {
       // uniqueDelta should be 3 (first claim, baseline was 0)
       const serverDigest = digestForTest(TEST_SERVER_ID);
       const base = `${config.redis.keyPrefix}behavior:${serverDigest}:analytics`;
@@ -725,15 +755,15 @@ describe('Aggregator - Real Redis Integration', () => {
   // --------------------------------------------------
   // 15. Server/tenant isolation
   // --------------------------------------------------
-  it('15. isolates data between different servers', async () => {
+  it("15. isolates data between different servers", async () => {
     await cleanupTestKeys();
-    const batch = createTestBatch({ seq: 1, pagePaths: ['/isolation'] });
+    const batch = createTestBatch({ seq: 1, pagePaths: ["/isolation"] });
 
-    const r1 = await aggregateAndTrack(TEST_SERVER_ID, 'visitor-iso', batch);
-    expect(r1.status).toBe('aggregated');
+    const r1 = await aggregateAndTrack(TEST_SERVER_ID, "visitor-iso", batch);
+    expect(r1.status).toBe("aggregated");
 
-    const r2 = await aggregateAndTrack(OTHER_SERVER_ID, 'visitor-iso', batch);
-    expect(r2.status).toBe('aggregated');
+    const r2 = await aggregateAndTrack(OTHER_SERVER_ID, "visitor-iso", batch);
+    expect(r2.status).toBe("aggregated");
 
     // Verify separate key namespaces
     const digest1 = digestForTest(TEST_SERVER_ID);
@@ -745,18 +775,26 @@ describe('Aggregator - Real Redis Integration', () => {
 
     // Both should have pending keys
     const pending1 = await (getRedis() as any).zrangebyscore(
-      `${base1}:pending`, '-inf', '+inf',
+      `${base1}:pending`,
+      "-inf",
+      "+inf",
     );
     const pending2 = await (getRedis() as any).zrangebyscore(
-      `${base2}:pending`, '-inf', '+inf',
+      `${base2}:pending`,
+      "-inf",
+      "+inf",
     );
     expect(pending1.length).toBeGreaterThanOrEqual(1);
     expect(pending2.length).toBeGreaterThanOrEqual(1);
 
     // The active keys should be different
     const day = new Date(NOW - 60_000).toISOString().slice(0, 10);
-    const active1 = await (getRedis() as any).hgetall(`${base1}:day:${day}:active`);
-    const active2 = await (getRedis() as any).hgetall(`${base2}:day:${day}:active`);
+    const active1 = await (getRedis() as any).hgetall(
+      `${base1}:day:${day}:active`,
+    );
+    const active2 = await (getRedis() as any).hgetall(
+      `${base2}:day:${day}:active`,
+    );
     expect(Object.keys(active1).length).toBeGreaterThan(0);
     expect(Object.keys(active2).length).toBeGreaterThan(0);
 

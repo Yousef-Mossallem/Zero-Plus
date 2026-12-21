@@ -31,8 +31,14 @@ logger = logging.getLogger("zero-plus-ai.anomaly")
 # Defaults tuned for request-level traffic features (~50–80 dims, mostly 0..1)
 # =============================================================================
 
-DEFAULT_N_TREES =  steals = 30
-DEFAULT_HEIGHT = 12
+# Selected from the Phase 9 benchmark (benchmarks/bench_model_quality.py):
+# 10 trees / height 8 / window 250 beat the previous 30/12/250 configuration on
+# every ranking and operating-point metric on independent eval data (PR-AUC
+# 0.75 vs 0.61, ROC-AUC 0.81 vs 0.65, F1@0.75 0.82 vs 0.72, FPR@0.75 0.31 vs
+# 0.68, FNR@0.75 ~equal) while shrinking the persisted model ~33x (1.56 MB ->
+# 47 KB) and cutting training time ~6.5x.
+DEFAULT_N_TREES = 10
+DEFAULT_HEIGHT = 8
 DEFAULT_WINDOW_SIZE = 250
 DEFAULT_SEED = 42
 
@@ -371,6 +377,20 @@ class AnomalyDetector(BaseOnlineModel):
                 model_id=self.meta.model_id,
                 message=str(exc),
             )
+
+    def learn_with_score(self, features: Mapping[str, Any], norm_score: float) -> LearnResult:
+        """
+        Learn a sample whose normalized anomaly score was already computed
+        during inference (background learning path).
+
+        Sets the anti-poisoning gate's last score to the score of THIS sample
+        instead of rescoring (which would double-count calibration stats).
+        """
+        try:
+            self._last_norm_score = _clip01(float(norm_score))
+        except (TypeError, ValueError):
+            pass
+        return self.learn_one(features)
 
     @staticmethod
     def _dampen_features(features: FeatureDict, factor: float = 0.35) -> FeatureDict:

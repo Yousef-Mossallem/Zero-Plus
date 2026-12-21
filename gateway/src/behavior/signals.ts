@@ -31,13 +31,13 @@
 //   automation likelihood.
 // ==================================================================
 
-import { createHash } from 'node:crypto';
+import { createHash } from "node:crypto";
 
 import {
   BEHAVIOR_MAX_EVENTS_PER_BATCH,
   type BehaviorClientBatchPayload,
   type BehaviorClientEvent,
-} from './contract.js';
+} from "./contract.js";
 import {
   BEHAVIOR_CONFIDENCE_THRESHOLDS,
   BEHAVIOR_DECISIVE_EVIDENCE,
@@ -49,8 +49,8 @@ import {
   BEHAVIOR_TIME_TOLERANCES,
   type BehaviorGroupId,
   type BehaviorMetricId,
-} from './thresholds.js';
-import type { TimelineSnapshot } from './timeline.js';
+} from "./thresholds.js";
+import type { TimelineSnapshot } from "./timeline.js";
 
 // ======================================================
 // 1. Versions
@@ -68,59 +68,59 @@ export const BEHAVIOR_SCORING_VERSION = 1 as const;
 
 export const BEHAVIOR_FEATURE_IDS = [
   // Pointer movement (structurally unavailable in this protocol)
-  'pointerSpeedMeanPxPerSec',
-  'pointerSpeedVariance',
-  'pointerStraightLineRatio',
-  'pointerDirectionChangeRate',
-  'pointerStopCount',
-  'pointerStopDurationVariance',
-  'pointerSampleIntervalVariability',
+  "pointerSpeedMeanPxPerSec",
+  "pointerSpeedVariance",
+  "pointerStraightLineRatio",
+  "pointerDirectionChangeRate",
+  "pointerStopCount",
+  "pointerStopDurationVariance",
+  "pointerSampleIntervalVariability",
   // Click
-  'clickIntervalMs',
-  'clickIntervalVariabilityMs',
-  'clicksPerPage',
-  'rageClickCountPerPage',
-  'movementBeforeClickRatio',
+  "clickIntervalMs",
+  "clickIntervalVariabilityMs",
+  "clicksPerPage",
+  "rageClickCountPerPage",
+  "movementBeforeClickRatio",
   // Scroll
-  'scrollDepthPercent',
-  'scrollSpeedPercentPerSec',
-  'scrollSpeedVariability',
-  'scrollMechanicalPatternScore',
+  "scrollDepthPercent",
+  "scrollSpeedPercentPerSec",
+  "scrollSpeedVariability",
+  "scrollMechanicalPatternScore",
   // Dwell
-  'dwellMs',
-  'dwellMinMs',
-  'dwellMaxMs',
-  'dwellVarianceMs',
-  'shortDwellRatio',
-  'identicalDwellCount',
+  "dwellMs",
+  "dwellMinMs",
+  "dwellMaxMs",
+  "dwellVarianceMs",
+  "shortDwellRatio",
+  "identicalDwellCount",
   // Navigation
-  'pageNavigationsPerMinute',
-  'pageViewIntervalMs',
+  "pageNavigationsPerMinute",
+  "pageViewIntervalMs",
   // Consistency / integrity
-  'eventsPerBatch',
-  'longPauseCountPerSession',
-  'distinctPageCount',
-  'batchDurationMs',
-  'timestampOrderViolations',
-  'observationsPerSecond',
-  'summaryIntegrity',
+  "eventsPerBatch",
+  "longPauseCountPerSession",
+  "distinctPageCount",
+  "batchDurationMs",
+  "timestampOrderViolations",
+  "observationsPerSecond",
+  "summaryIntegrity",
 ] as const;
 
 export type BehaviorFeatureId = (typeof BEHAVIOR_FEATURE_IDS)[number];
 
 export type BehaviorFeatureUnit =
-  | 'px_per_second'
-  | 'px2_per_second2'
-  | 'ratio'
-  | 'rate'
-  | 'count'
-  | 'ms'
-  | 'ms2'
-  | 'percent'
-  | 'percent_per_second'
-  | 'per_minute'
-  | 'per_second'
-  | 'none';
+  | "px_per_second"
+  | "px2_per_second2"
+  | "ratio"
+  | "rate"
+  | "count"
+  | "ms"
+  | "ms2"
+  | "percent"
+  | "percent_per_second"
+  | "per_minute"
+  | "per_second"
+  | "none";
 
 /**
  * Why a feature could not be produced.
@@ -131,10 +131,10 @@ export type BehaviorFeatureUnit =
  * - `configuration_ambiguous` thresholds overlap and cannot be interpreted
  */
 export type BehaviorUnavailableReason =
-  | 'protocol_unsupported'
-  | 'not_applicable'
-  | 'insufficient_data'
-  | 'configuration_ambiguous';
+  | "protocol_unsupported"
+  | "not_applicable"
+  | "insufficient_data"
+  | "configuration_ambiguous";
 
 export interface BehaviorFeature {
   readonly id: BehaviorFeatureId;
@@ -161,7 +161,7 @@ export type BehaviorFeatureSet = Readonly<
 
 export interface BehaviorExtractionMeta {
   /** Batch-level interaction modality, exactly as supplied. */
-  readonly modality: BehaviorClientBatchPayload['modality'];
+  readonly modality: BehaviorClientBatchPayload["modality"];
   /** Tracker-established batch ordinal (`nextBatchSeq`). */
   readonly seq: number;
   /** Deterministic content digest used for replay detection. */
@@ -212,11 +212,11 @@ function clamp01(value: number): number {
 }
 
 function isUsableNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
+  return typeof value === "number" && Number.isFinite(value);
 }
 
 function parseTimestamp(value: unknown): number | null {
-  if (typeof value !== 'string') return null;
+  if (typeof value !== "string") return null;
   const parsed = Date.parse(value);
   if (!Number.isFinite(parsed) || parsed < 0) return null;
   return parsed;
@@ -295,13 +295,7 @@ function available(
   note: string,
 ): BehaviorFeature {
   if (value === null || !Number.isFinite(value)) {
-    return unavailable(
-      id,
-      unit,
-      'insufficient_data',
-      note,
-      sampleCount,
-    );
+    return unavailable(id, unit, "insufficient_data", note, sampleCount);
   }
   return {
     id,
@@ -320,7 +314,7 @@ function available(
 // ======================================================
 
 function buildBatchDigest(events: readonly BehaviorClientEvent[]): string {
-  const hash = createHash('sha256');
+  const hash = createHash("sha256");
   for (let i = 0; i < events.length; i++) {
     const event = events[i] as BehaviorClientEvent;
     const d = event.data;
@@ -329,19 +323,19 @@ function buildBatchDigest(events: readonly BehaviorClientEvent[]): string {
         event.type,
         event.timestamp,
         d.path,
-        d.referrerPath ?? '',
-        d.elementLabel ?? '',
-        d.dwellMs ?? '',
-        d.scrollDepth ?? '',
-        d.rageClick ?? '',
-        d.isEntry ?? '',
-        d.isExit ?? '',
-        d.longPause ?? '',
-      ].join('\u0001'),
+        d.referrerPath ?? "",
+        d.elementLabel ?? "",
+        d.dwellMs ?? "",
+        d.scrollDepth ?? "",
+        d.rageClick ?? "",
+        d.isEntry ?? "",
+        d.isExit ?? "",
+        d.longPause ?? "",
+      ].join("\u0001"),
     );
-    hash.update('\u0002');
+    hash.update("\u0002");
   }
-  return hash.digest('hex').slice(0, 32);
+  return hash.digest("hex").slice(0, 32);
 }
 
 // ======================================================
@@ -349,10 +343,10 @@ function buildBatchDigest(events: readonly BehaviorClientEvent[]): string {
 // ======================================================
 
 const PROTOCOL_NO_POINTER_NOTE =
-  'Protocol carries no pointer sample points; the tracker never emits movement events.';
+  "Protocol carries no pointer sample points; the tracker never emits movement events.";
 
 const PROTOCOL_NO_SUMMARY_NOTE =
-  'Protocol carries no client summaries distinct from sample points, and no sample points exist to recalculate from.';
+  "Protocol carries no client summaries distinct from sample points, and no sample points exist to recalculate from.";
 
 /**
  * Extracts measurable behavioral features from a validated batch.
@@ -394,7 +388,7 @@ export function extractBehaviorFeatures(
     const data = event.data;
     const ts = parseTimestamp(event.timestamp);
 
-    if (typeof data.path === 'string' && data.path !== '') {
+    if (typeof data.path === "string" && data.path !== "") {
       distinctPaths.add(data.path);
     }
 
@@ -409,38 +403,41 @@ export function extractBehaviorFeatures(
     if (lastTimestamp === null || ts > lastTimestamp) lastTimestamp = ts;
 
     switch (event.type) {
-      case 'page_view':
+      case "page_view":
         pageViewCount++;
         pageViewTimestamps.push(ts);
         lastPageStartByPath.set(data.path, ts);
         break;
 
-      case 'transition':
+      case "transition":
         transitionCount++;
         lastPageStartByPath.set(data.path, ts);
         break;
 
-      case 'click':
+      case "click":
         clickCount++;
         clickTimestamps.push(ts);
         if (data.rageClick === true) rageClickCount++;
         break;
 
-      case 'scroll':
+      case "scroll":
         scrollEventCount++;
         if (isUsableNumber(data.scrollDepth)) {
           scrollSamples.push({ ts, depth: data.scrollDepth });
         }
         break;
 
-      case 'session_heartbeat':
+      case "session_heartbeat":
         heartbeatCount++;
         if (data.longPause === true) longPauseCount++;
         if (isUsableNumber(data.dwellMs)) {
           dwellValues.push(data.dwellMs);
           const pageStart = lastPageStartByPath.get(data.path);
           if (pageStart !== undefined && pageStart <= ts) {
-            dwellObservations.push({ pageStartMs: pageStart, dwellMs: data.dwellMs });
+            dwellObservations.push({
+              pageStartMs: pageStart,
+              dwellMs: data.dwellMs,
+            });
           }
         }
         break;
@@ -453,7 +450,9 @@ export function extractBehaviorFeatures(
   const eventCount = events.length;
   const distinctPageCount = distinctPaths.size;
   const batchDurationMs =
-    firstTimestamp !== null && lastTimestamp !== null && lastTimestamp > firstTimestamp
+    firstTimestamp !== null &&
+    lastTimestamp !== null &&
+    lastTimestamp > firstTimestamp
       ? lastTimestamp - firstTimestamp
       : null;
 
@@ -520,247 +519,247 @@ export function extractBehaviorFeatures(
   const features: BehaviorFeatureSet = {
     // ---- Pointer movement: structurally unavailable ----
     pointerSpeedMeanPxPerSec: unavailable(
-      'pointerSpeedMeanPxPerSec',
-      'px_per_second',
-      'protocol_unsupported',
+      "pointerSpeedMeanPxPerSec",
+      "px_per_second",
+      "protocol_unsupported",
       PROTOCOL_NO_POINTER_NOTE,
     ),
     pointerSpeedVariance: unavailable(
-      'pointerSpeedVariance',
-      'px2_per_second2',
-      'protocol_unsupported',
+      "pointerSpeedVariance",
+      "px2_per_second2",
+      "protocol_unsupported",
       PROTOCOL_NO_POINTER_NOTE,
     ),
     pointerStraightLineRatio: unavailable(
-      'pointerStraightLineRatio',
-      'ratio',
-      'protocol_unsupported',
+      "pointerStraightLineRatio",
+      "ratio",
+      "protocol_unsupported",
       PROTOCOL_NO_POINTER_NOTE,
     ),
     pointerDirectionChangeRate: unavailable(
-      'pointerDirectionChangeRate',
-      'rate',
-      'protocol_unsupported',
+      "pointerDirectionChangeRate",
+      "rate",
+      "protocol_unsupported",
       PROTOCOL_NO_POINTER_NOTE,
     ),
     pointerStopCount: unavailable(
-      'pointerStopCount',
-      'count',
-      'protocol_unsupported',
+      "pointerStopCount",
+      "count",
+      "protocol_unsupported",
       PROTOCOL_NO_POINTER_NOTE,
     ),
     pointerStopDurationVariance: unavailable(
-      'pointerStopDurationVariance',
-      'ms2',
-      'protocol_unsupported',
+      "pointerStopDurationVariance",
+      "ms2",
+      "protocol_unsupported",
       PROTOCOL_NO_POINTER_NOTE,
     ),
     pointerSampleIntervalVariability: unavailable(
-      'pointerSampleIntervalVariability',
-      'ms',
-      'protocol_unsupported',
+      "pointerSampleIntervalVariability",
+      "ms",
+      "protocol_unsupported",
       PROTOCOL_NO_POINTER_NOTE,
     ),
 
     // ---- Click ----
     clickIntervalMs: available(
-      'clickIntervalMs',
-      'ms',
+      "clickIntervalMs",
+      "ms",
       mean(clickIntervals),
       clickIntervals.length,
       true,
-      'Mean interval between consecutive in-order click events.',
+      "Mean interval between consecutive in-order click events.",
     ),
     clickIntervalVariabilityMs: available(
-      'clickIntervalVariabilityMs',
-      'ms',
+      "clickIntervalVariabilityMs",
+      "ms",
       (() => {
         const variance = populationVariance(clickIntervals);
         return variance === null ? null : Math.sqrt(variance);
       })(),
       clickIntervals.length,
       false,
-      'Standard deviation of consecutive click intervals. No configured threshold.',
+      "Standard deviation of consecutive click intervals. No configured threshold.",
     ),
     clicksPerPage: available(
-      'clicksPerPage',
-      'count',
+      "clicksPerPage",
+      "count",
       distinctPageCount > 0 ? clickCount / distinctPageCount : null,
       clickCount,
       true,
-      'Click events divided by distinct pages in the batch.',
+      "Click events divided by distinct pages in the batch.",
     ),
     rageClickCountPerPage: available(
-      'rageClickCountPerPage',
-      'count',
+      "rageClickCountPerPage",
+      "count",
       distinctPageCount > 0 ? rageClickCount / distinctPageCount : null,
       rageClickCount,
       true,
-      'Client-flagged rage clicks divided by distinct pages.',
+      "Client-flagged rage clicks divided by distinct pages.",
     ),
     movementBeforeClickRatio: unavailable(
-      'movementBeforeClickRatio',
-      'ratio',
-      'protocol_unsupported',
+      "movementBeforeClickRatio",
+      "ratio",
+      "protocol_unsupported",
       PROTOCOL_NO_POINTER_NOTE,
     ),
 
     // ---- Scroll ----
     scrollDepthPercent: available(
-      'scrollDepthPercent',
-      'percent',
+      "scrollDepthPercent",
+      "percent",
       maxOf(scrollSamples.map((s) => s.depth)),
       scrollSamples.length,
       true,
-      'Deepest client-reported scroll depth percentage in the batch.',
+      "Deepest client-reported scroll depth percentage in the batch.",
     ),
     scrollSpeedPercentPerSec: available(
-      'scrollSpeedPercentPerSec',
-      'percent_per_second',
+      "scrollSpeedPercentPerSec",
+      "percent_per_second",
       mean(scrollSpeeds),
       scrollSpeeds.length,
       false,
-      'Mean depth-percent gained per second between scroll events. No configured threshold.',
+      "Mean depth-percent gained per second between scroll events. No configured threshold.",
     ),
     scrollSpeedVariability: available(
-      'scrollSpeedVariability',
-      'percent_per_second',
+      "scrollSpeedVariability",
+      "percent_per_second",
       (() => {
         const variance = populationVariance(scrollSpeeds);
         return variance === null ? null : Math.sqrt(variance);
       })(),
       scrollSpeeds.length,
       false,
-      'Standard deviation of scroll speeds. No configured threshold.',
+      "Standard deviation of scroll speeds. No configured threshold.",
     ),
     scrollMechanicalPatternScore: unavailable(
-      'scrollMechanicalPatternScore',
-      'none',
-      'configuration_ambiguous',
-      'No mechanical-pattern threshold is defined in thresholds.ts.',
+      "scrollMechanicalPatternScore",
+      "none",
+      "configuration_ambiguous",
+      "No mechanical-pattern threshold is defined in thresholds.ts.",
     ),
 
     // ---- Dwell ----
     dwellMs: available(
-      'dwellMs',
-      'ms',
+      "dwellMs",
+      "ms",
       dwellMean,
       dwellValues.length,
       true,
-      'Mean client-reported dwell duration.',
+      "Mean client-reported dwell duration.",
     ),
     dwellMinMs: available(
-      'dwellMinMs',
-      'ms',
+      "dwellMinMs",
+      "ms",
       minOf(dwellValues),
       dwellValues.length,
       false,
-      'Minimum client-reported dwell duration.',
+      "Minimum client-reported dwell duration.",
     ),
     dwellMaxMs: available(
-      'dwellMaxMs',
-      'ms',
+      "dwellMaxMs",
+      "ms",
       maxOf(dwellValues),
       dwellValues.length,
       false,
-      'Maximum client-reported dwell duration.',
+      "Maximum client-reported dwell duration.",
     ),
     dwellVarianceMs: available(
-      'dwellVarianceMs',
-      'ms2',
+      "dwellVarianceMs",
+      "ms2",
       dwellVariance,
       dwellValues.length,
       false,
-      'Population variance of client-reported dwell durations.',
+      "Population variance of client-reported dwell durations.",
     ),
     shortDwellRatio: available(
-      'shortDwellRatio',
-      'ratio',
+      "shortDwellRatio",
+      "ratio",
       shortDwellRatio,
       dwellValues.length,
       false,
-      'Share of dwell observations below 1000 ms.',
+      "Share of dwell observations below 1000 ms.",
     ),
     identicalDwellCount: available(
-      'identicalDwellCount',
-      'count',
+      "identicalDwellCount",
+      "count",
       dwellValues.length > 0 ? identicalDwellCount : null,
       dwellValues.length,
       false,
-      'Observations whose exact, unrounded dwell value repeats within the batch.',
+      "Observations whose exact, unrounded dwell value repeats within the batch.",
     ),
 
     // ---- Navigation ----
     pageNavigationsPerMinute: available(
-      'pageNavigationsPerMinute',
-      'per_minute',
+      "pageNavigationsPerMinute",
+      "per_minute",
       navigationsPerMinute,
       pageViewCount,
       false,
-      'Page-view events per minute across the observed batch span.',
+      "Page-view events per minute across the observed batch span.",
     ),
     pageViewIntervalMs: available(
-      'pageViewIntervalMs',
-      'ms',
+      "pageViewIntervalMs",
+      "ms",
       mean(pageViewIntervals),
       pageViewIntervals.length,
       true,
-      'Mean interval between consecutive in-order page_view events.',
+      "Mean interval between consecutive in-order page_view events.",
     ),
 
     // ---- Consistency / integrity ----
     eventsPerBatch: available(
-      'eventsPerBatch',
-      'count',
+      "eventsPerBatch",
+      "count",
       eventCount,
       eventCount,
       true,
-      'Total events carried by the batch.',
+      "Total events carried by the batch.",
     ),
     longPauseCountPerSession: available(
-      'longPauseCountPerSession',
-      'count',
+      "longPauseCountPerSession",
+      "count",
       longPauseCount,
       longPauseCount,
       true,
-      'session_heartbeat events flagged longPause.',
+      "session_heartbeat events flagged longPause.",
     ),
     distinctPageCount: available(
-      'distinctPageCount',
-      'count',
+      "distinctPageCount",
+      "count",
       distinctPageCount,
       eventCount,
       false,
-      'Distinct normalized paths observed in the batch.',
+      "Distinct normalized paths observed in the batch.",
     ),
     batchDurationMs: available(
-      'batchDurationMs',
-      'ms',
+      "batchDurationMs",
+      "ms",
       batchDurationMs,
       eventCount,
       false,
-      'Span between the earliest and latest event timestamp.',
+      "Span between the earliest and latest event timestamp.",
     ),
     timestampOrderViolations: available(
-      'timestampOrderViolations',
-      'count',
+      "timestampOrderViolations",
+      "count",
       timestampOrderViolations,
       eventCount,
       false,
-      'Events whose timestamp precedes the previous event in array order.',
+      "Events whose timestamp precedes the previous event in array order.",
     ),
     observationsPerSecond: available(
-      'observationsPerSecond',
-      'per_second',
+      "observationsPerSecond",
+      "per_second",
       observationsPerSecond,
       eventCount,
       false,
-      'Events per second across the observed batch span.',
+      "Events per second across the observed batch span.",
     ),
     summaryIntegrity: unavailable(
-      'summaryIntegrity',
-      'none',
-      'protocol_unsupported',
+      "summaryIntegrity",
+      "none",
+      "protocol_unsupported",
       PROTOCOL_NO_SUMMARY_NOTE,
     ),
   };
@@ -791,9 +790,7 @@ export function extractBehaviorFeatures(
 
 export interface BehaviorMetricEvaluation {
   readonly metricId:
-    | BehaviorMetricId
-    | 'timelineConsistency'
-    | 'historicalSimilarity';
+    BehaviorMetricId | "timelineConsistency" | "historicalSimilarity";
   readonly group: BehaviorGroupId;
   readonly score: number | null;
   readonly available: boolean;
@@ -865,45 +862,43 @@ export function scoreMetricAgainstThresholds(
  * are still imported from BEHAVIOR_GROUP_WEIGHTS and never duplicated.
  */
 export const BEHAVIOR_GROUP_ROLES = Object.freeze({
-  interaction: 'movement_clicks_scroll',
-  navigationTiming: 'dwell_and_timeline',
-  scrollProgression: 'historical_similarity',
-  sessionConsistency: 'consistency_and_integrity',
+  interaction: "movement_clicks_scroll",
+  navigationTiming: "dwell_and_timeline",
+  scrollProgression: "historical_similarity",
+  sessionConsistency: "consistency_and_integrity",
 } as const satisfies Readonly<Record<BehaviorGroupId, string>>);
 
 export type BehaviorGroupRole = (typeof BEHAVIOR_GROUP_ROLES)[BehaviorGroupId];
 
 /** Metrics evaluated inside each group, in stable order. */
-const GROUP_METRICS: Readonly<Record<BehaviorGroupId, readonly BehaviorMetricId[]>> =
-  Object.freeze({
-    interaction: Object.freeze([
-      'clickIntervalMs',
-      'clicksPerPage',
-      'rageClickCountPerPage',
-      'scrollDepthPercent',
-    ] as const),
-    navigationTiming: Object.freeze([
-      'dwellMs',
-      'pageViewIntervalMs',
-    ] as const),
-    scrollProgression: Object.freeze([] as readonly BehaviorMetricId[]),
-    sessionConsistency: Object.freeze([
-      'longPauseCountPerSession',
-      'eventsPerBatch',
-    ] as const),
-  });
+const GROUP_METRICS: Readonly<
+  Record<BehaviorGroupId, readonly BehaviorMetricId[]>
+> = Object.freeze({
+  interaction: Object.freeze([
+    "clickIntervalMs",
+    "clicksPerPage",
+    "rageClickCountPerPage",
+    "scrollDepthPercent",
+  ] as const),
+  navigationTiming: Object.freeze(["dwellMs", "pageViewIntervalMs"] as const),
+  scrollProgression: Object.freeze([] as readonly BehaviorMetricId[]),
+  sessionConsistency: Object.freeze([
+    "longPauseCountPerSession",
+    "eventsPerBatch",
+  ] as const),
+});
 
 /** Feature id supplying each metric's measured value. */
 const METRIC_FEATURE: Readonly<Record<BehaviorMetricId, BehaviorFeatureId>> =
   Object.freeze({
-    dwellMs: 'dwellMs',
-    pageViewIntervalMs: 'pageViewIntervalMs',
-    clickIntervalMs: 'clickIntervalMs',
-    scrollDepthPercent: 'scrollDepthPercent',
-    clicksPerPage: 'clicksPerPage',
-    rageClickCountPerPage: 'rageClickCountPerPage',
-    longPauseCountPerSession: 'longPauseCountPerSession',
-    eventsPerBatch: 'eventsPerBatch',
+    dwellMs: "dwellMs",
+    pageViewIntervalMs: "pageViewIntervalMs",
+    clickIntervalMs: "clickIntervalMs",
+    scrollDepthPercent: "scrollDepthPercent",
+    clicksPerPage: "clicksPerPage",
+    rageClickCountPerPage: "rageClickCountPerPage",
+    longPauseCountPerSession: "longPauseCountPerSession",
+    eventsPerBatch: "eventsPerBatch",
   });
 
 /**
@@ -913,7 +908,7 @@ const METRIC_FEATURE: Readonly<Record<BehaviorMetricId, BehaviorFeatureId>> =
  */
 function isMetricApplicableForModality(
   metricId: BehaviorMetricId,
-  modality: BehaviorClientBatchPayload['modality'],
+  modality: BehaviorClientBatchPayload["modality"],
 ): boolean {
   // Click and scroll metrics are shared across modalities; the tracker
   // reports them regardless of input device. No metric here is
@@ -943,10 +938,7 @@ export interface BehaviorPreviousBatchContext {
  */
 export interface BehaviorSimilarityAssessment {
   readonly status:
-    | 'unavailable'
-    | 'no_history'
-    | 'insufficient_history'
-    | 'compared';
+    "unavailable" | "no_history" | "insufficient_history" | "compared";
   readonly exactMatch: boolean;
   readonly samplePointCount: number;
   readonly pageCount: number;
@@ -992,10 +984,10 @@ function analyzeTimeline(
   if (!timeline || timeline.available !== true) {
     return {
       available: false,
-      unavailableReason: 'insufficient_data',
+      unavailableReason: "insufficient_data",
       comparedCount: 0,
       contradictions: [],
-      note: 'No Gateway timeline observations supplied.',
+      note: "No Gateway timeline observations supplied.",
     };
   }
 
@@ -1006,10 +998,10 @@ function analyzeTimeline(
   if (timestamps.length < BEHAVIOR_EVENT_LIMITS.minPageRequestsForEvaluation) {
     return {
       available: false,
-      unavailableReason: 'insufficient_data',
+      unavailableReason: "insufficient_data",
       comparedCount: 0,
       contradictions: [],
-      note: 'Fewer Gateway observations than the configured evaluation minimum.',
+      note: "Fewer Gateway observations than the configured evaluation minimum.",
     };
   }
 
@@ -1059,7 +1051,7 @@ function analyzeTimeline(
     unavailableReason: null,
     comparedCount,
     contradictions,
-    note: 'Client dwell compared against the next Gateway-observed page request.',
+    note: "Client dwell compared against the next Gateway-observed page request.",
   };
 }
 
@@ -1068,19 +1060,19 @@ function analyzeTimeline(
 // ======================================================
 
 export const BEHAVIOR_EVIDENCE_CODES = [
-  'BATCH_SEQUENCE_REUSE',
-  'BATCH_SEQUENCE_REGRESSION',
-  'BATCH_EXACT_REPLAY',
-  'HISTORICAL_EXACT_MATCH_SPARSE',
-  'HISTORICAL_EXACT_MATCH_RICH',
-  'TIMELINE_CONTRADICTION',
-  'TIMELINE_CONTRADICTION_REPEATED',
-  'TIMELINE_CONTRADICTION_IMPOSSIBLE',
+  "BATCH_SEQUENCE_REUSE",
+  "BATCH_SEQUENCE_REGRESSION",
+  "BATCH_EXACT_REPLAY",
+  "HISTORICAL_EXACT_MATCH_SPARSE",
+  "HISTORICAL_EXACT_MATCH_RICH",
+  "TIMELINE_CONTRADICTION",
+  "TIMELINE_CONTRADICTION_REPEATED",
+  "TIMELINE_CONTRADICTION_IMPOSSIBLE",
 ] as const;
 
 export type BehaviorEvidenceCode = (typeof BEHAVIOR_EVIDENCE_CODES)[number];
 
-export type BehaviorEvidenceStrength = 'weak' | 'strong';
+export type BehaviorEvidenceStrength = "weak" | "strong";
 
 export interface BehaviorEvidenceItem {
   readonly code: BehaviorEvidenceCode;
@@ -1156,7 +1148,10 @@ function evaluateGroupMetrics(
   groupId: BehaviorGroupId,
   features: BehaviorFeatures,
   timelineAnalysis: TimelineAnalysis,
-): { evaluated: BehaviorMetricEvaluation[]; excluded: BehaviorMetricEvaluation[] } {
+): {
+  evaluated: BehaviorMetricEvaluation[];
+  excluded: BehaviorMetricEvaluation[];
+} {
   const evaluated: BehaviorMetricEvaluation[] = [];
   const excluded: BehaviorMetricEvaluation[] = [];
   const metricIds = GROUP_METRICS[groupId];
@@ -1174,7 +1169,7 @@ function evaluateGroupMetrics(
         group: groupId,
         score: null,
         available: false,
-        unavailableReason: 'not_applicable',
+        unavailableReason: "not_applicable",
         contributesScore: false,
         measuredValue: null,
         thresholdReference,
@@ -1196,7 +1191,10 @@ function evaluateGroupMetrics(
       continue;
     }
 
-    const { score, ambiguous } = scoreMetricAgainstThresholds(metricId, feature.value);
+    const { score, ambiguous } = scoreMetricAgainstThresholds(
+      metricId,
+      feature.value,
+    );
 
     if (ambiguous) {
       excluded.push({
@@ -1204,7 +1202,7 @@ function evaluateGroupMetrics(
         group: groupId,
         score: null,
         available: false,
-        unavailableReason: 'configuration_ambiguous',
+        unavailableReason: "configuration_ambiguous",
         contributesScore: false,
         measuredValue: feature.value,
         thresholdReference,
@@ -1218,7 +1216,7 @@ function evaluateGroupMetrics(
         group: groupId,
         score: null,
         available: false,
-        unavailableReason: 'insufficient_data',
+        unavailableReason: "insufficient_data",
         contributesScore: false,
         measuredValue: feature.value,
         thresholdReference,
@@ -1240,9 +1238,9 @@ function evaluateGroupMetrics(
 
   // The timeline slot informs coverage but must never add statistical
   // points; contradictions are represented in the evidence system only.
-  if (groupId === 'navigationTiming') {
+  if (groupId === "navigationTiming") {
     const entry: BehaviorMetricEvaluation = {
-      metricId: 'timelineConsistency',
+      metricId: "timelineConsistency",
       group: groupId,
       score: null,
       available: timelineAnalysis.available,
@@ -1267,13 +1265,19 @@ function buildGroupResult(
   const role = BEHAVIOR_GROUP_ROLES[groupId];
   const configuredWeight = BEHAVIOR_GROUP_WEIGHTS[groupId];
 
-  if (groupId === 'scrollProgression') {
+  if (groupId === "scrollProgression") {
     return buildSimilarityGroup(groupId, role, configuredWeight, similarity);
   }
 
-  const { evaluated, excluded } = evaluateGroupMetrics(groupId, features, timelineAnalysis);
+  const { evaluated, excluded } = evaluateGroupMetrics(
+    groupId,
+    features,
+    timelineAnalysis,
+  );
 
-  const scored = evaluated.filter((m) => m.contributesScore && m.score !== null);
+  const scored = evaluated.filter(
+    (m) => m.contributesScore && m.score !== null,
+  );
   const coverageSlots = evaluated.length + excluded.length;
   const coverage =
     coverageSlots > 0 ? clamp01(evaluated.length / coverageSlots) : 0;
@@ -1320,24 +1324,28 @@ function buildSimilarityGroup(
   const thresholdReference = `minEventsObserved: ${BEHAVIOR_DECISIVE_EVIDENCE.minEventsObserved}, minPageRequestsObserved: ${BEHAVIOR_DECISIVE_EVIDENCE.minPageRequestsObserved}, minIndependentGroups: ${BEHAVIOR_DECISIVE_EVIDENCE.minIndependentGroups}`;
 
   const isExactMatch =
-    !!similarity && similarity.status === 'compared' && similarity.exactMatch;
+    !!similarity && similarity.status === "compared" && similarity.exactMatch;
 
   const rich =
     isExactMatch &&
-    similarity.samplePointCount >= BEHAVIOR_DECISIVE_EVIDENCE.minEventsObserved &&
-    similarity.pageCount >= BEHAVIOR_DECISIVE_EVIDENCE.minPageRequestsObserved &&
-    similarity.dimensionCount >= BEHAVIOR_DECISIVE_EVIDENCE.minIndependentGroups;
+    similarity.samplePointCount >=
+      BEHAVIOR_DECISIVE_EVIDENCE.minEventsObserved &&
+    similarity.pageCount >=
+      BEHAVIOR_DECISIVE_EVIDENCE.minPageRequestsObserved &&
+    similarity.dimensionCount >=
+      BEHAVIOR_DECISIVE_EVIDENCE.minIndependentGroups;
 
   if (!rich) {
-    const reason = !similarity || similarity.status === 'unavailable'
-      ? 'No trusted similarity assessment supplied.'
-      : similarity.status === 'no_history'
-        ? 'No historical data available.'
-        : similarity.status === 'insufficient_history'
-          ? 'Historical data is insufficient for comparison.'
-          : !isExactMatch
-            ? 'Historical comparison is not an exact match.'
-            : 'Exact historical match on sparse data; reported as weak evidence only and deliberately withheld from the score.';
+    const reason =
+      !similarity || similarity.status === "unavailable"
+        ? "No trusted similarity assessment supplied."
+        : similarity.status === "no_history"
+          ? "No historical data available."
+          : similarity.status === "insufficient_history"
+            ? "Historical data is insufficient for comparison."
+            : !isExactMatch
+              ? "Historical comparison is not an exact match."
+              : "Exact historical match on sparse data; reported as weak evidence only and deliberately withheld from the score.";
 
     return {
       groupId,
@@ -1350,13 +1358,13 @@ function buildSimilarityGroup(
       evaluatedMetrics: [],
       excludedMetrics: [
         {
-          metricId: 'historicalSimilarity',
+          metricId: "historicalSimilarity",
           group: groupId,
           score: null,
           available: false,
           unavailableReason: isExactMatch
-            ? 'insufficient_data'
-            : 'protocol_unsupported',
+            ? "insufficient_data"
+            : "protocol_unsupported",
           contributesScore: false,
           measuredValue: isExactMatch ? similarity.samplePointCount : null,
           thresholdReference,
@@ -1376,7 +1384,7 @@ function buildSimilarityGroup(
     coverage: 1,
     evaluatedMetrics: [
       {
-        metricId: 'historicalSimilarity',
+        metricId: "historicalSimilarity",
         group: groupId,
         score: 1,
         available: true,
@@ -1387,7 +1395,7 @@ function buildSimilarityGroup(
       },
     ],
     excludedMetrics: [],
-    explanation: 'Exact historical match supported by sufficient richness.',
+    explanation: "Exact historical match supported by sufficient richness.",
   };
 }
 
@@ -1404,17 +1412,15 @@ function calculateConfidence(
   if (!hasAnyAvailableGroup) return 0;
 
   let base = 1;
-  if (isFirstBatch) base = Math.min(base, BEHAVIOR_CONFIDENCE_THRESHOLDS.minimumForEvaluation);
+  if (isFirstBatch)
+    base = Math.min(base, BEHAVIOR_CONFIDENCE_THRESHOLDS.minimumForEvaluation);
 
   const minEvents = BEHAVIOR_EVENT_LIMITS.minEventsForEvaluation;
   const eventCeiling = minEvents > 0 ? clamp01(eventCount / minEvents) : 1;
 
   // Below 50% coverage the confidence is capped at 0.5; above it the cap
   // rises continuously to 1.0 so there is no hard cliff.
-  const coverageCap =
-    coverage < 0.5
-      ? 0.5
-      : clamp01(0.5 + (coverage - 0.5));
+  const coverageCap = coverage < 0.5 ? 0.5 : clamp01(0.5 + (coverage - 0.5));
 
   const confidence = Math.min(base, eventCeiling, coverageCap);
   return round(clamp01(confidence));
@@ -1437,13 +1443,16 @@ function buildEvidence(
   const currentDigest = features.meta.batchDigest;
 
   if (previous) {
-    if (previous.lastAcceptedDigest !== null && previous.lastAcceptedDigest === currentDigest) {
+    if (
+      previous.lastAcceptedDigest !== null &&
+      previous.lastAcceptedDigest === currentDigest
+    ) {
       strong.push({
-        code: 'BATCH_EXACT_REPLAY',
-        strength: 'strong',
-        reason: 'Batch content digest matches the last accepted batch.',
+        code: "BATCH_EXACT_REPLAY",
+        strength: "strong",
+        reason: "Batch content digest matches the last accepted batch.",
         measuredValue: null,
-        thresholdReference: 'trusted previous-batch context',
+        thresholdReference: "trusted previous-batch context",
         routerEligible: false,
       });
     }
@@ -1451,20 +1460,20 @@ function buildEvidence(
     if (previous.lastAcceptedSeq !== null) {
       if (currentSeq === previous.lastAcceptedSeq) {
         strong.push({
-          code: 'BATCH_SEQUENCE_REUSE',
-          strength: 'strong',
-          reason: 'Batch sequence number was already accepted.',
+          code: "BATCH_SEQUENCE_REUSE",
+          strength: "strong",
+          reason: "Batch sequence number was already accepted.",
           measuredValue: currentSeq,
-          thresholdReference: 'trusted previous-batch context',
+          thresholdReference: "trusted previous-batch context",
           routerEligible: false,
         });
       } else if (currentSeq < previous.lastAcceptedSeq) {
         strong.push({
-          code: 'BATCH_SEQUENCE_REGRESSION',
-          strength: 'strong',
-          reason: 'Batch sequence number moved backwards.',
+          code: "BATCH_SEQUENCE_REGRESSION",
+          strength: "strong",
+          reason: "Batch sequence number moved backwards.",
           measuredValue: currentSeq,
-          thresholdReference: 'trusted previous-batch context',
+          thresholdReference: "trusted previous-batch context",
           routerEligible: false,
         });
       }
@@ -1472,18 +1481,23 @@ function buildEvidence(
   }
 
   const similarity = input.similarity ?? null;
-  if (similarity && similarity.status === 'compared' && similarity.exactMatch) {
+  if (similarity && similarity.status === "compared" && similarity.exactMatch) {
     const rich =
-      similarity.samplePointCount >= BEHAVIOR_DECISIVE_EVIDENCE.minEventsObserved &&
-      similarity.pageCount >= BEHAVIOR_DECISIVE_EVIDENCE.minPageRequestsObserved &&
-      similarity.dimensionCount >= BEHAVIOR_DECISIVE_EVIDENCE.minIndependentGroups;
+      similarity.samplePointCount >=
+        BEHAVIOR_DECISIVE_EVIDENCE.minEventsObserved &&
+      similarity.pageCount >=
+        BEHAVIOR_DECISIVE_EVIDENCE.minPageRequestsObserved &&
+      similarity.dimensionCount >=
+        BEHAVIOR_DECISIVE_EVIDENCE.minIndependentGroups;
 
     const item: BehaviorEvidenceItem = {
-      code: rich ? 'HISTORICAL_EXACT_MATCH_RICH' : 'HISTORICAL_EXACT_MATCH_SPARSE',
-      strength: rich ? 'strong' : 'weak',
+      code: rich
+        ? "HISTORICAL_EXACT_MATCH_RICH"
+        : "HISTORICAL_EXACT_MATCH_SPARSE",
+      strength: rich ? "strong" : "weak",
       reason: rich
-        ? 'Exact historical match supported by sufficient richness.'
-        : 'Exact historical match on sparse data; a single-page visit can produce this naturally.',
+        ? "Exact historical match supported by sufficient richness."
+        : "Exact historical match on sparse data; a single-page visit can produce this naturally.",
       measuredValue: similarity.samplePointCount,
       thresholdReference: `minEventsObserved: ${BEHAVIOR_DECISIVE_EVIDENCE.minEventsObserved}, minPageRequestsObserved: ${BEHAVIOR_DECISIVE_EVIDENCE.minPageRequestsObserved}`,
       routerEligible: false,
@@ -1492,26 +1506,32 @@ function buildEvidence(
     else weak.push(item);
   }
 
-  if (timelineAnalysis.available && timelineAnalysis.contradictions.length > 0) {
+  if (
+    timelineAnalysis.available &&
+    timelineAnalysis.contradictions.length > 0
+  ) {
     const contradictions = timelineAnalysis.contradictions;
     const impossible = contradictions.filter((c) => c.impossible);
     const thresholdReference = `intervalJitterToleranceMs: ${BEHAVIOR_TIME_TOLERANCES.intervalJitterToleranceMs}, timestampSkewToleranceMs: ${BEHAVIOR_TIME_TOLERANCES.timestampSkewToleranceMs}`;
 
     if (impossible.length > 0) {
-      const worst = impossible.reduce((a, b) => (b.excessMs > a.excessMs ? b : a));
+      const worst = impossible.reduce((a, b) =>
+        b.excessMs > a.excessMs ? b : a,
+      );
       strong.push({
-        code: 'TIMELINE_CONTRADICTION_IMPOSSIBLE',
-        strength: 'strong',
-        reason: 'Claimed dwell exceeds the observed interval beyond any configured clock-skew allowance.',
+        code: "TIMELINE_CONTRADICTION_IMPOSSIBLE",
+        strength: "strong",
+        reason:
+          "Claimed dwell exceeds the observed interval beyond any configured clock-skew allowance.",
         measuredValue: round(worst.excessMs),
         thresholdReference,
         routerEligible: false,
       });
     } else if (contradictions.length >= 2) {
       strong.push({
-        code: 'TIMELINE_CONTRADICTION_REPEATED',
-        strength: 'strong',
-        reason: 'Repeated dwell-versus-interval contradictions observed.',
+        code: "TIMELINE_CONTRADICTION_REPEATED",
+        strength: "strong",
+        reason: "Repeated dwell-versus-interval contradictions observed.",
         measuredValue: contradictions.length,
         thresholdReference,
         routerEligible: false,
@@ -1519,9 +1539,10 @@ function buildEvidence(
     } else {
       const only = contradictions[0] as TimelineContradiction;
       weak.push({
-        code: 'TIMELINE_CONTRADICTION',
-        strength: 'weak',
-        reason: 'A single dwell-versus-interval discrepancy beyond the configured jitter tolerance.',
+        code: "TIMELINE_CONTRADICTION",
+        strength: "weak",
+        reason:
+          "A single dwell-versus-interval discrepancy beyond the configured jitter tolerance.",
         measuredValue: round(only.excessMs),
         thresholdReference,
         routerEligible: false,
@@ -1562,7 +1583,7 @@ export function calculateBehaviorSignals(
     groups.push(result);
 
     for (const metric of result.excludedMetrics) {
-      if (metric.unavailableReason === 'configuration_ambiguous') {
+      if (metric.unavailableReason === "configuration_ambiguous") {
         configurationIssues.push(
           `Metric ${metric.metricId} has overlapping human/automated bands and cannot be interpreted safely.`,
         );
@@ -1602,7 +1623,8 @@ export function calculateBehaviorSignals(
 
   // ---- Confidence ----
   const batchOrdinal =
-    typeof input.batchOrdinal === 'number' && Number.isFinite(input.batchOrdinal)
+    typeof input.batchOrdinal === "number" &&
+    Number.isFinite(input.batchOrdinal)
       ? input.batchOrdinal
       : features.meta.seq;
   const isFirstBatch = batchOrdinal <= 1;
@@ -1621,7 +1643,7 @@ export function calculateBehaviorSignals(
     features.meta.eventCount >= BEHAVIOR_DECISIVE_EVIDENCE.minEventsObserved &&
     confidence >= BEHAVIOR_DECISIVE_EVIDENCE.minConfidence &&
     redistributed.some(
-      (g) => g.groupId === 'sessionConsistency' && g.available,
+      (g) => g.groupId === "sessionConsistency" && g.available,
     );
 
   const finalizedStrong = strong.map((item) => ({

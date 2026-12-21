@@ -21,15 +21,16 @@
 //   - effectiveMaxServerRps يراعي سعة الـ Agent عند غياب maxRequestsPerSecond
 // ==================================================================
 
-import { Prisma, type Policy } from '@prisma/client'
-import type { FastifyInstance } from 'fastify'
+import { Prisma, type Policy } from "@prisma/client";
+import type { FastifyInstance } from "fastify";
 
 import {
   POLICY_DEFAULTS,
   POLICY_EDITABLE_FIELDS,
   findPolicyViolations,
   normalizeHost,
-} from './policies.schema.js'
+} from "./policies.schema.js";
+import { decimalToNumber } from "../../lib/ai-usage.js";
 
 import type {
   GatewayPolicyPayload,
@@ -38,7 +39,7 @@ import type {
   PolicyValues,
   ResetPolicyInput,
   UpdatePolicyInput,
-} from './policies.schema.js'
+} from "./policies.schema.js";
 
 // ==================================================================
 // Types & Errors
@@ -46,23 +47,23 @@ import type {
 
 /** مين عمل التعديل (للـ Audit في الـ Notification) */
 export interface PolicyActor {
-  userId: string
-  email?: string
+  userId: string;
+  email?: string;
 }
 
-export type PolicyFieldValue = number | boolean | string[] | null
+export type PolicyFieldValue = number | boolean | string[] | null;
 
 /** تغيير واحد (قبل → بعد) */
 export interface PolicyChange {
-  field: PolicyFieldKey
-  from: PolicyFieldValue
-  to: PolicyFieldValue
+  field: PolicyFieldKey;
+  from: PolicyFieldValue;
+  to: PolicyFieldValue;
 }
 
 export interface PolicyMutationResult {
-  policy: Policy
+  policy: Policy;
   /** الحقول اللي اتغيرت فعليًا (فاضية لو مفيش تغيير حقيقي) */
-  changes: PolicyChange[]
+  changes: PolicyChange[];
 }
 
 /**
@@ -70,9 +71,9 @@ export interface PolicyMutationResult {
  * details: تفاصيل مفيدة للعميل (مثلًا قائمة مخالفات الترابط).
  */
 export class PolicyServiceError extends Error {
-  public readonly statusCode: number
-  public readonly code: string
-  public readonly details?: unknown
+  public readonly statusCode: number;
+  public readonly code: string;
+  public readonly details?: unknown;
 
   constructor(
     message: string,
@@ -80,11 +81,11 @@ export class PolicyServiceError extends Error {
     code: string,
     details?: unknown,
   ) {
-    super(message)
-    this.name = 'PolicyServiceError'
-    this.statusCode = statusCode
-    this.code = code
-    this.details = details
+    super(message);
+    this.name = "PolicyServiceError";
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
   }
 }
 
@@ -125,36 +126,40 @@ function toPolicyValues(policy: Policy): PolicyValues {
     behaviorCollectMouse: policy.behaviorCollectMouse,
     behaviorRequireConsent: policy.behaviorRequireConsent,
     behaviorUseBeacon: policy.behaviorUseBeacon,
-  }
+
+    aiAdditionalMonthlyBudgetUsd: decimalToNumber(
+      policy.aiAdditionalMonthlyBudgetUsd,
+    ),
+  };
 }
 
 /** شيل أي حقل قيمته undefined (عشان الدمج ما يمسحش قيمة حالية بالغلط) */
 function stripUndefined(patch: Partial<PolicyValues>): Partial<PolicyValues> {
   return Object.fromEntries(
     Object.entries(patch).filter(([, value]) => value !== undefined),
-  ) as Partial<PolicyValues>
+  ) as Partial<PolicyValues>;
 }
 
 /** المقارنة بين القيم الحالية والجديدة: بترجع الحقول اللي اتغيرت فقط */
 function diffPolicy(current: PolicyValues, next: PolicyValues): PolicyChange[] {
-  const changes: PolicyChange[] = []
+  const changes: PolicyChange[] = [];
 
   for (const field of POLICY_EDITABLE_FIELDS) {
-    const from = current[field]
-    const to = next[field]
+    const from = current[field];
+    const to = next[field];
 
     // المصفوفات تتقارن بالمحتوى مش بالمرجع — عشان ما يتسجلش تغيير وهمي
     const changed =
       Array.isArray(from) && Array.isArray(to)
         ? from.length !== to.length || from.some((v, i) => v !== to[i])
-        : from !== to
+        : from !== to;
 
     if (changed) {
-      changes.push({ field, from, to })
+      changes.push({ field, from, to });
     }
   }
 
-  return changes
+  return changes;
 }
 
 function isPrismaError(
@@ -162,9 +167,8 @@ function isPrismaError(
   code: string,
 ): error is Prisma.PrismaClientKnownRequestError {
   return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === code
-  )
+    error instanceof Prisma.PrismaClientKnownRequestError && error.code === code
+  );
 }
 
 // أعمدة السيرفر اللي الـ Gateway محتاجها (Origin + Guard)
@@ -188,11 +192,11 @@ const SERVER_RESOLVE_SELECT = {
       isActive: true,
     },
   },
-} satisfies Prisma.ServerSelect
+} satisfies Prisma.ServerSelect;
 
 type ServerResolveRow = Prisma.ServerGetPayload<{
-  select: typeof SERVER_RESOLVE_SELECT
-}>
+  select: typeof SERVER_RESOLVE_SELECT;
+}>;
 
 /**
  * سقف الطلبات الفعلي:
@@ -204,14 +208,14 @@ function resolveEffectiveMaxServerRps(
   policyMax: number | null,
   server: Pick<
     ServerResolveRow,
-    'maxRequestsPerSecond' | 'safeRequestsPerSecond' | 'estimatedMaxRps'
+    "maxRequestsPerSecond" | "safeRequestsPerSecond" | "estimatedMaxRps"
   >,
 ): number | null {
-  if (policyMax != null) return policyMax
-  if (server.maxRequestsPerSecond != null) return server.maxRequestsPerSecond
-  if (server.safeRequestsPerSecond != null) return server.safeRequestsPerSecond
-  if (server.estimatedMaxRps != null) return server.estimatedMaxRps
-  return null
+  if (policyMax != null) return policyMax;
+  if (server.maxRequestsPerSecond != null) return server.maxRequestsPerSecond;
+  if (server.safeRequestsPerSecond != null) return server.safeRequestsPerSecond;
+  if (server.estimatedMaxRps != null) return server.estimatedMaxRps;
+  return null;
 }
 
 // ==================================================================
@@ -239,38 +243,38 @@ export class PoliciesService {
   ): Promise<Policy> {
     const existing = await db.policy.findUnique({
       where: { organizationId },
-    })
+    });
 
-    if (existing) return existing
+    if (existing) return existing;
 
     try {
       await db.policy.createMany({
         data: [{ organizationId }],
         skipDuplicates: true,
-      })
+      });
     } catch (error) {
       // P2003: organizationId مش موجود في جدول Organization
-      if (isPrismaError(error, 'P2003')) {
+      if (isPrismaError(error, "P2003")) {
         throw new PolicyServiceError(
-          'المؤسسة غير موجودة',
+          "المؤسسة غير موجودة",
           404,
-          'ORGANIZATION_NOT_FOUND',
-        )
+          "ORGANIZATION_NOT_FOUND",
+        );
       }
-      throw error
+      throw error;
     }
 
-    return db.policy.findUniqueOrThrow({ where: { organizationId } })
+    return db.policy.findUniqueOrThrow({ where: { organizationId } });
   }
 
   /** Policy الشركة (للـ Dashboard) */
   async getPolicyByOrganization(organizationId: string): Promise<Policy> {
-    return this.ensurePolicy(this.fastify.prisma, organizationId)
+    return this.ensurePolicy(this.fastify.prisma, organizationId);
   }
 
   /** القيم الافتراضية (لزرار "Reset" وعرض الافتراضي في الـ Dashboard) */
   getDefaults() {
-    return { ...POLICY_DEFAULTS }
+    return { ...POLICY_DEFAULTS };
   }
 
   // ================================================================
@@ -287,7 +291,7 @@ export class PoliciesService {
     input: UpdatePolicyInput,
     actor?: PolicyActor,
   ): Promise<PolicyMutationResult> {
-    return this.applyPatch(organizationId, input, 'update', actor)
+    return this.applyPatch(organizationId, input, "update", actor);
   }
 
   /**
@@ -301,20 +305,20 @@ export class PoliciesService {
     actor?: PolicyActor,
   ): Promise<PolicyMutationResult> {
     const fields: readonly PolicyFieldKey[] =
-      input.fields ?? POLICY_EDITABLE_FIELDS
+      input.fields ?? POLICY_EDITABLE_FIELDS;
 
-    const patch: Record<string, PolicyFieldValue> = {}
+    const patch: Record<string, PolicyFieldValue> = {};
 
     for (const field of fields) {
-      patch[field] = POLICY_DEFAULTS[field]
+      patch[field] = POLICY_DEFAULTS[field];
     }
 
     return this.applyPatch(
       organizationId,
       patch as Partial<PolicyValues>,
-      'reset',
+      "reset",
       actor,
-    )
+    );
   }
 
   /**
@@ -328,64 +332,64 @@ export class PoliciesService {
   private async applyPatch(
     organizationId: string,
     patch: Partial<PolicyValues>,
-    action: 'update' | 'reset',
+    action: "update" | "reset",
     actor?: PolicyActor,
   ): Promise<PolicyMutationResult> {
     const result = await this.runSerializable(async (tx) => {
-      const current = await this.ensurePolicy(tx, organizationId)
-      const currentValues = toPolicyValues(current)
+      const current = await this.ensurePolicy(tx, organizationId);
+      const currentValues = toPolicyValues(current);
 
       // (2) الدمج
       const merged: PolicyValues = {
         ...currentValues,
         ...stripUndefined(patch),
-      }
+      };
 
       // (3) فحص الترابط على القيم النهائية
-      const violations = findPolicyViolations(merged)
+      const violations = findPolicyViolations(merged);
 
       if (violations.length > 0) {
         throw new PolicyServiceError(
           violations[0]!.message,
           400,
-          'INVALID_POLICY',
+          "INVALID_POLICY",
           violations,
-        )
+        );
       }
 
       // (4) التغييرات الفعلية
-      const changes = diffPolicy(currentValues, merged)
+      const changes = diffPolicy(currentValues, merged);
 
       if (changes.length === 0) {
-        return { policy: current, changes }
+        return { policy: current, changes };
       }
 
       // (5) الكتابة: الحقول اللي اتغيرت بس
-      const data: Record<string, PolicyFieldValue> = {}
+      const data: Record<string, PolicyFieldValue> = {};
 
       for (const change of changes) {
-        data[change.field] = change.to
+        data[change.field] = change.to;
       }
 
       const policy = await tx.policy.update({
         where: { organizationId },
         data: data as Prisma.PolicyUpdateInput,
-      })
+      });
 
       // سجل المراجعة: مين غيّر إيه
-      const changedNames = changes.map((c) => c.field).join('، ')
+      const changedNames = changes.map((c) => c.field).join("، ");
 
       await tx.notification.create({
         data: {
           organizationId,
-          type: 'POLICY_CHANGED',
+          type: "POLICY_CHANGED",
           title:
-            action === 'reset'
-              ? 'تمت إعادة إعدادات الحماية للافتراضي'
-              : 'تم تعديل إعدادات الحماية',
+            action === "reset"
+              ? "تمت إعادة إعدادات الحماية للافتراضي"
+              : "تم تعديل إعدادات الحماية",
           message: `${
-            actor?.email ? `قام ${actor.email} ب` : 'تم '
-          }${action === 'reset' ? 'إعادة ضبط' : 'تعديل'}: ${changedNames}`,
+            actor?.email ? `قام ${actor.email} ب` : "تم "
+          }${action === "reset" ? "إعادة ضبط" : "تعديل"}: ${changedNames}`,
           severity: 2,
           metadata: {
             action,
@@ -398,10 +402,10 @@ export class PoliciesService {
             })),
           } as Prisma.InputJsonObject,
         },
-      })
+      });
 
-      return { policy, changes }
-    })
+      return { policy, changes };
+    });
 
     if (result.changes.length > 0) {
       this.fastify.log.info(
@@ -411,11 +415,11 @@ export class PoliciesService {
           actorUserId: actor?.userId,
           fields: result.changes.map((c) => c.field),
         },
-        'Policy changed',
-      )
+        "Policy changed",
+      );
     }
 
-    return result
+    return result;
   }
 
   /**
@@ -425,26 +429,26 @@ export class PoliciesService {
   private async runSerializable<T>(
     fn: (tx: Prisma.TransactionClient) => Promise<T>,
   ): Promise<T> {
-    const MAX_ATTEMPTS = 3
+    const MAX_ATTEMPTS = 3;
 
     for (let attempt = 1; ; attempt++) {
       try {
         return await this.fastify.prisma.$transaction(fn, {
           isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-        })
+        });
       } catch (error) {
         // P2034: تعارض بين Transactions
-        if (isPrismaError(error, 'P2034')) {
-          if (attempt < MAX_ATTEMPTS) continue
+        if (isPrismaError(error, "P2034")) {
+          if (attempt < MAX_ATTEMPTS) continue;
 
           throw new PolicyServiceError(
-            'حصل تعارض أثناء حفظ الإعدادات، حاول مرة أخرى',
+            "حصل تعارض أثناء حفظ الإعدادات، حاول مرة أخرى",
             409,
-            'CONFLICT',
-          )
+            "CONFLICT",
+          );
         }
 
-        throw error
+        throw error;
       }
     }
   }
@@ -457,12 +461,12 @@ export class PoliciesService {
   async getGatewayPolicy(
     organizationId: string,
   ): Promise<GatewayPolicyPayload> {
-    const policy = await this.getPolicyByOrganization(organizationId)
+    const policy = await this.getPolicyByOrganization(organizationId);
 
     return {
       organizationId: policy.organizationId,
       ...toPolicyValues(policy),
-    }
+    };
   }
 
   /**
@@ -472,22 +476,22 @@ export class PoliciesService {
    */
   async resolveByHost(rawHost: string): Promise<GatewayResolveResult> {
     // الـ Route بتوحّد الشكل، وإحنا بنوحّده هنا كمان كحماية
-    const host = normalizeHost(rawHost)
+    const host = normalizeHost(rawHost);
 
     const server = await this.fastify.prisma.server.findUnique({
       where: { domain: host },
       select: SERVER_RESOLVE_SELECT,
-    })
+    });
 
     if (!server) {
       throw new PolicyServiceError(
-        'لا يوجد سيرفر محمي بهذا الدومين',
+        "لا يوجد سيرفر محمي بهذا الدومين",
         404,
-        'SERVER_NOT_FOUND',
-      )
+        "SERVER_NOT_FOUND",
+      );
     }
 
-    return this.buildResolveResult(server)
+    return this.buildResolveResult(server);
   }
 
   /** نفس النتيجة بس من serverId (لو الـ Gateway عارفه) */
@@ -495,17 +499,17 @@ export class PoliciesService {
     const server = await this.fastify.prisma.server.findUnique({
       where: { id: serverId },
       select: SERVER_RESOLVE_SELECT,
-    })
+    });
 
     if (!server) {
       throw new PolicyServiceError(
-        'السيرفر غير موجود',
+        "السيرفر غير موجود",
         404,
-        'SERVER_NOT_FOUND',
-      )
+        "SERVER_NOT_FOUND",
+      );
     }
 
-    return this.buildResolveResult(server)
+    return this.buildResolveResult(server);
   }
 
   /**
@@ -515,12 +519,12 @@ export class PoliciesService {
   async getPolicyVersion(
     organizationId: string,
   ): Promise<{ organizationId: string; policyVersion: string }> {
-    const policy = await this.getPolicyByOrganization(organizationId)
+    const policy = await this.getPolicyByOrganization(organizationId);
 
     return {
       organizationId: policy.organizationId,
       policyVersion: policy.updatedAt.toISOString(),
-    }
+    };
   }
 
   private async buildResolveResult(
@@ -529,14 +533,14 @@ export class PoliciesService {
     // شركة موقوفة: الـ Gateway هو اللي يقرر يعمل إيه (غالبًا يمرّر أو يرفض)
     if (!server.organization.isActive) {
       throw new PolicyServiceError(
-        'المؤسسة المالكة لهذا السيرفر غير مفعّلة',
+        "المؤسسة المالكة لهذا السيرفر غير مفعّلة",
         403,
-        'ORGANIZATION_INACTIVE',
-      )
+        "ORGANIZATION_INACTIVE",
+      );
     }
 
-    const policy = await this.getPolicyByOrganization(server.organizationId)
-    const values = toPolicyValues(policy)
+    const policy = await this.getPolicyByOrganization(server.organizationId);
+    const values = toPolicyValues(policy);
 
     return {
       organizationId: server.organizationId,
@@ -570,6 +574,6 @@ export class PoliciesService {
       ),
 
       policyVersion: policy.updatedAt.toISOString(),
-    }
+    };
   }
 }

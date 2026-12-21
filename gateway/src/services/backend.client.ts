@@ -1,7 +1,7 @@
 // gateway/src/services/backend.client.ts
-import axios, { AxiosInstance, AxiosError } from 'axios';
-import { config } from '../config';
-import type { OriginProbeResult } from './origin.probe';
+import axios, { AxiosInstance, AxiosError } from "axios";
+import { config } from "../config";
+import type { OriginProbeResult } from "./origin.probe";
 import type {
   ActiveWireGuardPeer,
   BehaviorBatch,
@@ -14,7 +14,7 @@ import type {
   ServerSetupMode,
   ServerStatus,
   WireGuardPeersData,
-} from '../types';
+} from "../types";
 
 export type {
   ActiveWireGuardPeer,
@@ -72,8 +72,8 @@ export interface ServerHealthPayload {
   maxRequestsPerSecond?: number;
   safeRequestsPerSecond?: number;
   probeErrorRate?: number;
-  probeConfidence?: 'high' | 'medium' | 'low';
-  probeRecommendation?: 'excellent' | 'good' | 'fair' | 'poor' | 'down';
+  probeConfidence?: "high" | "medium" | "low";
+  probeRecommendation?: "excellent" | "good" | "fair" | "poor" | "down";
   probeDetails?: {
     steps: Array<{
       connections: number;
@@ -132,8 +132,8 @@ export interface PolicyVersionData {
 
 // -------------------- Reputation --------------------
 
-export type BanStatus = 'NONE' | 'TEMPORARY' | 'PERMANENT';
-export type SignalSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type BanStatus = "NONE" | "TEMPORARY" | "PERMANENT";
+export type SignalSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
 export interface ReputationEffective {
   score: number;
@@ -151,7 +151,7 @@ export interface ReputationEffective {
 
 export interface ReputationLookupData {
   found: boolean;
-  matchedBy: 'IP' | 'DEVICE_FINGERPRINT' | null;
+  matchedBy: "IP" | "DEVICE_FINGERPRINT" | null;
   entry: Record<string, unknown> | null;
   effective: ReputationEffective;
 }
@@ -244,48 +244,30 @@ export interface BansSyncData {
 // -------------------- Events --------------------
 
 export type EventDecision =
-  | 'ALLOW'
-  | 'MONITOR'
-  | 'RATE_LIMIT'
-  | 'CHALLENGE'
-  | 'BLOCK';
+  "ALLOW" | "MONITOR" | "RATE_LIMIT" | "CHALLENGE" | "BLOCK";
 
 export type HttpMethod =
-  | 'GET'
-  | 'POST'
-  | 'PUT'
-  | 'PATCH'
-  | 'DELETE'
-  | 'OPTIONS'
-  | 'HEAD';
+  "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS" | "HEAD";
 
 export type IpTypeValue =
-  | 'RESIDENTIAL'
-  | 'MOBILE'
-  | 'DATACENTER'
-  | 'VPN_PROXY'
-  | 'TOR'
-  | 'UNKNOWN';
+  "RESIDENTIAL" | "MOBILE" | "DATACENTER" | "VPN_PROXY" | "TOR" | "UNKNOWN";
 
 export type ChallengeTypeValue =
-  | 'JS_SILENT'
-  | 'TLS_FINGERPRINT'
-  | 'RATE_LIMIT_SOFT'
-  | 'CAPTCHA_FALLBACK';
+  "JS_SILENT" | "TLS_FINGERPRINT" | "RATE_LIMIT_SOFT" | "CAPTCHA_FALLBACK";
 
 export type DetectionStageValue =
-  | 'BAN_LIST'
-  | 'PASS_TOKEN'
-  | 'IP_LOOKUP'
-  | 'JS_CHALLENGE'
-  | 'HISTORY_MATCH'
-  | 'DEEP_COMPARISON'
-  | 'TLS_FINGERPRINT'
-  | 'AI_ANOMALY'
-  | 'HARD_LIMIT'
-  | 'POLICY'
-  | 'SURGE_DETECTED'
-  | 'CLEARANCE_REVOKED';
+  | "BAN_LIST"
+  | "PASS_TOKEN"
+  | "IP_LOOKUP"
+  | "JS_CHALLENGE"
+  | "HISTORY_MATCH"
+  | "DEEP_COMPARISON"
+  | "TLS_FINGERPRINT"
+  | "AI_ANOMALY"
+  | "HARD_LIMIT"
+  | "POLICY"
+  | "SURGE_DETECTED"
+  | "CLEARANCE_REVOKED";
 
 export interface GatewaySecurityEvent {
   organizationId: string;
@@ -341,9 +323,9 @@ function createClient(): AxiosInstance {
     baseURL: config.backend.url,
     timeout: config.backend.timeoutMs,
     headers: {
-      'Content-Type': 'application/json',
-      'X-Gateway-Key': config.backend.internalSecret,
-      'User-Agent': 'ZeroPlus-Gateway/1.0',
+      "Content-Type": "application/json",
+      "X-Gateway-Key": config.backend.internalSecret,
+      "User-Agent": "ZeroPlus-Gateway/1.0",
     },
   });
 
@@ -367,14 +349,14 @@ function createClient(): AxiosInstance {
         return Promise.reject(err);
       }
 
-      if (error.code === 'ECONNABORTED') {
-        return Promise.reject(new Error('[Backend] Request timeout'));
+      if (error.code === "ECONNABORTED") {
+        return Promise.reject(new Error("[Backend] Request timeout"));
       }
 
       return Promise.reject(
-        new Error(`[Backend] Network error: ${error.message}`)
+        new Error(`[Backend] Network error: ${error.message}`),
       );
-    }
+    },
   );
 
   return client;
@@ -387,17 +369,19 @@ const api = createClient();
 // ======================================================
 
 function isValidGatewayServer(server: unknown): server is GatewayServer {
-  if (!server || typeof server !== 'object') return false;
+  if (!server || typeof server !== "object") return false;
   const s = server as Record<string, unknown>;
   return (
-    typeof s.id === 'string' &&
+    typeof s.id === "string" &&
     s.id.length > 0 &&
-    typeof s.domain === 'string' &&
+    typeof s.domain === "string" &&
     s.domain.length > 0 &&
-    typeof s.organizationId === 'string' &&
+    typeof s.organizationId === "string" &&
     s.organizationId.length > 0 &&
-    typeof s.originPort === 'number' &&
-    (s.setupMode === undefined || s.setupMode === 'ORIGIN' || s.setupMode === 'GUARD')
+    typeof s.originPort === "number" &&
+    (s.setupMode === undefined ||
+      s.setupMode === "ORIGIN" ||
+      s.setupMode === "GUARD")
   );
 }
 
@@ -407,12 +391,12 @@ export async function fetchServers(params?: {
   updatedSince?: string;
 }): Promise<ServersListData> {
   const response = await api.get<BackendSuccess<ServersListData>>(
-    '/internal/gateway/servers',
-    { params }
+    "/internal/gateway/servers",
+    { params },
   );
   const data = response.data.data;
   if (!data || !Array.isArray(data.servers)) {
-    throw new Error('[Backend] Invalid servers list response');
+    throw new Error("[Backend] Invalid servers list response");
   }
   return {
     ...data,
@@ -421,7 +405,7 @@ export async function fetchServers(params?: {
 }
 
 export async function fetchAllServers(
-  updatedSince?: string
+  updatedSince?: string,
 ): Promise<{ servers: GatewayServer[]; serverTime: string }> {
   const all: GatewayServer[] = [];
   let cursor: string | undefined;
@@ -442,15 +426,15 @@ export async function fetchAllServers(
 }
 
 export async function resolveServerByHost(
-  host: string
+  host: string,
 ): Promise<GatewayServer> {
   const response = await api.get<BackendSuccess<GatewayServer>>(
-    '/internal/gateway/servers/resolve',
-    { params: { host } }
+    "/internal/gateway/servers/resolve",
+    { params: { host } },
   );
   const server = response.data.data;
   if (!isValidGatewayServer(server)) {
-    throw new Error('[Backend] Invalid server resolve response');
+    throw new Error("[Backend] Invalid server resolve response");
   }
   return server;
 }
@@ -460,11 +444,11 @@ export async function resolveServerByHost(
  */
 export async function reportServerHealth(
   serverId: string,
-  payload: ServerHealthPayload
+  payload: ServerHealthPayload,
 ): Promise<ServerHealthResult> {
   const response = await api.post<BackendSuccess<ServerHealthResult>>(
     `/internal/gateway/servers/${serverId}/health`,
-    payload
+    payload,
   );
   return response.data.data;
 }
@@ -479,7 +463,7 @@ export async function reportServerHealth(
  * - يرسل RPS + latency + step history + confidence
  */
 export async function sendOriginProbeResult(
-  r: OriginProbeResult
+  r: OriginProbeResult,
 ): Promise<void> {
   if (!r.serverId) return;
 
@@ -496,19 +480,16 @@ export async function sendOriginProbeResult(
     (r.load ? [{ rps: r.load.sustainedRps }] : []);
 
   // saturated = آخر مرحلة في الـ step history مش healthy
-  const saturated =
-    r.load?.stepHistory?.length
-      ? r.load.stepHistory[r.load.stepHistory.length - 1]?.healthy === false
-      : undefined;
+  const saturated = r.load?.stepHistory?.length
+    ? r.load.stepHistory[r.load.stepHistory.length - 1]?.healthy === false
+    : undefined;
 
   const note =
-    r.summary.notes?.length > 0 ? r.summary.notes.join(' | ') : undefined;
+    r.summary.notes?.length > 0 ? r.summary.notes.join(" | ") : undefined;
 
   const lastErrorRaw = r.health.error ?? note ?? undefined;
   const lastError =
-    typeof lastErrorRaw === 'string'
-      ? lastErrorRaw.slice(0, 500)
-      : undefined;
+    typeof lastErrorRaw === "string" ? lastErrorRaw.slice(0, 500) : undefined;
 
   await reportServerHealth(r.serverId, {
     originReachable: r.health.alive,
@@ -549,38 +530,38 @@ export async function sendOriginProbeResult(
 // ======================================================
 
 export async function resolvePolicyByHost(
-  host: string
+  host: string,
 ): Promise<PolicyResolveData> {
   const response = await api.get<BackendSuccess<PolicyResolveData>>(
-    '/internal/gateway/policies/resolve',
-    { params: { host } }
+    "/internal/gateway/policies/resolve",
+    { params: { host } },
   );
   return response.data.data;
 }
 
 export async function resolvePolicyByServerId(
-  serverId: string
+  serverId: string,
 ): Promise<PolicyResolveData> {
   const response = await api.get<BackendSuccess<PolicyResolveData>>(
-    `/internal/gateway/policies/by-server/${serverId}`
+    `/internal/gateway/policies/by-server/${serverId}`,
   );
   return response.data.data;
 }
 
 export async function getPolicyByOrg(
-  organizationId: string
+  organizationId: string,
 ): Promise<OrgPolicyFromBackend> {
   const response = await api.get<BackendSuccess<OrgPolicyFromBackend>>(
-    `/internal/gateway/policies/by-org/${organizationId}`
+    `/internal/gateway/policies/by-org/${organizationId}`,
   );
   return response.data.data;
 }
 
 export async function getPolicyVersion(
-  organizationId: string
+  organizationId: string,
 ): Promise<PolicyVersionData> {
   const response = await api.get<BackendSuccess<PolicyVersionData>>(
-    `/internal/gateway/policies/version/${organizationId}`
+    `/internal/gateway/policies/version/${organizationId}`,
   );
   return response.data.data;
 }
@@ -597,28 +578,28 @@ export async function lookupReputation(params: {
   ja4Fingerprint?: string;
 }): Promise<ReputationLookupData> {
   const response = await api.get<BackendSuccess<ReputationLookupData>>(
-    '/internal/gateway/reputation/lookup',
-    { params }
+    "/internal/gateway/reputation/lookup",
+    { params },
   );
   return response.data.data;
 }
 
 export async function applyReputation(
-  payload: ReputationApplyPayload
+  payload: ReputationApplyPayload,
 ): Promise<ReputationApplyResult> {
   const response = await api.post<BackendSuccess<ReputationApplyResult>>(
-    '/internal/gateway/reputation/apply',
-    payload
+    "/internal/gateway/reputation/apply",
+    payload,
   );
   return response.data.data;
 }
 
 export async function applyReputationBatch(
-  reports: ReputationApplyPayload[]
+  reports: ReputationApplyPayload[],
 ): Promise<ReputationBatchResult> {
   const response = await api.post<BackendSuccess<ReputationBatchResult>>(
-    '/internal/gateway/reputation/apply-batch',
-    { reports }
+    "/internal/gateway/reputation/apply-batch",
+    { reports },
   );
   return response.data.data;
 }
@@ -630,8 +611,8 @@ export async function syncBans(params?: {
   organizationId?: string;
 }): Promise<BansSyncData> {
   const response = await api.get<BackendSuccess<BansSyncData>>(
-    '/internal/gateway/reputation/bans',
-    { params }
+    "/internal/gateway/reputation/bans",
+    { params },
   );
   return response.data.data;
 }
@@ -664,23 +645,23 @@ export async function syncAllBans(params?: {
 // ======================================================
 
 export async function sendSecurityEvent(
-  event: GatewaySecurityEvent
+  event: GatewaySecurityEvent,
 ): Promise<EventCreated> {
   const response = await api.post<BackendSuccess<EventCreated>>(
-    '/internal/gateway/events',
-    event
+    "/internal/gateway/events",
+    event,
   );
   return response.data.data;
 }
 
 /** مجموعة أحداث (حتى 100). الرد قد يكون 207 */
 export async function sendSecurityEventsBatch(
-  events: GatewaySecurityEvent[]
+  events: GatewaySecurityEvent[],
 ): Promise<EventsBatchResult> {
   const response = await api.post<EventsBatchResult>(
-    '/internal/gateway/events/batch',
+    "/internal/gateway/events/batch",
     { events },
-    { validateStatus: (s) => s === 200 || s === 207 }
+    { validateStatus: (s) => s === 200 || s === 207 },
   );
   return response.data;
 }
@@ -695,15 +676,15 @@ export async function sendSecurityEventsBatch(
  */
 export async function fetchActivePeers(): Promise<WireGuardPeersData> {
   const response = await api.get<BackendSuccess<WireGuardPeersData>>(
-    '/internal/gateway/peers'
+    "/internal/gateway/peers",
   );
   const data = response.data.data;
   if (!data || !Array.isArray(data.peers)) {
-    throw new Error('[Backend] Invalid active peers response');
+    throw new Error("[Backend] Invalid active peers response");
   }
   return {
     peers: data.peers,
-    count: typeof data.count === 'number' ? data.count : data.peers.length,
+    count: typeof data.count === "number" ? data.count : data.peers.length,
   };
 }
 
@@ -712,11 +693,11 @@ export async function fetchActivePeers(): Promise<WireGuardPeersData> {
  * POST /internal/gateway/peer-status
  */
 export async function reportHubPeerStatus(
-  payload: HubPeerStatusPayload
+  payload: HubPeerStatusPayload,
 ): Promise<HubPeerStatusResult> {
   const response = await api.post<BackendSuccess<HubPeerStatusResult>>(
-    '/internal/gateway/peer-status',
-    payload
+    "/internal/gateway/peer-status",
+    payload,
   );
   return response.data.data;
 }
@@ -773,34 +754,35 @@ export interface BehaviorIngestBatchPayload {
 }
 
 export type BehaviorDeliveryStatus =
-  | 'success'
-  | 'retryable_timeout'
-  | 'retryable_server_error'
-  | 'retryable_rate_limit'
-  | 'permanent_invalid_batch'
-  | 'circuit_open';
+  | "success"
+  | "retryable_timeout"
+  | "retryable_server_error"
+  | "retryable_rate_limit"
+  | "permanent_invalid_batch"
+  | "circuit_open";
 
 export interface BehaviorDeliverySuccess {
-  readonly status: 'success';
+  readonly status: "success";
   readonly accepted: boolean;
   readonly duplicate: boolean;
 }
 
 export interface BehaviorDeliveryRetryable {
-  readonly status: 'retryable_timeout' | 'retryable_server_error' | 'retryable_rate_limit';
+  readonly status:
+    "retryable_timeout" | "retryable_server_error" | "retryable_rate_limit";
   readonly retryAfterMs?: number;
   readonly httpStatus?: number;
   readonly message: string;
 }
 
 export interface BehaviorDeliveryPermanentError {
-  readonly status: 'permanent_invalid_batch';
+  readonly status: "permanent_invalid_batch";
   readonly httpStatus: number;
   readonly message: string;
 }
 
 export interface BehaviorDeliveryCircuitOpen {
-  readonly status: 'circuit_open';
+  readonly status: "circuit_open";
   readonly message: string;
 }
 
@@ -841,10 +823,12 @@ function isBehaviorCircuitOpen(): boolean {
 
 function recordBehaviorFailure(): void {
   behaviorCircuit.consecutiveFailures++;
-  if (behaviorCircuit.consecutiveFailures >= BEHAVIOR_CIRCUIT_FAILURE_THRESHOLD) {
+  if (
+    behaviorCircuit.consecutiveFailures >= BEHAVIOR_CIRCUIT_FAILURE_THRESHOLD
+  ) {
     behaviorCircuit.openUntil = Date.now() + BEHAVIOR_CIRCUIT_OPEN_MS;
     console.warn(
-      `[BackendClient] Behavior circuit breaker opened for ${BEHAVIOR_CIRCUIT_OPEN_MS}ms after ${behaviorCircuit.consecutiveFailures} failures`
+      `[BackendClient] Behavior circuit breaker opened for ${BEHAVIOR_CIRCUIT_OPEN_MS}ms after ${behaviorCircuit.consecutiveFailures} failures`,
     );
   }
 }
@@ -852,7 +836,7 @@ function recordBehaviorFailure(): void {
 function recordBehaviorSuccess(): void {
   if (behaviorCircuit.consecutiveFailures > 0) {
     console.log(
-      `[BackendClient] Behavior circuit breaker reset after ${behaviorCircuit.consecutiveFailures} failures`
+      `[BackendClient] Behavior circuit breaker reset after ${behaviorCircuit.consecutiveFailures} failures`,
     );
   }
   behaviorCircuit.consecutiveFailures = 0;
@@ -880,28 +864,32 @@ function parseRetryAfter(header: string | undefined): number | undefined {
  */
 export async function deliverBehaviorBatch(
   serverId: string,
-  batch: BehaviorIngestBatchPayload
+  batch: BehaviorIngestBatchPayload,
 ): Promise<BehaviorDeliveryResult> {
   if (isBehaviorCircuitOpen()) {
     return {
-      status: 'circuit_open',
-      message: 'Backend behavior circuit breaker is open',
+      status: "circuit_open",
+      message: "Backend behavior circuit breaker is open",
     };
   }
 
-  if (!batch || typeof batch.trackingId !== 'string' || batch.trackingId.trim() === '') {
+  if (
+    !batch ||
+    typeof batch.trackingId !== "string" ||
+    batch.trackingId.trim() === ""
+  ) {
     return {
-      status: 'permanent_invalid_batch',
+      status: "permanent_invalid_batch",
       httpStatus: 400,
-      message: 'Invalid batch: missing trackingId',
+      message: "Invalid batch: missing trackingId",
     };
   }
 
-  if (!batch.idempotencyKey || typeof batch.idempotencyKey !== 'string') {
+  if (!batch.idempotencyKey || typeof batch.idempotencyKey !== "string") {
     return {
-      status: 'permanent_invalid_batch',
+      status: "permanent_invalid_batch",
       httpStatus: 400,
-      message: 'Invalid batch: missing idempotencyKey',
+      message: "Invalid batch: missing idempotencyKey",
     };
   }
 
@@ -911,18 +899,16 @@ export async function deliverBehaviorBatch(
   }, BEHAVIOR_DELIVERY_TIMEOUT_MS);
 
   try {
-    const response = await api.post<BackendSuccess<{ accepted: boolean; duplicate: boolean }>>(
-      '/internal/gateway/behavior/batch',
-      batch,
-      {
-        headers: {
-          'X-Idempotency-Key': batch.idempotencyKey,
-        },
-        signal: abortController.signal,
-        timeout: BEHAVIOR_DELIVERY_TIMEOUT_MS,
-        validateStatus: (status) => status >= 200 && status < 600,
-      }
-    );
+    const response = await api.post<
+      BackendSuccess<{ accepted: boolean; duplicate: boolean }>
+    >("/internal/gateway/behavior/batch", batch, {
+      headers: {
+        "X-Idempotency-Key": batch.idempotencyKey,
+      },
+      signal: abortController.signal,
+      timeout: BEHAVIOR_DELIVERY_TIMEOUT_MS,
+      validateStatus: (status) => status >= 200 && status < 600,
+    });
 
     clearTimeout(timeoutHandle);
 
@@ -930,7 +916,7 @@ export async function deliverBehaviorBatch(
       recordBehaviorSuccess();
       const data = response.data.data || { accepted: true, duplicate: false };
       return {
-        status: 'success',
+        status: "success",
         accepted: data.accepted ?? true,
         duplicate: data.duplicate ?? false,
       };
@@ -939,27 +925,27 @@ export async function deliverBehaviorBatch(
     if (response.status === 408) {
       recordBehaviorFailure();
       return {
-        status: 'retryable_timeout',
+        status: "retryable_timeout",
         httpStatus: 408,
-        message: 'Backend request timeout',
+        message: "Backend request timeout",
       };
     }
 
     if (response.status === 429) {
       recordBehaviorFailure();
-      const retryAfter = parseRetryAfter(response.headers['retry-after']);
+      const retryAfter = parseRetryAfter(response.headers["retry-after"]);
       return {
-        status: 'retryable_rate_limit',
+        status: "retryable_rate_limit",
         httpStatus: 429,
         retryAfterMs: retryAfter ?? 60_000,
-        message: 'Backend rate limit exceeded',
+        message: "Backend rate limit exceeded",
       };
     }
 
     if (response.status >= 500) {
       recordBehaviorFailure();
       return {
-        status: 'retryable_server_error',
+        status: "retryable_server_error",
         httpStatus: response.status,
         message: `Backend server error ${response.status}`,
       };
@@ -967,7 +953,7 @@ export async function deliverBehaviorBatch(
 
     if (response.status >= 400 && response.status < 500) {
       return {
-        status: 'permanent_invalid_batch',
+        status: "permanent_invalid_batch",
         httpStatus: response.status,
         message: `Backend rejected batch with ${response.status}`,
       };
@@ -975,34 +961,42 @@ export async function deliverBehaviorBatch(
 
     recordBehaviorFailure();
     return {
-      status: 'retryable_server_error',
+      status: "retryable_server_error",
       httpStatus: response.status,
       message: `Unexpected backend status ${response.status}`,
     };
   } catch (err) {
     clearTimeout(timeoutHandle);
 
-    if (axios.isCancel(err) || (err as Error).name === 'AbortError' || (err as Error).message?.includes('abort')) {
+    if (
+      axios.isCancel(err) ||
+      (err as Error).name === "AbortError" ||
+      (err as Error).message?.includes("abort")
+    ) {
       recordBehaviorFailure();
       return {
-        status: 'retryable_timeout',
-        message: 'Request timeout',
+        status: "retryable_timeout",
+        message: "Request timeout",
       };
     }
 
     if (axios.isAxiosError(err)) {
-      if (err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT') {
+      if (err.code === "ECONNABORTED" || err.code === "ETIMEDOUT") {
         recordBehaviorFailure();
         return {
-          status: 'retryable_timeout',
-          message: 'Connection timeout',
+          status: "retryable_timeout",
+          message: "Connection timeout",
         };
       }
 
-      if (err.code === 'ECONNREFUSED' || err.code === 'ENOTFOUND' || err.code === 'ENETUNREACH') {
+      if (
+        err.code === "ECONNREFUSED" ||
+        err.code === "ENOTFOUND" ||
+        err.code === "ENETUNREACH"
+      ) {
         recordBehaviorFailure();
         return {
-          status: 'retryable_server_error',
+          status: "retryable_server_error",
           message: `Network error: ${err.code}`,
         };
       }
@@ -1010,8 +1004,8 @@ export async function deliverBehaviorBatch(
 
     recordBehaviorFailure();
     return {
-      status: 'retryable_server_error',
-      message: (err as Error).message || 'Unknown error',
+      status: "retryable_server_error",
+      message: (err as Error).message || "Unknown error",
     };
   }
 }
@@ -1021,38 +1015,40 @@ export async function deliverBehaviorBatch(
  * ملاحظة: يتطلب تفعيل المسار المقابل في الـ Backend عند ربط خط التتبع
  */
 export async function sendBehaviorBatch(
-  batch: BehaviorBatch
+  batch: BehaviorBatch,
 ): Promise<BehaviorBatchResult> {
   if (
     !batch ||
     !batch.metadata ||
-    typeof batch.metadata.trackingId !== 'string' ||
-    batch.metadata.trackingId.trim() === '' ||
-    typeof batch.metadata.sessionId !== 'string' ||
-    batch.metadata.sessionId.trim() === '' ||
+    typeof batch.metadata.trackingId !== "string" ||
+    batch.metadata.trackingId.trim() === "" ||
+    typeof batch.metadata.sessionId !== "string" ||
+    batch.metadata.sessionId.trim() === "" ||
     !Array.isArray(batch.signals)
   ) {
-    throw new Error('[Backend] Invalid behavior batch payload');
+    throw new Error("[Backend] Invalid behavior batch payload");
   }
 
   if (batch.signals.length === 0) {
-    throw new Error('[Backend] Behavior batch must contain at least one signal');
+    throw new Error(
+      "[Backend] Behavior batch must contain at least one signal",
+    );
   }
 
   if (batch.signals.length > config.tracking.maxBatchSize) {
     throw new Error(
-      `[Backend] Behavior batch size (${batch.signals.length}) exceeds configured maxBatchSize (${config.tracking.maxBatchSize})`
+      `[Backend] Behavior batch size (${batch.signals.length}) exceeds configured maxBatchSize (${config.tracking.maxBatchSize})`,
     );
   }
 
   const response = await api.post<BackendSuccess<BehaviorBatchResult>>(
-    '/internal/gateway/behavior/batch',
+    "/internal/gateway/behavior/batch",
     batch,
     {
       headers: {
         [config.tracking.headerName]: batch.metadata.trackingId,
       },
-    }
+    },
   );
   return response.data.data;
 }
@@ -1063,13 +1059,13 @@ export async function sendBehaviorBatch(
 
 export async function pingBackend(): Promise<boolean> {
   try {
-    await api.get('/internal/gateway/servers', {
+    await api.get("/internal/gateway/servers", {
       params: { limit: 1 },
       timeout: 3000,
     });
     return true;
   } catch (err) {
-    console.error('[BackendClient] Ping failed:', (err as Error).message);
+    console.error("[BackendClient] Ping failed:", (err as Error).message);
     return false;
   }
 }

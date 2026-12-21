@@ -6,7 +6,16 @@
 // coordination, and metrics tracking.
 // ==================================================================
 
-import { describe, it, expect, beforeEach, vi, afterEach, afterAll, beforeAll } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  vi,
+  afterEach,
+  afterAll,
+  beforeAll,
+} from "vitest";
 
 // Mock dependencies
 const mockDeliverBehaviorBatch = vi.fn();
@@ -17,18 +26,18 @@ const mockFinalizeIdleBehaviorSessions = vi.fn();
 const mockRedisSet = vi.fn();
 const mockRedisEval = vi.fn();
 
-vi.mock('../../src/services/backend.client.js', () => ({
+vi.mock("../../src/services/backend.client.js", () => ({
   deliverBehaviorBatch: mockDeliverBehaviorBatch,
 }));
 
-vi.mock('../../src/behavior/aggregator.js', () => ({
+vi.mock("../../src/behavior/aggregator.js", () => ({
   claimBehaviorAggregationBatch: mockClaimBehaviorAggregationBatch,
   acknowledgeBehaviorAggregationBatch: mockAcknowledgeBehaviorAggregationBatch,
   listBehaviorAggregationBatches: mockListBehaviorAggregationBatches,
   finalizeIdleBehaviorSessions: mockFinalizeIdleBehaviorSessions,
 }));
 
-vi.mock('../../src/services/redis.client.js', () => ({
+vi.mock("../../src/services/redis.client.js", () => ({
   getRedis: () => ({
     set: mockRedisSet,
     eval: mockRedisEval,
@@ -41,21 +50,21 @@ const {
   isBehaviorSenderActive,
   getBehaviorSenderMetrics,
   resetBehaviorSenderMetrics,
-} = await import('../../src/behavior/sender.js');
+} = await import("../../src/behavior/sender.js");
 
-describe('Step 48 — Behavior Sender', () => {
+describe("Step 48 — Behavior Sender", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetBehaviorSenderMetrics();
-    
+
     // Default successful responses
-    mockRedisSet.mockResolvedValue('OK');
+    mockRedisSet.mockResolvedValue("OK");
     mockRedisEval.mockResolvedValue(1);
     mockListBehaviorAggregationBatches.mockResolvedValue({
-      status: 'completed',
+      status: "completed",
       batches: [],
     });
-    mockClaimBehaviorAggregationBatch.mockResolvedValue({ status: 'empty' });
+    mockClaimBehaviorAggregationBatch.mockResolvedValue({ status: "empty" });
   });
 
   afterEach(async () => {
@@ -64,45 +73,45 @@ describe('Step 48 — Behavior Sender', () => {
     }
   });
 
-  describe('Lifecycle', () => {
-    it('should start and report active status', () => {
-      startBehaviorSender(['server-1']);
+  describe("Lifecycle", () => {
+    it("should start and report active status", () => {
+      startBehaviorSender(["server-1"]);
       expect(isBehaviorSenderActive()).toBe(true);
     });
 
-    it('should stop and report inactive status', async () => {
-      startBehaviorSender(['server-1']);
+    it("should stop and report inactive status", async () => {
+      startBehaviorSender(["server-1"]);
       await stopBehaviorSender();
       expect(isBehaviorSenderActive()).toBe(false);
     });
 
-    it('should handle stop when not started', async () => {
+    it("should handle stop when not started", async () => {
       await stopBehaviorSender();
       expect(isBehaviorSenderActive()).toBe(false);
     });
   });
 
-  describe('Distributed Locking', () => {
-    it('should attempt lock acquisition', async () => {
-      startBehaviorSender(['server-1']);
-      
+  describe("Distributed Locking", () => {
+    it("should attempt lock acquisition", async () => {
+      startBehaviorSender(["server-1"]);
+
       // Wait for async execution
       await new Promise((resolve) => setTimeout(resolve, 100));
 
       expect(mockRedisSet).toHaveBeenCalledWith(
-        expect.stringContaining('behavior:sender:lock'),
+        expect.stringContaining("behavior:sender:lock"),
         expect.any(String),
-        'PX',
+        "PX",
         20_000,
-        'NX'
+        "NX",
       );
     });
 
-    it('should track lock acquisition failures', async () => {
+    it("should track lock acquisition failures", async () => {
       mockRedisSet.mockResolvedValue(null);
 
-      startBehaviorSender(['server-1']);
-      
+      startBehaviorSender(["server-1"]);
+
       await new Promise((resolve) => setTimeout(resolve, 100));
 
       const metrics = getBehaviorSenderMetrics();
@@ -110,18 +119,18 @@ describe('Step 48 — Behavior Sender', () => {
     });
   });
 
-  describe('Batch Delivery', () => {
-    it('should deliver successful batches', async () => {
+  describe("Batch Delivery", () => {
+    it("should deliver successful batches", async () => {
       const batch = {
-        batchId: 'batch-1',
-        serverId: 'server-1',
-        trackingId: 'track-1',
-        day: '2024-01-15',
+        batchId: "batch-1",
+        serverId: "server-1",
+        trackingId: "track-1",
+        day: "2024-01-15",
         createdAt: Date.now(),
         payload: {
-          trackingId: 'track-1',
-          idempotencyKey: 'batch-1',
-          day: '2024-01-15',
+          trackingId: "track-1",
+          idempotencyKey: "batch-1",
+          day: "2024-01-15",
           pages: [],
           transitions: [],
           clicks: [],
@@ -129,39 +138,39 @@ describe('Step 48 — Behavior Sender', () => {
       };
 
       mockClaimBehaviorAggregationBatch
-        .mockResolvedValueOnce({ status: 'claimed', batch })
-        .mockResolvedValue({ status: 'empty' });
+        .mockResolvedValueOnce({ status: "claimed", batch })
+        .mockResolvedValue({ status: "empty" });
       mockDeliverBehaviorBatch.mockResolvedValue({
-        status: 'success',
+        status: "success",
         accepted: true,
         duplicate: false,
       });
       mockAcknowledgeBehaviorAggregationBatch.mockResolvedValue({
-        status: 'acknowledged',
+        status: "acknowledged",
       });
 
-      startBehaviorSender(['server-1'], { 'server-1': 'track-1' });
-      
+      startBehaviorSender(["server-1"], { "server-1": "track-1" });
+
       await new Promise((resolve) => setTimeout(resolve, 200));
 
       expect(mockDeliverBehaviorBatch).toHaveBeenCalled();
       expect(mockAcknowledgeBehaviorAggregationBatch).toHaveBeenCalled();
-      
+
       const metrics = getBehaviorSenderMetrics();
       expect(metrics.deliveredBatches).toBeGreaterThan(0);
     });
 
-    it('should drop permanently invalid batches', async () => {
+    it("should drop permanently invalid batches", async () => {
       const batch = {
-        batchId: 'batch-1',
-        serverId: 'server-1',
-        trackingId: 'track-1',
-        day: '2024-01-15',
+        batchId: "batch-1",
+        serverId: "server-1",
+        trackingId: "track-1",
+        day: "2024-01-15",
         createdAt: Date.now(),
         payload: {
-          trackingId: 'track-1',
-          idempotencyKey: 'batch-1',
-          day: '2024-01-15',
+          trackingId: "track-1",
+          idempotencyKey: "batch-1",
+          day: "2024-01-15",
           pages: [],
           transitions: [],
           clicks: [],
@@ -169,36 +178,36 @@ describe('Step 48 — Behavior Sender', () => {
       };
 
       mockClaimBehaviorAggregationBatch
-        .mockResolvedValueOnce({ status: 'claimed', batch })
-        .mockResolvedValue({ status: 'empty' });
+        .mockResolvedValueOnce({ status: "claimed", batch })
+        .mockResolvedValue({ status: "empty" });
       mockDeliverBehaviorBatch.mockResolvedValue({
-        status: 'permanent_invalid_batch',
+        status: "permanent_invalid_batch",
         httpStatus: 400,
-        message: 'Invalid batch',
+        message: "Invalid batch",
       });
       mockAcknowledgeBehaviorAggregationBatch.mockResolvedValue({
-        status: 'acknowledged',
+        status: "acknowledged",
       });
 
-      startBehaviorSender(['server-1'], { 'server-1': 'track-1' });
-      
+      startBehaviorSender(["server-1"], { "server-1": "track-1" });
+
       await new Promise((resolve) => setTimeout(resolve, 200));
 
       const metrics = getBehaviorSenderMetrics();
       expect(metrics.droppedInvalidBatches).toBeGreaterThan(0);
     });
 
-    it('should preserve retryable failures', async () => {
+    it("should preserve retryable failures", async () => {
       const batch = {
-        batchId: 'batch-1',
-        serverId: 'server-1',
-        trackingId: 'track-1',
-        day: '2024-01-15',
+        batchId: "batch-1",
+        serverId: "server-1",
+        trackingId: "track-1",
+        day: "2024-01-15",
         createdAt: Date.now(),
         payload: {
-          trackingId: 'track-1',
-          idempotencyKey: 'batch-1',
-          day: '2024-01-15',
+          trackingId: "track-1",
+          idempotencyKey: "batch-1",
+          day: "2024-01-15",
           pages: [],
           transitions: [],
           clicks: [],
@@ -206,38 +215,38 @@ describe('Step 48 — Behavior Sender', () => {
       };
 
       mockClaimBehaviorAggregationBatch
-        .mockResolvedValueOnce({ status: 'claimed', batch })
-        .mockResolvedValue({ status: 'empty' });
+        .mockResolvedValueOnce({ status: "claimed", batch })
+        .mockResolvedValue({ status: "empty" });
       mockDeliverBehaviorBatch.mockResolvedValue({
-        status: 'retryable_server_error',
+        status: "retryable_server_error",
         httpStatus: 500,
-        message: 'Server error',
+        message: "Server error",
       });
 
-      startBehaviorSender(['server-1'], { 'server-1': 'track-1' });
-      
+      startBehaviorSender(["server-1"], { "server-1": "track-1" });
+
       await new Promise((resolve) => setTimeout(resolve, 200));
 
       // Should NOT acknowledge retryable failures
       expect(mockAcknowledgeBehaviorAggregationBatch).not.toHaveBeenCalled();
-      
+
       const metrics = getBehaviorSenderMetrics();
       expect(metrics.failedRetryableBatches).toBeGreaterThan(0);
     });
   });
 
-  describe('Batch Recovery', () => {
-    it('should recover interrupted batches', async () => {
+  describe("Batch Recovery", () => {
+    it("should recover interrupted batches", async () => {
       const batch = {
-        batchId: 'batch-1',
-        serverId: 'server-1',
-        trackingId: 'track-1',
-        day: '2024-01-15',
+        batchId: "batch-1",
+        serverId: "server-1",
+        trackingId: "track-1",
+        day: "2024-01-15",
         createdAt: Date.now(),
         payload: {
-          trackingId: 'track-1',
-          idempotencyKey: 'batch-1',
-          day: '2024-01-15',
+          trackingId: "track-1",
+          idempotencyKey: "batch-1",
+          day: "2024-01-15",
           pages: [],
           transitions: [],
           clicks: [],
@@ -245,46 +254,46 @@ describe('Step 48 — Behavior Sender', () => {
       };
 
       mockListBehaviorAggregationBatches.mockResolvedValue({
-        status: 'completed',
+        status: "completed",
         batches: [batch],
       });
       mockDeliverBehaviorBatch.mockResolvedValue({
-        status: 'success',
+        status: "success",
         accepted: true,
         duplicate: false,
       });
       mockAcknowledgeBehaviorAggregationBatch.mockResolvedValue({
-        status: 'acknowledged',
+        status: "acknowledged",
       });
 
-      startBehaviorSender(['server-1'], { 'server-1': 'track-1' });
-      
+      startBehaviorSender(["server-1"], { "server-1": "track-1" });
+
       await new Promise((resolve) => setTimeout(resolve, 200));
 
       expect(mockListBehaviorAggregationBatches).toHaveBeenCalled();
-      
+
       const metrics = getBehaviorSenderMetrics();
       expect(metrics.recoveredBatches).toBeGreaterThan(0);
     });
   });
 
-  describe('Metrics', () => {
-    it('should track all metric types', () => {
+  describe("Metrics", () => {
+    it("should track all metric types", () => {
       const metrics = getBehaviorSenderMetrics();
-      
-      expect(metrics).toHaveProperty('deliveredBatches');
-      expect(metrics).toHaveProperty('failedRetryableBatches');
-      expect(metrics).toHaveProperty('droppedInvalidBatches');
-      expect(metrics).toHaveProperty('recoveredBatches');
-      expect(metrics).toHaveProperty('lockAcquisitionFailures');
-      expect(metrics).toHaveProperty('executionFailures');
-      expect(metrics).toHaveProperty('idleSessionsFinalized');
+
+      expect(metrics).toHaveProperty("deliveredBatches");
+      expect(metrics).toHaveProperty("failedRetryableBatches");
+      expect(metrics).toHaveProperty("droppedInvalidBatches");
+      expect(metrics).toHaveProperty("recoveredBatches");
+      expect(metrics).toHaveProperty("lockAcquisitionFailures");
+      expect(metrics).toHaveProperty("executionFailures");
+      expect(metrics).toHaveProperty("idleSessionsFinalized");
     });
 
-    it('should reset metrics', () => {
+    it("should reset metrics", () => {
       resetBehaviorSenderMetrics();
       const metrics = getBehaviorSenderMetrics();
-      
+
       expect(metrics.deliveredBatches).toBe(0);
       expect(metrics.failedRetryableBatches).toBe(0);
       expect(metrics.droppedInvalidBatches).toBe(0);
@@ -292,10 +301,10 @@ describe('Step 48 — Behavior Sender', () => {
     });
   });
 
-  describe('Shutdown', () => {
-    it('should respect shutdown timeout', async () => {
-      startBehaviorSender(['server-1']);
-      
+  describe("Shutdown", () => {
+    it("should respect shutdown timeout", async () => {
+      startBehaviorSender(["server-1"]);
+
       const start = Date.now();
       await stopBehaviorSender();
       const elapsed = Date.now() - start;
@@ -305,27 +314,27 @@ describe('Step 48 — Behavior Sender', () => {
       expect(isBehaviorSenderActive()).toBe(false);
     });
 
-    it('should not hold resources after shutdown', async () => {
-      startBehaviorSender(['server-1']);
-      
+    it("should not hold resources after shutdown", async () => {
+      startBehaviorSender(["server-1"]);
+
       await new Promise((resolve) => setTimeout(resolve, 150));
-      
+
       await stopBehaviorSender();
 
       expect(isBehaviorSenderActive()).toBe(false);
     });
 
-    it('should prevent new work during shutdown', async () => {
+    it("should prevent new work during shutdown", async () => {
       const batch = {
-        batchId: 'batch-shutdown-1',
-        serverId: 'server-1',
-        trackingId: 'track-1',
-        day: '2024-01-15',
+        batchId: "batch-shutdown-1",
+        serverId: "server-1",
+        trackingId: "track-1",
+        day: "2024-01-15",
         createdAt: Date.now(),
         payload: {
-          trackingId: 'track-1',
-          idempotencyKey: 'batch-shutdown-1',
-          day: '2024-01-15',
+          trackingId: "track-1",
+          idempotencyKey: "batch-shutdown-1",
+          day: "2024-01-15",
           pages: [],
           transitions: [],
           clicks: [],
@@ -338,23 +347,25 @@ describe('Step 48 — Behavior Sender', () => {
         claimCallCount++;
         // First call returns a batch, subsequent calls wait
         if (claimCallCount === 1) {
-          return { status: 'claimed', batch };
+          return { status: "claimed", batch };
         }
         // Wait a bit to simulate slow claiming
         await new Promise((resolve) => setTimeout(resolve, 50));
-        return { status: 'empty' };
+        return { status: "empty" };
       });
 
       mockDeliverBehaviorBatch.mockImplementation(async () => {
         // Simulate slow delivery
         await new Promise((resolve) => setTimeout(resolve, 200));
-        return { status: 'success', accepted: true, duplicate: false };
+        return { status: "success", accepted: true, duplicate: false };
       });
 
-      mockAcknowledgeBehaviorAggregationBatch.mockResolvedValue({ status: 'acknowledged' });
+      mockAcknowledgeBehaviorAggregationBatch.mockResolvedValue({
+        status: "acknowledged",
+      });
 
-      startBehaviorSender(['server-1']);
-      
+      startBehaviorSender(["server-1"]);
+
       // Wait for initial execution to start
       await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -365,8 +376,10 @@ describe('Step 48 — Behavior Sender', () => {
       await expect(
         Promise.race([
           stopPromise,
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Shutdown timeout')), 8000))
-        ])
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("Shutdown timeout")), 8000),
+          ),
+        ]),
       ).resolves.toBeUndefined();
 
       expect(isBehaviorSenderActive()).toBe(false);
@@ -379,12 +392,12 @@ describe('Step 48 — Behavior Sender', () => {
 // These tests use ioredis directly, bypassing the mocked getRedis()
 // ==================================================================
 
-let realRedis: import('ioredis').Redis | null = null;
+let realRedis: import("ioredis").Redis | null = null;
 
 async function getRealRedis() {
   if (realRedis) return realRedis;
-  const Redis = (await import('ioredis')).default;
-  realRedis = new Redis('redis://localhost:6379', {
+  const Redis = (await import("ioredis")).default;
+  realRedis = new Redis("redis://localhost:6379", {
     lazyConnect: false,
     maxRetriesPerRequest: 1,
   });
@@ -408,10 +421,10 @@ afterAll(async () => {
   }
 });
 
-describe('Step 48 — Redis Integration Tests', () => {
+describe("Step 48 — Redis Integration Tests", () => {
   const describeIfRedis = redisAvailable ? describe : describe.skip;
 
-  describeIfRedis('Distributed Locking with Real Redis', () => {
+  describeIfRedis("Distributed Locking with Real Redis", () => {
     const testKeys: string[] = [];
 
     afterEach(async () => {
@@ -423,17 +436,17 @@ describe('Step 48 — Redis Integration Tests', () => {
       }
     });
 
-    it('should allow only one sender to acquire the lock', async () => {
+    it("should allow only one sender to acquire the lock", async () => {
       const redis = await getRealRedis();
       const uniqueKey = `test:lock:exclusive:${Date.now()}`;
       testKeys.push(uniqueKey);
 
       // Acquire lock with first "instance"
-      const token1 = await redis.set(uniqueKey, 'token-1', 'PX', 20000, 'NX');
-      expect(token1).toBe('OK');
+      const token1 = await redis.set(uniqueKey, "token-1", "PX", 20000, "NX");
+      expect(token1).toBe("OK");
 
       // Second "instance" should fail to acquire
-      const token2 = await redis.set(uniqueKey, 'token-2', 'PX', 20000, 'NX');
+      const token2 = await redis.set(uniqueKey, "token-2", "PX", 20000, "NX");
       expect(token2).toBeNull();
 
       // First instance releases with ownership check
@@ -444,23 +457,23 @@ describe('Step 48 — Redis Integration Tests', () => {
           return 0
         end
       `;
-      await redis.eval(releaseScript, 1, uniqueKey, 'token-1');
+      await redis.eval(releaseScript, 1, uniqueKey, "token-1");
 
       // Now second instance should succeed
-      const token3 = await redis.set(uniqueKey, 'token-3', 'PX', 20000, 'NX');
-      expect(token3).toBe('OK');
+      const token3 = await redis.set(uniqueKey, "token-3", "PX", 20000, "NX");
+      expect(token3).toBe("OK");
     });
 
-    it('should renew lock only with correct ownership token', async () => {
+    it("should renew lock only with correct ownership token", async () => {
       const redis = await getRealRedis();
       const uniqueKey = `test:lock:renew:${Date.now()}`;
       testKeys.push(uniqueKey);
-      const ownerToken = 'owner-token-123';
-      const wrongToken = 'wrong-token-456';
+      const ownerToken = "owner-token-123";
+      const wrongToken = "wrong-token-456";
 
       // Acquire lock
-      const acquired = await redis.set(uniqueKey, ownerToken, 'PX', 5000, 'NX');
-      expect(acquired).toBe('OK');
+      const acquired = await redis.set(uniqueKey, ownerToken, "PX", 5000, "NX");
+      expect(acquired).toBe("OK");
 
       const renewScript = `
         if redis.call("get", KEYS[1]) == ARGV[1] then
@@ -472,11 +485,23 @@ describe('Step 48 — Redis Integration Tests', () => {
       `;
 
       // Renew with correct token should succeed
-      const renewResult1 = await redis.eval(renewScript, 1, uniqueKey, ownerToken, 10000);
+      const renewResult1 = await redis.eval(
+        renewScript,
+        1,
+        uniqueKey,
+        ownerToken,
+        10000,
+      );
       expect(Number(renewResult1)).toBe(1);
 
       // Renew with wrong token should fail
-      const renewResult2 = await redis.eval(renewScript, 1, uniqueKey, wrongToken, 10000);
+      const renewResult2 = await redis.eval(
+        renewScript,
+        1,
+        uniqueKey,
+        wrongToken,
+        10000,
+      );
       expect(Number(renewResult2)).toBe(0);
 
       // Lock should still exist with original value
@@ -484,15 +509,15 @@ describe('Step 48 — Redis Integration Tests', () => {
       expect(storedValue).toBe(ownerToken);
     });
 
-    it('should not delete lock with wrong ownership token', async () => {
+    it("should not delete lock with wrong ownership token", async () => {
       const redis = await getRealRedis();
       const uniqueKey = `test:lock:release:${Date.now()}`;
       testKeys.push(uniqueKey);
-      const ownerToken = 'real-owner-token';
-      const attackerToken = 'attacker-token';
+      const ownerToken = "real-owner-token";
+      const attackerToken = "attacker-token";
 
       // Owner acquires lock
-      await redis.set(uniqueKey, ownerToken, 'PX', 20000, 'NX');
+      await redis.set(uniqueKey, ownerToken, "PX", 20000, "NX");
 
       const releaseScript = `
         if redis.call("get", KEYS[1]) == ARGV[1] then
@@ -503,7 +528,12 @@ describe('Step 48 — Redis Integration Tests', () => {
       `;
 
       // Attacker tries to release with wrong token
-      const releaseResult = await redis.eval(releaseScript, 1, uniqueKey, attackerToken);
+      const releaseResult = await redis.eval(
+        releaseScript,
+        1,
+        uniqueKey,
+        attackerToken,
+      );
       expect(Number(releaseResult)).toBe(0);
 
       // Lock should still exist
@@ -511,7 +541,12 @@ describe('Step 48 — Redis Integration Tests', () => {
       expect(storedValue).toBe(ownerToken);
 
       // Owner releases successfully
-      const ownerRelease = await redis.eval(releaseScript, 1, uniqueKey, ownerToken);
+      const ownerRelease = await redis.eval(
+        releaseScript,
+        1,
+        uniqueKey,
+        ownerToken,
+      );
       expect(Number(ownerRelease)).toBe(1);
 
       // Lock should be gone
@@ -520,7 +555,7 @@ describe('Step 48 — Redis Integration Tests', () => {
     });
   });
 
-  describeIfRedis('Two Independent Sender Instances', () => {
+  describeIfRedis("Two Independent Sender Instances", () => {
     const testKeys: string[] = [];
 
     afterEach(async () => {
@@ -532,24 +567,42 @@ describe('Step 48 — Redis Integration Tests', () => {
       }
     });
 
-    it('should prevent concurrent execution via distributed lock', async () => {
+    it("should prevent concurrent execution via distributed lock", async () => {
       const redis = await getRealRedis();
       const uniqueKey = `test:sender:concurrent:${Date.now()}`;
       testKeys.push(uniqueKey);
 
       // Simulate Sender A acquiring lock
-      const tokenA = await redis.set(uniqueKey, 'sender-a-token', 'PX', 20000, 'NX');
-      expect(tokenA).toBe('OK');
+      const tokenA = await redis.set(
+        uniqueKey,
+        "sender-a-token",
+        "PX",
+        20000,
+        "NX",
+      );
+      expect(tokenA).toBe("OK");
 
       // Simulate Sender B trying to acquire same lock — must fail
-      const tokenB = await redis.set(uniqueKey, 'sender-b-token', 'PX', 20000, 'NX');
+      const tokenB = await redis.set(
+        uniqueKey,
+        "sender-b-token",
+        "PX",
+        20000,
+        "NX",
+      );
       expect(tokenB).toBeNull();
 
       // Sender A does work...
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Sender B still cannot acquire while A holds the lock
-      const tokenBRetry = await redis.set(uniqueKey, 'sender-b-token', 'PX', 20000, 'NX');
+      const tokenBRetry = await redis.set(
+        uniqueKey,
+        "sender-b-token",
+        "PX",
+        20000,
+        "NX",
+      );
       expect(tokenBRetry).toBeNull();
 
       // Sender A releases
@@ -560,15 +613,21 @@ describe('Step 48 — Redis Integration Tests', () => {
           return 0
         end
       `;
-      await redis.eval(releaseScript, 1, uniqueKey, 'sender-a-token');
+      await redis.eval(releaseScript, 1, uniqueKey, "sender-a-token");
 
       // Now Sender B can acquire
-      const tokenBAfter = await redis.set(uniqueKey, 'sender-b-token', 'PX', 20000, 'NX');
-      expect(tokenBAfter).toBe('OK');
+      const tokenBAfter = await redis.set(
+        uniqueKey,
+        "sender-b-token",
+        "PX",
+        20000,
+        "NX",
+      );
+      expect(tokenBAfter).toBe("OK");
     });
   });
 
-  describeIfRedis('Lock Renewal Under Sustained Load', () => {
+  describeIfRedis("Lock Renewal Under Sustained Load", () => {
     const testKeys: string[] = [];
 
     afterEach(async () => {
@@ -580,14 +639,14 @@ describe('Step 48 — Redis Integration Tests', () => {
       }
     });
 
-    it('should maintain lock ownership through multiple renewals', async () => {
+    it("should maintain lock ownership through multiple renewals", async () => {
       const redis = await getRealRedis();
       const uniqueKey = `test:lock:sustained:${Date.now()}`;
       testKeys.push(uniqueKey);
-      const ownerToken = 'sustained-owner-token';
+      const ownerToken = "sustained-owner-token";
 
       // Acquire with short TTL
-      await redis.set(uniqueKey, ownerToken, 'PX', 2000, 'NX');
+      await redis.set(uniqueKey, ownerToken, "PX", 2000, "NX");
 
       const renewScript = `
         if redis.call("get", KEYS[1]) == ARGV[1] then
@@ -600,8 +659,14 @@ describe('Step 48 — Redis Integration Tests', () => {
 
       // Perform multiple renewals over time
       for (let i = 0; i < 5; i++) {
-        await new Promise(resolve => setTimeout(resolve, 300));
-        const result = await redis.eval(renewScript, 1, uniqueKey, ownerToken, 3000);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        const result = await redis.eval(
+          renewScript,
+          1,
+          uniqueKey,
+          ownerToken,
+          3000,
+        );
         expect(Number(result)).toBe(1);
       }
 
@@ -610,22 +675,28 @@ describe('Step 48 — Redis Integration Tests', () => {
       expect(storedValue).toBe(ownerToken);
     });
 
-    it('should detect ownership loss when another instance takes the lock', async () => {
+    it("should detect ownership loss when another instance takes the lock", async () => {
       const redis = await getRealRedis();
       const uniqueKey = `test:lock:loss:${Date.now()}`;
       testKeys.push(uniqueKey);
-      const ownerToken = 'original-owner';
-      const newOwnerToken = 'new-owner';
+      const ownerToken = "original-owner";
+      const newOwnerToken = "new-owner";
 
       // Original owner acquires with very short TTL
-      await redis.set(uniqueKey, ownerToken, 'PX', 500, 'NX');
+      await redis.set(uniqueKey, ownerToken, "PX", 500, "NX");
 
       // Wait for TTL to expire
-      await new Promise(resolve => setTimeout(resolve, 600));
+      await new Promise((resolve) => setTimeout(resolve, 600));
 
       // New owner acquires the expired lock
-      const newAcquire = await redis.set(uniqueKey, newOwnerToken, 'PX', 20000, 'NX');
-      expect(newAcquire).toBe('OK');
+      const newAcquire = await redis.set(
+        uniqueKey,
+        newOwnerToken,
+        "PX",
+        20000,
+        "NX",
+      );
+      expect(newAcquire).toBe("OK");
 
       // Original owner tries to renew — should fail
       const renewScript = `
@@ -636,7 +707,13 @@ describe('Step 48 — Redis Integration Tests', () => {
           return 0
         end
       `;
-      const renewResult = await redis.eval(renewScript, 1, uniqueKey, ownerToken, 10000);
+      const renewResult = await redis.eval(
+        renewScript,
+        1,
+        uniqueKey,
+        ownerToken,
+        10000,
+      );
       expect(Number(renewResult)).toBe(0);
 
       // New owner's lock should be untouched
@@ -651,7 +728,12 @@ describe('Step 48 — Redis Integration Tests', () => {
           return 0
         end
       `;
-      const releaseResult = await redis.eval(releaseScript, 1, uniqueKey, ownerToken);
+      const releaseResult = await redis.eval(
+        releaseScript,
+        1,
+        uniqueKey,
+        ownerToken,
+      );
       expect(Number(releaseResult)).toBe(0);
 
       // New owner's lock should still exist
@@ -664,7 +746,7 @@ describe('Step 48 — Redis Integration Tests', () => {
   // Shutdown During Active Delivery — Real Redis Lock Coordination
   // ==================================================================
 
-  describeIfRedis('Shutdown During Active Delivery', () => {
+  describeIfRedis("Shutdown During Active Delivery", () => {
     const testKeys: string[] = [];
 
     afterEach(async () => {
@@ -676,12 +758,12 @@ describe('Step 48 — Redis Integration Tests', () => {
       }
     });
 
-    it('should NOT release lock while protected delivery is still active after shutdown budget expires', async () => {
+    it("should NOT release lock while protected delivery is still active after shutdown budget expires", async () => {
       const redis = await getRealRedis();
       const lockKey = `test:shutdown:active:${Date.now()}`;
       testKeys.push(lockKey);
-      const tokenA = 'sender-a-shutdown-token';
-      const tokenB = 'sender-b-shutdown-token';
+      const tokenA = "sender-a-shutdown-token";
+      const tokenB = "sender-b-shutdown-token";
       const LOCK_TTL_MS = 20000;
 
       const renewScript = `
@@ -701,8 +783,14 @@ describe('Step 48 — Redis Integration Tests', () => {
       `;
 
       // --- Phase 1: Sender A acquires lock and starts delivery ---
-      const acquireResult = await redis.set(lockKey, tokenA, 'PX', LOCK_TTL_MS, 'NX');
-      expect(acquireResult).toBe('OK');
+      const acquireResult = await redis.set(
+        lockKey,
+        tokenA,
+        "PX",
+        LOCK_TTL_MS,
+        "NX",
+      );
+      expect(acquireResult).toBe("OK");
 
       // Simulate Sender A's delivery Promise (controlled — we decide when it resolves)
       let deliveryResolved = false;
@@ -719,7 +807,13 @@ describe('Step 48 — Redis Integration Tests', () => {
       let ownershipLost = false;
       const renewalInterval = setInterval(async () => {
         if (renewalStopped || ownershipLost) return;
-        const result = await redis.eval(renewScript, 1, lockKey, tokenA, LOCK_TTL_MS);
+        const result = await redis.eval(
+          renewScript,
+          1,
+          lockKey,
+          tokenA,
+          LOCK_TTL_MS,
+        );
         if (Number(result) !== 1) {
           ownershipLost = true;
         }
@@ -730,7 +824,7 @@ describe('Step 48 — Redis Integration Tests', () => {
       const shutdownBudgetMs = 1000;
       const shutdownStart = Date.now();
       while (Date.now() - shutdownStart < shutdownBudgetMs) {
-        await new Promise(r => setTimeout(r, 50));
+        await new Promise((r) => setTimeout(r, 50));
       }
 
       // Delivery is still active — shutdown budget expired
@@ -743,11 +837,23 @@ describe('Step 48 — Redis Integration Tests', () => {
       expect(lockValue).toBe(tokenA);
 
       // Verify renewal is still succeeding
-      const renewCheck = await redis.eval(renewScript, 1, lockKey, tokenA, LOCK_TTL_MS);
+      const renewCheck = await redis.eval(
+        renewScript,
+        1,
+        lockKey,
+        tokenA,
+        LOCK_TTL_MS,
+      );
       expect(Number(renewCheck)).toBe(1);
 
       // --- Phase 3: Sender B cannot acquire while A's delivery is active ---
-      const acquireB = await redis.set(lockKey, tokenB, 'PX', LOCK_TTL_MS, 'NX');
+      const acquireB = await redis.set(
+        lockKey,
+        tokenB,
+        "PX",
+        LOCK_TTL_MS,
+        "NX",
+      );
       expect(acquireB).toBeNull(); // B fails — A still owns the lock
 
       // --- Phase 4: Resolve Sender A's delivery ---
@@ -767,8 +873,14 @@ describe('Step 48 — Redis Integration Tests', () => {
       expect(afterRelease).toBeNull();
 
       // --- Phase 6: Sender B can now acquire ---
-      const acquireBAfter = await redis.set(lockKey, tokenB, 'PX', LOCK_TTL_MS, 'NX');
-      expect(acquireBAfter).toBe('OK');
+      const acquireBAfter = await redis.set(
+        lockKey,
+        tokenB,
+        "PX",
+        LOCK_TTL_MS,
+        "NX",
+      );
+      expect(acquireBAfter).toBe("OK");
 
       // Cleanup B's lock
       await redis.eval(releaseScript, 1, lockKey, tokenB);
@@ -779,47 +891,55 @@ describe('Step 48 — Redis Integration Tests', () => {
   // Retry Then Successful Recovery — Real Redis Aggregation State
   // ==================================================================
 
-  describeIfRedis('Retry Then Successful Recovery (Real Redis Aggregation)', () => {
-    const testKeys: string[] = [];
+  describeIfRedis(
+    "Retry Then Successful Recovery (Real Redis Aggregation)",
+    () => {
+      const testKeys: string[] = [];
 
-    afterEach(async () => {
-      if (realRedis) {
-        for (const key of testKeys) {
-          await realRedis.del(key);
+      afterEach(async () => {
+        if (realRedis) {
+          for (const key of testKeys) {
+            await realRedis.del(key);
+          }
+          testKeys.length = 0;
         }
-        testKeys.length = 0;
-      }
-    });
+      });
 
-    it('should preserve batch through retryable failure and recover it for successful delivery', async () => {
-      const redis = await getRealRedis();
-      const testId = Date.now();
+      it("should preserve batch through retryable failure and recover it for successful delivery", async () => {
+        const redis = await getRealRedis();
+        const testId = Date.now();
 
-      const base = `test:behavior:retry:${testId}:analytics`;
-      const day = '2024-01-15';
-      const dayMs = new Date('2024-01-15T00:00:00Z').getTime();
-      const trackingId = 'a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6';
-      const batchId = 'f47ac10b-58cc-4372-a567-0e02b2c3d479';
-      
-      const pendingKey = `${base}:pending`;
-      const inFlightKey = `${base}:inflight`;
-      const activeKey = `${base}:day:${day}:active`;
-      const visitorsKey = `${base}:day:${day}:visitors`;
-      const baselineKey = `${base}:day:${day}:unique-baseline`;
-      const manifestKey = `${base}:batch:${batchId}:manifest`;
-      const snapshotKey = `${base}:batch:${batchId}:snapshot`;
-      const payloadKey = `${base}:batch:${batchId}:payload`;
-      
-      testKeys.push(
-        pendingKey, inFlightKey, activeKey, visitorsKey, baselineKey,
-        manifestKey, snapshotKey, payloadKey,
-        `${base}:day:${day}:paths`,
-        `${base}:day:${day}:transition-paths`,
-        `${base}:day:${day}:click-paths`,
-      );
+        const base = `test:behavior:retry:${testId}:analytics`;
+        const day = "2024-01-15";
+        const dayMs = new Date("2024-01-15T00:00:00Z").getTime();
+        const trackingId = "a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6";
+        const batchId = "f47ac10b-58cc-4372-a567-0e02b2c3d479";
 
-      // Exact CLAIM_LUA from aggregator.ts with numeric formatting fixes
-      const CLAIM_LUA = `
+        const pendingKey = `${base}:pending`;
+        const inFlightKey = `${base}:inflight`;
+        const activeKey = `${base}:day:${day}:active`;
+        const visitorsKey = `${base}:day:${day}:visitors`;
+        const baselineKey = `${base}:day:${day}:unique-baseline`;
+        const manifestKey = `${base}:batch:${batchId}:manifest`;
+        const snapshotKey = `${base}:batch:${batchId}:snapshot`;
+        const payloadKey = `${base}:batch:${batchId}:payload`;
+
+        testKeys.push(
+          pendingKey,
+          inFlightKey,
+          activeKey,
+          visitorsKey,
+          baselineKey,
+          manifestKey,
+          snapshotKey,
+          payloadKey,
+          `${base}:day:${day}:paths`,
+          `${base}:day:${day}:transition-paths`,
+          `${base}:day:${day}:click-paths`,
+        );
+
+        // Exact CLAIM_LUA from aggregator.ts with numeric formatting fixes
+        const CLAIM_LUA = `
 local pendingKey = KEYS[1]
 local inFlightKey = KEYS[2]
 local base = ARGV[1]
@@ -962,8 +1082,8 @@ redis.call('EXPIRE', pendingKey, string.format('%.0f', retention))
 return { 'claimed', day, string.format('%.0f', uniqueDelta) }
 `;
 
-      // Exact ACKNOWLEDGE_LUA from aggregator.ts
-      const ACKNOWLEDGE_LUA = `
+        // Exact ACKNOWLEDGE_LUA from aggregator.ts
+        const ACKNOWLEDGE_LUA = `
 local manifest = KEYS[1]
 local snapshot = KEYS[2]
 local payload = KEYS[3]
@@ -978,122 +1098,123 @@ redis.call('ZREM', inFlight, batchId)
 return 1
 `;
 
-      // --- Step 1: Set up aggregation state ---
-      await redis.hset(activeKey, {
-        'd:pageViewCount': '5',
-        'd:visitCount': '1',
-        'p:abc123:pageViews': '3',
-        'p:abc123:totalDwellMs': '15000',
-        'p:abc123:maxDwellMs': '8000',
-        'p:abc123:entryCount': '1',
-        'p:abc123:exitCount': '0',
-        'p:abc123:longPauseCount': '0',
+        // --- Step 1: Set up aggregation state ---
+        await redis.hset(activeKey, {
+          "d:pageViewCount": "5",
+          "d:visitCount": "1",
+          "p:abc123:pageViews": "3",
+          "p:abc123:totalDwellMs": "15000",
+          "p:abc123:maxDwellMs": "8000",
+          "p:abc123:entryCount": "1",
+          "p:abc123:exitCount": "0",
+          "p:abc123:longPauseCount": "0",
+        });
+
+        await redis.pfadd(visitorsKey, "visitor-digest-1");
+        await redis.set(baselineKey, "0");
+        await redis.zadd(pendingKey, dayMs, day);
+
+        expect(await redis.hlen(activeKey)).toBeGreaterThan(0);
+        expect(await redis.zcard(pendingKey)).toBe(1);
+
+        // --- Step 2: Claim the batch ---
+        const now = Date.now();
+        const retention = 86400;
+        const maxInFlight = 1000;
+        const maxOrdinary = 1_000_000;
+        const maxDwell = 10_000_000_000;
+        const maxSingleDwell = 86_400_000;
+        const maxCounter = 1_000_000;
+
+        const claimResult = await redis.eval(
+          CLAIM_LUA,
+          2,
+          pendingKey,
+          inFlightKey,
+          base,
+          batchId,
+          day,
+          now,
+          retention,
+          maxInFlight,
+          maxOrdinary,
+          maxDwell,
+          trackingId,
+          maxSingleDwell,
+          maxCounter,
+        );
+
+        const claimStatus = String((claimResult as string[])[0]);
+        expect(claimStatus).toBe("claimed");
+
+        // --- Step 3: Verify batch is in-flight ---
+        expect(await redis.exists(manifestKey)).toBe(1);
+        expect(await redis.exists(snapshotKey)).toBe(1);
+        expect(await redis.zcard(inFlightKey)).toBe(1);
+
+        const manifest = await redis.hgetall(manifestKey);
+        expect(manifest.trackingId).toBe(trackingId);
+        expect(manifest.day).toBe(day);
+
+        const snapshot = await redis.hgetall(snapshotKey);
+        expect(Number(snapshot["d:pageViewCount"])).toBe(5);
+
+        // --- Step 4: Simulate retryable delivery failure — DO NOT acknowledge ---
+        expect(await redis.exists(manifestKey)).toBe(1);
+        expect(await redis.zcard(inFlightKey)).toBe(1);
+
+        // --- Step 5: Recovery — list in-flight batches ---
+        const inFlightMembers = await redis.zrange(inFlightKey, 0, 99);
+        expect(inFlightMembers).toContain(batchId);
+        expect(inFlightMembers.length).toBe(1);
+
+        // --- Step 6: Verify stable idempotency key ---
+        const stableIdempotencyKey = batchId;
+        expect(stableIdempotencyKey).toBe(batchId);
+
+        // --- Step 7: Acknowledge the batch ---
+        const ackResult = await redis.eval(
+          ACKNOWLEDGE_LUA,
+          4,
+          manifestKey,
+          snapshotKey,
+          payloadKey,
+          inFlightKey,
+          batchId,
+        );
+        expect(Number(ackResult)).toBe(1);
+
+        // --- Step 8: Verify batch is no longer eligible ---
+        expect(await redis.exists(manifestKey)).toBe(0);
+        expect(await redis.exists(snapshotKey)).toBe(0);
+        expect(await redis.zcard(inFlightKey)).toBe(0);
+
+        // --- Step 9: Repeated acknowledgment does not corrupt state ---
+        const ackResult2 = await redis.eval(
+          ACKNOWLEDGE_LUA,
+          4,
+          manifestKey,
+          snapshotKey,
+          payloadKey,
+          inFlightKey,
+          batchId,
+        );
+        expect(Number(ackResult2)).toBe(0);
+        expect(await redis.zcard(inFlightKey)).toBe(0);
+
+        // --- Step 10: Verify no data loss ---
+        // The active hash may still have data if the claim didn't consume everything
+        // (this is expected behavior — remaining data stays for the next batch)
+        const remainingActive = await redis.hgetall(activeKey);
+        // Verify that the data that WAS consumed is in the snapshot
+        expect(Number(snapshot["d:pageViewCount"])).toBe(5);
+        expect(Number(snapshot["p:abc123:pageViews"])).toBe(3);
+
+        // Pending should be empty if all data was claimed (remaining = false)
+        // or have the day if there's remaining data (remaining = true)
+        const pendingCount = await redis.zcard(pendingKey);
+        expect(pendingCount).toBeGreaterThanOrEqual(0);
       });
-
-      await redis.pfadd(visitorsKey, 'visitor-digest-1');
-      await redis.set(baselineKey, '0');
-      await redis.zadd(pendingKey, dayMs, day);
-
-      expect(await redis.hlen(activeKey)).toBeGreaterThan(0);
-      expect(await redis.zcard(pendingKey)).toBe(1);
-
-      // --- Step 2: Claim the batch ---
-      const now = Date.now();
-      const retention = 86400;
-      const maxInFlight = 1000;
-      const maxOrdinary = 1_000_000;
-      const maxDwell = 10_000_000_000;
-      const maxSingleDwell = 86_400_000;
-      const maxCounter = 1_000_000;
-
-      const claimResult = await redis.eval(
-        CLAIM_LUA,
-        2,
-        pendingKey,
-        inFlightKey,
-        base,
-        batchId,
-        day,
-        now,
-        retention,
-        maxInFlight,
-        maxOrdinary,
-        maxDwell,
-        trackingId,
-        maxSingleDwell,
-        maxCounter,
-      );
-
-      const claimStatus = String((claimResult as string[])[0]);
-      expect(claimStatus).toBe('claimed');
-
-      // --- Step 3: Verify batch is in-flight ---
-      expect(await redis.exists(manifestKey)).toBe(1);
-      expect(await redis.exists(snapshotKey)).toBe(1);
-      expect(await redis.zcard(inFlightKey)).toBe(1);
-
-      const manifest = await redis.hgetall(manifestKey);
-      expect(manifest.trackingId).toBe(trackingId);
-      expect(manifest.day).toBe(day);
-
-      const snapshot = await redis.hgetall(snapshotKey);
-      expect(Number(snapshot['d:pageViewCount'])).toBe(5);
-
-      // --- Step 4: Simulate retryable delivery failure — DO NOT acknowledge ---
-      expect(await redis.exists(manifestKey)).toBe(1);
-      expect(await redis.zcard(inFlightKey)).toBe(1);
-
-      // --- Step 5: Recovery — list in-flight batches ---
-      const inFlightMembers = await redis.zrange(inFlightKey, 0, 99);
-      expect(inFlightMembers).toContain(batchId);
-      expect(inFlightMembers.length).toBe(1);
-
-      // --- Step 6: Verify stable idempotency key ---
-      const stableIdempotencyKey = batchId;
-      expect(stableIdempotencyKey).toBe(batchId);
-
-      // --- Step 7: Acknowledge the batch ---
-      const ackResult = await redis.eval(
-        ACKNOWLEDGE_LUA,
-        4,
-        manifestKey,
-        snapshotKey,
-        payloadKey,
-        inFlightKey,
-        batchId,
-      );
-      expect(Number(ackResult)).toBe(1);
-
-      // --- Step 8: Verify batch is no longer eligible ---
-      expect(await redis.exists(manifestKey)).toBe(0);
-      expect(await redis.exists(snapshotKey)).toBe(0);
-      expect(await redis.zcard(inFlightKey)).toBe(0);
-
-      // --- Step 9: Repeated acknowledgment does not corrupt state ---
-      const ackResult2 = await redis.eval(
-        ACKNOWLEDGE_LUA,
-        4,
-        manifestKey,
-        snapshotKey,
-        payloadKey,
-        inFlightKey,
-        batchId,
-      );
-      expect(Number(ackResult2)).toBe(0);
-      expect(await redis.zcard(inFlightKey)).toBe(0);
-
-      // --- Step 10: Verify no data loss ---
-      // The active hash may still have data if the claim didn't consume everything
-      // (this is expected behavior — remaining data stays for the next batch)
-      const remainingActive = await redis.hgetall(activeKey);
-      // Verify that the data that WAS consumed is in the snapshot
-      expect(Number(snapshot['d:pageViewCount'])).toBe(5);
-      expect(Number(snapshot['p:abc123:pageViews'])).toBe(3);
-      
-      // Pending should be empty if all data was claimed (remaining = false)
-      // or have the day if there's remaining data (remaining = true)
-      const pendingCount = await redis.zcard(pendingKey);
-      expect(pendingCount).toBeGreaterThanOrEqual(0);
-    });
-  });
+    },
+  );
 });

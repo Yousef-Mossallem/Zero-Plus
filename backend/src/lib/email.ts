@@ -15,15 +15,15 @@
  * ==================================================================
  */
 
-import { Resend } from 'resend'
+import { Resend } from "resend";
 
 // ------------------------------------------------------------------
 // Config
 // ------------------------------------------------------------------
 
 function getResendApiKey(): string | null {
-  const key = process.env.RESEND_API_KEY?.trim()
-  return key && key.length > 0 ? key : null
+  const key = process.env.RESEND_API_KEY?.trim();
+  return key && key.length > 0 ? key : null;
 }
 
 /**
@@ -35,38 +35,37 @@ function getResendApiKey(): string | null {
  */
 function getFromAddress(): string {
   return (
-    process.env.RESEND_FROM_EMAIL?.trim() ||
-    'Zero Plus <onboarding@resend.dev>'
-  )
+    process.env.RESEND_FROM_EMAIL?.trim() || "Zero Plus <onboarding@resend.dev>"
+  );
 }
 
 function getAppUrl(): string {
   return (
     process.env.APP_URL?.trim() ||
     process.env.FRONTEND_URL?.trim() ||
-    'http://localhost:5173'
-  ).replace(/\/$/, '')
+    "http://localhost:5173"
+  ).replace(/\/$/, "");
 }
 
 function getReplyTo(): string | undefined {
-  const v = process.env.RESEND_REPLY_TO?.trim()
-  return v || undefined
+  const v = process.env.RESEND_REPLY_TO?.trim();
+  return v || undefined;
 }
 
 /** لو مفيش API key — في التطوير نطبع اللينك بدل ما نكسر الطلب */
 function isEmailOptionalInDev(): boolean {
-  return process.env.NODE_ENV !== 'production'
+  return process.env.NODE_ENV !== "production";
 }
 
-let resendClient: Resend | null = null
+let resendClient: Resend | null = null;
 
 function getResend(): Resend | null {
-  const key = getResendApiKey()
-  if (!key) return null
+  const key = getResendApiKey();
+  if (!key) return null;
   if (!resendClient) {
-    resendClient = new Resend(key)
+    resendClient = new Resend(key);
   }
-  return resendClient
+  return resendClient;
 }
 
 // ------------------------------------------------------------------
@@ -74,21 +73,21 @@ function getResend(): Resend | null {
 // ------------------------------------------------------------------
 
 export type SendEmailResult = {
-  ok: boolean
-  id?: string
-  skipped?: boolean
-  error?: string
-}
+  ok: boolean;
+  id?: string;
+  skipped?: boolean;
+  error?: string;
+};
 
 export type TeamInviteEmailParams = {
-  to: string
-  inviteToken: string
-  organizationName: string
-  inviterName: string
-  role: string
+  to: string;
+  inviteToken: string;
+  organizationName: string;
+  inviterName: string;
+  role: string;
   /** ساعات حتى الانتهاء — للعرض في الإيميل فقط */
-  expiresInHours?: number
-}
+  expiresInHours?: number;
+};
 
 // ------------------------------------------------------------------
 // قوالب HTML بسيطة (من غير React Email — تشتغل فورًا)
@@ -96,24 +95,24 @@ export type TeamInviteEmailParams = {
 
 function escapeHtml(s: string): string {
   return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 function teamInviteHtml(params: {
-  organizationName: string
-  inviterName: string
-  role: string
-  acceptUrl: string
-  expiresInHours: number
+  organizationName: string;
+  inviterName: string;
+  role: string;
+  acceptUrl: string;
+  expiresInHours: number;
 }): string {
-  const org = escapeHtml(params.organizationName)
-  const inviter = escapeHtml(params.inviterName)
-  const role = escapeHtml(params.role)
-  const url = escapeHtml(params.acceptUrl)
-  const hours = params.expiresInHours
+  const org = escapeHtml(params.organizationName);
+  const inviter = escapeHtml(params.inviterName);
+  const role = escapeHtml(params.role);
+  const url = escapeHtml(params.acceptUrl);
+  const hours = params.expiresInHours;
 
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -174,15 +173,15 @@ function teamInviteHtml(params: {
     </tr>
   </table>
 </body>
-</html>`
+</html>`;
 }
 
 function teamInviteText(params: {
-  organizationName: string
-  inviterName: string
-  role: string
-  acceptUrl: string
-  expiresInHours: number
+  organizationName: string;
+  inviterName: string;
+  role: string;
+  acceptUrl: string;
+  expiresInHours: number;
 }): string {
   return [
     `دعوة للانضمام إلى ${params.organizationName} على Zero Plus`,
@@ -195,7 +194,7 @@ function teamInviteText(params: {
     params.acceptUrl,
     ``,
     `بعد القبول ستُنشئ Passkey على جهازك.`,
-  ].join('\n')
+  ].join("\n");
 }
 
 // ------------------------------------------------------------------
@@ -203,26 +202,26 @@ function teamInviteText(params: {
 // ------------------------------------------------------------------
 
 export async function sendEmail(options: {
-  to: string | string[]
-  subject: string
-  html: string
-  text?: string
-  tags?: { name: string; value: string }[]
+  to: string | string[];
+  subject: string;
+  html: string;
+  text?: string;
+  tags?: { name: string; value: string }[];
 }): Promise<SendEmailResult> {
-  const resend = getResend()
-  const from = getFromAddress()
-  const replyTo = getReplyTo()
+  const resend = getResend();
+  const from = getFromAddress();
+  const replyTo = getReplyTo();
 
   if (!resend) {
-    const msg = 'RESEND_API_KEY is missing'
+    const msg = "RESEND_API_KEY is missing";
     if (isEmailOptionalInDev()) {
       console.warn(`[email] skipped: ${msg}`, {
         to: options.to,
         subject: options.subject,
-      })
-      return { ok: true, skipped: true, error: msg }
+      });
+      return { ok: true, skipped: true, error: msg };
     }
-    return { ok: false, error: msg }
+    return { ok: false, error: msg };
   }
 
   try {
@@ -234,23 +233,24 @@ export async function sendEmail(options: {
       text: options.text,
       ...(replyTo ? { replyTo } : {}),
       ...(options.tags ? { tags: options.tags } : {}),
-    })
+    });
 
     if (error) {
-      console.error('[email] Resend error', error)
+      console.error("[email] Resend error", error);
       return {
         ok: false,
-        error: typeof error === 'object' && error && 'message' in error
-          ? String((error as { message: string }).message)
-          : 'Failed to send email',
-      }
+        error:
+          typeof error === "object" && error && "message" in error
+            ? String((error as { message: string }).message)
+            : "Failed to send email",
+      };
     }
 
-    return { ok: true, id: data?.id }
+    return { ok: true, id: data?.id };
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Failed to send email'
-    console.error('[email] exception', err)
-    return { ok: false, error: message }
+    const message = err instanceof Error ? err.message : "Failed to send email";
+    console.error("[email] exception", err);
+    return { ok: false, error: message };
   }
 }
 
@@ -263,7 +263,7 @@ export async function sendEmail(options: {
  * مثال: https://app.zero-plus.site/accept-invite/<token>
  */
 export function buildTeamInviteAcceptUrl(inviteToken: string): string {
-  return `${getAppUrl()}/accept-invite/${encodeURIComponent(inviteToken)}`
+  return `${getAppUrl()}/accept-invite/${encodeURIComponent(inviteToken)}`;
 }
 
 /**
@@ -273,10 +273,10 @@ export function buildTeamInviteAcceptUrl(inviteToken: string): string {
 export async function sendTeamInviteEmail(
   params: TeamInviteEmailParams,
 ): Promise<SendEmailResult & { acceptUrl: string }> {
-  const expiresInHours = params.expiresInHours ?? 72
-  const acceptUrl = buildTeamInviteAcceptUrl(params.inviteToken)
+  const expiresInHours = params.expiresInHours ?? 72;
+  const acceptUrl = buildTeamInviteAcceptUrl(params.inviteToken);
 
-  const subject = `دعوة للانضمام إلى ${params.organizationName} — Zero Plus`
+  const subject = `دعوة للانضمام إلى ${params.organizationName} — Zero Plus`;
 
   const html = teamInviteHtml({
     organizationName: params.organizationName,
@@ -284,7 +284,7 @@ export async function sendTeamInviteEmail(
     role: params.role,
     acceptUrl,
     expiresInHours,
-  })
+  });
 
   const text = teamInviteText({
     organizationName: params.organizationName,
@@ -292,15 +292,15 @@ export async function sendTeamInviteEmail(
     role: params.role,
     acceptUrl,
     expiresInHours,
-  })
+  });
 
   // في التطوير بدون مفتاح: نطبع الرابط عشان تختبر الفرونت
   if (!getResendApiKey() && isEmailOptionalInDev()) {
-    console.info('[email] team invite (dev, no RESEND_API_KEY)', {
+    console.info("[email] team invite (dev, no RESEND_API_KEY)", {
       to: params.to,
       acceptUrl,
-    })
-    return { ok: true, skipped: true, acceptUrl }
+    });
+    return { ok: true, skipped: true, acceptUrl };
   }
 
   const result = await sendEmail({
@@ -308,16 +308,14 @@ export async function sendTeamInviteEmail(
     subject,
     html,
     text,
-    tags: [
-      { name: 'category', value: 'team_invite' },
-    ],
-  })
+    tags: [{ name: "category", value: "team_invite" }],
+  });
 
   if (result.skipped || !getResendApiKey()) {
-    console.info('[email] team invite link', { to: params.to, acceptUrl })
+    console.info("[email] team invite link", { to: params.to, acceptUrl });
   }
 
-  return { ...result, acceptUrl }
+  return { ...result, acceptUrl };
 }
 
 // ------------------------------------------------------------------
@@ -328,4 +326,4 @@ export default {
   sendEmail,
   sendTeamInviteEmail,
   buildTeamInviteAcceptUrl,
-}
+};

@@ -119,8 +119,10 @@ const SHAPES: Record<string, string> = {
   Pill: "M34 17 H66 A33 33 0 0 1 66 83 H34 A33 33 0 0 1 34 17 Z",
   /* six sides with softened corners: stood on a point, and lying
      on a flat side */
-  Hexagon: "M59.53 8.50 L81.18 21.00 Q90.70 26.50 90.70 37.50 L90.70 62.50 Q90.70 73.50 81.18 79.00 L59.53 91.50 Q50.00 97.00 40.47 91.50 L18.82 79.00 Q9.30 73.50 9.30 62.50 L9.30 37.50 Q9.30 26.50 18.82 21.00 L40.47 8.50 Q50.00 3.00 59.53 8.50 Z",
-  "Hex flat": "M91.50 59.53 L79.00 81.18 Q73.50 90.70 62.50 90.70 L37.50 90.70 Q26.50 90.70 21.00 81.18 L8.50 59.53 Q3.00 50.00 8.50 40.47 L21.00 18.82 Q26.50 9.30 37.50 9.30 L62.50 9.30 Q73.50 9.30 79.00 18.82 L91.50 40.47 Q97.00 50.00 91.50 59.53 Z",
+  Hexagon:
+    "M59.53 8.50 L81.18 21.00 Q90.70 26.50 90.70 37.50 L90.70 62.50 Q90.70 73.50 81.18 79.00 L59.53 91.50 Q50.00 97.00 40.47 91.50 L18.82 79.00 Q9.30 73.50 9.30 62.50 L9.30 37.50 Q9.30 26.50 18.82 21.00 L40.47 8.50 Q50.00 3.00 59.53 8.50 Z",
+  "Hex flat":
+    "M91.50 59.53 L79.00 81.18 Q73.50 90.70 62.50 90.70 L37.50 90.70 Q26.50 90.70 21.00 81.18 L8.50 59.53 Q3.00 50.00 8.50 40.47 L21.00 18.82 Q26.50 9.30 37.50 9.30 L62.50 9.30 Q73.50 9.30 79.00 18.82 L91.50 40.47 Q97.00 50.00 91.50 59.53 Z",
 };
 
 /* ── morphing between shapes ────────────────────────────────
@@ -151,12 +153,14 @@ function measure(shape: string): number[] {
   const out: number[] = [];
   for (let i = 0; i < RAYS; i++) {
     const a = (i / RAYS) * Math.PI * 2 - Math.PI / 2;
-    let lo = 0, hi = 60;
+    let lo = 0,
+      hi = 60;
     for (let k = 0; k < 16; k++) {
       const mid = (lo + hi) / 2;
       pt.x = 50 + Math.cos(a) * mid;
       pt.y = 50 + Math.sin(a) * mid;
-      if (path.isPointInFill(pt)) lo = mid; else hi = mid;
+      if (path.isPointInFill(pt)) lo = mid;
+      else hi = mid;
     }
     out.push(lo);
   }
@@ -219,7 +223,12 @@ export function EyeTracker({
   const [tint, setTint] = useState(TINTS[0]);
   const turn = useRef(0);
   const lastLine = useRef(-1);
-  useEffect(() => () => { turn.current++; }, []);
+  useEffect(
+    () => () => {
+      turn.current++;
+    },
+    [],
+  );
   const poke = async () => {
     if (idle) return;
     const mine = ++turn.current;
@@ -279,8 +288,10 @@ export function EyeTracker({
       const as = (v: number) => Math.asin(clamp(v, -0.92, 0.92));
       const yaw = as(t.x);
       const pitch = -as(t.y);
-      const cy = Math.cos(yaw), sy = Math.sin(yaw);
-      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const cy = Math.cos(yaw),
+        sy = Math.sin(yaw);
+      const cp = Math.cos(pitch),
+        sp = Math.sin(pitch);
       /* the pair leans with a diagonal look and stands level on
          the axes: up-right and down-left lean one way, the other
          two the other, nothing straight on */
@@ -333,7 +344,11 @@ export function EyeTracker({
        again the moment the ball comes back into view */
     let seen = true;
     const tick = (now: number) => {
-      if (!seen || document.hidden) { raf = 0; prev = 0; return; }
+      if (!seen || document.hidden) {
+        raf = 0;
+        prev = 0;
+        return;
+      }
       const dt = prev ? Math.min(2.5, (now - prev) / 16.67) : 1;
       prev = now;
       if (still) {
@@ -352,11 +367,19 @@ export function EyeTracker({
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    const resume = () => { if (!raf && seen && !document.hidden) raf = requestAnimationFrame(tick); };
-    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; resume(); });
+    const resume = () => {
+      if (!raf && seen && !document.hidden) raf = requestAnimationFrame(tick);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting;
+      resume();
+    });
     io.observe(el);
     document.addEventListener("visibilitychange", resume);
-    const unwatch = () => { io.disconnect(); document.removeEventListener("visibilitychange", resume); };
+    const unwatch = () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", resume);
+    };
 
     /* ── the face goes where you are ──────────────────────────
        A spot out along the pointer's direction, further the
@@ -370,10 +393,18 @@ export function EyeTracker({
        cursor crossing the page read as noise. The reach is
        measured against that card, so the eyes arrive at the rim
        as you arrive at its edge. */
-    const frame = el.closest<HTMLElement>(within ?? ".bench-card, .dtl-block, .board, .sf-thumb") ?? el;
+    const frame =
+      el.closest<HTMLElement>(
+        within ?? ".bench-card, .dtl-block, .board, .sf-thumb",
+      ) ?? el;
     const aim = (e: PointerEvent) => {
       const f = frame.getBoundingClientRect();
-      if (e.clientX < f.left || e.clientX > f.right || e.clientY < f.top || e.clientY > f.bottom) {
+      if (
+        e.clientX < f.left ||
+        e.clientX > f.right ||
+        e.clientY < f.top ||
+        e.clientY > f.bottom
+      ) {
         t.tx = 0;
         t.ty = 0;
         return;
@@ -383,11 +414,19 @@ export function EyeTracker({
       const dy = e.clientY - (r.top + r.height / 2);
       const d = Math.hypot(dx, dy) || 1;
       const reach = Math.max(60, Math.min(f.width, f.height) * 0.28);
-      const far = Math.min(0.85, Math.tanh(d / reach) * (clamp(knobs.current.follow, 0, 100) / 100) * 1.5);
+      const far = Math.min(
+        0.85,
+        Math.tanh(d / reach) *
+          (clamp(knobs.current.follow, 0, 100) / 100) *
+          1.5,
+      );
       t.tx = (dx / d) * far;
       t.ty = (dy / d) * far;
     };
-    const rest = () => { t.tx = 0; t.ty = 0; };
+    const rest = () => {
+      t.tx = 0;
+      t.ty = 0;
+    };
 
     /* ── idle: straight ahead, and now and then a glance ──────
        Every 5 seconds it looks off in a random direction,
@@ -481,23 +520,35 @@ export function EyeTracker({
       >
         <defs>
           <clipPath id={clip}>
-            <path ref={clipEl} d={shown.current ? outline(shown.current) : body} />
+            <path
+              ref={clipEl}
+              d={shown.current ? outline(shown.current) : body}
+            />
           </clipPath>
         </defs>
-        <path ref={bodyEl} className="eyt-body" d={shown.current ? outline(shown.current) : body} />
+        <path
+          ref={bodyEl}
+          className="eyt-body"
+          d={shown.current ? outline(shown.current) : body}
+        />
         <g clipPath={`url(#${clip})`}>
-        {[0, 1].map((i) => (
-          <g key={i} ref={(n) => { eyes.current[i] = n; }}>
-            <rect
-              className="eyt-eye"
-              x={-eye.w / 2}
-              y={-eye.h / 2}
-              width={eye.w}
-              height={eye.h}
-              rx={eye.r}
-            />
-          </g>
-        ))}
+          {[0, 1].map((i) => (
+            <g
+              key={i}
+              ref={(n) => {
+                eyes.current[i] = n;
+              }}
+            >
+              <rect
+                className="eyt-eye"
+                x={-eye.w / 2}
+                y={-eye.h / 2}
+                width={eye.w}
+                height={eye.h}
+                rx={eye.r}
+              />
+            </g>
+          ))}
         </g>
       </svg>
       {idle ? null : (

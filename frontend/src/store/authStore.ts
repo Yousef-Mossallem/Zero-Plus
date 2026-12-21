@@ -21,12 +21,12 @@
 //
 // ==================================================================
 
-import { create } from 'zustand'
-import { persist, createJSONStorage } from 'zustand/middleware'
+import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
 import {
   startRegistration,
   startAuthentication,
-} from '@simplewebauthn/browser'
+} from "@simplewebauthn/browser";
 
 import {
   registerStart,
@@ -43,7 +43,7 @@ import {
   type AuthResponseData,
   type RegisterStartRequest,
   type LoginStartRequest,
-} from '../services/authService'
+} from "../services/authService";
 
 // ==================================================================
 // Types
@@ -56,10 +56,7 @@ import {
  * unauthenticated → مش داخل
  */
 export type AuthStatus =
-  | 'idle'
-  | 'loading'
-  | 'authenticated'
-  | 'unauthenticated'
+  "idle" | "loading" | "authenticated" | "unauthenticated";
 
 export interface AuthState {
   // ------------------------------------------------------------------
@@ -67,22 +64,22 @@ export interface AuthState {
   // ------------------------------------------------------------------
 
   /** JWT بعد register/finish أو login/finish */
-  token: string | null
+  token: string | null;
 
-  user: AuthUser | null
+  user: AuthUser | null;
 
-  organization: AuthOrganization | null
+  organization: AuthOrganization | null;
 
-  status: AuthStatus
+  status: AuthStatus;
 
   /**
    * هل خلصنا محاولة استعادة الجلسة من localStorage + /auth/me؟
    * الصفحات المحمية تستنى initialized === true قبل ما تقرر redirect.
    */
-  initialized: boolean
+  initialized: boolean;
 
   /** آخر رسالة خطأ للعرض في الـ UI */
-  error: string | null
+  error: string | null;
 
   // ------------------------------------------------------------------
   // Actions
@@ -96,7 +93,7 @@ export interface AuthState {
    */
   signup: (
     data: RegisterStartRequest,
-  ) => Promise<{ success: boolean; error?: string }>
+  ) => Promise<{ success: boolean; error?: string }>;
 
   /**
    * تسجيل دخول كامل:
@@ -104,20 +101,20 @@ export interface AuthState {
    */
   login: (
     data: LoginStartRequest,
-  ) => Promise<{ success: boolean; error?: string }>
+  ) => Promise<{ success: boolean; error?: string }>;
 
   /**
    * عند فتح التطبيق: لو فيه token → GET /auth/me
    * لو فشل → نمسح الجلسة
    */
-  initializeAuth: () => Promise<void>
+  initializeAuth: () => Promise<void>;
 
   /** إعادة جلب /auth/me */
-  refreshUser: () => Promise<boolean>
+  refreshUser: () => Promise<boolean>;
 
-  logout: () => void
+  logout: () => void;
 
-  clearError: () => void
+  clearError: () => void;
 
   /**
    * قبول دعوة فريق:
@@ -126,13 +123,13 @@ export interface AuthState {
   acceptTeamInvite: (
     token: string,
     opts?: { fullName?: string; deviceName?: string },
-  ) => Promise<{ success: boolean; error?: string }>
+  ) => Promise<{ success: boolean; error?: string }>;
 
   /** تحديث التوكن محلياً (مثلاً من X-Access-Token header) */
-  updateToken: (newToken: string) => void
+  updateToken: (newToken: string) => void;
 
   /** هل لدى المستخدم صلاحية معينة */
-  hasPermission: (permission: string) => boolean
+  hasPermission: (permission: string) => boolean;
 }
 
 // ==================================================================
@@ -145,14 +142,14 @@ export interface AuthState {
  */
 function applyAuthData(
   data: AuthResponseData,
-): Pick<AuthState, 'token' | 'user' | 'organization' | 'status' | 'error'> {
+): Pick<AuthState, "token" | "user" | "organization" | "status" | "error"> {
   return {
     token: data.token,
     user: data.user,
     organization: data.organization,
-    status: 'authenticated',
+    status: "authenticated",
     error: null,
-  }
+  };
 }
 
 /**
@@ -160,29 +157,29 @@ function applyAuthData(
  */
 function getWebAuthnErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error) {
-    const name = error.name
-    const msg = error.message.toLowerCase()
+    const name = error.name;
+    const msg = error.message.toLowerCase();
 
-    if (name === 'NotAllowedError') {
-      return 'تم إلغاء التحقق بالبصمة أو انتهت المهلة'
+    if (name === "NotAllowedError") {
+      return "تم إلغاء التحقق بالبصمة أو انتهت المهلة";
     }
-    if (name === 'InvalidStateError') {
-      return 'هذا المفتاح مسجّل بالفعل على هذا الجهاز'
+    if (name === "InvalidStateError") {
+      return "هذا المفتاح مسجّل بالفعل على هذا الجهاز";
     }
-    if (name === 'NotSupportedError') {
-      return 'جهازك أو متصفحك لا يدعم Passkeys'
+    if (name === "NotSupportedError") {
+      return "جهازك أو متصفحك لا يدعم Passkeys";
     }
-    if (name === 'SecurityError') {
-      return 'بيئة غير آمنة — WebAuthn يحتاج HTTPS أو localhost'
+    if (name === "SecurityError") {
+      return "بيئة غير آمنة — WebAuthn يحتاج HTTPS أو localhost";
     }
-    if (msg.includes('timed out') || msg.includes('timeout')) {
-      return 'انتهت مهلة التحقق بالبصمة — حاول مرة أخرى'
+    if (msg.includes("timed out") || msg.includes("timeout")) {
+      return "انتهت مهلة التحقق بالبصمة — حاول مرة أخرى";
     }
 
-    return error.message || fallback
+    return error.message || fallback;
   }
 
-  return fallback
+  return fallback;
 }
 
 // ==================================================================
@@ -199,7 +196,7 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       user: null,
       organization: null,
-      status: 'idle',
+      status: "idle",
       initialized: false,
       error: null,
 
@@ -208,13 +205,13 @@ export const useAuthStore = create<AuthState>()(
       // ================================================================
 
       signup: async (data: RegisterStartRequest) => {
-        set({ status: 'loading', error: null })
+        set({ status: "loading", error: null });
 
         try {
           // ----------------------------------------------------------
           // 1) الباك يجهّز challenge + options
           // ----------------------------------------------------------
-          const startResult = await registerStart(data)
+          const startResult = await registerStart(data);
           // متوقع: { options, rpId }
 
           // ----------------------------------------------------------
@@ -223,7 +220,7 @@ export const useAuthStore = create<AuthState>()(
           // ----------------------------------------------------------
           const credential = await startRegistration({
             optionsJSON: startResult.options,
-          })
+          });
 
           // ----------------------------------------------------------
           // 3) نبعِت الـ credential للباك عشان يتحقق ويحفظ Public Key
@@ -232,43 +229,37 @@ export const useAuthStore = create<AuthState>()(
             email: data.email.trim().toLowerCase(),
             deviceName: undefined, // ممكن الفرونت يخمّن اسم الجهاز لاحقًا
             credential,
-          })
+          });
 
-          set({ ...applyAuthData(finishResult) })
+          set({ ...applyAuthData(finishResult) });
 
-          return { success: true }
+          return { success: true };
         } catch (error: unknown) {
           // لو الخطأ من WebAuthn (إلغاء المستخدم) ولا من الـ API
           const message =
             error &&
-            typeof error === 'object' &&
-            'name' in error &&
-            typeof (error as { name: string }).name === 'string' &&
+            typeof error === "object" &&
+            "name" in error &&
+            typeof (error as { name: string }).name === "string" &&
             [
-              'NotAllowedError',
-              'InvalidStateError',
-              'NotSupportedError',
-              'SecurityError',
-              'AbortError',
+              "NotAllowedError",
+              "InvalidStateError",
+              "NotSupportedError",
+              "SecurityError",
+              "AbortError",
             ].includes((error as { name: string }).name)
-              ? getWebAuthnErrorMessage(
-                  error,
-                  'فشل إنشاء الحساب بالبصمة',
-                )
-              : getAuthErrorMessage(
-                  error,
-                  'فشل إنشاء الحساب. حاول مرة أخرى.',
-                )
+              ? getWebAuthnErrorMessage(error, "فشل إنشاء الحساب بالبصمة")
+              : getAuthErrorMessage(error, "فشل إنشاء الحساب. حاول مرة أخرى.");
 
           set({
             token: null,
             user: null,
             organization: null,
-            status: 'unauthenticated',
+            status: "unauthenticated",
             error: message,
-          })
+          });
 
-          return { success: false, error: message }
+          return { success: false, error: message };
         }
       },
 
@@ -277,22 +268,22 @@ export const useAuthStore = create<AuthState>()(
       // ================================================================
 
       login: async (data: LoginStartRequest) => {
-        set({ status: 'loading', error: null })
+        set({ status: "loading", error: null });
 
         try {
-          const email = data.email.trim().toLowerCase()
+          const email = data.email.trim().toLowerCase();
 
           // ----------------------------------------------------------
           // 1) options من الباك (فيها allowCredentials)
           // ----------------------------------------------------------
-          const startResult = await loginStart({ email })
+          const startResult = await loginStart({ email });
 
           // ----------------------------------------------------------
           // 2) نافذة البصمة
           // ----------------------------------------------------------
           const credential = await startAuthentication({
             optionsJSON: startResult.options,
-          })
+          });
 
           // ----------------------------------------------------------
           // 3) تحقق + JWT
@@ -300,42 +291,36 @@ export const useAuthStore = create<AuthState>()(
           const finishResult = await loginFinish({
             email,
             credential,
-          })
+          });
 
-          set({ ...applyAuthData(finishResult) })
+          set({ ...applyAuthData(finishResult) });
 
-          return { success: true }
+          return { success: true };
         } catch (error: unknown) {
           const message =
             error &&
-            typeof error === 'object' &&
-            'name' in error &&
-            typeof (error as { name: string }).name === 'string' &&
+            typeof error === "object" &&
+            "name" in error &&
+            typeof (error as { name: string }).name === "string" &&
             [
-              'NotAllowedError',
-              'InvalidStateError',
-              'NotSupportedError',
-              'SecurityError',
-              'AbortError',
+              "NotAllowedError",
+              "InvalidStateError",
+              "NotSupportedError",
+              "SecurityError",
+              "AbortError",
             ].includes((error as { name: string }).name)
-              ? getWebAuthnErrorMessage(
-                  error,
-                  'فشل تسجيل الدخول بالبصمة',
-                )
-              : getAuthErrorMessage(
-                  error,
-                  'فشل تسجيل الدخول. حاول مرة أخرى.',
-                )
+              ? getWebAuthnErrorMessage(error, "فشل تسجيل الدخول بالبصمة")
+              : getAuthErrorMessage(error, "فشل تسجيل الدخول. حاول مرة أخرى.");
 
           set({
             token: null,
             user: null,
             organization: null,
-            status: 'unauthenticated',
+            status: "unauthenticated",
             error: message,
-          })
+          });
 
-          return { success: false, error: message }
+          return { success: false, error: message };
         }
       },
 
@@ -344,43 +329,43 @@ export const useAuthStore = create<AuthState>()(
       // ================================================================
 
       initializeAuth: async () => {
-        if (get().initialized) return
+        if (get().initialized) return;
 
-        const currentToken = get().token
+        const currentToken = get().token;
 
         if (!currentToken) {
           set({
-            status: 'unauthenticated',
+            status: "unauthenticated",
             initialized: true,
             error: null,
-          })
-          return
+          });
+          return;
         }
 
-        set({ status: 'loading', error: null })
+        set({ status: "loading", error: null });
 
         try {
-          const currentUser = await getMe()
+          const currentUser = await getMe();
 
           set({
             user: currentUser,
             organization: currentUser.organization ?? get().organization,
-            status: 'authenticated',
+            status: "authenticated",
             initialized: true,
             error: null,
-          })
+          });
         } catch {
           // التوكن باطل أو منتهي
-          clearAuthSession()
+          clearAuthSession();
 
           set({
             token: null,
             user: null,
             organization: null,
-            status: 'unauthenticated',
+            status: "unauthenticated",
             initialized: true,
             error: null,
-          })
+          });
         }
       },
 
@@ -390,38 +375,35 @@ export const useAuthStore = create<AuthState>()(
 
       refreshUser: async () => {
         if (!get().token) {
-          set({ status: 'unauthenticated' })
-          return false
+          set({ status: "unauthenticated" });
+          return false;
         }
 
         try {
-          const currentUser = await getMe()
+          const currentUser = await getMe();
 
           set({
             user: currentUser,
             organization: currentUser.organization ?? get().organization,
-            status: 'authenticated',
+            status: "authenticated",
             error: null,
-          })
+          });
 
-          return true
+          return true;
         } catch (error: unknown) {
-          const message = getAuthErrorMessage(
-            error,
-            'انتهت صلاحية الجلسة.',
-          )
+          const message = getAuthErrorMessage(error, "انتهت صلاحية الجلسة.");
 
-          clearAuthSession()
+          clearAuthSession();
 
           set({
             token: null,
             user: null,
             organization: null,
-            status: 'unauthenticated',
+            status: "unauthenticated",
             error: message,
-          })
+          });
 
-          return false
+          return false;
         }
       },
 
@@ -430,20 +412,20 @@ export const useAuthStore = create<AuthState>()(
       // ================================================================
 
       logout: () => {
-        clearAuthSession()
+        clearAuthSession();
 
         set({
           token: null,
           user: null,
           organization: null,
-          status: 'unauthenticated',
+          status: "unauthenticated",
           initialized: true,
           error: null,
-        })
+        });
       },
 
       clearError: () => {
-        set({ error: null })
+        set({ error: null });
       },
 
       // ================================================================
@@ -451,61 +433,62 @@ export const useAuthStore = create<AuthState>()(
       // ================================================================
 
       acceptTeamInvite: async (inviteToken, opts = {}) => {
-        set({ status: 'loading', error: null })
+        set({ status: "loading", error: null });
         try {
           // 1) start → WebAuthn options
-          const startResult = await startTeamInvite(inviteToken, opts.fullName)
+          const startResult = await startTeamInvite(inviteToken, opts.fullName);
 
           // 2) navigator.credentials.create
-          const { startRegistration: webauthnCreate } = await import(
-            '@simplewebauthn/browser'
-          )
-          const credential = await webauthnCreate({ optionsJSON: startResult.options })
+          const { startRegistration: webauthnCreate } =
+            await import("@simplewebauthn/browser");
+          const credential = await webauthnCreate({
+            optionsJSON: startResult.options,
+          });
 
           // 3) finish → JWT
           const finishResult = await finishTeamInvite(inviteToken, {
             fullName: opts.fullName,
             deviceName: opts.deviceName,
             credential,
-          })
+          });
 
           // 4) حفظ الجلسة
-          clearAuthSession()
-          const { saveToken } = await import('../services/authService')
-          saveToken(finishResult.token)
+          clearAuthSession();
+          const { saveToken } = await import("../services/authService");
+          saveToken(finishResult.token);
 
           set({
             token: finishResult.token,
             user: finishResult.user,
             organization: finishResult.organization,
-            status: 'authenticated',
+            status: "authenticated",
             initialized: true,
             error: null,
-          })
+          });
 
-          return { success: true }
+          return { success: true };
         } catch (error: unknown) {
           const isWebAuthn =
             error instanceof Error &&
-            (error.name === 'NotAllowedError' ||
-              error.name === 'InvalidStateError' ||
-              error.name === 'NotSupportedError' ||
-              error.name === 'SecurityError' ||
-              error.name === 'AbortError')
+            (error.name === "NotAllowedError" ||
+              error.name === "InvalidStateError" ||
+              error.name === "NotSupportedError" ||
+              error.name === "SecurityError" ||
+              error.name === "AbortError");
 
           const message = isWebAuthn
-            ? getWebAuthnErrorMessage(error, 'فشل تسجيل بصمة الدعوة')
-            : getAuthErrorMessage(error, 'فشل قبول الدعوة. حاول مرة أخرى.')
+            ? getWebAuthnErrorMessage(error, "فشل تسجيل بصمة الدعوة")
+            : getAuthErrorMessage(error, "فشل قبول الدعوة. حاول مرة أخرى.");
 
           set({
             token: null,
             user: null,
             organization: null,
-            status: 'unauthenticated',
+            status: "unauthenticated",
             error: message,
-          })
+          });
 
-          return { success: false, error: message }
+          return { success: false, error: message };
         }
       },
 
@@ -516,18 +499,20 @@ export const useAuthStore = create<AuthState>()(
       updateToken: (newToken: string) => {
         // نحدّث Zustand persist مباشرة عبر localStorage
         try {
-          const raw = localStorage.getItem('zero-plus-auth')
+          const raw = localStorage.getItem("zero-plus-auth");
           if (raw) {
-            const parsed = JSON.parse(raw) as { state?: Record<string, unknown> }
+            const parsed = JSON.parse(raw) as {
+              state?: Record<string, unknown>;
+            };
             if (parsed.state) {
-              parsed.state.token = newToken
-              localStorage.setItem('zero-plus-auth', JSON.stringify(parsed))
+              parsed.state.token = newToken;
+              localStorage.setItem("zero-plus-auth", JSON.stringify(parsed));
             }
           }
         } catch {
           // ignore
         }
-        set({ token: newToken })
+        set({ token: newToken });
       },
 
       // ================================================================
@@ -535,10 +520,13 @@ export const useAuthStore = create<AuthState>()(
       // ================================================================
 
       hasPermission: (permission: string) => {
-        const user = get().user
-        if (!user) return false
-        if (user.role === 'OWNER') return true
-        return Array.isArray(user.permissions) && user.permissions.includes(permission)
+        const user = get().user;
+        if (!user) return false;
+        if (user.role === "OWNER") return true;
+        return (
+          Array.isArray(user.permissions) &&
+          user.permissions.includes(permission)
+        );
       },
     }),
 
@@ -547,7 +535,7 @@ export const useAuthStore = create<AuthState>()(
     // ==================================================================
 
     {
-      name: 'zero-plus-auth',
+      name: "zero-plus-auth",
 
       storage: createJSONStorage(() => localStorage),
 
@@ -559,43 +547,43 @@ export const useAuthStore = create<AuthState>()(
 
       onRehydrateStorage: () => {
         return (state) => {
-          if (!state) return
+          if (!state) return;
           // بعد ما نقرأ من localStorage لسه محتاجين /auth/me
-          state.initialized = false
-        }
+          state.initialized = false;
+        };
       },
     },
   ),
-)
+);
 
 // ==================================================================
 // Selectors
 // ==================================================================
 
 export const selectIsAuthenticated = (state: AuthState): boolean =>
-  state.status === 'authenticated'
+  state.status === "authenticated";
 
 export const selectIsLoading = (state: AuthState): boolean =>
-  state.status === 'loading'
+  state.status === "loading";
 
 export const selectCurrentUser = (state: AuthState): AuthUser | null =>
-  state.user
+  state.user;
 
 export const selectCurrentOrganization = (
   state: AuthState,
-): AuthOrganization | null => state.organization
+): AuthOrganization | null => state.organization;
 
 export const selectUserRole = (state: AuthState): string | null =>
-  state.user?.role ?? null
+  state.user?.role ?? null;
 
 export const selectOrganizationId = (state: AuthState): string | null =>
-  state.user?.organizationId ?? null
+  state.user?.organizationId ?? null;
 
 export const selectIsInitialized = (state: AuthState): boolean =>
-  state.initialized
+  state.initialized;
 
 export const selectUserPermissions = (state: AuthState): string[] =>
-  state.user?.permissions ?? []
+  state.user?.permissions ?? [];
 
 /**
  * هل المستخدم عنده الصلاحية؟ المصدر: user.permissions من GET /auth/me.
@@ -604,10 +592,12 @@ export const selectUserPermissions = (state: AuthState): string[] =>
 export const selectHasPermission =
   (permission: string) =>
   (state: AuthState): boolean => {
-    const user = state.user
-    if (!user) return false
-    if (user.role === 'OWNER') return true
-    return Array.isArray(user.permissions) && user.permissions.includes(permission)
-  }
+    const user = state.user;
+    if (!user) return false;
+    if (user.role === "OWNER") return true;
+    return (
+      Array.isArray(user.permissions) && user.permissions.includes(permission)
+    );
+  };
 
-export default useAuthStore
+export default useAuthStore;

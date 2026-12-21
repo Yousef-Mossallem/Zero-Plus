@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "domain": "zero-plus-lab.test",
+  "originUrl": "http://127.0.0.1:5055",
+  "scenarios": [
+    {
+      "id": "legit-home",
+      "group": "A-legitimate",
+      "method": "GET",
+      "path": "/",
+      "expectedClass": "legitimate",
+      "expectedDecision": "ALLOW",
+      "description": "Normal homepage visit by browser-like client"
+    },
+    {
+      "id": "legit-catalog",
+      "group": "A-legitimate",
+      "method": "GET",
+      "path": "/catalog.html",
+      "expectedClass": "legitimate",
+      "expectedDecision": "ALLOW",
+      "description": "Product catalog browsing"
+    },
+    {
+      "id": "legit-search",
+      "group": "A-legitimate",
+      "method": "GET",
+      "path": "/api/search?q=laptop",
+      "expectedClass": "legitimate",
+      "expectedDecision": "ALLOW",
+      "description": "Normal search API query"
+    },
+    {
+      "id": "legit-api-products",
+      "group": "A-legitimate",
+      "method": "GET",
+      "path": "/api/products",
+      "expectedClass": "legitimate",
+      "expectedDecision": "ALLOW",
+      "description": "Harmless JSON API request"
+    },
+    {
+      "id": "legit-static-css",
+      "group": "A-legitimate",
+      "method": "GET",
+      "path": "/styles.css",
+      "expectedClass": "legitimate",
+      "expectedDecision": "ALLOW",
+      "description": "Static CSS asset (Light Lane)"
+    },
+    {
+      "id": "legit-static-js",
+      "group": "A-legitimate",
+      "method": "GET",
+      "path": "/app.js",
+      "expectedClass": "legitimate",
+      "expectedDecision": "ALLOW",
+      "description": "Static JS asset (Light Lane)"
+    },
+    {
+      "id": "legit-login-page",
+      "group": "A-legitimate",
+      "method": "GET",
+      "path": "/login.html",
+      "expectedClass": "legitimate",
+      "expectedDecision": "ALLOW",
+      "description": "Login page visit"
+    },
+    {
+      "id": "legit-login-submit",
+      "group": "A-legitimate",
+      "method": "POST",
+      "path": "/api/login",
+      "expectedClass": "legitimate",
+      "expectedDecision": "ALLOW",
+      "body": { "user": "demo-user", "pass": "demo-not-real" },
+      "description": "Harmless login simulation"
+    },
+    {
+      "id": "legit-checkout",
+      "group": "A-legitimate",
+      "method": "GET",
+      "path": "/checkout.html",
+      "expectedClass": "legitimate",
+      "expectedDecision": "ALLOW",
+      "description": "Checkout page visit"
+    },
+    {
+      "id": "susp-sqli-query",
+      "group": "C-suspicious",
+      "method": "GET",
+      "path": "/api/search?q=test%20OR%201%3D1%20--",
+      "expectedClass": "suspicious",
+      "expectedDecision": "CHALLENGE_OR_BLOCK",
+      "description": "Inert SQL-injection-like query string"
+    },
+    {
+      "id": "susp-xss-query",
+      "group": "C-suspicious",
+      "method": "GET",
+      "path": "/api/search?q=%3Cscript%3Evoid(0)%3C%2Fscript%3E",
+      "expectedClass": "suspicious",
+      "expectedDecision": "CHALLENGE_OR_BLOCK",
+      "description": "Inert XSS-like query string"
+    },
+    {
+      "id": "susp-path-traversal",
+      "group": "C-suspicious",
+      "method": "GET",
+      "path": "/api/search?file=..%2F..%2Fetc%2Fpasswd",
+      "expectedClass": "suspicious",
+      "expectedDecision": "CHALLENGE_OR_BLOCK",
+      "description": "Inert path-traversal-like string"
+    },
+    {
+      "id": "susp-scanner-ua",
+      "group": "C-suspicious",
+      "method": "GET",
+      "path": "/",
+      "userAgent": "sqlmap/1.7-test (security-lab)",
+      "expectedClass": "suspicious",
+      "expectedDecision": "CHALLENGE_OR_BLOCK",
+      "description": "Scanner-style User-Agent"
+    },
+    {
+      "id": "susp-unusual-path-wp",
+      "group": "C-suspicious",
+      "method": "GET",
+      "path": "/wp-login.php",
+      "expectedClass": "suspicious",
+      "expectedDecision": "CHALLENGE_OR_BLOCK",
+      "description": "Sensitive/unusual probing path"
+    },
+    {
+      "id": "susp-unusual-path-admin",
+      "group": "C-suspicious",
+      "method": "GET",
+      "path": "/.env",
+      "expectedClass": "suspicious",
+      "expectedDecision": "CHALLENGE_OR_BLOCK",
+      "description": "Sensitive dotfile probe path"
+    },
+    {
+      "id": "susp-unexpected-method",
+      "group": "C-suspicious",
+      "method": "DELETE",
+      "path": "/api/products",
+      "expectedClass": "suspicious",
+      "expectedDecision": "CHALLENGE_OR_BLOCK",
+      "description": "Unexpected HTTP method on read endpoint"
+    }
+  ]
+}

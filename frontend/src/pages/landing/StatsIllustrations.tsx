@@ -11,7 +11,11 @@
 // 1. STAT 1: 47.1M Attacks Blocked — Spectrogram Wave
 export function StatIllustrationAttacks() {
   return (
-    <div dir="ltr" className="relative h-12 w-full overflow-hidden" aria-hidden="true">
+    <div
+      dir="ltr"
+      className="relative h-12 w-full overflow-hidden"
+      aria-hidden="true"
+    >
       <svg viewBox="0 0 160 48" fill="none" className="w-full h-full">
         <defs>
           <linearGradient id="stat-wave-grad" x1="0" y1="0" x2="1" y2="0">
@@ -32,7 +36,7 @@ export function StatIllustrationAttacks() {
           strokeWidth="2"
           fill="none"
           strokeLinecap="round"
-         />
+        />
 
         {/* Subtle area fill */}
         <path
@@ -43,13 +47,17 @@ export function StatIllustrationAttacks() {
         {/* Traveling telemetry pulse */}
       </svg>
     </div>
-  )
+  );
 }
 
 // 2. STAT 2: +121% Surge — Ascending Telemetry Curve
 export function StatIllustrationIncrease() {
   return (
-    <div dir="ltr" className="relative h-12 w-full overflow-hidden" aria-hidden="true">
+    <div
+      dir="ltr"
+      className="relative h-12 w-full overflow-hidden"
+      aria-hidden="true"
+    >
       <svg viewBox="0 0 160 48" fill="none" className="w-full h-full">
         <defs>
           <linearGradient id="stat-inc-grad" x1="0" y1="1" x2="1" y2="0">
@@ -60,8 +68,24 @@ export function StatIllustrationIncrease() {
         </defs>
 
         {/* Background baseline */}
-        <line x1="0" y1="42" x2="160" y2="42" stroke="rgba(255,255,255,0.06)" strokeWidth="1" strokeDasharray="3 3" />
-        <line x1="0" y1="24" x2="160" y2="24" stroke="rgba(255,255,255,0.04)" strokeWidth="1" strokeDasharray="3 3" />
+        <line
+          x1="0"
+          y1="42"
+          x2="160"
+          y2="42"
+          stroke="rgba(255,255,255,0.06)"
+          strokeWidth="1"
+          strokeDasharray="3 3"
+        />
+        <line
+          x1="0"
+          y1="24"
+          x2="160"
+          y2="24"
+          stroke="rgba(255,255,255,0.04)"
+          strokeWidth="1"
+          strokeDasharray="3 3"
+        />
 
         {/* Stepped Surge Trajectory */}
         <path
@@ -81,21 +105,37 @@ export function StatIllustrationIncrease() {
           { cx: 150, cy: 8 },
         ].map((pt, i) => (
           <g key={i}>
-            <circle cx={pt.cx} cy={pt.cy} r={i === 4 ? 3.5 : 2} fill={i === 4 ? '#F28B82' : '#F2A69D'} />
+            <circle
+              cx={pt.cx}
+              cy={pt.cy}
+              r={i === 4 ? 3.5 : 2}
+              fill={i === 4 ? "#F28B82" : "#F2A69D"}
+            />
             {i === 4 && (
-              <circle cx={pt.cx} cy={pt.cy} r="8" stroke="rgba(217,101,112,0.4)" strokeWidth="1" fill="none" />
+              <circle
+                cx={pt.cx}
+                cy={pt.cy}
+                r="8"
+                stroke="rgba(217,101,112,0.4)"
+                strokeWidth="1"
+                fill="none"
+              />
             )}
           </g>
         ))}
       </svg>
     </div>
-  )
+  );
 }
 
 // 3. STAT 3: 31.4 Tbps — High-Velocity Throughput Conduit
 export function StatIllustrationThroughput() {
   return (
-    <div dir="ltr" className="relative h-12 w-full overflow-hidden" aria-hidden="true">
+    <div
+      dir="ltr"
+      className="relative h-12 w-full overflow-hidden"
+      aria-hidden="true"
+    >
       <svg viewBox="0 0 160 48" fill="none" className="w-full h-full">
         <defs>
           <linearGradient id="stat-pipe-grad" x1="0" y1="0" x2="1" y2="0">
@@ -106,8 +146,22 @@ export function StatIllustrationThroughput() {
         </defs>
 
         {/* Conduit guide tubes */}
-        <line x1="0" y1="18" x2="160" y2="18" stroke="rgba(14,116,144,0.15)" strokeWidth="1" />
-        <line x1="0" y1="30" x2="160" y2="30" stroke="rgba(14,116,144,0.15)" strokeWidth="1" />
+        <line
+          x1="0"
+          y1="18"
+          x2="160"
+          y2="18"
+          stroke="rgba(14,116,144,0.15)"
+          strokeWidth="1"
+        />
+        <line
+          x1="0"
+          y1="30"
+          x2="160"
+          y2="30"
+          stroke="rgba(14,116,144,0.15)"
+          strokeWidth="1"
+        />
 
         {/* Center high-speed laser stream */}
         <line
@@ -118,9 +172,7 @@ export function StatIllustrationThroughput() {
           stroke="url(#stat-pipe-grad)"
           strokeWidth="2.5"
           strokeDasharray="8 6"
-        >
-          
-        </line>
+        ></line>
 
         {/* Optical filtration rings */}
         {[40, 80, 120].map((x, idx) => (
@@ -133,31 +185,53 @@ export function StatIllustrationThroughput() {
             stroke="rgba(14,116,144,0.4)"
             strokeWidth="1.2"
             fill="none"
-          >
-            
-          </ellipse>
+          ></ellipse>
         ))}
       </svg>
     </div>
-  )
+  );
 }
 
 // 4. STAT 4: ~90% Pass Rate — Biometric Accuracy Meter
 export function StatIllustrationPassRate() {
   return (
-    <div dir="ltr" className="relative h-12 w-full overflow-hidden" aria-hidden="true">
+    <div
+      dir="ltr"
+      className="relative h-12 w-full overflow-hidden"
+      aria-hidden="true"
+    >
       <svg viewBox="0 0 160 48" fill="none" className="w-full h-full">
         {/* Progress Bar background */}
-        <rect x="10" y="20" width="140" height="8" rx="4" fill="rgba(255,255,255,0.06)" />
+        <rect
+          x="10"
+          y="20"
+          width="140"
+          height="8"
+          rx="4"
+          fill="rgba(255,255,255,0.06)"
+        />
 
         {/* Filled Safe 90% portion */}
-        <rect x="10" y="20" width="126" height="8" rx="4" fill="url(#pass-rate-fill)">
-          
-        </rect>
+        <rect
+          x="10"
+          y="20"
+          width="126"
+          height="8"
+          rx="4"
+          fill="url(#pass-rate-fill)"
+        ></rect>
 
         {/* Tick marks */}
         {[38, 66, 94, 122].map((x, i) => (
-          <line key={i} x1={x} y1="18" x2={x} y2="30" stroke="rgba(6,10,24,0.6)" strokeWidth="1.5" />
+          <line
+            key={i}
+            x1={x}
+            y1="18"
+            x2={x}
+            y2="30"
+            stroke="rgba(6,10,24,0.6)"
+            strokeWidth="1.5"
+          />
         ))}
 
         {/* Scanning needle */}
@@ -172,5 +246,5 @@ export function StatIllustrationPassRate() {
         </defs>
       </svg>
     </div>
-  )
+  );
 }
