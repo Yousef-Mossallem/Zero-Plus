@@ -27,6 +27,7 @@ export default function CommandPalette() {
 
   const canBehavior = useAuthStore(selectHasPermission("behavior:view"));
   const canTeam = useAuthStore(selectHasPermission("team:view"));
+  const canReports = useAuthStore(selectHasPermission("reports:view"));
 
   const items = useMemo<PaletteItem[]>(
     () =>
@@ -35,11 +36,12 @@ export default function CommandPalette() {
           .filter((item) => {
             if (item.permission === "behavior:view") return canBehavior;
             if (item.permission === "team:view") return canTeam;
+            if (item.permission === "reports:view") return canReports;
             return true;
           })
           .map((item) => ({ ...item, groupKey: group.titleKey })),
       ),
-    [canBehavior, canTeam],
+    [canBehavior, canTeam, canReports],
   );
 
   const filtered = useMemo(() => {

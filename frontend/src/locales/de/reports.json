@@ -13,6 +13,18 @@
     "empty": {
       "title": "Keine Berichte gefunden",
       "description": "Erstellen Sie Ihren ersten Bericht, um eine KI-Analyse Ihres Datenverkehrs zu erhalten."
+    },
+    "createdFrom": "Erstellt ab",
+    "createdTo": "Erstellt bis",
+    "inProgressHint": "Berichte in Bearbeitung werden automatisch aktualisiert",
+    "sort": {
+      "createdAt": "Sortierung: Erstellt",
+      "updatedAt": "Sortierung: Aktualisiert",
+      "periodStart": "Sortierung: Zeitraumbeginn",
+      "status": "Sortierung: Status",
+      "type": "Sortierung: Typ",
+      "desc": "Neueste zuerst",
+      "asc": "Älteste zuerst"
     }
   },
   "status": {
@@ -24,7 +36,8 @@
   "types": {
     "PERIODIC": "Periodisch",
     "INCIDENT": "Vorfall",
-    "ON_DEMAND": "Auf Abruf"
+    "ON_DEMAND": "Auf Abruf",
+    "STATISTICS": "Statistik"
   },
   "modal": {
     "title": "Neuer Bericht",
@@ -45,7 +58,18 @@
       "h24": "Letzte 24 Std.",
       "d7": "Letzte 7 Tage",
       "d30": "Letzte 30 Tage"
-    }
+    },
+    "serverHint": "Leer lassen für die gesamte Organisation",
+    "allOrganization": "Gesamte Organisation",
+    "language": "Berichtssprache",
+    "languages": {
+      "ar": "Arabisch",
+      "en": "Englisch"
+    },
+    "includeBehavior": "Verhaltensdaten einschließen",
+    "includeBehaviorHint": "Fügt aggregierte Verhaltensanalysen hinzu, wenn Tracking verfügbar ist. Erfordert behavior:view.",
+    "behaviorOn": "Verhaltensdaten angefordert",
+    "behaviorOff": "Keine Verhaltensdaten angefordert"
   },
   "drawer": {
     "title": "Berichtsdetails",
@@ -61,7 +85,41 @@
     "executiveSummary": "Zusammenfassung",
     "deleteReport": "Bericht löschen",
     "deleteConfirmTitle": "Bericht löschen?",
-    "deleteConfirmDesc": "Sind Sie sicher, dass Sie \"{{title}}\" dauerhaft löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden."
+    "deleteConfirmDesc": "Sind Sie sicher, dass Sie \"{{title}}\" dauerhaft löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "source": "Quelle",
+    "language": "Sprache",
+    "modelUsed": "Modell",
+    "duration": "Dauer",
+    "generatedBy": "Generiert von",
+    "promptVersion": "Prompt-Version",
+    "knowledgeBaseVersion": "Wissensbasis-Version",
+    "contextSchemaVersion": "Kontext-Schema-Version",
+    "contextEstimatedTokens": "Geschätzte Kontext-Tokens",
+    "contextMaxTokens": "Maximale Kontext-Tokens",
+    "contextWithinBudget": "Kontext im Budget",
+    "behaviorState": "Verhaltensdaten-Status",
+    "includesBehaviorData": "Enthält Verhaltensdaten",
+    "cacheMode": "Cache-Modus",
+    "finishReason": "Beendigungsgrund",
+    "behaviorLabel": "Verhaltensdaten",
+    "failedHelp": "Es gibt keinen automatischen Wiederholungsversuch. Sie können bei Bedarf einen neuen Bericht erstellen.",
+    "errorCode": "Fehlercode",
+    "errorStage": "Phase",
+    "errorRetryable": "Wiederholbar",
+    "errorDetails": "Fehlerdetails",
+    "technicalDetails": "Technische Details",
+    "sufficiency": "Datenausreichendheit",
+    "usage": "Token-Nutzung",
+    "grounding": "Grounding",
+    "dataQuality": "Datenqualität",
+    "billing": "Abrechnung",
+    "weekly": "Wöchentlicher Zeitplan",
+    "errorMetadata": "Fehlermetadaten",
+    "rawMetadata": "Roh-Metadaten",
+    "noTechnicalDetails": "Keine weiteren technischen Details verfügbar.",
+    "noContent": "Dieser Bericht hat keinen Inhalt.",
+    "askAi": "Assistenten zu diesem Bericht fragen",
+    "deleteDisabledGenerating": "Löschen ist während der Generierung deaktiviert."
   },
   "chat": {
     "title": "Sicherheitsassistent",
@@ -79,7 +137,18 @@
       "weekly": "Fasse die Angriffe zusammen, denen ich diese Woche ausgesetzt war",
       "paths": "Welche Pfade werden am häufigsten angegriffen?",
       "policies": "Welche Richtlinienänderungen empfiehlst du?"
-    }
+    },
+    "reportChatTitle": "Zu diesem Bericht fragen",
+    "reportSuggestions": {
+      "summary": "Fasse die wichtigsten Erkenntnisse dieses Berichts zusammen",
+      "risks": "Was sind die wichtigsten Risiken in diesem Bericht?",
+      "actions": "Welche Maßnahmen empfiehlst du aufgrund dieses Berichts?"
+    },
+    "reportContext": "Bericht",
+    "reportContextAlways": "Der Berichtsinhalt wird immer als Hauptquelle verwendet. Der Schalter steuert nur zusätzliche 7-Tage-Statistiken.",
+    "reportWelcomeDesc": "Fragen Sie alles über „{{title}}“.",
+    "reportInputPlaceholder": "Fragen Sie zu diesem Bericht…",
+    "drawerSubtitle": "Unterstützt von Gemini · Ihre Daten bleiben in Ihrer Organisation"
   },
   "card": {
     "events": "{{count}} Ereignisse",
@@ -102,6 +171,25 @@
     "maxPast": "Darf nicht weiter als 365 Tage zurückliegen",
     "titleLength": "Titel muss zwischen 3 und 200 Zeichen lang sein",
     "eventIdInvalid": "Geben Sie eine gültige Ereignis-ID (UUID) ein",
-    "messageTooLong": "Die Nachricht ist länger als {{max}} Zeichen"
+    "messageTooLong": "Die Nachricht ist länger als {{max}} Zeichen",
+    "dateRangeInvalid": "Das Startdatum muss vor dem Enddatum liegen."
+  },
+  "source": {
+    "MANUAL": "Manuell",
+    "WEEKLY_AUTOMATIC": "Automatisch wöchentlich"
+  },
+  "common": {
+    "yes": "Ja",
+    "no": "Nein"
+  },
+  "errors": {
+    "concurrencyLimit": "Die maximale Anzahl gleichzeitig generierter Berichte wurde erreicht. Bitte versuchen Sie es kurz darauf erneut.",
+    "budgetExceeded": "Das verfügbare monatliche KI-Budget reicht zur Generierung dieses Berichts nicht aus.",
+    "budgetRemaining": "Verbleibend: ${{amount}}",
+    "budgetRequired": "Erforderlich: ${{amount}}",
+    "forbidden": "Sie haben keine Berechtigung für diese Aktion.",
+    "reportNotReady": "Dieser Bericht ist noch nicht bereit. Öffnen Sie ihn erneut, sobald die Generierung abgeschlossen ist.",
+    "rateLimited": "Der Assistent ist gerade ausgelastet. Bitte versuchen Sie es gleich noch einmal.",
+    "timeout": "Die Anfrage an den Assistenten hat das Zeitlimit überschritten. Bitte versuchen Sie es erneut."
   }
 }

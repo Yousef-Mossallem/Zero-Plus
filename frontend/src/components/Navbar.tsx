@@ -42,6 +42,7 @@ export default function Navbar() {
   const logout = useAuthStore((s) => s.logout);
   const canViewTeam = useAuthStore(selectHasPermission("team:view"));
   const canViewBehavior = useAuthStore(selectHasPermission("behavior:view"));
+  const canViewReports = useAuthStore(selectHasPermission("reports:view"));
 
   const userName = user?.fullName ?? t("user.fallback");
   const profileInitials = (user?.fullName ?? "User")
@@ -64,6 +65,7 @@ export default function Navbar() {
   const canSee = (permission?: string) => {
     if (permission === "behavior:view") return canViewBehavior;
     if (permission === "team:view") return canViewTeam;
+    if (permission === "reports:view") return canViewReports;
     return true;
   };
 

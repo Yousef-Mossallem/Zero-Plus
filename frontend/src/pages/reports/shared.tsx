@@ -2,7 +2,8 @@
 // ==================================================================
 // ثوابت وعناصر عرض مشتركة للتقارير
 //   الحالات: PENDING (رمادي) → GENERATING (تحميل) → READY (أخضر) | FAILED (أحمر)
-//   الأنواع: PERIODIC | INCIDENT | ON_DEMAND
+//   الأنواع المخزّنة: PERIODIC | INCIDENT | ON_DEMAND | MARKETING_ANALYTICS
+//   الإحصائي: MARKETING_ANALYTICS (ويُرسل عند الإنشاء كـ STATISTICS)
 // ==================================================================
 
 import { CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
@@ -11,12 +12,20 @@ import { Badge, type Tone } from "../../components/ui/kit";
 import i18n from "../../i18n";
 import type {
   Report,
+  ReportSource,
   ReportStatus,
   ReportType,
+  ReportTypeInput,
 } from "../../services/reportsService";
 import { formatDate } from "../../utils/format";
 
 export const MANAGE_ROLES = ["OWNER", "ADMIN"];
+
+export const IN_PROGRESS_STATUSES: ReportStatus[] = ["PENDING", "GENERATING"];
+
+export function isInProgress(status: ReportStatus | null | undefined): boolean {
+  return status === "PENDING" || status === "GENERATING";
+}
 
 export const STATUS_META: Record<ReportStatus, { label: string; tone: Tone }> =
   {
@@ -65,6 +74,12 @@ export const TYPE_META: Record<ReportType, { label: string; tone: Tone }> = {
       tone: "indigo" as Tone,
     };
   },
+  get MARKETING_ANALYTICS() {
+    return {
+      label: i18n.t("reports:types.STATISTICS", "Statistics"),
+      tone: "emerald" as Tone,
+    };
+  },
 };
 
 /** نفس الأنواع كنصوص بس (للأزرار والفلاتر) */
@@ -77,6 +92,43 @@ export const TYPE_LABEL: Record<ReportType, string> = {
   },
   get ON_DEMAND() {
     return TYPE_META.ON_DEMAND.label;
+  },
+  get MARKETING_ANALYTICS() {
+    return TYPE_META.MARKETING_ANALYTICS.label;
+  },
+};
+
+/**
+ * الأنواع المتاحة للإنشاء في الواجهة.
+ * STATISTICS يُرسل كما هو والـ Backend يخزّنه كـ MARKETING_ANALYTICS.
+ */
+export const CREATE_REPORT_TYPES: {
+  value: ReportTypeInput;
+  metaType: ReportType;
+}[] = [
+  { value: "ON_DEMAND", metaType: "ON_DEMAND" },
+  { value: "PERIODIC", metaType: "PERIODIC" },
+  { value: "INCIDENT", metaType: "INCIDENT" },
+  { value: "STATISTICS", metaType: "MARKETING_ANALYTICS" },
+];
+
+/** خيارات فلتر النوع (نفس النوع الإحصائي مرة واحدة) */
+export const FILTER_REPORT_TYPES: {
+  value: ReportTypeInput;
+  metaType: ReportType;
+}[] = [
+  { value: "PERIODIC", metaType: "PERIODIC" },
+  { value: "INCIDENT", metaType: "INCIDENT" },
+  { value: "ON_DEMAND", metaType: "ON_DEMAND" },
+  { value: "STATISTICS", metaType: "MARKETING_ANALYTICS" },
+];
+
+export const SOURCE_META: Record<ReportSource, string> = {
+  get MANUAL() {
+    return i18n.t("reports:source.MANUAL", "Manual");
+  },
+  get WEEKLY_AUTOMATIC() {
+    return i18n.t("reports:source.WEEKLY_AUTOMATIC", "Weekly automatic");
   },
 };
 

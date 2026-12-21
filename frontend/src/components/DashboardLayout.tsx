@@ -7,6 +7,7 @@
 import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "./Navbar";
 import CommandPalette from "./CommandPalette";
+import AssistantWidget from "./AssistantWidget";
 import GeminiAura from "../pages/landing/GeminiAura";
 
 export default function DashboardLayout() {
@@ -29,6 +30,9 @@ export default function DashboardLayout() {
 
       {/* ⌘K — تنقل سريع */}
       <CommandPalette />
+
+      {/* المساعد الذكي العام — متاح في كل صفحات الداشبورد حسب الصلاحية */}
+      <AssistantWidget />
     </div>
   );
 }
