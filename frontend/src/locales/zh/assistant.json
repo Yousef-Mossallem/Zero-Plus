@@ -1,0 +1,112 @@
+{
+  "header": {
+    "title": "AI 助手",
+    "liveContext": "实时页面上下文",
+    "limitedContext": "有限上下文",
+    "limitedContextHint": "此页面暂时不提供实时数据上下文。助手仍然可以回答一般性问题。"
+  },
+  "launcher": {
+    "open": "打开 AI 助手",
+    "close": "关闭 AI 助手"
+  },
+  "actions": {
+    "back": "返回聊天",
+    "close": "关闭",
+    "copied": "已复制",
+    "copy": "复制",
+    "history": "会话历史",
+    "newChat": "新会话",
+    "retry": "重试",
+    "send": "发送",
+    "stop": "停止生成",
+    "clearContext": "清除上下文"
+  },
+  "welcome": {
+    "title": "有什么可以帮您？",
+    "description": "询问此页面上的数据和操作。我会使用您组织的实时上下文。",
+    "limitedDescription": "可以提出一般安全问题，或询问 Zero Plus 的其他部分。此页面暂时没有实时数据。",
+    "suggestions": {
+      "attention": "现在需要注意什么？",
+      "risks": "总结主要风险",
+      "next": "接下来该做什么？"
+    }
+  },
+  "chat": {
+    "assistant": "助手",
+    "you": "您",
+    "thinking": "思考中…",
+    "stopped": "已停止生成。",
+    "contextServer": "服务器上下文",
+    "contextReport": "报告上下文",
+    "feedbackHelpful": "有帮助",
+    "feedbackNotHelpful": "没有帮助"
+  },
+  "composer": {
+    "placeholder": "向助手提问…",
+    "hint": "Enter 发送 · Shift+Enter 换行",
+    "tooLong": "消息过长（最多 {{max}} 个字符）。"
+  },
+  "history": {
+    "title": "会话",
+    "subtitle": "您最近的助手会话",
+    "loading": "正在加载会话…",
+    "emptyTitle": "还没有会话",
+    "emptyDescription": "开始聊天后，您的会话会显示在这里。",
+    "untitled": "未命名会话",
+    "delete": "删除会话",
+    "deleted": "会话已删除",
+    "deleteTitle": "删除会话？",
+    "deleteDesc": "此操作将永久删除该会话及其所有消息。",
+    "loadMore": "加载更多",
+    "expired": "此会话已不可用，将开始一个新会话。",
+    "loadingConversation": "正在加载会话…"
+  },
+  "delete": {
+    "cancel": "取消",
+    "confirm": "删除",
+    "failed": "无法删除会话"
+  },
+  "feedback": {
+    "failed": "无法保存反馈"
+  },
+  "context": {
+    "labelServer": "服务器上下文",
+    "labelReport": "报告上下文",
+    "noneServer": "所有服务器",
+    "noneReport": "所有报告",
+    "loading": "加载中…",
+    "selectedServer": "已选服务器",
+    "selectedReport": "已选报告"
+  },
+  "errors": {
+    "validation": "请求无效。请检查您的消息后重试。",
+    "unauthorized": "会话已过期，请重新登录。",
+    "forbidden": "您没有使用助手的权限。",
+    "conversationNotFound": "未找到该会话或会话已过期。",
+    "messageNotFound": "未找到该消息。",
+    "serverNotFound": "未找到所选服务器。",
+    "reportNotFound": "未找到所选报告。",
+    "organizationNotFound": "未找到您的组织。",
+    "historyDisabled": "会话历史已禁用，正在开始新会话…",
+    "rateLimited": "助手收到的请求过多，请稍候再试。",
+    "rateLimitedRetry": "助手收到的请求过多，请在 {{seconds}} 秒后重试。",
+    "dailyLimit": "已达到助手的每日消息上限。",
+    "budgetExceeded": "已达到每月 AI 预算上限，请联系组织所有者。",
+    "invalidFeedbackTarget": "此消息无法接收反馈。",
+    "databaseError": "发生数据库错误，请重试。",
+    "internal": "发生内部错误，请重试。",
+    "providerRateLimited": "AI 提供商繁忙，请稍后重试。",
+    "providerTimeout": "助手请求超时，请重试。",
+    "requestCancelled": "请求已取消。",
+    "unavailable": "助手当前不可用，请稍后重试。",
+    "invalidResponse": "助手返回了无效响应，请重试。",
+    "contextTooLarge": "所选上下文过大，请尝试移除筛选条件后重试。",
+    "providerBadRequest": "助手无法处理此请求，请尝试换一种说法。",
+    "generationFailed": "助手无法生成回复，请重试。",
+    "streamInterrupted": "回答完成前连接已中断。",
+    "network": "无法连接到助手，请检查网络后重试。",
+    "unknown": "出现错误，请重试。",
+    "loadHistoryFailed": "无法加载会话",
+    "loadConversationFailed": "无法加载会话内容"
+  }
+}

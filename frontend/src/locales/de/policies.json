@@ -45,6 +45,14 @@
     "capacity": {
       "title": "Serverkapazität",
       "desc": "Dient als Vorwarnung, bevor ein Ursprungsserver überlastet wird."
+    },
+    "aiBudget": {
+      "title": "Zusätzliches KI-Budget",
+      "desc": "Zusätzliches monatliches KI-Budget in USD, das zum Standard-Monatskontingent Ihrer Organisation hinzukommt.",
+      "currentLabel": "Aktuell zusätzlich hinzugefügt",
+      "currentActive": "Derzeit zum monatlichen KI-Budget Ihrer Organisation hinzugefügt.",
+      "currentZero": "Derzeit ist kein zusätzliches Budget hinzugefügt (null).",
+      "note": "Dieser Betrag wird auf das Standard-Monatskontingent für KI aufgeschlagen. Änderungen werden nach dem Speichern wirksam."
     }
   },
   "fields": {
@@ -99,6 +107,10 @@
     "permanentBanScore": {
       "label": "Permanenter Sperrwert",
       "hint": "Reputationswert (1–10), der eine permanente Sperre auslöst."
+    },
+    "aiAdditionalMonthlyBudgetUsd": {
+      "label": "Zusätzliches Monatsbudget (USD)",
+      "hint": "Betrag in USD, der zum Standard-Monatskontingent hinzukommt. Maximal 4 Dezimalstellen."
     }
   },
   "defaultSuffix": "Standard: {{val}}",
@@ -111,10 +123,14 @@
     "rps": "Anfr./s",
     "percent": "%",
     "fails": "Fehlschl.",
-    "score": "Punkte"
+    "score": "Punkte",
+    "usd": "USD"
   },
   "validation": {
     "between": "Ganze Zahl zwischen {{min}} und {{max}}",
+    "betweenDecimal": "Zahl zwischen {{min}} und {{max}}",
+    "number": "Gültige Zahl eingeben",
+    "decimalPlaces": "Maximal {{count}} Dezimalstellen",
     "allowLeRate": "Muss ≤ dem Ratenbegrenzungswert sein",
     "rateLeChallenge": "Muss ≤ dem Challenge-Wert sein",
     "hardGeSoft": "Die Rate des harten Limits darf nicht niedriger sein als die des weichen Limits"

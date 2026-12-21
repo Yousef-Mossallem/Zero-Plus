@@ -1,0 +1,112 @@
+{
+  "header": {
+    "title": "KI-Assistent",
+    "liveContext": "Live-Seitenkontext",
+    "limitedContext": "Eingeschränkter Kontext",
+    "limitedContextHint": "Diese Seite bietet noch keinen Live-Datenkontext. Der Assistent kann weiterhin allgemeine Fragen beantworten."
+  },
+  "launcher": {
+    "open": "KI-Assistent öffnen",
+    "close": "KI-Assistent schließen"
+  },
+  "actions": {
+    "back": "Zurück zum Chat",
+    "close": "Schließen",
+    "copied": "Kopiert",
+    "copy": "Kopieren",
+    "history": "Gesprächsverlauf",
+    "newChat": "Neuer Chat",
+    "retry": "Erneut versuchen",
+    "send": "Senden",
+    "stop": "Generierung stoppen",
+    "clearContext": "Kontext entfernen"
+  },
+  "welcome": {
+    "title": "Wie kann ich helfen?",
+    "description": "Fragen Sie nach den Daten und Funktionen dieser Seite. Ich nutze den Live-Kontext Ihrer Organisation.",
+    "limitedDescription": "Stellen Sie eine allgemeine Sicherheitsfrage oder fragen Sie nach einem anderen Bereich von Zero Plus. Live-Daten sind für diese Seite noch nicht verfügbar.",
+    "suggestions": {
+      "attention": "Was braucht gerade meine Aufmerksamkeit?",
+      "risks": "Fasse die wichtigsten Risiken zusammen",
+      "next": "Was sollte ich als Nächstes tun?"
+    }
+  },
+  "chat": {
+    "assistant": "Assistent",
+    "you": "Sie",
+    "thinking": "Denkt nach…",
+    "stopped": "Generierung gestoppt.",
+    "contextServer": "Server-Kontext",
+    "contextReport": "Berichtskontext",
+    "feedbackHelpful": "Hilfreich",
+    "feedbackNotHelpful": "Nicht hilfreich"
+  },
+  "composer": {
+    "placeholder": "Fragen Sie den Assistenten…",
+    "hint": "Enter zum Senden · Umschalt+Enter für eine neue Zeile",
+    "tooLong": "Ihre Nachricht ist zu lang (maximal {{max}} Zeichen)."
+  },
+  "history": {
+    "title": "Gespräche",
+    "subtitle": "Ihre letzten Gespräche mit dem Assistenten",
+    "loading": "Gespräche werden geladen…",
+    "emptyTitle": "Noch keine Gespräche",
+    "emptyDescription": "Starten Sie einen Chat und Ihre Gespräche erscheinen hier.",
+    "untitled": "Unbenanntes Gespräch",
+    "delete": "Gespräch löschen",
+    "deleted": "Gespräch gelöscht",
+    "deleteTitle": "Gespräch löschen?",
+    "deleteDesc": "Dies löscht das Gespräch und seine Nachrichten dauerhaft.",
+    "loadMore": "Mehr laden",
+    "expired": "Dieses Gespräch ist nicht mehr verfügbar. Ein neuer Chat wird gestartet.",
+    "loadingConversation": "Gespräch wird geladen…"
+  },
+  "delete": {
+    "cancel": "Abbrechen",
+    "confirm": "Löschen",
+    "failed": "Gespräch konnte nicht gelöscht werden"
+  },
+  "feedback": {
+    "failed": "Feedback konnte nicht gespeichert werden"
+  },
+  "context": {
+    "labelServer": "Server-Kontext",
+    "labelReport": "Berichtskontext",
+    "noneServer": "Alle Server",
+    "noneReport": "Alle Berichte",
+    "loading": "Wird geladen…",
+    "selectedServer": "Ausgewählter Server",
+    "selectedReport": "Ausgewählter Bericht"
+  },
+  "errors": {
+    "validation": "Die Anfrage ist ungültig. Prüfen Sie Ihre Nachricht und versuchen Sie es erneut.",
+    "unauthorized": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    "forbidden": "Sie haben keine Berechtigung, den Assistenten zu verwenden.",
+    "conversationNotFound": "Dieses Gespräch wurde nicht gefunden oder ist abgelaufen.",
+    "messageNotFound": "Diese Nachricht wurde nicht gefunden.",
+    "serverNotFound": "Der ausgewählte Server wurde nicht gefunden.",
+    "reportNotFound": "Der ausgewählte Bericht wurde nicht gefunden.",
+    "organizationNotFound": "Ihre Organisation wurde nicht gefunden.",
+    "historyDisabled": "Der Gesprächsverlauf ist deaktiviert. Ein neues Gespräch wird gestartet…",
+    "rateLimited": "Der Assistent erhält zu viele Anfragen. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
+    "rateLimitedRetry": "Der Assistent erhält zu viele Anfragen. Versuchen Sie es in {{seconds}} Sekunden erneut.",
+    "dailyLimit": "Das tägliche Nachrichtenlimit des Assistenten wurde erreicht.",
+    "budgetExceeded": "Das monatliche KI-Budget wurde erreicht. Kontaktieren Sie den Eigentümer Ihrer Organisation.",
+    "invalidFeedbackTarget": "Diese Nachricht kann nicht bewertet werden.",
+    "databaseError": "Ein Datenbankfehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+    "internal": "Ein interner Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+    "providerRateLimited": "Der KI-Anbieter ist ausgelastet. Bitte versuchen Sie es gleich noch einmal.",
+    "providerTimeout": "Zeitüberschreitung beim Assistenten. Bitte versuchen Sie es erneut.",
+    "requestCancelled": "Die Anfrage wurde abgebrochen.",
+    "unavailable": "Der Assistent ist derzeit nicht verfügbar. Bitte versuchen Sie es später erneut.",
+    "invalidResponse": "Der Assistent hat eine ungültige Antwort geliefert. Bitte versuchen Sie es erneut.",
+    "contextTooLarge": "Der ausgewählte Kontext ist zu groß. Entfernen Sie einen Filter und fragen Sie erneut.",
+    "providerBadRequest": "Der Assistent konnte diese Anfrage nicht verarbeiten. Formulieren Sie Ihre Nachricht neu.",
+    "generationFailed": "Der Assistent konnte keine Antwort generieren. Bitte versuchen Sie es erneut.",
+    "streamInterrupted": "Die Verbindung wurde unterbrochen, bevor die Antwort fertig war.",
+    "network": "Der Assistent ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "unknown": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+    "loadHistoryFailed": "Gespräche konnten nicht geladen werden",
+    "loadConversationFailed": "Gespräch konnte nicht geladen werden"
+  }
+}

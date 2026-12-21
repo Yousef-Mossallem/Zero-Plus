@@ -1,0 +1,112 @@
+{
+  "header": {
+    "title": "AI Assistant",
+    "liveContext": "Live page context",
+    "limitedContext": "Limited context",
+    "limitedContextHint": "This page does not provide live data context yet. The assistant can still answer general questions."
+  },
+  "launcher": {
+    "open": "Open AI Assistant",
+    "close": "Close AI Assistant"
+  },
+  "actions": {
+    "back": "Back to chat",
+    "close": "Close",
+    "copied": "Copied",
+    "copy": "Copy",
+    "history": "Conversation history",
+    "newChat": "New chat",
+    "retry": "Try again",
+    "send": "Send",
+    "stop": "Stop generating",
+    "clearContext": "Clear context"
+  },
+  "welcome": {
+    "title": "How can I help?",
+    "description": "Ask about the data and controls on this page. I use your organization's live context.",
+    "limitedDescription": "Ask a general security question or about another part of Zero Plus. Live data is not available for this page yet.",
+    "suggestions": {
+      "attention": "What needs my attention right now?",
+      "risks": "Summarize the main risks",
+      "next": "What should I do next?"
+    }
+  },
+  "chat": {
+    "assistant": "Assistant",
+    "you": "You",
+    "thinking": "Thinking…",
+    "stopped": "Generation stopped.",
+    "contextServer": "Server context",
+    "contextReport": "Report context",
+    "feedbackHelpful": "Helpful",
+    "feedbackNotHelpful": "Not helpful"
+  },
+  "composer": {
+    "placeholder": "Ask the assistant…",
+    "hint": "Enter to send · Shift+Enter for a new line",
+    "tooLong": "Your message is too long (maximum {{max}} characters)."
+  },
+  "history": {
+    "title": "Conversations",
+    "subtitle": "Your recent assistant conversations",
+    "loading": "Loading conversations…",
+    "emptyTitle": "No conversations yet",
+    "emptyDescription": "Start a chat and your conversations will appear here.",
+    "untitled": "Untitled conversation",
+    "delete": "Delete conversation",
+    "deleted": "Conversation deleted",
+    "deleteTitle": "Delete conversation?",
+    "deleteDesc": "This permanently deletes the conversation and its messages.",
+    "loadMore": "Load more",
+    "expired": "This conversation is no longer available. A new chat will be started.",
+    "loadingConversation": "Loading conversation…"
+  },
+  "delete": {
+    "cancel": "Cancel",
+    "confirm": "Delete",
+    "failed": "Could not delete the conversation"
+  },
+  "feedback": {
+    "failed": "Could not save your feedback"
+  },
+  "context": {
+    "labelServer": "Server context",
+    "labelReport": "Report context",
+    "noneServer": "All servers",
+    "noneReport": "All reports",
+    "loading": "Loading…",
+    "selectedServer": "Selected server",
+    "selectedReport": "Selected report"
+  },
+  "errors": {
+    "validation": "The request is invalid. Check your message and try again.",
+    "unauthorized": "Your session has expired. Please sign in again.",
+    "forbidden": "You do not have permission to use the assistant.",
+    "conversationNotFound": "This conversation was not found or has expired.",
+    "messageNotFound": "This message was not found.",
+    "serverNotFound": "The selected server was not found.",
+    "reportNotFound": "The selected report was not found.",
+    "organizationNotFound": "Your organization was not found.",
+    "historyDisabled": "Conversation history is disabled. Starting a new conversation…",
+    "rateLimited": "The assistant is receiving too many requests. Please wait a moment and try again.",
+    "rateLimitedRetry": "The assistant is receiving too many requests. Try again in {{seconds}} seconds.",
+    "dailyLimit": "The daily assistant message limit has been reached.",
+    "budgetExceeded": "The monthly AI budget has been reached. Contact your organization owner.",
+    "invalidFeedbackTarget": "This message cannot receive feedback.",
+    "databaseError": "A database error occurred. Please try again.",
+    "internal": "An internal error occurred. Please try again.",
+    "providerRateLimited": "The AI provider is busy. Please try again shortly.",
+    "providerTimeout": "The assistant timed out. Please try again.",
+    "requestCancelled": "The request was cancelled.",
+    "unavailable": "The assistant is currently unavailable. Please try again later.",
+    "invalidResponse": "The assistant returned an invalid response. Please try again.",
+    "contextTooLarge": "The selected context is too large. Try removing a filter and ask again.",
+    "providerBadRequest": "The assistant could not process this request. Try rephrasing your message.",
+    "generationFailed": "The assistant could not generate an answer. Please try again.",
+    "streamInterrupted": "The connection was interrupted before the answer finished.",
+    "network": "Could not reach the assistant. Check your connection and try again.",
+    "unknown": "Something went wrong. Please try again.",
+    "loadHistoryFailed": "Could not load conversations",
+    "loadConversationFailed": "Could not load the conversation"
+  }
+}

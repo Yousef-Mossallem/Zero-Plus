@@ -46,6 +46,14 @@
       "title": "Server capacity",
       "desc": "Used to warn you before an origin server is overwhelmed."
     },
+    "aiBudget": {
+      "title": "Additional AI budget",
+      "desc": "Extra monthly AI budget in USD added to your organization's default monthly allowance.",
+      "currentLabel": "Current additional budget",
+      "currentActive": "Currently added to your organization's monthly AI budget.",
+      "currentZero": "No additional budget is currently added (zero).",
+      "note": "This amount is added on top of the default monthly AI allowance. Changes apply after saving."
+    },
     "behavior": {
       "title": "Behavior tracking",
       "desc": "Configure visitor behavioral data collection and install the tracking script."
@@ -150,6 +158,10 @@
     "behaviorExcludedPaths": {
       "label": "Excluded paths",
       "hint": "Paths starting with / excluded from tracking during ingestion. Changing this does not delete previously stored data."
+    },
+    "aiAdditionalMonthlyBudgetUsd": {
+      "label": "Additional monthly budget (USD)",
+      "hint": "Amount in USD added on top of the default monthly allowance. Up to 4 decimal places."
     }
   },
   "defaultSuffix": "Default: {{val}}",
@@ -163,10 +175,14 @@
     "percent": "%",
     "fails": "fails",
     "score": "score",
-    "days": "days"
+    "days": "days",
+    "usd": "USD"
   },
   "validation": {
     "between": "Whole number between {{min}} and {{max}}",
+    "betweenDecimal": "Number between {{min}} and {{max}}",
+    "number": "Enter a valid number",
+    "decimalPlaces": "Up to {{count}} decimal places",
     "allowLeRate": "Must be ≤ the rate-limit threshold",
     "rateLeChallenge": "Must be ≤ the challenge threshold",
     "hardGeSoft": "Hard limit rate must not be lower than the soft limit rate",

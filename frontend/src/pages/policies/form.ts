@@ -1,4 +1,4 @@
-// frontend/src/pages/policies/form.ts — بيانات الحقول الـ 24 + Validation + بناء الـ Patch
+// frontend/src/pages/policies/form.ts — بيانات حقول السياسة + Validation + بناء الـ Patch
 
 import i18n from "../../i18n";
 import { type PolicyValues } from "../../services/policiesService";
@@ -18,6 +18,8 @@ export interface NumMeta {
   max: number;
   unit?: string;
   nullable?: boolean;
+  /** When set, the field accepts decimal numbers with at most this many places. */
+  maxDecimals?: number;
 }
 
 function field(
@@ -26,6 +28,7 @@ function field(
   max: number,
   unitKey?: string,
   nullable = false,
+  maxDecimals?: number,
 ): NumMeta {
   return {
     get label() {
@@ -45,6 +48,7 @@ function field(
         : undefined;
     },
     nullable,
+    maxDecimals,
   };
 }
 
@@ -64,6 +68,14 @@ export const NUM_META: Record<NumKey, NumMeta> = {
   permanentBanScore: field("permanentBanScore", 1, 10, "score"),
   behaviorRetentionDays: field("behaviorRetentionDays", 1, 365, "days"),
   behaviorSampleRate: field("behaviorSampleRate", 0, 100, "percent"),
+  aiAdditionalMonthlyBudgetUsd: field(
+    "aiAdditionalMonthlyBudgetUsd",
+    0,
+    1_000_000,
+    "usd",
+    false,
+    4,
+  ),
 };
 
 export type Draft = { [K in NumKey]: string } & { [K in BoolKey]: boolean } & {
@@ -96,6 +108,13 @@ export function parseInt10(text: string): number | undefined {
   return /^-?\d+$/.test(t) ? Number(t) : undefined;
 }
 
+export function parseDecimal(text: string): number | undefined {
+  const t = text.trim();
+  if (!/^-?\d+(\.\d+)?$/.test(t)) return undefined;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 const EXCLUDED_PATH_REGEX = /^\/[^?#\s]*$/;
 
 export function validateExcludedPath(
@@ -126,19 +145,43 @@ export function validate(
       String(i18n.t(key as never, { ns: "policies", ...opts } as never)));
   const errors: FormErrors = {};
 
+  const numberLocale = i18n.language.startsWith("ar")
+    ? "ar-u-nu-latn"
+    : "en-US";
+
   for (const key of NUM_KEYS) {
     const meta = NUM_META[key];
     const text = draft[key];
     if (meta.nullable && text.trim() === "") continue;
+
+    if (meta.maxDecimals !== undefined) {
+      const raw = text.trim();
+      const n = parseDecimal(raw);
+      if (n === undefined) {
+        errors[key] = translate("validation.number");
+        continue;
+      }
+      if (n < meta.min || n > meta.max) {
+        errors[key] = translate("validation.betweenDecimal", {
+          min: meta.min.toLocaleString(numberLocale),
+          max: meta.max.toLocaleString(numberLocale),
+        });
+        continue;
+      }
+      const fraction = raw.split(".")[1] ?? "";
+      if (fraction.length > meta.maxDecimals) {
+        errors[key] = translate("validation.decimalPlaces", {
+          count: meta.maxDecimals,
+        });
+      }
+      continue;
+    }
+
     const n = parseInt10(text);
     if (n === undefined || n < meta.min || n > meta.max) {
       errors[key] = translate("validation.between", {
-        min: meta.min.toLocaleString(
-          i18n.language.startsWith("ar") ? "ar-u-nu-latn" : "en-US",
-        ),
-        max: meta.max.toLocaleString(
-          i18n.language.startsWith("ar") ? "ar-u-nu-latn" : "en-US",
-        ),
+        min: meta.min.toLocaleString(numberLocale),
+        max: meta.max.toLocaleString(numberLocale),
       });
     }
   }

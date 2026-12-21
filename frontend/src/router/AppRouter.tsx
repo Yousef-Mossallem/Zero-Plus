@@ -163,7 +163,14 @@ export default function AppRouter() {
             </RequirePermission>,
           )}
         />
-        <Route path="/reports" element={guard(<ReportsPage />)} />
+        <Route
+          path="/reports"
+          element={guard(
+            <RequirePermission permission="reports:view">
+              <ReportsPage />
+            </RequirePermission>,
+          )}
+        />
         <Route path="/notifications" element={guard(<NotificationsPage />)} />
         <Route path="/simulation" element={guard(<SimulationPage />)} />
         <Route path="/profile" element={guard(<ProfilePage />)} />

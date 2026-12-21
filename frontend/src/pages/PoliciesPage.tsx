@@ -1,6 +1,6 @@
 // frontend/src/pages/PoliciesPage.tsx
 // ==================================================================
-// Zero Plus - Policies Page (24 Policy Fields + Behavior Tracking Toggle/Snippet)
+// Zero Plus - Policies Page (Policy Fields + Additional AI Budget + Behavior Tracking Toggle/Snippet)
 // مربوطة بـ backend/modules/policies & backend/modules/behavior
 //   GET   /policies/me                       → الإعدادات الحالية
 //   GET   /policies/defaults                 → القيم الافتراضية
@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bot,
+  Coins,
   Gauge,
   Lock,
   RefreshCw,
@@ -57,6 +58,7 @@ import {
   BOOL_KEYS,
   NUM_META,
   buildPatch,
+  parseDecimal,
   parseInt10,
   toDraft,
   validate,
@@ -74,8 +76,24 @@ function formatChangeVal(
   return String(val);
 }
 
+function formatUsd(value: number, language: string | undefined): string {
+  const lang = language ?? "en";
+  const locale = lang.startsWith("ar")
+    ? "ar-u-nu-latn"
+    : lang.startsWith("de")
+      ? "de-DE"
+      : lang.startsWith("zh")
+        ? "zh-CN"
+        : "en-US";
+  const safe = Number.isFinite(value) ? value : 0;
+  return `$${safe.toLocaleString(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  })}`;
+}
+
 export default function PoliciesPage() {
-  const { t } = useTranslation(["policies", "common"]);
+  const { t, i18n } = useTranslation(["policies", "common"]);
   const toast = useToast();
   const role = useAuthStore(selectUserRole);
   const canEdit = role !== null && ["OWNER", "ADMIN", "ANALYST"].includes(role);
@@ -189,10 +207,16 @@ export default function PoliciesPage() {
     if (!draft || !policy) return false;
     if ((BOOL_KEYS as string[]).includes(key))
       return draft[key as BoolKey] !== policy[key as BoolKey];
-    return (
-      draft[key as NumKey].trim() !==
-      (policy[key as NumKey] === null ? "" : String(policy[key as NumKey]))
-    );
+    const numKey = key as NumKey;
+    const meta = NUM_META[numKey];
+    const saved = policy[numKey] as number | null;
+    const raw = draft[numKey].trim();
+    if (meta.maxDecimals !== undefined) {
+      if (saved === null) return raw !== "";
+      const parsed = parseDecimal(raw);
+      return parsed === undefined || parsed !== saved;
+    }
+    return raw !== (saved === null ? "" : String(saved));
   };
 
   const applyMutationResult = (res: {
@@ -336,7 +360,7 @@ export default function PoliciesPage() {
       >
         <div className="relative">
           <TextInput
-            inputMode="numeric"
+            inputMode={meta.maxDecimals !== undefined ? "decimal" : "numeric"}
             value={draft[key]}
             disabled={!canEdit || saving}
             invalid={Boolean(errors[key])}
@@ -592,6 +616,41 @@ export default function PoliciesPage() {
               {num("permanentBanScore")}
             </Section>
           </div>
+
+          {/* ============ Additional AI Budget ============ */}
+          <Section
+            icon={Coins}
+            title={t("sections.aiBudget.title")}
+            description={t("sections.aiBudget.desc")}
+            delay={270}
+            action={resetBtn(["aiAdditionalMonthlyBudgetUsd"])}
+          >
+            <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+              <div className="rounded-xl border border-cyan-400/20 bg-cyan-500/5 px-4 py-3.5">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">
+                  {t("sections.aiBudget.currentLabel")}
+                </p>
+                <p
+                  className="mt-1.5 font-display text-3xl font-normal leading-none tracking-[-0.02em] text-white tabular-nums"
+                  data-testid="additional-ai-budget-current"
+                >
+                  {formatUsd(
+                    policy.aiAdditionalMonthlyBudgetUsd,
+                    i18n.resolvedLanguage ?? i18n.language,
+                  )}
+                </p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                  {policy.aiAdditionalMonthlyBudgetUsd > 0
+                    ? t("sections.aiBudget.currentActive")
+                    : t("sections.aiBudget.currentZero")}
+                </p>
+              </div>
+              {num("aiAdditionalMonthlyBudgetUsd")}
+            </div>
+            <p className="rounded-xl border border-cyan-400/15 bg-cyan-500/5 px-4 py-3 text-xs leading-relaxed text-slate-400">
+              {t("sections.aiBudget.note")}
+            </p>
+          </Section>
 
           {/* ============ Server capacity ============ */}
           <Section

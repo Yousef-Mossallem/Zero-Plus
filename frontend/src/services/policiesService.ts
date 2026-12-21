@@ -36,6 +36,8 @@ export interface PolicyValues {
   permanentBanScore: number;
   // AI
   enableAiAnomaly: boolean;
+  // Additional monthly AI budget in USD (added on top of the default allowance)
+  aiAdditionalMonthlyBudgetUsd: number;
   // Behavior Tracking Settings
   enableBehaviorTracking: boolean;
   behaviorRetentionDays: number;
