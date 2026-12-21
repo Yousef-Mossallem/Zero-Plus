@@ -3,23 +3,34 @@
 // Previous Runs: Date • Pattern • Duration • Total Sent • Blocked % • Status • View
 // ==================================================================
 
-import { Eye, History } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+import { Eye, History } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
-import { Badge, Button, EmptyState, ErrorState, Skeleton } from '../../components/ui/kit'
-import type { SimulationRun } from '../../services/simulationsService'
-import { cn, formatDateTime, formatNumber, formatPercent } from '../../utils/format'
-import { blockedPercent, formatDuration, STATUS_TONE } from './shared'
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+} from "../../components/ui/kit";
+import type { SimulationRun } from "../../services/simulationsService";
+import {
+  cn,
+  formatDateTime,
+  formatNumber,
+  formatPercent,
+} from "../../utils/format";
+import { blockedPercent, formatDuration, STATUS_TONE } from "./shared";
 
 const COLUMN_KEYS = [
-  'columns.date',
-  'columns.pattern',
-  'columns.duration',
-  'columns.totalSent',
-  'columns.blockedShare',
-  'columns.status',
-  '',
-] as const
+  "columns.date",
+  "columns.pattern",
+  "columns.duration",
+  "columns.totalSent",
+  "columns.blockedShare",
+  "columns.status",
+  "",
+] as const;
 
 export default function RunsHistory({
   items,
@@ -31,16 +42,17 @@ export default function RunsHistory({
   onRetry,
   onView,
 }: {
-  items: SimulationRun[]
-  loading: boolean
-  error: string | null
-  selectedId: string | null
-  lockedRunId: string | null
-  onRetry: () => void
-  onView: (run: SimulationRun) => void
+  items: SimulationRun[];
+  loading: boolean;
+  error: string | null;
+  selectedId: string | null;
+  lockedRunId: string | null;
+  onRetry: () => void;
+  onView: (run: SimulationRun) => void;
 }) {
-  const { t } = useTranslation('simulation')
-  if (error && items.length === 0) return <ErrorState message={error} onRetry={onRetry} />
+  const { t } = useTranslation("simulation");
+  if (error && items.length === 0)
+    return <ErrorState message={error} onRetry={onRetry} />;
 
   return (
     <div className="overflow-x-auto">
@@ -52,7 +64,7 @@ export default function RunsHistory({
                 key={`${colKey}-${i}`}
                 className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
               >
-                {colKey ? t(colKey) : ''}
+                {colKey ? t(colKey) : ""}
               </th>
             ))}
           </tr>
@@ -72,27 +84,35 @@ export default function RunsHistory({
             ))}
 
           {items.map((run) => {
-            const blocked = blockedPercent(run.totals)
-            const disabled = lockedRunId !== null && lockedRunId !== run.id
-            const patternKey = (run.pattern || '').toLowerCase()
+            const blocked = blockedPercent(run.totals);
+            const disabled = lockedRunId !== null && lockedRunId !== run.id;
+            const patternKey = (run.pattern || "").toLowerCase();
             return (
               <tr
                 key={run.id}
                 className={cn(
-                  'border-b border-white/4 hover:bg-white/3',
-                  selectedId === run.id && 'bg-cyan-500/5',
-                  loading && 'opacity-60',
+                  "border-b border-white/4 hover:bg-white/3",
+                  selectedId === run.id && "bg-cyan-500/5",
+                  loading && "opacity-60",
                 )}
               >
-                <td className="whitespace-nowrap px-5 py-3.5 text-sm text-slate-200">{formatDateTime(run.startedAt)}</td>
+                <td className="whitespace-nowrap px-5 py-3.5 text-sm text-slate-200">
+                  {formatDateTime(run.startedAt)}
+                </td>
                 <td className="px-5 py-3.5 font-mono text-sm text-slate-300">
-                  {t(`patterns.${patternKey}.label`, { defaultValue: run.pattern || '—' })}
+                  {t(`patterns.${patternKey}.label`, {
+                    defaultValue: run.pattern || "—",
+                  })}
                 </td>
                 <td className="whitespace-nowrap px-5 py-3.5 text-sm tabular-nums text-slate-300">
                   {formatDuration(run.durationSec)}
                 </td>
-                <td className="px-5 py-3.5 text-sm tabular-nums text-white">{formatNumber(run.totals.sent)}</td>
-                <td className="px-5 py-3.5 text-sm tabular-nums text-slate-300">{formatPercent(blocked)}</td>
+                <td className="px-5 py-3.5 text-sm tabular-nums text-white">
+                  {formatNumber(run.totals.sent)}
+                </td>
+                <td className="px-5 py-3.5 text-sm tabular-nums text-slate-300">
+                  {formatPercent(blocked)}
+                </td>
                 <td className="px-5 py-3.5">
                   <Badge tone={STATUS_TONE[run.status]} dot>
                     {t(`status.${run.status}`, { defaultValue: run.status })}
@@ -103,14 +123,18 @@ export default function RunsHistory({
                     size="sm"
                     icon={Eye}
                     disabled={disabled}
-                    title={disabled ? t('columns.lockedRunHint') : t('columns.viewRun')}
+                    title={
+                      disabled
+                        ? t("columns.lockedRunHint")
+                        : t("columns.viewRun")
+                    }
                     onClick={() => onView(run)}
                   >
-                    {t('columns.view')}
+                    {t("columns.view")}
                   </Button>
                 </td>
               </tr>
-            )
+            );
           })}
         </tbody>
       </table>
@@ -118,10 +142,10 @@ export default function RunsHistory({
       {!loading && items.length === 0 && (
         <EmptyState
           icon={History}
-          title={t('page.history.empty')}
+          title={t("page.history.empty")}
           description=""
         />
       )}
     </div>
-  )
+  );
 }

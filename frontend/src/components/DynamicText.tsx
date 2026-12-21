@@ -10,29 +10,29 @@
 // - Fail-open: لو حصل خطأ بيرجع النص الأصلي
 // ==================================================================
 
-import type { ElementType } from 'react'
-import { useAutoTranslate } from '../hooks/useAutoTranslate'
+import type { ElementType } from "react";
+import { useAutoTranslate } from "../hooks/useAutoTranslate";
 
 interface DynamicTextProps {
-  text: string | null | undefined
-  className?: string
-  as?: ElementType
+  text: string | null | undefined;
+  className?: string;
+  as?: ElementType;
 }
 
 export function DynamicText({
   text,
   className,
-  as: Component = 'span',
+  as: Component = "span",
 }: DynamicTextProps) {
-  const translated = useAutoTranslate(text)
+  const translated = useAutoTranslate(text);
 
-  if (!text) return null
+  if (!text) return null;
 
   return (
     <Component dir="auto" className={className}>
       {translated}
     </Component>
-  )
+  );
 }
 
-export default DynamicText
+export default DynamicText;

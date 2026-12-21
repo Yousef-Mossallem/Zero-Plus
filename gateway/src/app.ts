@@ -202,9 +202,19 @@ import {
   logFromGatewayContext,
   type AiMergeInfo,
 } from "./logging/event-logger";
+import {
+  isBenchmarkModeEnabled,
+  createBenchmarkTracker,
+  benchmarkNow,
+  markBenchmarkStage,
+  emitBenchmarkDecision,
+  getBenchmarkRecords,
+  clearBenchmarkRecords,
+  type RequestBenchmarkTracker,
+} from "./logging/decision-benchmark";
 import { forwardToOrigin } from "./proxy/forwardToOrigin";
 import {
-  applyBehaviorTrackingStrip,
+  hasBehaviorTrackingCookie,
   buildBehaviorCookieDeletion,
   type StrippableHeaders,
 } from "./behavior/strip";
@@ -224,6 +234,10 @@ import {
   type RequestIdentity,
 } from "./detection/identity";
 import { isRegisteredBehaviorRoute } from "./behavior/script.route";
+import {
+  buildTimelineSafeHeaders,
+  buildTimelineSafePath,
+} from "./behavior/timeline";
 import { BEHAVIOR_PIPELINE_BUDGET_MS } from "./behavior/pipeline";
 import type { ResolvedBehaviorSettings } from "./behavior/settings";
 import type { BanScope } from "./detection/ban.manager";
@@ -233,6 +247,7 @@ import type { BanScope } from "./detection/ban.manager";
  * Recorded before stripping so the deletion instruction can be issued later.
  */
 const behaviorTrackingCookiePresence = new WeakMap<FastifyRequest, boolean>();
+const behaviorRawCookieHeader = new WeakMap<FastifyRequest, string | null>();
 
 // ======================================================
 // Origin Probe
@@ -349,7 +364,10 @@ const AI_BLOCK_ESCALATE_CONFIDENCE = 0.85;
 
 // ----- Pipeline -----
 const LIGHT_LANE_ENABLED = envBool("GATEWAY_LIGHT_LANE", true);
-const LIGHT_LOG_RATE = Math.min(1, Math.max(0, envNumber("GATEWAY_LIGHT_LOG_RATE", 1)));
+const LIGHT_LOG_RATE = Math.min(
+  1,
+  Math.max(0, envNumber("GATEWAY_LIGHT_LOG_RATE", 1)),
+);
 const SHADOW_MONITOR_ENABLED = envBool("GATEWAY_SHADOW_MONITOR", true);
 const REP_CONCURRENCY = Math.max(1, envNumber("GATEWAY_REP_CONCURRENCY", 128));
 const IPREP_CONCURRENCY = Math.max(
@@ -639,7 +657,8 @@ class LoadTracker {
 
     let total = 0;
     for (let k = 0; k < LOAD_WINDOW_SEC; k++) {
-      if ((s.secs[k] ?? 0) > nowSec - LOAD_WINDOW_SEC) total += s.counts[k] ?? 0;
+      if ((s.secs[k] ?? 0) > nowSec - LOAD_WINDOW_SEC)
+        total += s.counts[k] ?? 0;
     }
     const rps = Math.round((total / LOAD_WINDOW_SEC) * 10) / 10;
     const loadPercent =
@@ -729,6 +748,8 @@ export interface GatewayRuntimeContext extends RequestContext {
   degraded: string[];
   /** تحليل shadow لسيرفر MONITOR_ONLY */
   shadow: boolean;
+  /** Decision-latency benchmark tracker (null when GATEWAY_BENCHMARK_MODE is off) */
+  benchmark: RequestBenchmarkTracker | null;
 }
 
 declare module "fastify" {
@@ -837,8 +858,7 @@ function stripSimulationHeaders(request: FastifyRequest): number {
     request.headers as Record<string, unknown>,
   ];
   const rawHeaders = request.raw?.headers as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   if (rawHeaders && rawHeaders !== (request.headers as unknown)) {
     targets.push(rawHeaders);
   }
@@ -871,10 +891,7 @@ async function applySimulation(
   let authError: string | null = null;
   try {
     auth = await authenticateSimulation({
-      headers: request.headers as Record<
-        string,
-        string | string[] | undefined
-      >,
+      headers: request.headers as Record<string, string | string[] | undefined>,
       expectedOrganizationId: ctx.signals.orgId,
       expectedServerId: ctx.server?.id ?? "",
       expectedDomain: ctx.server?.domain ?? ctx.signals.host,
@@ -1511,7 +1528,8 @@ function toCollectorContext(
       ? { load: ctx.load.loadPercent, hint: ctx.load.hint }
       : null,
     previousAi: ctx.aiState.previous,
-    futureActionApplied: ctx.futureActionApplied ?? ctx.aiState.future?.action ?? null,
+    futureActionApplied:
+      ctx.futureActionApplied ?? ctx.aiState.future?.action ?? null,
     behaviorEnabled: ctx.behaviorEnabled,
     behaviorSampleIncluded: ctx.behaviorSampleIncluded,
     behaviorPathExcluded: ctx.behaviorPathExcluded,
@@ -1541,10 +1559,15 @@ async function ensureBehaviorAnalysis(
 
   // مفتاح الإيقاف العام يوقف الموديول كله — بدون لمس WAF/IP/الهوية/الحظر
   if (!config.tracking.operational) return;
-  if (!ctx.server?.id || !ctx.signals.orgId || ctx.signals.orgId === "unknown") {
+  if (
+    !ctx.server?.id ||
+    !ctx.signals.orgId ||
+    ctx.signals.orgId === "unknown"
+  ) {
     return;
   }
 
+  const tBeh = benchmarkNow();
   try {
     const resolved = resolveBehaviorSettings(
       (backendPolicy ?? null) as unknown as Record<string, unknown> | null,
@@ -1560,25 +1583,46 @@ async function ensureBehaviorAnalysis(
     const rate = resolved.settings.behaviorSampleRate;
     ctx.behaviorSampleIncluded =
       rate >= 100 ||
-      (rate > 0 &&
-        (parseInt(sessionIdFor(ctx).slice(0, 8), 16) % 100) < rate);
+      (rate > 0 && parseInt(sessionIdFor(ctx).slice(0, 8), 16) % 100 < rate);
 
-    if (!ctx.behaviorEnabled || ctx.behaviorPathExcluded || !ctx.behaviorSampleIncluded) {
+    if (
+      !ctx.behaviorEnabled ||
+      ctx.behaviorPathExcluded ||
+      !ctx.behaviorSampleIncluded
+    ) {
+      if (ctx.benchmark) {
+        ctx.benchmark.behaviorEnabled = ctx.behaviorEnabled;
+        ctx.benchmark.behaviorOutcome = !ctx.behaviorEnabled
+          ? "disabled"
+          : ctx.behaviorPathExcluded
+            ? "path_excluded"
+            : "not_sampled";
+      }
       return;
     }
 
-    const cookieHeader = (request.headers.cookie as string | undefined) ?? null;
+    const cookieHeader =
+      behaviorRawCookieHeader.get(request) ??
+      (request.headers.cookie as string | undefined) ??
+      null;
     const decision = (ctx.finalDecision ?? "ALLOW") as
-      | "ALLOW"
-      | "CHALLENGE"
-      | "RATE_LIMIT"
-      | "BLOCK";
+      "ALLOW" | "CHALLENGE" | "RATE_LIMIT" | "BLOCK";
 
     const outcome = await withTimeout(
       runBehaviorPipeline({
         serverId: ctx.server.id,
         orgId: ctx.signals.orgId,
         cookieHeader,
+        // Allowlisted, non-secret headers only (accept, sec-fetch-dest).
+        // authorization / cookie / set-cookie / proxy-auth / API-key and
+        // access-token headers can never reach the pipeline from here.
+        requestHeaders: buildTimelineSafeHeaders(request.headers),
+        // Actual incoming method and path, so the timeline records real page
+        // navigations on the proxied visitor path. The query string is dropped
+        // because page-navigation detection is a path decision and query
+        // strings routinely carry tokens.
+        requestMethod: request.method,
+        requestPath: buildTimelineSafePath(request.url),
         trustedIp: ctx.signals.ip,
         userAgent: ctx.signals.userAgent,
         decision,
@@ -1589,9 +1633,19 @@ async function ensureBehaviorAnalysis(
     );
 
     ctx.behaviorPipelineResult = outcome;
+    if (ctx.benchmark) {
+      ctx.benchmark.behaviorEnabled = true;
+      ctx.benchmark.behaviorOutcome = outcome?.outcome ?? "null";
+      markBenchmarkStage(ctx.benchmark, "behaviorMs", tBeh);
+    }
   } catch {
     // fail-open: فشل الـ behavior لا يكسر الطلب ولا يُسقط Gateway
     ctx.behaviorPipelineResult = null;
+    if (ctx.benchmark) {
+      ctx.benchmark.behaviorEnabled = ctx.behaviorEnabled;
+      ctx.benchmark.behaviorOutcome = "error";
+      markBenchmarkStage(ctx.benchmark, "behaviorMs", tBeh);
+    }
   }
 }
 
@@ -1725,6 +1779,18 @@ function emitEvent(
   if (ctx.signals.orgId === "unknown") return;
 
   ctx.finalDecision = decision;
+  if (ctx.benchmark) {
+    emitBenchmarkDecision(ctx.benchmark, {
+      decision,
+      lane: ctx.lane,
+      behaviorEnabled: ctx.behaviorEnabled,
+      behaviorOutcome: ctx.behaviorPipelineResult?.outcome ?? ctx.benchmark.behaviorOutcome,
+      challengeIssued:
+        decision === "CHALLENGE" ||
+        ctx.jsChallenge?.responseSent === true ||
+        ctx.advancedChallenge?.responseSent === true,
+    });
+  }
 
   // Light Lane: ممكن نخفف تسجيل ALLOW العادي (افتراضيًا بنسجّل الكل)
   if (
@@ -1744,7 +1810,9 @@ function emitEvent(
   // طلبات ردود التحدي: مفيش AI Phase 1 عليها → نسجّل آخر سياق AI للزائر
   const prev = !ctx.ai ? ctx.aiState.previous : null;
   const intake = ctx.intake;
-  const aiSensitive = ctx.ai?.ok ? isSensitiveLevel(ctx.ai.pathSensitivity) : false;
+  const aiSensitive = ctx.ai?.ok
+    ? isSensitiveLevel(ctx.ai.pathSensitivity)
+    : false;
   const intakeSensitive = intake ? intake.priorityRank <= 1 : false;
 
   logFromGatewayContext({
@@ -1866,6 +1934,10 @@ async function runAiPhase1(p: {
 
   stats.ai.called++;
   const t0 = Date.now();
+  const tAiPerf = benchmarkNow();
+  if (ctx.benchmark) {
+    ctx.benchmark.aiInvoked = true;
+  }
   const parts = aiKeyParts(ctx);
 
   const aiPromise = gated(
@@ -1878,10 +1950,15 @@ async function runAiPhase1(p: {
 
   const raced = await raceBudget(aiPromise, plan.aiBudgetMs);
   ctx.timings.ai = Date.now() - t0;
+  markBenchmarkStage(ctx.benchmark, "aiMs", tAiPerf);
 
   if (!raced.done) {
     stats.ai.timeout++;
     ctx.degraded.push("ai_timeout");
+    if (ctx.benchmark) {
+      ctx.benchmark.aiStatus = "timeout";
+      ctx.benchmark.aiSkippedReason = "ai_timeout";
+    }
     // الرد المتأخر مش هيتطبّق على الطلب ده، بس بنخزّنه للطلب الجاي
     void aiPromise.then((late) => {
       if (late?.ok) {
@@ -1899,15 +1976,26 @@ async function runAiPhase1(p: {
   const res = raced.value;
   if (!res) {
     stats.ai.shed++;
+    if (ctx.benchmark) {
+      ctx.benchmark.aiStatus = "shed";
+      ctx.benchmark.aiSkippedReason = "ai_shed";
+    }
     return { result: null, skipped: "ai_shed" };
   }
   if (!res.ok) {
     stats.ai.failed++;
     ctx.degraded.push(`ai_fail:${res.failReason ?? "unknown"}`);
+    if (ctx.benchmark) {
+      ctx.benchmark.aiStatus = "failed";
+      ctx.benchmark.errorCode = res.failReason ?? "ai_failed";
+    }
     return { result: res, skipped: null };
   }
 
   stats.ai.ok++;
+  if (ctx.benchmark) {
+    ctx.benchmark.aiStatus = "ok";
+  }
   void persistAiState({ parts, ai: res, source: "pre", allowClear: true });
   return { result: res, skipped: null };
 }
@@ -2080,6 +2168,7 @@ async function assessRequest(p: AssessParams): Promise<Assessment> {
       )
     : Promise.resolve(null);
 
+  const tRepPerf = benchmarkNow();
   const ipRepStage = ipRepP.then((v) => {
     ctx.ipReputation = v;
     ctx.timings.ipRep = Date.now() - t0;
@@ -2122,9 +2211,7 @@ async function assessRequest(p: AssessParams): Promise<Assessment> {
             plan,
           }),
         )
-        .catch(
-          (): AiOutcome => ({ result: null, skipped: "ai_error" }),
-        )
+        .catch((): AiOutcome => ({ result: null, skipped: "ai_error" }))
     : Promise.resolve({
         result: null,
         skipped: plan.aiSkipReason ?? "ai_skipped",
@@ -2185,6 +2272,12 @@ async function assessRequest(p: AssessParams): Promise<Assessment> {
   else if (aiOut.skipped && aiOut.skipped !== "ai_disabled") stats.ai.skipped++;
 
   // 5) Risk النهائي من نفس الـ collector (AI + سجل الباك + IP + rate + fingerprint)
+  markBenchmarkStage(ctx.benchmark, "reputationMs", tRepPerf);
+  if (ctx.benchmark && !plan.useAi) {
+    ctx.benchmark.aiStatus = "skipped";
+    ctx.benchmark.aiSkippedReason = plan.aiSkipReason ?? "ai_skipped";
+  }
+  const tRiskPerf = benchmarkNow();
   const aiScore = aiOut.result?.ok ? aiOut.result.anomalyScore : null;
   const riskSignals = collectRiskSignals(
     toCollectorContext(ctx, request, {
@@ -2198,7 +2291,9 @@ async function assessRequest(p: AssessParams): Promise<Assessment> {
   }
   const risk = calculateRisk(riskSignals);
   ctx.riskResult = risk as unknown as RequestContext["riskResult"];
+  markBenchmarkStage(ctx.benchmark, "riskCollectionMs", tRiskPerf);
 
+  const tPolicyPerf = benchmarkNow();
   const routeDecision = routeSuspicion({
     riskScore: risk.score,
     isBlacklisted: p.banned,
@@ -2236,6 +2331,7 @@ async function assessRequest(p: AssessParams): Promise<Assessment> {
     ctx.futureActionApplied = futureApplied;
     stats.futureApplied++;
   }
+  markBenchmarkStage(ctx.benchmark, "policyMs", tPolicyPerf);
   ctx.timings.assess = Date.now() - t0;
 
   return {
@@ -2494,19 +2590,21 @@ function gatewayStatsSnapshot() {
 // ======================================================
 
 export async function buildApp(): Promise<FastifyInstance> {
+  const benchmarkMode = isBenchmarkModeEnabled();
   const app = Fastify({
     logger: {
-      level: config.logging.level,
-      transport: config.server.isDev
-        ? {
-            target: "pino-pretty",
-            options: {
-              colorize: true,
-              translateTime: "HH:MM:ss",
-              ignore: "pid,hostname",
-            },
-          }
-        : undefined,
+      level: benchmarkMode ? "error" : config.logging.level,
+      transport:
+        config.server.isDev && !benchmarkMode
+          ? {
+              target: "pino-pretty",
+              options: {
+                colorize: true,
+                translateTime: "HH:MM:ss",
+                ignore: "pid,hostname",
+              },
+            }
+          : undefined,
     },
     bodyLimit: 1024 * 1024 * 2,
     trustProxy: true,
@@ -2544,19 +2642,25 @@ export async function buildApp(): Promise<FastifyInstance> {
     });
   });
 
-  // —— Step 42: behavior tracking strip.
-  // Runs for every request, regardless of whether tracking is enabled, so the
-  // origin never observes behavior tracking material.
+  // —— Step 42: record behavior tracking cookie presence WITHOUT mutating
+  // request.headers in place. Stripping happens at the upstream boundary
+  // (forwardToOrigin.ts) so the origin still never observes tracking material,
+  // while ensureBehaviorAnalysis and post-decision hooks can read __zp_tid.
   app.addHook("onRequest", async (request) => {
     try {
-      const result = applyBehaviorTrackingStrip(
-        request as unknown as {
-          headers: StrippableHeaders;
-          raw?: { headers?: StrippableHeaders } | null;
-        },
+      const headers = request.headers as StrippableHeaders;
+      behaviorRawCookieHeader.set(
+        request,
+        typeof request.headers.cookie === "string"
+          ? request.headers.cookie
+          : null,
       );
-      behaviorTrackingCookiePresence.set(request, result.hadTrackingCookie);
+      behaviorTrackingCookiePresence.set(
+        request,
+        hasBehaviorTrackingCookie(headers),
+      );
     } catch {
+      behaviorRawCookieHeader.set(request, null);
       behaviorTrackingCookiePresence.set(request, false);
     }
   });
@@ -2570,8 +2674,12 @@ export async function buildApp(): Promise<FastifyInstance> {
 
       const existingSetCookie = reply.getHeader("set-cookie");
       if (Array.isArray(existingSetCookie)) {
-        for (const v of existingSetCookie) if (typeof v === "string") setCookies.push(v);
-      } else if (typeof existingSetCookie === "string" && existingSetCookie !== "") {
+        for (const v of existingSetCookie)
+          if (typeof v === "string") setCookies.push(v);
+      } else if (
+        typeof existingSetCookie === "string" &&
+        existingSetCookie !== ""
+      ) {
         setCookies.push(existingSetCookie);
       } else if (typeof existingSetCookie === "number") {
         setCookies.push(String(existingSetCookie));
@@ -2580,12 +2688,17 @@ export async function buildApp(): Promise<FastifyInstance> {
       // ---- سلوك التتبع: امسح الكوكي لما يكون التتبع متوقفًا ----
       if (behaviorTrackingCookiePresence.get(request) === true) {
         const policyTracking = resolveBehaviorSettings(
-          (ctx?.resolved?.policy ?? null) as unknown as Record<string, unknown> | null,
+          (ctx?.resolved?.policy ?? null) as unknown as Record<
+            string,
+            unknown
+          > | null,
         ).enabled;
         // مفتاح الإيقاف العام + إعداد السياسة — الاتنين لازم يسمحوا
         if (!config.tracking.operational || !policyTracking) {
           setCookies.push(
-            buildBehaviorCookieDeletion({ secure: request.protocol === "https" }),
+            buildBehaviorCookieDeletion({
+              secure: request.protocol === "https",
+            }),
           );
         }
       }
@@ -2674,13 +2787,24 @@ export async function buildApp(): Promise<FastifyInstance> {
       host,
     };
 
+    const benchmark = createBenchmarkTracker({
+      requestId: request.id,
+      method: request.method,
+      path: pathname,
+      headers: request.headers as Record<string, string | string[] | undefined>,
+    });
+
+    const tFpPerf = benchmarkNow();
     const fp = authenticateFromFastifyRequest(request);
     signals = applyFingerprintsToSignals(signals, fp);
+    markBenchmarkStage(benchmark, "fingerprintMs", tFpPerf);
 
     // Layer 1 + Layer 2 — هوية first-party من الكوكي فقط (لا هيدر من العميل)
+    const tIdPerf = benchmarkNow();
     const identity = resolveRequestIdentity(
       request.headers.cookie as string | undefined,
     );
+    markBenchmarkStage(benchmark, "identityMs", tIdPerf);
 
     const clearanceCookie = request.cookies[config.clearance.cookieName];
     if (clearanceCookie) {
@@ -2746,6 +2870,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       timings: {},
       degraded: [],
       shadow: false,
+      benchmark,
     };
   });
 
@@ -2771,17 +2896,22 @@ export async function buildApp(): Promise<FastifyInstance> {
         ctx.behaviorResolvedSettings?.enabled
       ) {
         const behaviorSettings = ctx.behaviorResolvedSettings;
-        const cookieHeader = (request.headers.cookie as string | undefined) ?? null;
+        const cookieHeader =
+          behaviorRawCookieHeader.get(request) ??
+          (request.headers.cookie as string | undefined) ??
+          null;
         const finalDecision = (ctx.finalDecision ?? "ALLOW") as
-          | "ALLOW"
-          | "CHALLENGE"
-          | "RATE_LIMIT"
-          | "BLOCK";
+          "ALLOW" | "CHALLENGE" | "RATE_LIMIT" | "BLOCK";
 
         const pipelineInput = {
           serverId: ctx.server.id,
           orgId: ctx.signals.orgId,
           cookieHeader,
+          // Same allowlisted header/path representation the pipeline itself
+          // received, so the post-decision operations see an equivalent input.
+          requestHeaders: buildTimelineSafeHeaders(request.headers),
+          requestMethod: request.method,
+          requestPath: buildTimelineSafePath(request.url),
           trustedIp: ctx.signals.ip,
           userAgent: ctx.signals.userAgent,
           decision: finalDecision,
@@ -2797,7 +2927,9 @@ export async function buildApp(): Promise<FastifyInstance> {
                 pipelineInput,
                 pipelineOutcome,
               );
-            } catch { /* fail-open */ }
+            } catch {
+              /* fail-open */
+            }
           }
 
           // Post-decision: analytics submission (only for ALLOW decisions)
@@ -2805,7 +2937,7 @@ export async function buildApp(): Promise<FastifyInstance> {
             // Extract behavior score from the pipeline's own signal calculation.
             // Never substitute AI anomaly score when behavior score is unavailable.
             const behaviorScore =
-              pipelineOutcome.outcome === 'valid' &&
+              pipelineOutcome.outcome === "valid" &&
               pipelineOutcome.signals?.score != null &&
               Number.isFinite(pipelineOutcome.signals.score)
                 ? pipelineOutcome.signals.score
@@ -2824,12 +2956,18 @@ export async function buildApp(): Promise<FastifyInstance> {
               },
               pipelineOutcome,
             );
-          } catch { /* fail-open */ }
-        })().catch(() => { /* fail-open */ });
+          } catch {
+            /* fail-open */
+          }
+        })().catch(() => {
+          /* fail-open */
+        });
       }
-    } catch { /* fail-open: behavior must never break the response */ }
+    } catch {
+      /* fail-open: behavior must never break the response */
+    }
 
-    if (config.logging.logAllRequests) {
+    if (config.logging.logAllRequests && !benchmarkMode) {
       request.log.info({
         requestId: ctx.id,
         host: ctx.signals.host,
@@ -2884,7 +3022,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.get("/health", async (_req, reply) => {
     try {
-      const { getBehaviorStatus } = await import('./server');
+      const { getBehaviorStatus } = await import("./server");
       await getRedis().ping();
       return {
         status: "ok",
@@ -3087,6 +3225,26 @@ export async function buildApp(): Promise<FastifyInstance> {
           gateway: gatewayStatsSnapshot(),
         },
       }));
+
+      internal.get("/benchmark/records", async (request) => {
+        const q = request.query as { scenario?: string; limit?: string };
+        const limit = q.limit ? Number(q.limit) : undefined;
+        const records = getBenchmarkRecords({
+          scenario: q.scenario,
+          limit: Number.isFinite(limit) ? limit : undefined,
+        });
+        return {
+          success: true,
+          enabled: isBenchmarkModeEnabled(),
+          count: records.length,
+          data: records,
+        };
+      });
+
+      internal.post("/benchmark/reset", async () => {
+        const cleared = clearBenchmarkRecords();
+        return { success: true, cleared };
+      });
     },
     { prefix: "/internal" },
   );
@@ -3119,6 +3277,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
     // 1) Backend resolve (كاش + dedupe + stale-if-error)
     const tResolve = Date.now();
+    const tResolvePerf = benchmarkNow();
     try {
       const { data: resolved, stale } = await resolvePolicyCached(host);
       ctx.resolved = resolved;
@@ -3130,7 +3289,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         id: resolved.server.id,
         domain: resolved.server.domain,
         organizationId: resolved.organizationId,
-        trackingId: resolved.server.trackingId ?? '',
+        trackingId: resolved.server.trackingId ?? "",
         originIp: resolved.server.originIp,
         originPort: resolved.server.originPort,
         sslEnabled: true,
@@ -3192,6 +3351,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       });
     }
     ctx.timings.resolve = Date.now() - tResolve;
+    markBenchmarkStage(ctx.benchmark, "resolveMs", tResolvePerf);
 
     const orgId = ctx.signals.orgId;
     const aiParts = aiKeyParts(ctx);
@@ -3380,6 +3540,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     if (lightLane) stats.lightLane++;
 
     const tBan = Date.now();
+    const tBanPerf = benchmarkNow();
     const [ban, aiState] = await Promise.all([
       checkBan({
         organizationId: orgId,
@@ -3394,6 +3555,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     ]);
     ctx.aiState = aiState;
     ctx.timings.ban = Date.now() - tBan;
+    markBenchmarkStage(ctx.benchmark, "banMs", tBanPerf);
 
     if (ban.banned && !monitorOnly) {
       emitEvent(ctx, "BLOCK", { referer });
@@ -3431,6 +3593,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         if (cleared.valid) {
           ctx.clearanceValid = true;
           stats.clearedFastPath++;
+          await ensureBehaviorAnalysis(ctx, request, backendPolicy);
           emitEvent(ctx, monitorOnly ? "MONITOR" : "ALLOW", { referer });
           await forwardToOrigin(request, reply, ctx);
           return reply;
@@ -3468,6 +3631,9 @@ export async function buildApp(): Promise<FastifyInstance> {
 
     const runSilentJs = async () => {
       if (!jsEnabled) {
+        // الطلب ده هيوصل للـ origin، فكوكي التتبع اللي عليه لازم يتعالج
+        // قبل ما الـ tracker يمسحه في التهيئة الجاية.
+        await ensureBehaviorAnalysis(ctx, request, backendPolicy);
         emitEvent(ctx, "ALLOW", { referer });
         await forwardToOrigin(request, reply, ctx);
         return reply;
@@ -3477,22 +3643,31 @@ export async function buildApp(): Promise<FastifyInstance> {
       if (jsPassedStage) {
         grantAfterJsStage();
         clearAiFuture(aiParts);
+        await ensureBehaviorAnalysis(ctx, request, backendPolicy);
         emitEvent(ctx, "ALLOW", { referer });
         await forwardToOrigin(request, reply, ctx);
         return reply;
       }
 
+      const tChalPerf = benchmarkNow();
       const js = await handleJsChallenge(
         request,
         reply,
         challengeCtx(ctx, backendPolicy),
       );
+      markBenchmarkStage(ctx.benchmark, "challengeMs", tChalPerf);
       ctx.jsChallenge = js;
 
       if (js.responseSent) {
         // إصدار التحدي: مفيش حدث للباك (مفيش pending).
         // النتيجة النهائية بتتسجل لما التحدي يتحل / يفشل / ينتهي.
         ctx.finalDecision = "CHALLENGE";
+        emitBenchmarkDecision(ctx.benchmark, {
+          decision: "CHALLENGE",
+          lane: ctx.lane,
+          behaviorEnabled: ctx.behaviorEnabled,
+          challengeIssued: true,
+        });
         return reply;
       }
       if (js.phase === "disabled" || js.passed) {
@@ -3504,6 +3679,9 @@ export async function buildApp(): Promise<FastifyInstance> {
           deviceFingerprint: ctx.signals.deviceFingerprint,
           policy: backendPolicy,
         });
+        // مسار الـ clearance الصامت: الطلب بيوصل للـ origin، فالتتبع لازم يشتغل
+        // هنا كمان وإلا الدفعة اللي على الكوكي بتضيع.
+        await ensureBehaviorAnalysis(ctx, request, backendPolicy);
         emitEvent(ctx, "ALLOW", { referer });
         await forwardToOrigin(request, reply, ctx);
         return reply;
@@ -3526,6 +3704,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
     // 6) rate limit خفيف قبل challengeAll (حماية من الفيضان)
     const tRl = Date.now();
+    const tRlPerf = benchmarkNow();
     const rlEarly = await checkRateLimit({
       organizationId: orgId,
       ip: ctx.signals.ip,
@@ -3534,6 +3713,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     });
     ctx.rateLimit = rlEarly;
     ctx.timings.rate = Date.now() - tRl;
+    markBenchmarkStage(ctx.benchmark, "rateLimitMs", tRlPerf);
     applyRateLimitHeaders(reply, rlEarly);
 
     if (rlEarly.shouldBanOnHard && !monitorOnly) {
@@ -3570,6 +3750,14 @@ export async function buildApp(): Promise<FastifyInstance> {
     // 7) Light Lane: Ban + Rate اتعملوا → Forward فوري
     //    (مفيش تحدي JS على css/js/صور، ومفيش AI ولا IP-Rep)
     if (lightLane) {
+      // مسار سريع للأصول الثابتة. التتبع بيتخطّى هنا عادةً، لكن كوكي التتبع
+      // بيركب على أي طلب same-origin — بما فيه css/js/صور — والـ tracker
+      // بيمسحه في التهيئة الجاية. فالمعالجة هنا ضرورية لما الكوكي يكون موجود
+      // فعلاً، وإلا الدفعة بتضيع في صمت. الفحص نفسه رخيص (مفيش كوكي = مفيش
+      // فك ترميز ولا Redis).
+      if (behaviorTrackingCookiePresence.get(request) === true) {
+        await ensureBehaviorAnalysis(ctx, request, backendPolicy);
+      }
       emitEvent(ctx, monitorOnly ? "MONITOR" : "ALLOW", { referer });
       await forwardToOrigin(request, reply, ctx);
       return reply;

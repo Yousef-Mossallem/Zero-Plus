@@ -228,6 +228,39 @@ def behavior_dict_to_vector(
     return vector
 
 
+def normalize_behavior_vector(vector: List[float]) -> List[float]:
+    """
+    Normalize a raw behavior vector into the [0, 1] range expected by the
+    behavior anomaly model (HalfSpaceTrees).
+
+    ``behavior_dict_to_vector`` keeps the documented raw/clamped feature
+    meaning; this function is the single place where the model input range is
+    applied, so values are never normalized twice. Every feature bound in
+    ``FEATURE_BOUNDS`` has min >= 0 and max > min, so the transform is a
+    monotonic min-max scaling; the result is clamped to [0, 1].
+
+    Raises:
+        ValueError: if the vector has the wrong length or non-finite values.
+    """
+    if not validate_behavior_vector(vector):
+        raise ValueError("Invalid behavior vector for normalization")
+
+    normalized: List[float] = []
+    for feature_name, raw in zip(BEHAVIOR_FEATURE_ORDER, vector):
+        bounds = FEATURE_BOUNDS.get(feature_name)
+        if bounds is None:
+            min_val, max_val = 0.0, 1.0
+        else:
+            min_val, max_val, _neutral = bounds
+        span = max_val - min_val
+        if span <= 0:
+            scaled = 0.0
+        else:
+            scaled = (float(raw) - min_val) / span
+        normalized.append(max(0.0, min(1.0, scaled)))
+    return normalized
+
+
 def validate_behavior_vector(vector: List[float]) -> bool:
     """
     Validate that a behavior vector has the correct length and contains only finite values.
@@ -314,6 +347,7 @@ __all__ = [
     "BEHAVIOR_FEATURE_ORDER",
     "BEHAVIOR_VECTOR_LENGTH",
     "behavior_dict_to_vector",
+    "normalize_behavior_vector",
     "validate_behavior_vector",
     "get_feature_names",
     "get_schema_version",

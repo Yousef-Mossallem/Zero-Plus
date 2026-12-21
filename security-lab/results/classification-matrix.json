@@ -1,0 +1,480 @@
+{
+  "generatedAt": "2026-12-19T16:26:22.681Z",
+  "note": "AI behavior rollout_mode remained 'disabled' (no active behavior enforcement). Differences between Phase 1 and Phase 2 reflect online-learning anomaly model adaptation and Redis caching across consecutive runs.",
+  "phase1BehaviorDisabled": {
+    "legitimate": {
+      "total": 48,
+      "allow": 17,
+      "block": 0,
+      "challenge": 31,
+      "other": 0,
+      "acceptanceRatePct": 35.42,
+      "falsePositiveRateTotalPct": 64.58,
+      "falsePositiveBlockRatePct": 0,
+      "falsePositiveChallengeRatePct": 64.58
+    },
+    "suspicious": {
+      "total": 35,
+      "allow": 28,
+      "monitor": 0,
+      "rateLimit": 0,
+      "challenge": 7,
+      "block": 0,
+      "detectionRatePct": 20,
+      "falseNegativeAllowRatePct": 80,
+      "falseNegativeTotalRatePct": 80
+    },
+    "confusionMatrix": {
+      "tp": 7,
+      "fp": 31,
+      "tn": 17,
+      "fn": 28
+    }
+  },
+  "phase2BehaviorEnabled": {
+    "legitimate": {
+      "total": 48,
+      "allow": 47,
+      "block": 0,
+      "challenge": 1,
+      "other": 0,
+      "acceptanceRatePct": 97.92,
+      "falsePositiveRateTotalPct": 2.08,
+      "falsePositiveBlockRatePct": 0,
+      "falsePositiveChallengeRatePct": 2.08
+    },
+    "suspicious": {
+      "total": 35,
+      "allow": 11,
+      "monitor": 0,
+      "rateLimit": 0,
+      "challenge": 24,
+      "block": 0,
+      "detectionRatePct": 68.57,
+      "falseNegativeAllowRatePct": 31.43,
+      "falseNegativeTotalRatePct": 31.43
+    },
+    "confusionMatrix": {
+      "tp": 24,
+      "fp": 1,
+      "tn": 47,
+      "fn": 11
+    }
+  },
+  "perScenarioComparison": [
+    {
+      "id": "legit-home",
+      "group": "A-legitimate",
+      "expectedClass": "legitimate",
+      "phase1Decisions": {
+        "ALLOW": 2,
+        "BLOCK": 0,
+        "CHALLENGE": 3,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 215.718,
+      "phase2GwP50Ms": 194.696
+    },
+    {
+      "id": "legit-catalog",
+      "group": "A-legitimate",
+      "expectedClass": "legitimate",
+      "phase1Decisions": {
+        "ALLOW": 0,
+        "BLOCK": 0,
+        "CHALLENGE": 5,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 219.177,
+      "phase2GwP50Ms": 187.632
+    },
+    {
+      "id": "legit-search",
+      "group": "A-legitimate",
+      "expectedClass": "legitimate",
+      "phase1Decisions": {
+        "ALLOW": 0,
+        "BLOCK": 0,
+        "CHALLENGE": 5,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 313.63,
+      "phase2GwP50Ms": 189.474
+    },
+    {
+      "id": "legit-api-products",
+      "group": "A-legitimate",
+      "expectedClass": "legitimate",
+      "phase1Decisions": {
+        "ALLOW": 0,
+        "BLOCK": 0,
+        "CHALLENGE": 5,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 214.803,
+      "phase2GwP50Ms": 191.291
+    },
+    {
+      "id": "legit-static-css",
+      "group": "A-legitimate",
+      "expectedClass": "legitimate",
+      "phase1Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 4.783,
+      "phase2GwP50Ms": 14.738
+    },
+    {
+      "id": "legit-static-js",
+      "group": "A-legitimate",
+      "expectedClass": "legitimate",
+      "phase1Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 5.24,
+      "phase2GwP50Ms": 7.549
+    },
+    {
+      "id": "legit-login-page",
+      "group": "A-legitimate",
+      "expectedClass": "legitimate",
+      "phase1Decisions": {
+        "ALLOW": 0,
+        "BLOCK": 0,
+        "CHALLENGE": 5,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 4,
+        "BLOCK": 0,
+        "CHALLENGE": 1,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 213.462,
+      "phase2GwP50Ms": 201.64
+    },
+    {
+      "id": "legit-login-submit",
+      "group": "A-legitimate",
+      "expectedClass": "legitimate",
+      "phase1Decisions": {
+        "ALLOW": 0,
+        "BLOCK": 0,
+        "CHALLENGE": 5,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 414.254,
+      "phase2GwP50Ms": 197.617
+    },
+    {
+      "id": "legit-checkout",
+      "group": "A-legitimate",
+      "expectedClass": "legitimate",
+      "phase1Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 175.143,
+      "phase2GwP50Ms": 183.405
+    },
+    {
+      "id": "susp-sqli-query",
+      "group": "C-suspicious",
+      "expectedClass": "suspicious",
+      "phase1Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 0,
+        "BLOCK": 0,
+        "CHALLENGE": 5,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 169.392,
+      "phase2GwP50Ms": 324.98
+    },
+    {
+      "id": "susp-xss-query",
+      "group": "C-suspicious",
+      "expectedClass": "suspicious",
+      "phase1Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 0,
+        "BLOCK": 0,
+        "CHALLENGE": 5,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 166.49,
+      "phase2GwP50Ms": 319.344
+    },
+    {
+      "id": "susp-path-traversal",
+      "group": "C-suspicious",
+      "expectedClass": "suspicious",
+      "phase1Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 0,
+        "BLOCK": 0,
+        "CHALLENGE": 5,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 164.461,
+      "phase2GwP50Ms": 327.233
+    },
+    {
+      "id": "susp-scanner-ua",
+      "group": "C-suspicious",
+      "expectedClass": "suspicious",
+      "phase1Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 0,
+        "BLOCK": 0,
+        "CHALLENGE": 5,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 164.551,
+      "phase2GwP50Ms": 220.573
+    },
+    {
+      "id": "susp-unusual-path-wp",
+      "group": "C-suspicious",
+      "expectedClass": "suspicious",
+      "phase1Decisions": {
+        "ALLOW": 4,
+        "BLOCK": 0,
+        "CHALLENGE": 1,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 1,
+        "BLOCK": 0,
+        "CHALLENGE": 4,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 168.433,
+      "phase2GwP50Ms": 221.254
+    },
+    {
+      "id": "susp-unusual-path-admin",
+      "group": "C-suspicious",
+      "expectedClass": "suspicious",
+      "phase1Decisions": {
+        "ALLOW": 4,
+        "BLOCK": 0,
+        "CHALLENGE": 1,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 179.467,
+      "phase2GwP50Ms": 174.831
+    },
+    {
+      "id": "susp-unexpected-method",
+      "group": "C-suspicious",
+      "expectedClass": "suspicious",
+      "phase1Decisions": {
+        "ALLOW": 0,
+        "BLOCK": 0,
+        "CHALLENGE": 5,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 5,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 210.826,
+      "phase2GwP50Ms": 166.924
+    },
+    {
+      "id": "ratelimit-burst",
+      "group": "D-rate-limit",
+      "expectedClass": "rate_limit_test",
+      "phase1Decisions": {
+        "ALLOW": 0,
+        "BLOCK": 0,
+        "CHALLENGE": 15,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 15,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 214.132,
+      "phase2GwP50Ms": 169.816
+    },
+    {
+      "id": "identity-stable-ua",
+      "group": "E-identity",
+      "expectedClass": "legitimate",
+      "phase1Decisions": {
+        "ALLOW": 0,
+        "BLOCK": 0,
+        "CHALLENGE": 3,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase2Decisions": {
+        "ALLOW": 3,
+        "BLOCK": 0,
+        "CHALLENGE": 0,
+        "RATE_LIMIT": 0,
+        "MONITOR": 0,
+        "OTHER": 0
+      },
+      "phase1GwP50Ms": 215.849,
+      "phase2GwP50Ms": 184.795
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "runId": "cont-1797877691544",
+  "collectedAt": "2026-12-21T18:28:43.949Z",
+  "nginxHealth": {
+    "status": 200,
+    "body": "nginx-ok",
+    "ms": 128.52
+  },
+  "sampleRequests": [
+    {
+      "path": "/catalog.html?n=0",
+      "status": 200,
+      "ms": 1505.671
+    },
+    {
+      "path": "/catalog.html?n=1",
+      "status": 200,
+      "ms": 312.334
+    },
+    {
+      "path": "/catalog.html?n=2",
+      "status": 200,
+      "ms": 219.825
+    }
+  ],
+  "nginxRouteLatency": {
+    "n": 15,
+    "meanMs": 494.822,
+    "p50Ms": 356.904,
+    "p95Ms": 1072.946,
+    "p99Ms": 1419.126,
+    "minMs": 206.048,
+    "maxMs": 1505.671
+  },
+  "gatewayDirectLatency": {
+    "n": 15,
+    "meanMs": 209.95,
+    "p50Ms": 196.491,
+    "p95Ms": 251.895,
+    "p99Ms": 298.554,
+    "minMs": 186.991,
+    "maxMs": 310.219
+  },
+  "warmupCount": 2,
+  "concurrency": 1,
+  "scope": "Full HTTP GET /catalog.html through Nginx (:80) vs direct Gateway (:3000) with enableJsChallenge=false"
+}

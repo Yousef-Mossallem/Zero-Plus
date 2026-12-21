@@ -4,9 +4,9 @@
 // مساحة أكبر، عناصر أقل، ونصوص في أماكن جديدة. لا رسوم زائدة.
 // ==================================================================
 
-import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -22,16 +22,16 @@ import {
   Server,
   ShieldCheck,
   Users,
-} from 'lucide-react'
+} from "lucide-react";
 
-import { toSupported } from '../../i18n/languages'
-import { landingPath } from '../../router/paths'
-import { useAuthStore, selectIsAuthenticated } from '../../store/authStore'
-import LandingLayout from './LandingLayout'
-import { GradientText, Reveal } from './LandingShared'
-import { useInView } from '../../hooks/useInView'
-import GeminiAura from './GeminiAura'
-import Hero3DScene from './Hero3DScene'
+import { toSupported } from "../../i18n/languages";
+import { landingPath } from "../../router/paths";
+import { useAuthStore, selectIsAuthenticated } from "../../store/authStore";
+import LandingLayout from "./LandingLayout";
+import { GradientText, Reveal } from "./LandingShared";
+import { useInView } from "../../hooks/useInView";
+import GeminiAura from "./GeminiAura";
+import Hero3DScene from "./Hero3DScene";
 import {
   AnycastBeacon3D,
   ApplicationCore3D,
@@ -41,78 +41,78 @@ import {
   PipelineHelix3D,
   SignalConvergence3D,
   SignalTower3D,
-} from './Floating3DShapes'
-import Tilt3DCard from '../../components/ui/Tilt3DCard'
-import MagneticWrapper from '../../components/ui/MagneticButton'
+} from "./Floating3DShapes";
+import Tilt3DCard from "../../components/ui/Tilt3DCard";
+import MagneticWrapper from "../../components/ui/MagneticButton";
 
 // ============================================================
 // Content keys — all customer-facing copy is localized.
 // ============================================================
 const VALUE_PROPS = [
-  { key: 'layer7', icon: ShieldCheck },
-  { key: 'adaptiveAI', icon: Brain },
-  { key: 'behavior', icon: Activity },
-  { key: 'origin', icon: Route },
-  { key: 'visibility', icon: Eye },
-  { key: 'access', icon: Users },
-] as const
+  { key: "layer7", icon: ShieldCheck },
+  { key: "adaptiveAI", icon: Brain },
+  { key: "behavior", icon: Activity },
+  { key: "origin", icon: Route },
+  { key: "visibility", icon: Eye },
+  { key: "access", icon: Users },
+] as const;
 
 const PROBLEMS = [
-  'applicationAttacks',
-  'rigidRules',
-  'blindDecisions',
-  'ipLimitations',
-  'exposedOrigin',
-  'fragmentedTools',
-] as const
+  "applicationAttacks",
+  "rigidRules",
+  "blindDecisions",
+  "ipLimitations",
+  "exposedOrigin",
+  "fragmentedTools",
+] as const;
 
 const FEATURES = [
-  { key: 'applicationSecurity', icon: ShieldCheck },
-  { key: 'adaptiveAI', icon: Brain },
-  { key: 'behavioralIntelligence', icon: Activity },
-  { key: 'deviceReputation', icon: Fingerprint },
-  { key: 'privateOrigin', icon: Route },
-  { key: 'infrastructure', icon: Server },
-  { key: 'teamAccess', icon: LockKeyhole },
-  { key: 'assistant', icon: Bot },
-] as const
+  { key: "applicationSecurity", icon: ShieldCheck },
+  { key: "adaptiveAI", icon: Brain },
+  { key: "behavioralIntelligence", icon: Activity },
+  { key: "deviceReputation", icon: Fingerprint },
+  { key: "privateOrigin", icon: Route },
+  { key: "infrastructure", icon: Server },
+  { key: "teamAccess", icon: LockKeyhole },
+  { key: "assistant", icon: Bot },
+] as const;
 
 const PIPELINE = [
-  'visitorRequest',
-  'networkEdge',
-  'nginxFiltering',
-  'fastChecks',
-  'parallelDetection',
-  'aiAnalysis',
-  'behaviorAnalysis',
-  'riskEvaluation',
-  'policyEnforcement',
-  'originForwarding',
-  'auditVisibility',
-] as const
+  "visitorRequest",
+  "networkEdge",
+  "nginxFiltering",
+  "fastChecks",
+  "parallelDetection",
+  "aiAnalysis",
+  "behaviorAnalysis",
+  "riskEvaluation",
+  "policyEnforcement",
+  "originForwarding",
+  "auditVisibility",
+] as const;
 
-const STEPS = ['create', 'addServer', 'dns', 'verify', 'live'] as const
+const STEPS = ["create", "addServer", "dns", "verify", "live"] as const;
 
 const DEMO_ROWS = [
-  { key: 'legitimate', action: 'allow' },
-  { key: 'unusualRate', action: 'rateLimit' },
-  { key: 'suspicious', action: 'block' },
-] as const
+  { key: "legitimate", action: "allow" },
+  { key: "unusualRate", action: "rateLimit" },
+  { key: "suspicious", action: "block" },
+] as const;
 
 // ============================================================
 // Product frame — one calm screenshot, nothing floating
 // ============================================================
 function ProductFrame() {
-  const { t } = useTranslation('landing')
+  const { t } = useTranslation("landing");
 
   return (
     <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-900 shadow-[0_60px_140px_-80px_rgba(0,0,0,1)]">
       <div className="flex h-11 items-center justify-between border-b border-white/[0.06] px-5">
         <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-400">
-          {t('home.preview.title')}
+          {t("home.preview.title")}
         </span>
         <span className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">
-          {t('home.preview.label')}
+          {t("home.preview.label")}
         </span>
       </div>
 
@@ -120,13 +120,21 @@ function ProductFrame() {
         {/* illustrative activity chart; no live metrics are implied */}
         <div className="p-6 sm:p-8">
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-400">
-            {t('home.preview.activity')}
+            {t("home.preview.activity")}
           </p>
-          <p className="mt-2 font-display text-[34px] font-normal leading-none tracking-[-0.03em] text-white sm:text-[42px]" dir="ltr">
+          <p
+            className="mt-2 font-display text-[34px] font-normal leading-none tracking-[-0.03em] text-white sm:text-[42px]"
+            dir="ltr"
+          >
             —
           </p>
 
-          <svg viewBox="0 0 360 90" className="mt-8 h-24 w-full" preserveAspectRatio="none" aria-hidden="true">
+          <svg
+            viewBox="0 0 360 90"
+            className="mt-8 h-24 w-full"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
             <defs>
               <linearGradient id="pf-fill" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#0E7490" stopOpacity="0.26" />
@@ -156,54 +164,68 @@ function ProductFrame() {
         {/* decisions */}
         <div className="border-t border-white/[0.06] p-6 sm:p-8 lg:border-s lg:border-t-0">
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-400">
-            {t('home.preview.decisions')}
+            {t("home.preview.decisions")}
           </p>
           <ul className="mt-4 space-y-3">
             {DEMO_ROWS.map((row) => (
-              <li key={row.key} className="flex items-center justify-between gap-3">
+              <li
+                key={row.key}
+                className="flex items-center justify-between gap-3"
+              >
                 <span className="truncate text-sm text-slate-300">
                   {t(`home.demo.rows.${row.key}` as never)}
                 </span>
                 <span
                   className={`flex shrink-0 items-center gap-1 font-mono text-[9px] font-semibold uppercase ${
-                    row.action === 'allow' ? 'text-emerald-400' : row.action === 'rateLimit' ? 'text-amber-300' : 'text-rose-400'
+                    row.action === "allow"
+                      ? "text-emerald-400"
+                      : row.action === "rateLimit"
+                        ? "text-amber-300"
+                        : "text-rose-400"
                   }`}
                 >
-                  {row.action === 'allow' ? <Check className="h-3 w-3" /> : row.action === 'rateLimit' ? <Activity className="h-3 w-3" /> : <Ban className="h-3 w-3" />}
+                  {row.action === "allow" ? (
+                    <Check className="h-3 w-3" />
+                  ) : row.action === "rateLimit" ? (
+                    <Activity className="h-3 w-3" />
+                  ) : (
+                    <Ban className="h-3 w-3" />
+                  )}
                   {t(`home.demo.${row.action}` as never)}
                 </span>
               </li>
             ))}
           </ul>
           <p className="mt-6 text-[10px] leading-relaxed text-slate-400">
-            {t('home.preview.disclaimer')}
+            {t("home.preview.disclaimer")}
           </p>
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 // ============================================================
 // Deep-dive product sections with the same restrained 3D language.
 // ============================================================
-type DetailSectionKey = 'requestContext' | 'permissions' | 'reputation' | 'protectionStatus'
+type DetailSectionKey =
+  "requestContext" | "permissions" | "reputation" | "protectionStatus";
 
 function DetailSection({
   sectionKey,
   visual,
   reverse = false,
 }: {
-  sectionKey: DetailSectionKey
-  visual: ReactNode
-  reverse?: boolean
+  sectionKey: DetailSectionKey;
+  visual: ReactNode;
+  reverse?: boolean;
 }) {
-  const { t } = useTranslation('landing')
+  const { t } = useTranslation("landing");
 
   return (
     <section className="border-y border-white/[0.055]">
       <div className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-16 sm:gap-10 sm:py-20 md:grid-cols-2 md:gap-12 lg:gap-16">
-        <div className={reverse ? 'md:order-2' : 'md:order-1'}>
+        <div className={reverse ? "md:order-2" : "md:order-1"}>
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-signal-300 sm:text-xs">
             {t(`home.detailSections.${sectionKey}.eyebrow` as never)}
           </p>
@@ -215,14 +237,21 @@ function DetailSection({
           </p>
           <ul className="mt-6 space-y-3">
             {[0, 1, 2, 3].map((item) => (
-              <li key={item} className="flex items-start gap-3 rounded-xl border border-white/[0.07] bg-white/[0.018] px-4 py-3 text-sm leading-relaxed text-slate-300 transition-colors hover:border-white/[0.12] hover:bg-white/[0.03] sm:text-[15px]">
+              <li
+                key={item}
+                className="flex items-start gap-3 rounded-xl border border-white/[0.07] bg-white/[0.018] px-4 py-3 text-sm leading-relaxed text-slate-300 transition-colors hover:border-white/[0.12] hover:bg-white/[0.03] sm:text-[15px]"
+              >
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-signal-300" />
-                <span>{t(`home.detailSections.${sectionKey}.items.${item}` as never)}</span>
+                <span>
+                  {t(
+                    `home.detailSections.${sectionKey}.items.${item}` as never,
+                  )}
+                </span>
               </li>
             ))}
           </ul>
         </div>
-        <div className={reverse ? 'md:order-1' : 'md:order-2'}>
+        <div className={reverse ? "md:order-1" : "md:order-2"}>
           <div className="relative mx-auto flex min-h-60 w-full items-center justify-center sm:min-h-72">
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(63,193,209,0.08),transparent_64%)]" />
             <div className="relative z-10">{visual}</div>
@@ -230,20 +259,24 @@ function DetailSection({
         </div>
       </div>
     </section>
-  )
+  );
 }
 
 // ============================================================
 // Main page
 // ============================================================
 export default function LandingPage() {
-  const { t, i18n } = useTranslation('landing')
-  const isAuthenticated = useAuthStore(selectIsAuthenticated)
-  const [featureHeading, featureInView] = useInView<HTMLDivElement>({ threshold: 0.1 })
+  const { t, i18n } = useTranslation("landing");
+  const isAuthenticated = useAuthStore(selectIsAuthenticated);
+  const [featureHeading, featureInView] = useInView<HTMLDivElement>({
+    threshold: 0.1,
+  });
 
-  const lng = toSupported(i18n.resolvedLanguage ?? i18n.language)
-  const ctaTo = isAuthenticated ? '/dashboard' : '/signup'
-  const ctaLabel = isAuthenticated ? t('home.hero.ctaDashboard') : t('home.hero.ctaStart')
+  const lng = toSupported(i18n.resolvedLanguage ?? i18n.language);
+  const ctaTo = isAuthenticated ? "/dashboard" : "/signup";
+  const ctaLabel = isAuthenticated
+    ? t("home.hero.ctaDashboard")
+    : t("home.hero.ctaStart");
 
   return (
     <LandingLayout>
@@ -255,16 +288,16 @@ export default function LandingPage() {
           <div className="max-w-6xl">
             <p className="zp-hero-rise inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-signal-300 sm:text-sm">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-signal-300" />
-              {t('home.hero.eyebrow')}
+              {t("home.hero.eyebrow")}
             </p>
 
             <h1 className="zp-hero-rise zp-stagger-1 mx-auto mt-6 max-w-6xl font-display text-[clamp(2.75rem,5.2vw,5.25rem)] font-normal leading-[1.08] tracking-[-0.035em] text-white">
-              {t('home.hero.titleLine')}{' '}
-              <GradientText>{t('home.hero.titleHighlight')}</GradientText>
+              {t("home.hero.titleLine")}{" "}
+              <GradientText>{t("home.hero.titleHighlight")}</GradientText>
             </h1>
 
             <p className="zp-hero-rise zp-stagger-2 mx-auto mt-6 max-w-3xl text-base leading-[1.85] text-slate-300 sm:text-lg">
-              {t('home.hero.description')}
+              {t("home.hero.description")}
             </p>
 
             <div className="zp-hero-rise zp-stagger-3 mt-9 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
@@ -282,7 +315,7 @@ export default function LandingPage() {
                   to={`${landingPath(lng)}#platform`}
                   className="group flex items-center gap-2 rounded-lg border border-white/[0.14] px-6 py-3.5 text-sm font-medium text-slate-100 transition-colors hover:border-white/25 hover:bg-white/[0.05] sm:px-7 sm:text-base"
                 >
-                  {t('home.hero.learnMore')}
+                  {t("home.hero.learnMore")}
                   <ArrowUpRight className="h-4 w-4 text-slate-400 transition-[color,transform] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-signal-300" />
                 </Link>
               </MagneticWrapper>
@@ -306,13 +339,13 @@ export default function LandingPage() {
           <Reveal>
             <div className="mb-8 max-w-2xl">
               <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
-                {t('home.valueProps.eyebrow')}
+                {t("home.valueProps.eyebrow")}
               </p>
               <h2 className="mt-3 font-display text-[28px] font-normal leading-[1.12] text-white sm:text-[34px]">
-                {t('home.valueProps.title')}
+                {t("home.valueProps.title")}
               </h2>
               <p className="mt-3 text-[15px] leading-[1.8] text-slate-400">
-                {t('home.valueProps.description')}
+                {t("home.valueProps.description")}
               </p>
             </div>
           </Reveal>
@@ -337,17 +370,19 @@ export default function LandingPage() {
           <div
             ref={featureHeading}
             className={`self-start transition-[opacity,transform,filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] lg:sticky lg:top-28 ${
-              featureInView ? 'translate-y-0 opacity-100 blur-0' : 'translate-y-2 opacity-0 blur-[4px]'
+              featureInView
+                ? "translate-y-0 opacity-100 blur-0"
+                : "translate-y-2 opacity-0 blur-[4px]"
             }`}
           >
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
-              {t('home.features.eyebrow')}
+              {t("home.features.eyebrow")}
             </p>
             <h2 className="mt-4 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.03em] text-white sm:text-[42px]">
-              {t('home.features.title')}
+              {t("home.features.title")}
             </h2>
             <p className="mt-4 max-w-sm text-[15px] leading-[1.8] text-slate-400">
-              {t('home.features.description')}
+              {t("home.features.description")}
             </p>
             <div className="mt-8 flex justify-center lg:justify-start">
               <SignalConvergence3D size={260} />
@@ -408,13 +443,13 @@ export default function LandingPage() {
           <Reveal>
             <div className="max-w-2xl">
               <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
-                {t('home.problem.eyebrow')}
+                {t("home.problem.eyebrow")}
               </p>
               <h2 className="mt-3 font-display text-[28px] font-normal leading-[1.12] text-white sm:text-[36px]">
-                {t('home.problem.title')}
+                {t("home.problem.title")}
               </h2>
               <p className="mt-4 text-[15px] leading-[1.8] text-slate-400">
-                {t('home.problem.description')}
+                {t("home.problem.description")}
               </p>
             </div>
           </Reveal>
@@ -442,14 +477,14 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.06] px-6 py-6 sm:px-8">
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
-                  {t('home.demo.eyebrow')}
+                  {t("home.demo.eyebrow")}
                 </p>
                 <h2 className="mt-3 font-display text-[26px] font-normal leading-tight text-white sm:text-[32px]">
-                  {t('home.demo.title')}
+                  {t("home.demo.title")}
                 </h2>
               </div>
               <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate-400">
-                {t('home.demo.exampleOnly')}
+                {t("home.demo.exampleOnly")}
               </span>
             </div>
 
@@ -464,10 +499,20 @@ export default function LandingPage() {
                   </span>
                   <span
                     className={`flex shrink-0 items-center gap-1.5 font-mono text-[10px] font-semibold uppercase ${
-                      row.action === 'allow' ? 'text-emerald-400' : row.action === 'rateLimit' ? 'text-amber-300' : 'text-rose-400'
+                      row.action === "allow"
+                        ? "text-emerald-400"
+                        : row.action === "rateLimit"
+                          ? "text-amber-300"
+                          : "text-rose-400"
                     }`}
                   >
-                    {row.action === 'allow' ? <Check className="h-3.5 w-3.5" /> : row.action === 'rateLimit' ? <Activity className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
+                    {row.action === "allow" ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : row.action === "rateLimit" ? (
+                      <Activity className="h-3.5 w-3.5" />
+                    ) : (
+                      <Ban className="h-3.5 w-3.5" />
+                    )}
                     {t(`home.demo.${row.action}` as never)}
                   </span>
                 </li>
@@ -483,13 +528,13 @@ export default function LandingPage() {
           <div className="flex flex-wrap items-center justify-between gap-6">
             <div className="max-w-2xl">
               <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
-                {t('home.pipeline.eyebrow')}
+                {t("home.pipeline.eyebrow")}
               </p>
               <h2 className="mt-3 font-display text-[30px] font-normal leading-[1.1] tracking-[-0.03em] text-white sm:text-[38px]">
-                {t('home.pipeline.title')}
+                {t("home.pipeline.title")}
               </h2>
               <p className="mt-4 text-[15px] leading-[1.8] text-slate-400">
-                {t('home.pipeline.description')}
+                {t("home.pipeline.description")}
               </p>
             </div>
             <PipelineHelix3D size={136} className="hidden sm:flex" />
@@ -503,7 +548,7 @@ export default function LandingPage() {
                 <Tilt3DCard maxTilt={4} className="h-full rounded-xl">
                   <div className="zp-card-interactive group h-full rounded-xl border border-white/[0.07] bg-white/[0.015] p-5 hover:bg-white/[0.035]">
                     <span className="font-mono text-[10px] tabular-nums text-signal-300/75">
-                      {String(i + 1).padStart(2, '0')}
+                      {String(i + 1).padStart(2, "0")}
                     </span>
                     <h3 className="mt-2 font-display text-base font-normal text-white">
                       {t(`home.pipeline.stages.${key}.title` as never)}
@@ -526,10 +571,10 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-center justify-between gap-6">
               <div className="max-w-xl">
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-signal-300">
-                  {t('home.steps.eyebrow')}
+                  {t("home.steps.eyebrow")}
                 </p>
                 <h2 className="mt-3 font-display text-[28px] font-normal leading-[1.12] tracking-[-0.03em] text-white sm:text-[34px]">
-                  {t('home.steps.title')}
+                  {t("home.steps.title")}
                 </h2>
               </div>
               <DnsBridge3D size={126} className="hidden sm:flex" />
@@ -543,7 +588,7 @@ export default function LandingPage() {
                   <Tilt3DCard maxTilt={5} className="h-full rounded-xl">
                     <div className="zp-card-interactive h-full rounded-xl border border-white/[0.07] bg-white/[0.015] p-4">
                       <span className="font-mono text-[10px] tabular-nums text-signal-300/75">
-                        {String(i + 1).padStart(2, '0')}
+                        {String(i + 1).padStart(2, "0")}
                       </span>
                       <h3 className="mt-2 font-display text-base font-normal text-white">
                         {t(`home.steps.items.${key}.title` as never)}
@@ -567,10 +612,10 @@ export default function LandingPage() {
             <ApplicationCore3D size={300} />
           </div>
           <h2 className="font-display text-[32px] font-normal leading-[1.1] tracking-[-0.03em] text-white sm:text-[44px]">
-            {t('home.cta.title')}
+            {t("home.cta.title")}
           </h2>
           <p className="mx-auto mt-4 max-w-lg text-[15px] leading-[1.8] text-slate-400">
-            {t('home.cta.description')}
+            {t("home.cta.description")}
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <MagneticWrapper>
@@ -584,10 +629,10 @@ export default function LandingPage() {
             </MagneticWrapper>
             <MagneticWrapper>
               <Link
-                to={landingPath(lng, 'contact')}
+                to={landingPath(lng, "contact")}
                 className="group flex items-center gap-2 rounded-lg border border-white/[0.12] px-6 py-3.5 text-sm font-medium text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.04]"
               >
-                {t('home.cta.contact')}
+                {t("home.cta.contact")}
                 <ArrowUpRight className="h-4 w-4 text-slate-400 transition-[color,transform] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-signal-300" />
               </Link>
             </MagneticWrapper>
@@ -595,5 +640,5 @@ export default function LandingPage() {
         </Reveal>
       </section>
     </LandingLayout>
-  )
+  );
 }

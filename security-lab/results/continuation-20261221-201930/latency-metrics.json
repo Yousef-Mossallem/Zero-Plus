@@ -1,0 +1,51 @@
+{
+  "runId": "cont-1797877691544",
+  "collectedAt": "2026-12-21T18:28:52.593Z",
+  "concurrency": 1,
+  "scopes": {
+    "aiDirectHttp": {
+      "warmup": 5,
+      "n": 30,
+      "meanMs": 21.887,
+      "p50Ms": 21.302,
+      "p95Ms": 27.02,
+      "p99Ms": 46.839,
+      "minMs": 16.875,
+      "maxMs": 54.592,
+      "scope": "POST http://127.0.0.1:8001/analyze (cache-busting unique IPs/paths)"
+    },
+    "aiInternalReported": {
+      "warmup": 5,
+      "n": 0,
+      "meanMs": null,
+      "p50Ms": null,
+      "p95Ms": null,
+      "p99Ms": null,
+      "minMs": null,
+      "maxMs": null,
+      "scope": "AI service self-reported inference time"
+    },
+    "gatewayDirectHttp": {
+      "warmup": 2,
+      "n": 15,
+      "meanMs": 209.95,
+      "p50Ms": 196.491,
+      "p95Ms": 251.895,
+      "p99Ms": 298.554,
+      "minMs": 186.991,
+      "maxMs": 310.219,
+      "scope": "GET http://127.0.0.1:3000/catalog.html -> Origin (enableJsChallenge=false)"
+    },
+    "nginxFullRouteHttp": {
+      "warmup": 2,
+      "n": 15,
+      "meanMs": 494.822,
+      "p50Ms": 356.904,
+      "p95Ms": 1072.946,
+      "p99Ms": 1419.126,
+      "minMs": 206.048,
+      "maxMs": 1505.671,
+      "scope": "GET http://127.0.0.1:80/catalog.html -> Gateway -> Origin (enableJsChallenge=false)"
+    }
+  }
+}

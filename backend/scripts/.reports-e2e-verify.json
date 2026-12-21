@@ -1,0 +1,332 @@
+{
+  "ok": true,
+  "checkedAt": "2026-12-18T23:59:39.127Z",
+  "period": {
+    "nowIso": "2026-12-18T23:57:39.433Z",
+    "periodStart": "2026-12-04T00:00:00.000Z",
+    "periodEnd": "2026-12-17T23:59:59.000Z",
+    "prevPeriodStart": "2026-11-20T00:00:01.000Z",
+    "prevPeriodEnd": "2026-12-04T00:00:00.000Z",
+    "behaviorDays": [
+      "2026-12-08T00:00:00.000Z",
+      "2026-12-09T00:00:00.000Z",
+      "2026-12-10T00:00:00.000Z",
+      "2026-12-11T00:00:00.000Z",
+      "2026-12-12T00:00:00.000Z",
+      "2026-12-13T00:00:00.000Z",
+      "2026-12-14T00:00:00.000Z",
+      "2026-12-15T00:00:00.000Z",
+      "2026-12-16T00:00:00.000Z",
+      "2026-12-17T00:00:00.000Z"
+    ]
+  },
+  "totalChecks": 46,
+  "passed": 46,
+  "failed": 0,
+  "bySection": {
+    "readback": {
+      "total": 17,
+      "passed": 17,
+      "failed": 0
+    },
+    "integrity": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    "auth": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    "context": {
+      "total": 11,
+      "passed": 11,
+      "failed": 0
+    },
+    "isolation": {
+      "total": 9,
+      "passed": 9,
+      "failed": 0
+    }
+  },
+  "failures": [],
+  "checks": [
+    {
+      "section": "readback",
+      "name": "3 E2E organizations exist with expected names/slugs",
+      "pass": true,
+      "detail": "[{\"id\":\"e2e-org-a\",\"name\":\"Zero Plus E2E — Behavior Enabled\",\"slug\":\"zero-plus-e2e-behavior-enabled\",\"plan\":\"pro\",\"isActive\":true},{\"id\":\"e2e-org-b\",\"name\":\"Zero Plus E2E — Behavior Disabled\",\"slug\":\"zero-plus-e2e-behavior-disabled\",\"plan\":\"pro\",\"isActive\":true},{\"id\":\"e2e-org-c\",\"name\":\"Zero Plus E2E — Insufficient Data\",\"slug\":\"zero-plus-e2e-insufficient-data\",\"plan\":\"free\",\"isActive\":true}]"
+    },
+    {
+      "section": "readback",
+      "name": "3 OWNER users exist, one per org, active, passkey-only (no passwordHash)",
+      "pass": true,
+      "detail": "[{\"id\":\"e2e-user-a-owner\",\"role\":\"OWNER\",\"organizationId\":\"e2e-org-a\",\"isActive\":true,\"hasPasswordHash\":false},{\"id\":\"e2e-user-b-owner\",\"role\":\"OWNER\",\"organizationId\":\"e2e-org-b\",\"isActive\":true,\"hasPasswordHash\":false},{\"id\":\"e2e-user-c-owner\",\"role\":\"OWNER\",\"organizationId\":\"e2e-org-c\",\"isActive\":true,\"hasPasswordHash\":false}]"
+    },
+    {
+      "section": "readback",
+      "name": "3 permission groups contain the full PERMISSION_CATALOG",
+      "pass": true,
+      "detail": "[{\"id\":\"e2e-group-a-full\",\"organizationId\":\"e2e-org-a\",\"permissionCount\":30,\"catalogCount\":30},{\"id\":\"e2e-group-b-full\",\"organizationId\":\"e2e-org-b\",\"permissionCount\":30,\"catalogCount\":30},{\"id\":\"e2e-group-c-full\",\"organizationId\":\"e2e-org-c\",\"permissionCount\":30,\"catalogCount\":30}]"
+    },
+    {
+      "section": "readback",
+      "name": "3 group memberships link each owner to their own org group",
+      "pass": true,
+      "detail": "[{\"id\":\"e2e-membership-a\",\"userId\":\"e2e-user-a-owner\",\"groupId\":\"e2e-group-a-full\",\"groupOrg\":\"e2e-org-a\",\"userOrg\":\"e2e-org-a\"},{\"id\":\"e2e-membership-b\",\"userId\":\"e2e-user-b-owner\",\"groupId\":\"e2e-group-b-full\",\"groupOrg\":\"e2e-org-b\",\"userOrg\":\"e2e-org-b\"},{\"id\":\"e2e-membership-c\",\"userId\":\"e2e-user-c-owner\",\"groupId\":\"e2e-group-c-full\",\"groupOrg\":\"e2e-org-c\",\"userOrg\":\"e2e-org-c\"}]"
+    },
+    {
+      "section": "readback",
+      "name": "3 policies exist, one per org, tracking flags correct (A=true, B=false, C=true)",
+      "pass": true,
+      "detail": "{\"A\":{\"id\":\"e2e-policy-a\",\"tracking\":true,\"allowMaxScore\":30,\"rateLimitMaxScore\":55,\"challengeMaxScore\":75},\"B\":{\"id\":\"e2e-policy-b\",\"tracking\":false},\"C\":{\"id\":\"e2e-policy-c\",\"tracking\":true}}"
+    },
+    {
+      "section": "readback",
+      "name": "4 servers: A has 2 (alpha ORIGIN/ONLINE/PROTECT, beta GUARD/DEGRADED/MONITOR_ONLY), B 1, C 1",
+      "pass": true,
+      "detail": "[{\"id\":\"e2e-srv-a-alpha\",\"org\":\"e2e-org-a\",\"domain\":\"alpha.e2e.zero-plus.test\",\"setupMode\":\"ORIGIN\",\"status\":\"ONLINE\",\"mode\":\"PROTECT\"},{\"id\":\"e2e-srv-a-beta\",\"org\":\"e2e-org-a\",\"domain\":\"beta.e2e.zero-plus.test\",\"setupMode\":\"GUARD\",\"status\":\"DEGRADED\",\"mode\":\"MONITOR_ONLY\"},{\"id\":\"e2e-srv-b-gamma\",\"org\":\"e2e-org-b\",\"domain\":\"gamma.e2e.zero-plus.test\",\"setupMode\":\"ORIGIN\",\"status\":\"ONLINE\",\"mode\":\"PROTECT\"},{\"id\":\"e2e-srv-c-delta\",\"org\":\"e2e-org-c\",\"domain\":\"delta.e2e.zero-plus.test\",\"setupMode\":\"GUARD\",\"status\":\"ONLINE\",\"mode\":\"PROTECT\"}]"
+    },
+    {
+      "section": "readback",
+      "name": "Security event counts: A 25 current + 8 previous, B 10 current + 3 previous, C 0",
+      "pass": true,
+      "detail": "{\"total\":46,\"A\":{\"current\":25,\"previous\":8},\"B\":{\"current\":10,\"previous\":3},\"C\":0}"
+    },
+    {
+      "section": "readback",
+      "name": "Decision distribution covers ALLOW/MONITOR/RATE_LIMIT/CHALLENGE/BLOCK for Org A current",
+      "pass": true,
+      "detail": "{\"BLOCK\":7,\"CHALLENGE\":5,\"RATE_LIMIT\":4,\"ALLOW\":5,\"MONITOR\":4}"
+    },
+    {
+      "section": "readback",
+      "name": "Decision distribution Org A previous matches fixture",
+      "pass": true,
+      "detail": "{\"ALLOW\":3,\"BLOCK\":2,\"MONITOR\":1,\"RATE_LIMIT\":1,\"CHALLENGE\":1}"
+    },
+    {
+      "section": "readback",
+      "name": "Decision distribution Org B current matches fixture",
+      "pass": true,
+      "detail": "{\"BLOCK\":3,\"CHALLENGE\":2,\"RATE_LIMIT\":1,\"MONITOR\":2,\"ALLOW\":2}"
+    },
+    {
+      "section": "readback",
+      "name": "Decision distribution Org B previous matches fixture",
+      "pass": true,
+      "detail": "{\"ALLOW\":2,\"BLOCK\":1}"
+    },
+    {
+      "section": "readback",
+      "name": "Reputation entries: A 6 (PERMANENT 2, TEMPORARY 2, NONE 2), B 2 (PERMANENT 1, TEMPORARY 1)",
+      "pass": true,
+      "detail": "{\"A\":{\"PERMANENT\":2,\"TEMPORARY\":2,\"NONE\":2},\"B\":{\"PERMANENT\":1,\"TEMPORARY\":1}}"
+    },
+    {
+      "section": "readback",
+      "name": "Challenge logs: 3 for Org A only (2 JS_SILENT + 1 CAPTCHA_FALLBACK; 1 passed, 2 failed)",
+      "pass": true,
+      "detail": "[{\"id\":\"e2e-chl-a-1\",\"type\":\"CAPTCHA_FALLBACK\",\"passed\":false,\"serverId\":\"e2e-srv-a-alpha\"},{\"id\":\"e2e-chl-a-2\",\"type\":\"JS_SILENT\",\"passed\":true,\"serverId\":\"e2e-srv-a-alpha\"},{\"id\":\"e2e-chl-a-3\",\"type\":\"JS_SILENT\",\"passed\":false,\"serverId\":\"e2e-srv-a-alpha\"}]"
+    },
+    {
+      "section": "readback",
+      "name": "Behavior daily rows: A 10 days / 475 visits / 1425 pageViews; B 10 days / 530 visits / 1590 pageViews",
+      "pass": true,
+      "detail": "{\"A\":{\"days\":10,\"visits\":475,\"pageViews\":1425},\"B\":{\"days\":10,\"visits\":530,\"pageViews\":1590}}"
+    },
+    {
+      "section": "readback",
+      "name": "Behavior child rows: pages 70 (40 A + 30 B), transitions 50 (30 + 20), clicks 50 (30 + 20), none for Org C",
+      "pass": true,
+      "detail": "{\"daily\":20,\"pages\":70,\"transitions\":50,\"clicks\":50}"
+    },
+    {
+      "section": "readback",
+      "name": "Behavior rows cover the 10 expected UTC days inside the report period",
+      "pass": true,
+      "detail": "[\"2026-12-08T00:00:00.000Z\",\"2026-12-09T00:00:00.000Z\",\"2026-12-10T00:00:00.000Z\",\"2026-12-11T00:00:00.000Z\",\"2026-12-12T00:00:00.000Z\",\"2026-12-13T00:00:00.000Z\",\"2026-12-14T00:00:00.000Z\",\"2026-12-15T00:00:00.000Z\",\"2026-12-16T00:00:00.000Z\",\"2026-12-17T00:00:00.000Z\"]"
+    },
+    {
+      "section": "readback",
+      "name": "Reports currently in DB for E2E orgs (before live run)",
+      "pass": true,
+      "detail": "{\"count\":0,\"reports\":[]}"
+    },
+    {
+      "section": "integrity",
+      "name": "Every security event's server belongs to the same organization",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "section": "integrity",
+      "name": "Every security event's reputation entry (when set) belongs to the same organization",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "section": "integrity",
+      "name": "Every challenge log links same-org reputation entry and server",
+      "pass": true,
+      "detail": "[{\"id\":\"e2e-chl-a-1\",\"org\":\"e2e-org-a\",\"repOrg\":\"e2e-org-a\",\"serverOrg\":\"e2e-org-a\"},{\"id\":\"e2e-chl-a-2\",\"org\":\"e2e-org-a\",\"repOrg\":\"e2e-org-a\",\"serverOrg\":\"e2e-org-a\"},{\"id\":\"e2e-chl-a-3\",\"org\":\"e2e-org-a\",\"repOrg\":\"e2e-org-a\",\"serverOrg\":\"e2e-org-a\"}]"
+    },
+    {
+      "section": "integrity",
+      "name": "Behavior rows only exist on Org A alpha and Org B gamma servers",
+      "pass": true,
+      "detail": "{\"e2e-srv-a-alpha\":110,\"e2e-srv-b-gamma\":80}"
+    },
+    {
+      "section": "integrity",
+      "name": "Server domains are unique and owned by the expected organization",
+      "pass": true,
+      "detail": "[{\"org\":\"e2e-org-a\",\"domain\":\"alpha.e2e.zero-plus.test\"},{\"org\":\"e2e-org-a\",\"domain\":\"beta.e2e.zero-plus.test\"},{\"org\":\"e2e-org-b\",\"domain\":\"gamma.e2e.zero-plus.test\"},{\"org\":\"e2e-org-c\",\"domain\":\"delta.e2e.zero-plus.test\"}]"
+    },
+    {
+      "section": "integrity",
+      "name": "All events fall inside the current or previous report period (no stragglers)",
+      "pass": true,
+      "detail": "{\"periodStart\":\"2026-12-04T00:00:00.000Z\",\"periodEnd\":\"2026-12-17T23:59:59.000Z\",\"prevStart\":\"2026-11-20T00:00:01.000Z\"}"
+    },
+    {
+      "section": "auth",
+      "name": "Owner auth state for e2e-org-a is active OWNER with reports + behavior permissions",
+      "pass": true,
+      "detail": "{\"role\":\"OWNER\",\"organizationId\":\"e2e-org-a\",\"isActive\":true,\"organizationActive\":true,\"permissionCount\":30,\"hasRequired\":[{\"permission\":\"reports:view\",\"granted\":true},{\"permission\":\"reports:create\",\"granted\":true},{\"permission\":\"reports:delete\",\"granted\":true},{\"permission\":\"behavior:view\",\"granted\":true},{\"permission\":\"behavior:snippet\",\"granted\":true},{\"permission\":\"behavior:manage\",\"granted\":true}]}"
+    },
+    {
+      "section": "auth",
+      "name": "Owner auth state for e2e-org-b is active OWNER with reports + behavior permissions",
+      "pass": true,
+      "detail": "{\"role\":\"OWNER\",\"organizationId\":\"e2e-org-b\",\"isActive\":true,\"organizationActive\":true,\"permissionCount\":30,\"hasRequired\":[{\"permission\":\"reports:view\",\"granted\":true},{\"permission\":\"reports:create\",\"granted\":true},{\"permission\":\"reports:delete\",\"granted\":true},{\"permission\":\"behavior:view\",\"granted\":true},{\"permission\":\"behavior:snippet\",\"granted\":true},{\"permission\":\"behavior:manage\",\"granted\":true}]}"
+    },
+    {
+      "section": "auth",
+      "name": "Owner auth state for e2e-org-c is active OWNER with reports + behavior permissions",
+      "pass": true,
+      "detail": "{\"role\":\"OWNER\",\"organizationId\":\"e2e-org-c\",\"isActive\":true,\"organizationActive\":true,\"permissionCount\":30,\"hasRequired\":[{\"permission\":\"reports:view\",\"granted\":true},{\"permission\":\"reports:create\",\"granted\":true},{\"permission\":\"reports:delete\",\"granted\":true},{\"permission\":\"behavior:view\",\"granted\":true},{\"permission\":\"behavior:snippet\",\"granted\":true},{\"permission\":\"behavior:manage\",\"granted\":true}]}"
+    },
+    {
+      "section": "context",
+      "name": "Org A context: organization name/servers/events/comparison",
+      "pass": true,
+      "detail": "{\"org\":\"Zero Plus E2E — Behavior Enabled\",\"servers\":{\"total\":2,\"domains\":[\"alpha.e2e.zero-plus.test\",\"beta.e2e.zero-plus.test\"]},\"totalEvents\":25,\"byDecision\":{\"ALLOW\":5,\"MONITOR\":4,\"RATE_LIMIT\":4,\"CHALLENGE\":5,\"BLOCK\":7},\"comparison\":{\"current\":25,\"previous\":8,\"absoluteChange\":17,\"percentChange\":212.5,\"percentChangeUnavailableReason\":null},\"report\":{\"type\":\"PERIODIC\",\"language\":\"ar\",\"periodStart\":\"2026-12-04T00:00:00.000Z\",\"periodEnd\":\"2026-12-17T23:59:59.000Z\",\"previousPeriodStart\":\"2026-11-20T00:00:01.000Z\",\"previousPeriodEnd\":\"2026-12-04T00:00:00.000Z\",\"timezone\":\"UTC\",\"generatedAt\":\"2026-12-18T23:59:29.156Z\",\"serverFilter\":null,\"securityEventId\":null,\"knowledgeVersion\":null}}"
+    },
+    {
+      "section": "context",
+      "name": "Org A context: policy + behavior state AVAILABLE with real metrics",
+      "pass": true,
+      "detail": "{\"policy\":{\"configured\":true,\"tracking\":true},\"behaviorState\":\"AVAILABLE\",\"minimumVisitsRequired\":20,\"metrics\":{\"totalVisits\":475,\"totalPageViews\":1425,\"avgSessionDurationMs\":115084,\"bounceRatePercent\":21.68,\"returningVisitPercent\":28,\"topPages\":[{\"path\":\"/home\",\"pageViews\":570,\"avgDwellMs\":42000,\"maxDwellMs\":126000,\"entryCount\":285,\"exitCount\":95},{\"path\":\"/pricing\",\"pageViews\":358,\"avgDwellMs\":58000,\"maxDwellMs\":174000,\"entryCount\":71,\"exitCount\":95},{\"path\":\"/products\",\"pageViews\":285,\"avgDwellMs\":65000,\"maxDwellMs\":195000,\"entryCount\":71,\"exitCount\":95},{\"path\":\"/checkout\",\"pageViews\":212,\"avgDwellMs\":88000,\"maxDwellMs\":264000,\"entryCount\":48,\"exitCount\":143}],\"navigationPaths\":[{\"sourcePath\":\"/home\",\"destinationPath\":\"/pricing\",\"transitionCount\":213},{\"sourcePath\":\"/pricing\",\"destinationPath\":\"/products\",\"transitionCount\":133},{\"sourcePath\":\"/products\",\"destinationPath\":\"/checkout\",\"transitionCount\":85}],\"clickTargets\":[{\"path\":\"/checkout\",\"elementLabel\":\"Complete Purchase\",\"clickCount\":42,\"rageClickCount\":18},{\"path\":\"/home\",\"elementLabel\":\"Start Free Trial\",\"clickCount\":103,\"rageClickCount\":14},{\"path\":\"/pricing\",\"elementLabel\":\"Choose Pro Plan\",\"clickCount\":67,\"rageClickCount\":10}],\"totalClicks\":212,\"totalRageClicks\":42}}"
+    },
+    {
+      "section": "context",
+      "name": "Org A context: data quality + budget OK",
+      "pass": true,
+      "detail": "{\"sections\":[{\"section\":\"organization\",\"status\":\"OK\"},{\"section\":\"servers\",\"status\":\"OK\"},{\"section\":\"securityEvents\",\"status\":\"OK\"},{\"section\":\"periodComparison\",\"status\":\"OK\"},{\"section\":\"reputation\",\"status\":\"OK\"},{\"section\":\"policy\",\"status\":\"OK\"},{\"section\":\"aiModels\",\"status\":\"OK\"},{\"section\":\"behavior\",\"status\":\"OK\"}],\"budget\":{\"maxTokens\":12000,\"estimatedTokens\":3557,\"withinBudget\":true,\"reductionsApplied\":[]}}"
+    },
+    {
+      "section": "context",
+      "name": "Org B context: organization name/server/events/comparison",
+      "pass": true,
+      "detail": "{\"org\":\"Zero Plus E2E — Behavior Disabled\",\"servers\":{\"total\":1,\"domains\":[\"gamma.e2e.zero-plus.test\"]},\"totalEvents\":10,\"byDecision\":{\"ALLOW\":2,\"MONITOR\":2,\"RATE_LIMIT\":1,\"CHALLENGE\":2,\"BLOCK\":3},\"comparison\":{\"current\":10,\"previous\":3,\"absoluteChange\":7,\"percentChange\":233.33,\"percentChangeUnavailableReason\":null}}"
+    },
+    {
+      "section": "context",
+      "name": "Org B context: policy disables tracking -> behavior DISABLED, metrics null (despite 530 visits in DB)",
+      "pass": true,
+      "detail": "{\"policy\":{\"configured\":true,\"tracking\":false},\"behavior\":{\"state\":\"DISABLED\",\"requested\":true,\"trackingEnabled\":false,\"permissionGranted\":true,\"minimumVisitsRequired\":20,\"reason\":\"Behavior tracking is disabled by organization policy.\",\"metrics\":null},\"behaviorRowsInDb\":{\"daily\":10,\"visits\":530}}"
+    },
+    {
+      "section": "context",
+      "name": "Org B context: dataQuality marks behavior UNAVAILABLE and missing behaviorMetrics",
+      "pass": true,
+      "detail": "{\"behaviorSection\":{\"section\":\"behavior\",\"status\":\"UNAVAILABLE\",\"notes\":[\"Behavior tracking is disabled by organization policy.\"]},\"missingMetrics\":[\"threatCategory: SecurityEvent does not persist a threatCategory field; detection stage, IP type and reason summaries are provided instead.\",\"returningVisitorPercent: not supported by aggregated daily behavior counters (returningVisitPercent is provided instead when behavior is AVAILABLE).\",\"behaviorMetrics: DISABLED\"]}"
+    },
+    {
+      "section": "context",
+      "name": "Org C context: 0 events, 0 servers events, comparison previous 0 -> percentChange null",
+      "pass": true,
+      "detail": "{\"org\":\"Zero Plus E2E — Insufficient Data\",\"totalEvents\":0,\"comparison\":{\"current\":0,\"previous\":0,\"absoluteChange\":0,\"percentChange\":null,\"percentChangeUnavailableReason\":\"PREVIOUS_PERIOD_ZERO\"},\"byDecision\":{\"ALLOW\":0,\"MONITOR\":0,\"RATE_LIMIT\":0,\"CHALLENGE\":0,\"BLOCK\":0}}"
+    },
+    {
+      "section": "context",
+      "name": "Org C context: tracking enabled but 0 visits -> behavior INSUFFICIENT_DATA, metrics null",
+      "pass": true,
+      "detail": "{\"behavior\":{\"state\":\"INSUFFICIENT_DATA\",\"requested\":true,\"trackingEnabled\":true,\"permissionGranted\":true,\"minimumVisitsRequired\":20,\"reason\":\"Eligible behavior visits are below the configured minimum threshold (20).\",\"metrics\":null},\"sections\":[{\"section\":\"organization\",\"status\":\"OK\"},{\"section\":\"servers\",\"status\":\"OK\"},{\"section\":\"securityEvents\",\"status\":\"EMPTY\"},{\"section\":\"periodComparison\",\"status\":\"PARTIAL\"},{\"section\":\"reputation\",\"status\":\"EMPTY\"},{\"section\":\"policy\",\"status\":\"OK\"},{\"section\":\"aiModels\",\"status\":\"OK\"},{\"section\":\"behavior\",\"status\":\"UNAVAILABLE\"}]}"
+    },
+    {
+      "section": "isolation",
+      "name": "Org A context contains NO Org B/C identifiers, domains or behavior labels",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "section": "isolation",
+      "name": "Org B context contains NO Org A/C identifiers, domains or behavior labels",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "section": "isolation",
+      "name": "Org C context contains NO Org A/B identifiers, domains or behavior labels",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "section": "isolation",
+      "name": "Org A topRoutes are derived only from Org A events; Org B topRoutes only from Org B events",
+      "pass": true,
+      "detail": "{\"A\":[{\"path\":\"/login\",\"count\":6},{\"path\":\"/api/checkout\",\"count\":5},{\"path\":\"/admin\",\"count\":2},{\"path\":\"/home\",\"count\":2},{\"path\":\"/pricing\",\"count\":2},{\"path\":\"/search\",\"count\":2},{\"path\":\"/wp-login.php\",\"count\":2},{\"path\":\"/\",\"count\":1},{\"path\":\"/api/orders\",\"count\":1},{\"path\":\"/api/products\",\"count\":1}],\"B\":[{\"path\":\"/account\",\"count\":2},{\"path\":\"/api/orders\",\"count\":2},{\"path\":\"/login\",\"count\":2},{\"path\":\"/admin\",\"count\":1},{\"path\":\"/home\",\"count\":1},{\"path\":\"/pricing\",\"count\":1},{\"path\":\"/products\",\"count\":1}]}"
+    },
+    {
+      "section": "isolation",
+      "name": "Org B behavior block serializes with metrics null and no metric keys",
+      "pass": true,
+      "detail": "{\"state\":\"DISABLED\",\"requested\":true,\"trackingEnabled\":false,\"permissionGranted\":true,\"minimumVisitsRequired\":20,\"reason\":\"Behavior tracking is disabled by organization policy.\",\"metrics\":null}"
+    },
+    {
+      "section": "isolation",
+      "name": "No raw visitor IPs appear in any serialized context",
+      "pass": true,
+      "detail": "{\"A\":[],\"B\":[],\"C\":[]}"
+    },
+    {
+      "section": "isolation",
+      "name": "No secret/server-internal keys (originIp, agentToken, verificationToken, trackingId, passwordHash...) in context",
+      "pass": true,
+      "detail": "{\"A\":[],\"B\":[],\"C\":[]}"
+    },
+    {
+      "section": "isolation",
+      "name": "No user emails appear in any serialized context",
+      "pass": true,
+      "detail": "{\"A\":[],\"B\":[],\"C\":[]}"
+    },
+    {
+      "section": "context",
+      "name": "Org A includeBehavior=false -> NOT_REQUESTED, metrics null",
+      "pass": true,
+      "detail": "{\"state\":\"NOT_REQUESTED\",\"requested\":false,\"trackingEnabled\":true,\"permissionGranted\":true,\"minimumVisitsRequired\":20,\"reason\":\"Behavior data was not requested for this report.\",\"metrics\":null}"
+    },
+    {
+      "section": "context",
+      "name": "Org A includeBehavior=true without behavior:view -> PERMISSION_DENIED, metrics null",
+      "pass": true,
+      "detail": "{\"state\":\"PERMISSION_DENIED\",\"requested\":true,\"trackingEnabled\":true,\"permissionGranted\":false,\"minimumVisitsRequired\":20,\"reason\":\"The requesting user lacks the behavior:view permission.\",\"metrics\":null}"
+    },
+    {
+      "section": "context",
+      "name": "Org A serverId=beta -> only beta server + 4 beta events; behavior INSUFFICIENT_DATA (no visits on beta)",
+      "pass": true,
+      "detail": "{\"servers\":[\"beta.e2e.zero-plus.test\"],\"totalEvents\":4,\"byDecision\":{\"ALLOW\":0,\"MONITOR\":0,\"RATE_LIMIT\":1,\"CHALLENGE\":1,\"BLOCK\":2},\"behaviorState\":\"INSUFFICIENT_DATA\",\"serverFilter\":{\"serverId\":\"e2e-srv-a-beta\",\"domain\":\"beta.e2e.zero-plus.test\"}}"
+    },
+    {
+      "section": "isolation",
+      "name": "Cross-org / unknown server filters rejected with SERVER_NOT_FOUND (404)",
+      "pass": true,
+      "detail": "{\"orgA_using_orgB_server\":{\"rejected\":true,\"code\":\"SERVER_NOT_FOUND\",\"status\":404},\"orgB_using_orgA_server\":{\"rejected\":true,\"code\":\"SERVER_NOT_FOUND\",\"status\":404},\"orgC_using_orgA_server\":{\"rejected\":true,\"code\":\"SERVER_NOT_FOUND\",\"status\":404},\"unknown_server\":{\"rejected\":true,\"code\":\"SERVER_NOT_FOUND\",\"status\":404}}"
+    }
+  ]
+}

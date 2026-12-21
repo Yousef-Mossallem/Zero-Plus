@@ -30,11 +30,11 @@
 //   3) كل الـ Validation بـ Zod، وكل أخطاء الـ Service بتتحول لـ HTTP هنا
 // ==================================================================
 
-import type { ServerSetupMode } from '@prisma/client'
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import type { ZodError } from 'zod'
+import type { ServerSetupMode } from "@prisma/client";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { ZodError } from "zod";
 
-import { ServerServiceError, ServersService } from './servers.service.js'
+import { ServerServiceError, ServersService } from "./servers.service.js";
 
 import {
   SETUP_MODE_ERRORS,
@@ -48,10 +48,10 @@ import {
   serverIdParamsSchema,
   updateServerSchema,
   verifyServerSchema,
-} from './servers.schema.js'
-import type { SetupModeErrorCode } from './servers.schema.js'
+} from "./servers.schema.js";
+import type { SetupModeErrorCode } from "./servers.schema.js";
 
-const SERVER_MANAGE_ROLES: string[] = ['OWNER', 'ADMIN']
+const SERVER_MANAGE_ROLES: string[] = ["OWNER", "ADMIN"];
 
 // ==================================================================
 // Helpers
@@ -59,9 +59,9 @@ const SERVER_MANAGE_ROLES: string[] = ['OWNER', 'ADMIN']
 
 function formatZodIssues(error: ZodError) {
   return error.issues.map((issue) => ({
-    field: issue.path.map(String).join('.') || '(body)',
+    field: issue.path.map(String).join(".") || "(body)",
     message: issue.message,
-  }))
+  }));
 }
 
 function sendValidationError(
@@ -71,21 +71,21 @@ function sendValidationError(
 ) {
   return reply.status(400).send({
     success: false,
-    code: 'VALIDATION_ERROR',
+    code: "VALIDATION_ERROR",
     message,
     errors: formatZodIssues(error),
-  })
+  });
 }
 
 /** رسالة نجاح الإنشاء (201) حسب وضع الربط */
 function createdMessage(setupMode: ServerSetupMode): string {
-  return setupMode === 'GUARD'
-    ? 'تم إضافة السيرفر. لإكمال إعداد الـ Guard: 1) ثبّت الـ Agent عبر تفعيل النفق، 2) انتظر أول نبضة ناجحة (Heartbeat)، 3) اضبط سجلات الـ DNS، 4) تحقّق من الدومين.'
-    : 'تم إضافة السيرفر. اتبع تعليمات الـ DNS لتفعيل الحماية'
+  return setupMode === "GUARD"
+    ? "تم إضافة السيرفر. لإكمال إعداد الـ Guard: 1) ثبّت الـ Agent عبر تفعيل النفق، 2) انتظر أول نبضة ناجحة (Heartbeat)، 3) اضبط سجلات الـ DNS، 4) تحقّق من الدومين."
+    : "تم إضافة السيرفر. اتبع تعليمات الـ DNS لتفعيل الحماية";
 }
 
 function isSetupModeErrorCode(value: string): value is SetupModeErrorCode {
-  return Object.prototype.hasOwnProperty.call(SETUP_MODE_ERRORS, value)
+  return Object.prototype.hasOwnProperty.call(SETUP_MODE_ERRORS, value);
 }
 
 function handleRouteError(
@@ -97,9 +97,9 @@ function handleRouteError(
     // Retry-After للتحقق المتكرر / تبريد القياس
     if (error.statusCode === 429) {
       const retry = (error.details as { retryAfterSec?: number } | undefined)
-        ?.retryAfterSec
+        ?.retryAfterSec;
 
-      if (retry) reply.header('Retry-After', String(retry))
+      if (retry) reply.header("Retry-After", String(retry));
     }
 
     return reply.status(error.statusCode).send({
@@ -107,27 +107,27 @@ function handleRouteError(
       code: error.code,
       message: error.message,
       ...(error.details !== undefined && { details: error.details }),
-    })
+    });
   }
 
   // أخطاء قواعد وضع الربط لو اترمت خام (Error(<code>)) من أي مكان
   if (error instanceof Error && isSetupModeErrorCode(error.message)) {
-    const info = SETUP_MODE_ERRORS[error.message]
+    const info = SETUP_MODE_ERRORS[error.message];
 
     return reply.status(info.status).send({
       success: false,
       code: info.code,
       message: info.messageAr,
-    })
+    });
   }
 
-  request.log.error({ err: error }, 'Servers route error')
+  request.log.error({ err: error }, "Servers route error");
 
   return reply.status(500).send({
     success: false,
-    code: 'INTERNAL_ERROR',
-    message: 'Internal server error',
-  })
+    code: "INTERNAL_ERROR",
+    message: "Internal server error",
+  });
 }
 
 // ==================================================================
@@ -135,16 +135,16 @@ function handleRouteError(
 // ==================================================================
 
 export async function serverRoutes(fastify: FastifyInstance) {
-  const service = new ServersService(fastify)
+  const service = new ServersService(fastify);
 
   const manage = {
     preHandler: [
       fastify.authenticate,
       fastify.requireRole(SERVER_MANAGE_ROLES),
     ],
-  }
+  };
 
-  const read = { preHandler: [fastify.authenticate] }
+  const read = { preHandler: [fastify.authenticate] };
 
   // ================================================================
   // POST /servers
@@ -153,17 +153,21 @@ export async function serverRoutes(fastify: FastifyInstance) {
   //   GUARD             : { setupMode: "GUARD", domain, mode? }
   // setupMode بيتحقق منه createServerSchema (والـ schema strict).
   // ================================================================
-  fastify.post('/', manage, async (request, reply) => {
-    const parsed = createServerSchema.safeParse(request.body)
+  fastify.post("/", manage, async (request, reply) => {
+    const parsed = createServerSchema.safeParse(request.body);
 
     if (!parsed.success) {
-      return sendValidationError(reply, 'بيانات السيرفر غير صالحة', parsed.error)
+      return sendValidationError(
+        reply,
+        "بيانات السيرفر غير صالحة",
+        parsed.error,
+      );
     }
 
     try {
-      const { organizationId } = request.user
+      const { organizationId } = request.user;
 
-      const result = await service.createServer(organizationId, parsed.data)
+      const result = await service.createServer(organizationId, parsed.data);
 
       return reply.status(201).send({
         success: true,
@@ -175,27 +179,31 @@ export async function serverRoutes(fastify: FastifyInstance) {
         ...(result.dns && { dns: result.dns }),
         // GUARD: خطوات تفعيل النفق (غير موجودة لـ ORIGIN)
         ...(result.guard && { guard: result.guard }),
-      })
+      });
     } catch (error) {
-      return handleRouteError(request, reply, error)
+      return handleRouteError(request, reply, error);
     }
-  })
+  });
 
   // ================================================================
   // GET /servers?page=&limit=&status=&mode=&setupMode=&dnsVerified=&tunnelUp=
   //             &search=&sortBy=&sortOrder=
   // ================================================================
-  fastify.get('/', read, async (request, reply) => {
-    const parsed = listServersQuerySchema.safeParse(request.query)
+  fastify.get("/", read, async (request, reply) => {
+    const parsed = listServersQuerySchema.safeParse(request.query);
 
     if (!parsed.success) {
-      return sendValidationError(reply, 'معلمات الاستعلام غير صالحة', parsed.error)
+      return sendValidationError(
+        reply,
+        "معلمات الاستعلام غير صالحة",
+        parsed.error,
+      );
     }
 
     try {
-      const { organizationId } = request.user
+      const { organizationId } = request.user;
 
-      const result = await service.listServers(organizationId, parsed.data)
+      const result = await service.listServers(organizationId, parsed.data);
 
       return reply.status(200).send({
         success: true,
@@ -203,55 +211,58 @@ export async function serverRoutes(fastify: FastifyInstance) {
         pagination: result.pagination,
         summary: result.summary,
         setupSummary: result.setupSummary,
-      })
+      });
     } catch (error) {
-      return handleRouteError(request, reply, error)
+      return handleRouteError(request, reply, error);
     }
-  })
+  });
 
   // ================================================================
   // GET /servers/:id
   // ================================================================
-  fastify.get('/:id', read, async (request, reply) => {
-    const params = serverIdParamsSchema.safeParse(request.params)
+  fastify.get("/:id", read, async (request, reply) => {
+    const params = serverIdParamsSchema.safeParse(request.params);
 
     if (!params.success) {
-      return sendValidationError(reply, 'معرف السيرفر غير صالح', params.error)
+      return sendValidationError(reply, "معرف السيرفر غير صالح", params.error);
     }
 
     try {
-      const { organizationId } = request.user
+      const { organizationId } = request.user;
 
-      const server = await service.getServerById(organizationId, params.data.id)
+      const server = await service.getServerById(
+        organizationId,
+        params.data.id,
+      );
 
       return reply.status(200).send({
         success: true,
         data: server,
         capabilities: getServerCapabilities(server.setupMode),
-      })
+      });
     } catch (error) {
-      return handleRouteError(request, reply, error)
+      return handleRouteError(request, reply, error);
     }
-  })
+  });
 
   // ================================================================
   // GET /servers/:id/dns
   // تعليمات الـ DNS — متاحة لـ ORIGIN و GUARD حسب قدرات السيرفر (DNS_INSTRUCTIONS)
   // ================================================================
-  fastify.get('/:id/dns', read, async (request, reply) => {
-    const params = serverIdParamsSchema.safeParse(request.params)
+  fastify.get("/:id/dns", read, async (request, reply) => {
+    const params = serverIdParamsSchema.safeParse(request.params);
 
     if (!params.success) {
-      return sendValidationError(reply, 'معرف السيرفر غير صالح', params.error)
+      return sendValidationError(reply, "معرف السيرفر غير صالح", params.error);
     }
 
     try {
-      const { organizationId } = request.user
+      const { organizationId } = request.user;
 
       const { server, dns } = await service.getDnsInstructions(
         organizationId,
         params.data.id,
-      )
+      );
 
       return reply.status(200).send({
         success: true,
@@ -263,11 +274,11 @@ export async function serverRoutes(fastify: FastifyInstance) {
           gatewayReachable: server.gatewayReachable,
         },
         dns,
-      })
+      });
     } catch (error) {
-      return handleRouteError(request, reply, error)
+      return handleRouteError(request, reply, error);
     }
-  })
+  });
 
   // ================================================================
   // GET /servers/:id/setup
@@ -275,24 +286,24 @@ export async function serverRoutes(fastify: FastifyInstance) {
   //   ORIGIN → dns | GUARD → guard (خطوات النفق) + dns
   // (مسار إضافي: بيسمح للواجهة تعيد عرض الخطوات بعد refresh)
   // ================================================================
-  fastify.get('/:id/setup', read, async (request, reply) => {
-    const params = serverIdParamsSchema.safeParse(request.params)
+  fastify.get("/:id/setup", read, async (request, reply) => {
+    const params = serverIdParamsSchema.safeParse(request.params);
 
     if (!params.success) {
-      return sendValidationError(reply, 'معرف السيرفر غير صالح', params.error)
+      return sendValidationError(reply, "معرف السيرفر غير صالح", params.error);
     }
 
     try {
-      const { organizationId } = request.user
+      const { organizationId } = request.user;
 
       const result = await service.getSetupInstructions(
         organizationId,
         params.data.id,
-      )
+      );
       const { currentStep } = buildSetupInstructions(
         result.server,
         readDnsConfig(),
-      )
+      );
 
       return reply.status(200).send({
         success: true,
@@ -311,11 +322,11 @@ export async function serverRoutes(fastify: FastifyInstance) {
         capabilities: result.capabilities,
         ...(result.dns && { dns: result.dns }),
         ...(result.guard && { guard: result.guard }),
-      })
+      });
     } catch (error) {
-      return handleRouteError(request, reply, error)
+      return handleRouteError(request, reply, error);
     }
-  })
+  });
 
   // ================================================================
   // PATCH /servers/:id
@@ -323,90 +334,92 @@ export async function serverRoutes(fastify: FastifyInstance) {
   //   - setupMode مقبول بس لو نفس القيمة الحالية (غير كده 400 SETUP_MODE_IMMUTABLE)
   //   - GUARD: originIp / originPort / sslEnabled مرفوضين (400)
   // ================================================================
-  fastify.patch('/:id', manage, async (request, reply) => {
-    const params = serverIdParamsSchema.safeParse(request.params)
+  fastify.patch("/:id", manage, async (request, reply) => {
+    const params = serverIdParamsSchema.safeParse(request.params);
 
     if (!params.success) {
-      return sendValidationError(reply, 'معرف السيرفر غير صالح', params.error)
+      return sendValidationError(reply, "معرف السيرفر غير صالح", params.error);
     }
 
-    const body = updateServerSchema.safeParse(request.body)
+    const body = updateServerSchema.safeParse(request.body);
 
     if (!body.success) {
-      return sendValidationError(reply, 'بيانات التعديل غير صالحة', body.error)
+      return sendValidationError(reply, "بيانات التعديل غير صالحة", body.error);
     }
 
     try {
-      const { organizationId } = request.user
+      const { organizationId } = request.user;
 
       const result = await service.updateServer(
         organizationId,
         params.data.id,
         body.data,
-      )
+      );
 
       return reply.status(200).send({
         success: true,
         message:
           result.changes.length === 0
-            ? 'لا يوجد تغيير: القيم المبعوتة مطابقة للحالية'
+            ? "لا يوجد تغيير: القيم المبعوتة مطابقة للحالية"
             : result.dns
-              ? 'تم التعديل. الدومين اتغير فلازم تعيد التحقق بسجل TXT الجديد'
-              : 'تم تعديل السيرفر',
+              ? "تم التعديل. الدومين اتغير فلازم تعيد التحقق بسجل TXT الجديد"
+              : "تم تعديل السيرفر",
         data: result.server,
         changes: result.changes,
         resets: result.resets,
         ...(result.dns && { dns: result.dns }),
-      })
+      });
     } catch (error) {
-      return handleRouteError(request, reply, error)
+      return handleRouteError(request, reply, error);
     }
-  })
+  });
 
   // ================================================================
   // POST /servers/:id/verify
   // Body (اختياري): { "step": "ownership" | "routing" | "all" }  (الافتراضي all)
   // متاح لـ ORIGIN و GUARD حسب قدرات السيرفر (DNS_VERIFY)
   // ================================================================
-  fastify.post('/:id/verify', manage, async (request, reply) => {
-    const params = serverIdParamsSchema.safeParse(request.params)
+  fastify.post("/:id/verify", manage, async (request, reply) => {
+    const params = serverIdParamsSchema.safeParse(request.params);
 
     if (!params.success) {
-      return sendValidationError(reply, 'معرف السيرفر غير صالح', params.error)
+      return sendValidationError(reply, "معرف السيرفر غير صالح", params.error);
     }
 
-    const body = verifyServerSchema.safeParse(request.body ?? {})
+    const body = verifyServerSchema.safeParse(request.body ?? {});
 
     if (!body.success) {
-      return sendValidationError(reply, 'بيانات التحقق غير صالحة', body.error)
+      return sendValidationError(reply, "بيانات التحقق غير صالحة", body.error);
     }
 
     try {
-      const { organizationId } = request.user
+      const { organizationId } = request.user;
 
       const result = await service.verifyServer(
         organizationId,
         params.data.id,
         body.data,
-      )
+      );
 
-      const ownershipOk = result.ownership?.verified ?? result.server.dnsVerified
-      const routingOk = result.routing?.verified ?? result.server.gatewayReachable
+      const ownershipOk =
+        result.ownership?.verified ?? result.server.dnsVerified;
+      const routingOk =
+        result.routing?.verified ?? result.server.gatewayReachable;
 
       return reply.status(200).send({
         success: true,
         message:
           ownershipOk && routingOk
-            ? 'تم التحقق: الدومين مملوك لك وموجّه للـ Gateway'
+            ? "تم التحقق: الدومين مملوك لك وموجّه للـ Gateway"
             : ownershipOk
-              ? 'تم إثبات الملكية. الخطوة الجاية: وجّه الدومين للـ Gateway'
-              : 'لم يتم التحقق بعد. راجع نتيجة الفحص',
+              ? "تم إثبات الملكية. الخطوة الجاية: وجّه الدومين للـ Gateway"
+              : "لم يتم التحقق بعد. راجع نتيجة الفحص",
         data: result,
-      })
+      });
     } catch (error) {
-      return handleRouteError(request, reply, error)
+      return handleRouteError(request, reply, error);
     }
-  })
+  });
 
   // ================================================================
   // POST /servers/:id/probe
@@ -414,105 +427,105 @@ export async function serverRoutes(fastify: FastifyInstance) {
   // ORIGIN فقط — لسيرفر GUARD الـ service يرد 409 PROBE_NOT_AVAILABLE_FOR_GUARD
   // يرد 202 فورًا؛ النتيجة توصل عبر Socket بعد انتهاء القياس
   // ================================================================
-  fastify.post('/:id/probe', manage, async (request, reply) => {
-    const params = serverIdParamsSchema.safeParse(request.params)
+  fastify.post("/:id/probe", manage, async (request, reply) => {
+    const params = serverIdParamsSchema.safeParse(request.params);
 
     if (!params.success) {
-      return sendValidationError(reply, 'معرف السيرفر غير صالح', params.error)
+      return sendValidationError(reply, "معرف السيرفر غير صالح", params.error);
     }
 
     try {
-      await service.requestProbe(request.user.organizationId, params.data.id)
+      await service.requestProbe(request.user.organizationId, params.data.id);
 
       return reply.status(202).send({
         success: true,
-        message: 'تم بدء القياس. النتيجة هتوصل خلال دقيقتين تقريباً',
-      })
+        message: "تم بدء القياس. النتيجة هتوصل خلال دقيقتين تقريباً",
+      });
     } catch (error) {
-      return handleRouteError(request, reply, error)
+      return handleRouteError(request, reply, error);
     }
-  })
+  });
 
   // ================================================================
   // POST /servers/:id/maintenance
   // Body: { "enabled": true | false }
   // ================================================================
-  fastify.post('/:id/maintenance', manage, async (request, reply) => {
-    const params = serverIdParamsSchema.safeParse(request.params)
+  fastify.post("/:id/maintenance", manage, async (request, reply) => {
+    const params = serverIdParamsSchema.safeParse(request.params);
 
     if (!params.success) {
-      return sendValidationError(reply, 'معرف السيرفر غير صالح', params.error)
+      return sendValidationError(reply, "معرف السيرفر غير صالح", params.error);
     }
 
-    const body = maintenanceSchema.safeParse(request.body)
+    const body = maintenanceSchema.safeParse(request.body);
 
     if (!body.success) {
       return sendValidationError(
         reply,
-        'enabled مطلوب (true أو false)',
+        "enabled مطلوب (true أو false)",
         body.error,
-      )
+      );
     }
 
     try {
-      const { organizationId } = request.user
+      const { organizationId } = request.user;
 
       const server = await service.setMaintenance(
         organizationId,
         params.data.id,
         body.data.enabled,
-      )
+      );
 
       return reply.status(200).send({
         success: true,
         message: body.data.enabled
-          ? 'تم تشغيل وضع الصيانة'
-          : 'تم إيقاف وضع الصيانة',
+          ? "تم تشغيل وضع الصيانة"
+          : "تم إيقاف وضع الصيانة",
         data: server,
-      })
+      });
     } catch (error) {
-      return handleRouteError(request, reply, error)
+      return handleRouteError(request, reply, error);
     }
-  })
+  });
 
   // ================================================================
   // DELETE /servers/:id?confirmDomain=shop.example.com
   // ================================================================
-  fastify.delete('/:id', manage, async (request, reply) => {
-    const params = serverIdParamsSchema.safeParse(request.params)
+  fastify.delete("/:id", manage, async (request, reply) => {
+    const params = serverIdParamsSchema.safeParse(request.params);
 
     if (!params.success) {
-      return sendValidationError(reply, 'معرف السيرفر غير صالح', params.error)
+      return sendValidationError(reply, "معرف السيرفر غير صالح", params.error);
     }
 
-    const query = deleteServerQuerySchema.safeParse(request.query)
+    const query = deleteServerQuerySchema.safeParse(request.query);
 
     if (!query.success) {
       return sendValidationError(
         reply,
-        'confirmDomain مطلوب لتأكيد الحذف',
+        "confirmDomain مطلوب لتأكيد الحذف",
         query.error,
-      )
+      );
     }
 
     try {
-      const { organizationId } = request.user
+      const { organizationId } = request.user;
 
       const result = await service.deleteServer(
         organizationId,
         params.data.id,
         query.data.confirmDomain,
-      )
+      );
 
       return reply.status(200).send({
         success: true,
-        message: 'تم حذف السيرفر',
+        message: "تم حذف السيرفر",
         data: result,
-      })
+      });
     } catch (error) {
-      return handleRouteError(request, reply, error)
+      return handleRouteError(request, reply, error);
     }
-  })
+  });
 }
 
-export default serverRoutes
+export default serverRoutes;

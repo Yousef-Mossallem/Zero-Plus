@@ -1,0 +1,1803 @@
+<system-reminder data-role="additional-data">
+<current_time>
+Saturday, December 19, 2026 at 01:16:09 GMT+2
+</current_time>
+</system-reminder>
+<user_query>@long-text:"# ZERO PLU..." <long_text_quote># ZERO PLUS — REPORTS MODULE FINAL IMPLEMENTATION
+## Steps 87–90 | Context Builder, Prompt Templates, Report Pipeline, Routes, Permissions & Real End-to-End Verification
+
+You are working inside the existing Zero Plus backend.
+
+Your task is to complete the Reports module by implementing Steps 87, 88, 89, and 90, then thoroughly verify the entire Reports module, including its existing Step 85 and Step 86 implementations.
+
+This is a bounded implementation task, not a repository-wide refactor.
+
+You must inspect the existing implementation first, understand its actual contracts, preserve working functionality, implement incrementally, and verify every stage.
+
+Do not replace existing systems unnecessarily.
+
+---
+
+# 0. NON-NEGOTIABLE EXECUTION RULES
+
+## 0.1 Scope
+
+The primary implementation scope is:
+
+**Create:**
+- `backend/src/modules/reports/reports.context.ts`
+- `backend/src/modules/reports/reports.prompts.ts`
+
+**Modify:**
+- `backend/src/modules/reports/reports.service.ts`
+- `backend/src/modules/reports/reports.schema.ts`
+- `backend/src/modules/reports/reports.routes.ts`
+
+**Existing infrastructure to inspect and reuse:**
+- `backend/src/modules/reports/knowledge.loader.ts`
+- `backend/src/modules/reports/gemini.client.ts`
+
+The existing knowledge files are read-only.
+
+Do not rewrite Steps 85–86.
+
+Do not replace the Gemini client with a new implementation.
+
+Do not introduce a second Gemini client.
+
+`gemini.client.ts` must remain the single centralized Gemini integration layer.
+
+## 0.2 Strict repository boundaries
+
+You may inspect only:
+
+### Reports module
+`backend/src/modules/reports/`
+
+Inspect the files directly relevant to:
+- Reports.
+- Report generation.
+- Existing report chat.
+- Knowledge loading.
+- Gemini integration.
+- Report schemas and routes.
+- Directly imported Reports dependencies.
+
+### Existing aggregation implementations
+
+Read these exact files:
+
+- `backend/src/modules/dashboard/dashboard.service.ts`
+- `backend/src/modules/events/events.service.ts`
+- `backend/src/modules/behavior/behavior.service.ts`
+
+If an exact path does not exist, inspect only the corresponding module directory to identify the actual service file. Do not search unrelated modules.
+
+These files are important because they may already contain aggregation queries that should be reused instead of duplicated.
+
+### Database and application infrastructure
+
+Inspect only the relevant parts of:
+
+- `backend/prisma/schema.prisma`
+- `backend/package.json`
+- The backend environment configuration/schema actually imported by the relevant files.
+- The existing test configuration.
+- Existing Reports-related tests.
+- Directly relevant authentication, permission, and test-fixture helpers.
+
+You may inspect a direct dependency if the implementation genuinely requires it.
+
+Do not recursively explore the repository.
+
+## 0.3 Explicitly prohibited
+
+Do not inspect or modify:
+
+- Frontend.
+- Gateway.
+- Agent.
+- AI Service.
+- Docker configuration.
+- Infrastructure unrelated to Reports.
+- Unrelated database models or modules.
+- Existing knowledge Markdown files.
+- Unrelated user accounts or organizations.
+
+Do not create a new chatbot module.
+
+Do not redesign the frontend chat interface.
+
+Do not change unrelated API contracts.
+
+Do not introduce dependencies without a demonstrated need.
+
+Do not perform a broad refactor.
+
+## 0.4 Preserve existing work
+
+Before editing:
+
+1. Inspect the Git working tree.
+2. Identify pre-existing user modifications.
+3. Record the exact files already modified before this task.
+4. Never revert, overwrite, or reformat unrelated changes.
+5. Preserve existing public exports and method signatures wherever possible.
+
+If an existing implementation is already correct, reuse it.
+
+If a required change would break an existing public contract, explain the problem and implement the smallest backward-compatible solution.
+
+## 0.5 Implementation discipline
+
+Work sequentially:
+
+1. Audit current implementation.
+2. Implement Step 87.
+3. Test Step 87.
+4. Implement Step 88.
+5. Test Step 88.
+6. Implement Step 89.
+7. Test Step 89.
+8. Implement Step 90.
+9. Run all focused Mock tests.
+10. Run TypeScript and build checks.
+11. Only after all previous checks pass, perform controlled real Gemini and database integration tests.
+
+Do not skip phases.
+
+Do not claim a test passed unless you actually executed it.
+
+Maintain a progress record and update it as each phase finishes.
+
+---
+
+# 1. PHASE 1 — EXISTING IMPLEMENTATION AUDIT
+
+Before changing any code, inspect the existing Reports module.
+
+## 1.1 Inspect existing Reports files
+
+Read:
+
+- `reports.service.ts`
+- `reports.schema.ts`
+- `reports.routes.ts`
+- `knowledge.loader.ts`
+- `gemini.client.ts`
+
+Also inspect any directly imported Reports-specific files required to understand the existing contracts.
+
+Determine:
+
+1. How reports are currently requested.
+2. Which report types already exist.
+3. How reports are stored.
+4. How report statuses are represented.
+5. How the existing Gemini client is called.
+6. How report chat currently works.
+7. Whether a chat endpoint already exists.
+8. How chat references an existing report.
+9. How permissions are checked.
+10. How organization ownership and membership are resolved.
+11. How report token usage is currently stored.
+12. Whether prompt and knowledge versions already have database fields.
+13. Whether report generation already has a concurrency mechanism.
+14. Whether there are existing retry or timeout mechanisms.
+15. Whether report generation is synchronous or asynchronous.
+
+Do not assume the intended implementation matches the current code.
+
+Use the actual source as the authority.
+
+## 1.2 Inspect aggregation services
+
+Inspect:
+
+- `dashboard.service.ts`
+- `events.service.ts`
+- `behavior.service.ts`
+
+Identify reusable aggregation queries for:
+
+- Security event counts.
+- Decisions.
+- Routes.
+- Countries.
+- Networks or ASN.
+- Threat categories.
+- Decision reasons.
+- Time-based activity.
+- Reputation.
+- Behavior metrics.
+- Server health.
+
+Prefer reusing existing correct aggregation logic.
+
+Do not copy raw event retrieval queries and send thousands of rows to Gemini.
+
+Do not create competing implementations of existing aggregation logic without a clear reason.
+
+## 1.3 Inspect Prisma models
+
+Inspect only the relevant models and relations.
+
+Identify the actual fields and enums for:
+
+- Organization.
+- User and membership, if required.
+- Server.
+- SecurityEvent.
+- ReputationEntry.
+- Policy.
+- Behavior-related models.
+- Report.
+- Existing assistant Conversation and Message models, if applicable.
+
+Verify actual field names, enum values, nullability, relations, indexes, and timestamps.
+
+Do not invent fields.
+
+Do not assume that an enum contains a value unless it exists in the schema.
+
+## 1.4 Produce an implementation map
+
+Before editing, internally map:
+
+| Requirement | Existing implementation | Required action |
+|---|---|---|
+| Organization context | Actual source | Reuse or implement |
+| Event aggregation | Actual source | Reuse or implement |
+| Behavior aggregation | Actual source | Reuse or implement |
+| Report prompts | Actual source | Create |
+| Report lifecycle | Actual source | Extend |
+| Report validation | Actual source | Extend |
+| Chat integration | Actual source | Preserve and verify |
+| Permissions | Actual source | Preserve and enforce |
+| Token tracking | Actual source | Complete |
+
+If a required capability depends on a missing field or unsupported architecture, do not silently invent a replacement.
+
+---
+
+# 2. STEP 87 — CREATE reports.context.ts
+
+Create:
+
+`backend/src/modules/reports/reports.context.ts`
+
+## 2.1 Responsibility
+
+This module builds a compact, deterministic, aggregated context for a specific organization's report.
+
+It must retrieve and summarize database information.
+
+It must NOT return raw database records to Gemini.
+
+The output must be:
+
+- Organization-scoped.
+- Permission-aware.
+- Deterministic.
+- Bounded in size.
+- Aggregated.
+- Explicit about missing or insufficient data.
+- Safe to send to the Gemini client after sanitization.
+
+The context builder must not make Gemini API requests.
+
+It must not contain prompt templates.
+
+It must not perform report persistence.
+
+## 2.2 Context structure
+
+Design a stable typed structure containing the following sections.
+
+### A. Report metadata
+
+Include:
+
+- Organization ID internally, only when needed for queries.
+- Report period start.
+- Report period end.
+- Previous comparison period.
+- Generation timestamp.
+- Requested report type.
+- Requested language.
+- Selected server filter, if any.
+- Knowledge version.
+- Context schema/version.
+
+Use a stable date format, preferably ISO 8601.
+
+Use one consistent timezone strategy.
+
+Document the timezone used for time-based aggregation.
+
+### B. Organization overview
+
+Aggregate:
+
+- Organization size.
+- Total server count.
+- Relevant server count.
+- Available organization-level information.
+
+Use actual database fields.
+
+Do not infer company size or other facts from unrelated data.
+
+### C. Server overview
+
+For each included server, provide only bounded summary information:
+
+- Server status.
+- Setup mode: ORIGIN or GUARD, according to actual enum.
+- Relevant capacity fields.
+- Agent health.
+- Agent heartbeat freshness.
+- Tunnel state, where applicable.
+- Relevant health indicators.
+
+Do not expose:
+
+- Private keys.
+- Enrollment tokens.
+- Sensitive agent credentials.
+- Raw internal configuration secrets.
+
+Limit the number of servers included.
+
+If the organization has many servers, provide aggregate counts and a bounded representative list.
+
+### D. Security events
+
+Use database aggregation.
+
+Include:
+
+1. Total event count.
+2. Counts grouped by actual decision enum.
+3. Top targeted routes.
+4. Top targeted countries.
+5. Top networks or ASN values where available.
+6. Peak activity periods.
+7. Threat categories.
+8. Most common decision reasons.
+9. Comparison with the previous period.
+
+For each comparison, include:
+
+- Current value.
+- Previous value.
+- Absolute change.
+- Percentage change when mathematically valid.
+
+Handle a previous value of zero explicitly.
+
+Never divide by zero.
+
+Never invent a comparison when the previous period contains insufficient data.
+
+### E. Reputation
+
+Include bounded aggregate information about:
+
+- Recently blocked reputation entries.
+- Most frequently recurring threats.
+- Relevant threat severity.
+- Counts and timestamps where supported.
+
+Do not send unnecessary raw reputation records.
+
+Do not expose unrelated organizations' reputation information.
+
+### F. Current policy
+
+Include only actual policy configuration fields relevant to the report.
+
+Examples may include:
+
+- Relevant thresholds.
+- Rate limits.
+- Challenge settings.
+- Blocking settings.
+- Behavior tracking state.
+- Other existing policy controls.
+
+The final implementation must use actual schema fields and actual policy structure.
+
+Do not fabricate policy options.
+
+This section will later support recommendations tied to real configuration.
+
+### G. AI model status
+
+Include the actual organization-level model status.
+
+Distinguish clearly between:
+
+- Ready.
+- Training.
+- Pending.
+- Failed.
+- Any other real enum values.
+
+Include relevant timestamps or safe error summaries if supported.
+
+Never describe a model as Ready without database evidence.
+
+Do not expose internal stack traces.
+
+### H. Behavior analytics
+
+This section has stricter requirements.
+
+Behavior data may only be included when ALL of these conditions are true:
+
+1. Behavior tracking is enabled in the applicable policy.
+2. The requesting user has the actual `behavior:view` permission.
+3. The requested report includes behavior data.
+4. There is sufficient eligible behavior data.
+5. The data belongs to the requested organization and report period.
+
+Verify how permissions are currently represented and checked.
+
+Do not merely trust a boolean supplied by the caller.
+
+The permission decision must come from the authenticated server-side context.
+
+Use the actual permission system.
+
+#### Minimum data threshold
+
+Determine the existing behavior data model and aggregation semantics.
+
+Introduce a configurable minimum eligible visit count if an equivalent existing setting does not exist.
+
+Use a conservative default and document it.
+
+Do not count malformed, simulation, test, or ineligible traffic as real behavior visits unless the existing production semantics explicitly define otherwise.
+
+#### If behavior is unavailable
+
+Return an explicit structured availability state, for example:
+
+- `AVAILABLE`
+- `DISABLED`
+- `INSUFFICIENT_DATA`
+- `PERMISSION_DENIED`
+- `NOT_REQUESTED`
+
+Do not include behavior metric values when unavailable.
+
+The model must never receive fabricated zero values for unavailable metrics.
+
+A missing metric and a real zero are different.
+
+#### If behavior is available
+
+Only send aggregated metrics:
+
+- Most engaging pages.
+- Average or representative dwell time.
+- Exit pages.
+- Common navigation paths.
+- Rage-click aggregates.
+- Returning-visitor percentage.
+
+Use only metrics that the actual database and aggregation services support.
+
+Never send:
+
+- Individual visitor records.
+- Individual visitor identifiers.
+- IP addresses.
+- Session identifiers.
+- Raw event sequences.
+- Fingerprints.
+- Individual browsing histories.
+- Any unnecessary personally identifying data.
+
+Behavior data must remain aggregated.
+
+### I. Period comparison
+
+Build the previous period using the same duration and comparable query conditions.
+
+Do not compare different time windows accidentally.
+
+Respect the server filter and organization filter in both periods.
+
+### J. Data quality
+
+Include explicit metadata describing:
+
+- Whether each section has sufficient data.
+- Whether a section is unavailable.
+- Whether aggregation was partial.
+- Which requested metrics could not be calculated.
+
+Do not let missing data become misleading zeroes.
+
+## 2.3 Deterministic structure
+
+Use:
+
+- Fixed object keys.
+- Stable property ordering.
+- Stable enum representations.
+- Stable ordering of lists.
+- Deterministic rounding.
+- Deterministic date serialization.
+
+Sort aggregate lists by:
+
+1. Primary metric descending.
+2. Stable secondary identifier ascending.
+
+Do not rely on unspecified database ordering.
+
+## 2.4 Strict size budgets
+
+Implement per-section limits.
+
+Examples:
+
+- Maximum top routes.
+- Maximum countries.
+- Maximum networks.
+- Maximum threat categories.
+- Maximum reasons.
+- Maximum servers.
+- Maximum reputation entries.
+- Maximum behavior pages and navigation paths.
+
+Also enforce a total context token/size budget.
+
+Use the existing project's token estimation strategy where appropriate.
+
+Do not introduce a new tokenization dependency.
+
+When the budget is exceeded:
+
+1. Preserve critical organization and report metadata.
+2. Preserve major aggregate totals.
+3. Reduce lower-priority list sizes deterministically.
+4. Record which sections were truncated.
+5. Never silently discard critical data.
+
+The output must remain valid and typed after reduction.
+
+## 2.5 Database efficiency
+
+Prefer:
+
+- Prisma `groupBy`.
+- Prisma aggregate queries.
+- Existing optimized aggregation functions.
+- Bounded queries.
+- Parallel independent queries where safe.
+
+Avoid:
+
+- Loading all SecurityEvent rows.
+- Loading all behavior records.
+- N+1 queries.
+- Unbounded `findMany`.
+- Fetching raw data only to calculate simple counts in JavaScript.
+
+For calculations not supported directly by Prisma, use bounded database queries or existing safe aggregation methods.
+
+Always apply organization scoping.
+
+Every query must be reviewed for cross-tenant data leakage.
+
+## 2.6 Required tests
+
+Create focused tests for the context builder.
+
+At minimum:
+
+1. Correct organization scoping.
+2. No cross-organization records.
+3. Correct period filtering.
+4. Correct previous-period comparison.
+5. Correct handling of zero previous-period values.
+6. Correct decision aggregation.
+7. Correct route aggregation.
+8. Correct country aggregation.
+9. Correct network aggregation.
+10. Correct threat-category aggregation.
+11. Correct reputation summaries.
+12. Correct server summaries.
+13. Correct policy summary.
+14. Correct AI model status.
+15. Behavior included when all requirements pass.
+16. Behavior excluded when tracking is disabled.
+17. Behavior excluded when permission is absent.
+18. Behavior excluded when not requested.
+19. Behavior unavailable when below the minimum threshold.
+20. No individual visitor data in output.
+21. No simulation data counted as real traffic where existing semantics exclude it.
+22. Deterministic sorting.
+23. Stable output keys.
+24. Per-section limits.
+25. Total context budget enforcement.
+26. Correct handling of empty database sections.
+27. Correct handling of partial data.
+28. Correct handling of database errors.
+
+Test behavior permission enforcement at the server-side boundary.
+
+Do not rely only on tests that manually set an arbitrary permission boolean.
+
+---
+
+# 3. STEP 88 — CREATE reports.prompts.ts
+
+Create:
+
+`backend/src/modules/reports/reports.prompts.ts`
+
+## 3.1 Responsibility
+
+Centralize all report-generation prompt templates.
+
+Do not scatter report instructions throughout `reports.service.ts`.
+
+The module must provide versioned templates for:
+
+1. PERIODIC reports.
+2. INCIDENT reports.
+3. ON_DEMAND reports.
+4. STATISTICS reports.
+
+Use actual existing report type enums.
+
+If the current database enum uses different names, preserve the real enum and map the intended semantics explicitly.
+
+Do not invent database enum values.
+
+## 3.2 Prompt versioning
+
+Each template must have:
+
+- Stable template ID.
+- Explicit version.
+- Report type.
+- Supported language behavior.
+- Instructions.
+- Required output structure.
+- Data constraints.
+
+The version must be available to the Reports service for persistence.
+
+Changing a template's substantive behavior must require an intentional version update.
+
+Do not use timestamps as prompt versions.
+
+## 3.3 Report requirements
+
+Each template must request a structured result containing the existing approved report output fields, including where supported:
+
+- Executive summary.
+- Key findings.
+- Important risks.
+- Severity and priority.
+- Policy-linked recommendations.
+- Behavior insights when available.
+- Recommended next steps.
+- Data limitations.
+
+Use the actual response contract and database structure.
+
+Do not invent a completely new report response shape if an existing shape already exists.
+
+## 3.4 Strict factual rules
+
+Every report template must enforce:
+
+1. Use only the supplied organization context.
+2. Never invent numbers.
+3. Never invent events.
+4. Never invent server states.
+5. Never invent policy values.
+6. Never claim that a security control is enabled without evidence.
+7. Never claim that a recommendation has already been applied.
+8. Never describe an unavailable section as zero.
+9. Clearly identify insufficient data.
+10. Distinguish observed facts from interpretations.
+11. Avoid unsupported causal claims.
+12. Do not claim guaranteed protection or detection.
+13. Do not invent threat intelligence.
+14. Do not fabricate behavior insights.
+15. Never infer individual visitor behavior.
+
+Recommendations must reference actual policy fields and actual configuration values.
+
+If a recommendation cannot be tied to an existing policy field, it must be framed as a general operational suggestion rather than a claim about a nonexistent control.
+
+## 3.5 Behavior rules
+
+When behavior is AVAILABLE:
+
+- Discuss only the supplied aggregated metrics.
+- Clearly distinguish measured values from interpretation.
+- Never invent visitor counts or percentages.
+
+When behavior is unavailable:
+
+- Do not generate behavior statistics.
+- Do not infer visitor behavior.
+- Do not invent engagement metrics.
+- State the limitation clearly when appropriate.
+
+The prompt must respect the explicit behavior availability state supplied by the context builder.
+
+## 3.6 Language
+
+Support the languages actually accepted by the Reports API.
+
+Preserve the existing Arabic/English conventions.
+
+For Arabic reports:
+
+- Use clear professional Arabic.
+- Avoid awkward literal translation.
+- Preserve technical security terminology where appropriate.
+- Do not translate technical identifiers or enum values incorrectly.
+
+For English reports:
+
+- Use professional technical English.
+
+Do not hardcode a language that conflicts with the request.
+
+## 3.7 Structured output
+
+Use the exact schema expected by the current Gemini client.
+
+Inspect `gemini.client.ts` and its existing Zod validation.
+
+Do not duplicate a competing schema.
+
+The prompt and Gemini response schema must agree.
+
+## 3.8 Tests
+
+Test:
+
+- All supported report types.
+- Correct template selection.
+- Correct template version.
+- Correct language handling.
+- Behavior available.
+- Behavior unavailable.
+- Insufficient data instructions.
+- Policy-linked recommendation requirements.
+- No fabricated numbers rules.
+- Stable output contract.
+
+---
+
+# 4. STEP 89 — EXTEND reports.service.ts
+
+This is the central report-generation pipeline.
+
+Modify the existing service incrementally.
+
+Do not replace it wholesale.
+
+## 4.1 Required pipeline
+
+Implement or complete the following sequence:
+
+1. Validate request.
+2. Resolve authenticated user.
+3. Resolve organization.
+4. Check report-generation permission.
+5. Check requested server belongs to the organization.
+6. Validate report period.
+7. Validate requested report type.
+8. Validate requested language.
+9. Resolve behavior permission and tracking state.
+10. Create or transition report lifecycle state.
+11. Build aggregated context using `reports.context.ts`.
+12. Select the versioned prompt using `reports.prompts.ts`.
+13. Check data sufficiency.
+14. If data is insufficient, generate a short deterministic report without Gemini.
+15. If sufficient, call the existing centralized Gemini client.
+16. Validate the returned structure.
+17. Validate that the report is grounded in the supplied data.
+18. Persist report content and metadata.
+19. Persist prompt version.
+20. Persist knowledge version.
+21. Persist token usage.
+22. Persist completion status.
+23. Return the existing compatible API response.
+
+Do not skip authorization between the request and context construction.
+
+## 4.2 Report lifecycle
+
+Use the existing Report status enum.
+
+Required semantic states:
+
+- PENDING.
+- GENERATING.
+- READY.
+- FAILED.
+
+If the actual enum uses different names, map to existing values.
+
+Do not create duplicate status systems.
+
+Transitions must be consistent.
+
+Examples:
+
+PENDING → GENERATING → READY
+
+PENDING → GENERATING → FAILED
+
+Do not leave reports permanently in GENERATING after an exception or process-level failure where recovery is possible.
+
+Ensure unexpected exceptions are handled safely.
+
+## 4.3 Insufficient-data behavior
+
+If the available data is insufficient for a meaningful AI report:
+
+- Do not call Gemini.
+- Generate a short deterministic report using known aggregates.
+- Explain that available data is insufficient.
+- Do not invent findings.
+- Do not invent metrics.
+- Persist the report normally.
+- Store token usage as zero only if no Gemini tokens were consumed.
+- Preserve prompt/knowledge version semantics consistently.
+
+Define a clear, testable sufficiency rule.
+
+Do not make the rule depend on arbitrary subjective assumptions.
+
+Use actual event counts, eligible data, and requested report type.
+
+## 4.4 Per-organization concurrency
+
+Implement a maximum number of simultaneous report generations per organization.
+
+Inspect the current Redis utilities and existing locking patterns before implementation.
+
+Prefer the existing Redis infrastructure.
+
+Requirements:
+
+- Organization-scoped concurrency.
+- Configurable limit with a conservative default.
+- Safe lock acquisition.
+- Safe lock release.
+- Lock expiration.
+- No indefinite locks after crashes.
+- Correct behavior when capacity is reached.
+- No cross-organization blocking.
+
+Do not introduce an unrelated queue framework.
+
+Do not implement an in-memory-only concurrency mechanism if multiple backend instances are supported.
+
+If the existing Redis infrastructure cannot safely support the required behavior, explain the limitation and implement the smallest safe alternative consistent with the architecture.
+
+## 4.5 Timeouts and retries
+
+The Reports service must respect the centralized Gemini client's timeout and retry behavior.
+
+Avoid duplicating retry systems that could multiply API calls unexpectedly.
+
+Add a bounded report-generation timeout if not already present.
+
+Distinguish:
+
+- Temporary provider failures.
+- Invalid output.
+- Permission errors.
+- Validation errors.
+- Rate limiting.
+- User cancellation.
+- Database failures.
+
+Do not retry permanent errors.
+
+Do not create duplicate reports during retry.
+
+Use idempotency or the existing report identity strategy where appropriate.
+
+## 4.6 Token and version persistence
+
+Persist available information using actual existing Report fields:
+
+- Prompt version.
+- Knowledge version.
+- Whether behavior was included.
+- Input token count.
+- Output token count.
+- Total token count.
+- Cached token count, if provided.
+- Model name.
+- Relevant generation metadata.
+
+Inspect the actual Prisma schema before writing.
+
+Do not fabricate token usage.
+
+If provider metadata does not supply a value, preserve an explicit unknown/null representation if the existing schema supports it.
+
+Do not silently store unknown as zero.
+
+If a required persistence field is missing, determine whether a minimal schema change is necessary.
+
+Do not modify the database schema without first verifying the actual existing schema.
+
+If a schema change is genuinely necessary:
+- Modify only the exact required fields.
+- Use the project's established `prisma db push` workflow.
+- Do not create migration files.
+- Stop before destructive database changes.
+- Report any potential data-loss warning.
+
+## 4.7 Error handling
+
+Return consistent error shapes matching the existing backend conventions.
+
+Do not expose:
+
+- Gemini API keys.
+- Provider request headers.
+- Full internal prompts.
+- Raw stack traces.
+- Private database information.
+- Internal cache identifiers.
+
+Log safe diagnostic metadata.
+
+---
+
+# 5. STEP 90 — EXTEND reports.schema.ts AND reports.routes.ts
+
+## 5.1 Request schema
+
+Support the actual required options:
+
+- Report type.
+- Date range.
+- Optional server filter.
+- Language.
+- Include behavior flag.
+
+Use Zod and existing project conventions.
+
+Validate:
+
+- Valid dates.
+- Start before end.
+- Maximum allowed report period.
+- Supported report type.
+- Supported language.
+- Server ID format.
+- Boolean behavior option.
+- Organization access.
+
+Do not accept organization identity from an untrusted request body when the authenticated organization context already determines it.
+
+The organization must be resolved server-side.
+
+## 5.2 Behavior flag
+
+When the request asks to include behavior:
+
+- Verify tracking is enabled.
+- Verify the authenticated user has `behavior:view`.
+- Verify sufficient eligible behavior data exists.
+
+If tracking is disabled, behavior is not included.
+
+If permission is absent, do not expose behavior metrics.
+
+Do not leak whether sensitive behavior records exist to unauthorized users beyond the established permission error semantics.
+
+Preserve the project's existing permission behavior.
+
+## 5.3 Routes
+
+Inspect the actual existing route registration and preserve it.
+
+Implement only the necessary additions.
+
+Check:
+
+- Authentication.
+- Organization scoping.
+- Report permissions.
+- Behavior permissions.
+- Request validation.
+- Response schemas.
+- Error responses.
+- Rate limits, if already used.
+- Correct status codes.
+
+Do not create duplicate routes.
+
+Do not break existing report listing, detail, download, deletion, or chat endpoints.
+
+## 5.4 Existing report chat
+
+The Reports module already has a report-related chat experience.
+
+Inspect the existing route and service implementation.
+
+Keep it inside the Reports module.
+
+Do not implement the future general-purpose chatbot.
+
+Requirements:
+
+1. Continue using `gemini.client.ts`.
+2. Never call Gemini directly from routes.
+3. Preserve the existing chat request/response contract.
+4. Ensure the chat is associated with the correct organization.
+5. Ensure it references the correct report.
+6. Verify the user can access that report.
+7. Supply the actual report content as the report-specific source context.
+8. Do not let the model invent report facts.
+9. Preserve existing conversation history rules.
+10. Enforce existing assistant enablement and daily quota rules where they already exist.
+11. Do not bypass permission checks.
+12. Do not create a second independent Gemini integration.
+
+If the current chat route already satisfies these requirements, preserve it and add only missing validation.
+
+The chat must remain report-specific.
+
+The future general chatbot is explicitly out of scope.
+
+---
+
+# 6. CROSS-TENANT SECURITY REQUIREMENTS
+
+This is a multi-tenant security product.
+
+Treat organization isolation as a critical requirement.
+
+For every new query and report operation:
+
+- Scope records to the authenticated organization.
+- Verify selected servers belong to that organization.
+- Verify reports belong to that organization.
+- Verify conversations belong to that organization.
+- Verify the requesting user has the necessary permission.
+- Never trust organization IDs supplied by the client without authorization.
+- Never combine records from different organizations.
+- Never expose behavior data without permission.
+
+Add explicit cross-tenant tests.
+
+Do not rely only on happy-path tests.
+
+---
+
+# 7. PHASE 7 — MOCK TESTING BEFORE ANY LIVE API CALL
+
+Do not call Gemini with a real API key yet.
+
+First complete all local tests.
+
+## 7.1 Context builder tests
+
+Test all Step 87 requirements.
+
+## 7.2 Prompt tests
+
+Test all Step 88 requirements.
+
+## 7.3 Service tests
+
+Test:
+
+- Successful report generation.
+- Insufficient data without Gemini.
+- Gemini success.
+- Gemini timeout.
+- Gemini 429.
+- Gemini 5xx.
+- Invalid structured output.
+- Database persistence failure.
+- Report state transitions.
+- Retry behavior.
+- Concurrent generation limits.
+- Organization isolation.
+- Behavior inclusion.
+- Behavior exclusion.
+- Permission enforcement.
+- Token persistence.
+- Prompt version persistence.
+- Knowledge version persistence.
+
+## 7.4 Route tests
+
+Test:
+
+- Authentication required.
+- Permission denied.
+- Invalid request.
+- Invalid period.
+- Unauthorized server.
+- Cross-organization report access.
+- Behavior permission.
+- Correct response status.
+- Correct response shape.
+- Existing report chat compatibility.
+
+## 7.5 Gemini mock integration
+
+Mock the centralized Gemini client.
+
+Verify:
+
+- Reports service sends the correct context.
+- Prompt template is selected correctly.
+- Stable system instructions remain intact.
+- Dynamic context is passed correctly.
+- Behavior is excluded when unavailable.
+- Token usage is persisted correctly.
+- Cache metadata is handled correctly.
+- Existing public Gemini client contract is preserved.
+
+Do not mock the context builder when testing the full report pipeline unless the individual test is specifically isolating the service layer.
+
+## 7.6 Required special test — Behavior enabled vs disabled
+
+This is mandatory.
+
+Create two isolated test organizations or two equivalent fully isolated test fixtures.
+
+### Scenario A — Behavior enabled
+
+Conditions:
+
+- Behavior tracking enabled.
+- Authenticated user has `behavior:view`.
+- Sufficient eligible behavior visits exist.
+- Request includes behavior.
+
+Generate a report with mocked Gemini.
+
+Verify:
+
+- Behavior context is AVAILABLE.
+- Aggregated behavior metrics are included.
+- No individual visitor records are included.
+- Gemini receives only aggregate values.
+- The report stores behavior inclusion metadata correctly.
+
+### Scenario B — Behavior disabled
+
+Conditions:
+
+- Behavior tracking disabled.
+- Behavior records may exist in the database.
+- Request asks to include behavior.
+
+Generate a report with mocked Gemini.
+
+Verify:
+
+- No behavior metrics are sent to Gemini.
+- No behavior values appear in the report context.
+- The report does not contain fabricated behavior statistics.
+- The behavior section is explicitly unavailable according to the approved output contract.
+- No behavior metric can be inferred from the generated content.
+
+Repeat the permission test:
+
+A user without `behavior:view` must not receive behavior metrics even when tracking is enabled.
+
+## 7.7 Run all focused tests
+
+Run the existing Reports and Gemini test suites plus the new tests.
+
+Do not stop at the new test files.
+
+Run:
+
+- Focused Reports unit tests.
+- Existing Gemini tests.
+- Full backend unit test suite.
+- TypeScript type checking.
+- Production build.
+
+Use the actual scripts in `backend/package.json`.
+
+Do not invent npm scripts.
+
+### Gate 1
+
+Only proceed to live API testing if:
+
+- All new tests pass.
+- Existing relevant tests pass.
+- TypeScript succeeds.
+- Build succeeds.
+- No new unrelated regressions are introduced.
+
+If a test fails, diagnose and fix it before proceeding.
+
+---
+
+# 8. PHASE 8 — CONTROLLED REAL DATABASE AND GEMINI TESTING
+
+This phase is explicitly authorized, but it must be performed safely.
+
+The user has already configured Gemini API credentials and relevant environment variables.
+
+Do not ask the user to paste the API key.
+
+Do not print it.
+
+Do not reveal it in logs or test output.
+
+## 8.1 Verify environment safely
+
+Before any real call:
+
+1. Check whether `GEMINI_API_KEY` exists.
+2. Verify it is non-empty without printing its value.
+3. Verify the configured model.
+4. Verify the API base URL.
+5. Verify required environment configuration.
+6. Confirm the backend is using the intended local development database.
+
+Never print `.env` contents.
+
+Never run a command that echoes secrets.
+
+Do not change existing API credentials.
+
+If the required credentials are missing or invalid, stop and report the exact missing variable name without requesting its value in chat.
+
+## 8.2 Database safety gate
+
+The user explicitly authorized creating a test organization and test data because the database currently has no organization data suitable for report testing.
+
+However, this authorization applies only to an isolated development/test database.
+
+Before inserting anything:
+
+1. Inspect the effective database connection safely.
+2. Identify the database host and database name without printing credentials.
+3. Confirm that it is the intended local development database.
+4. Reject production or unknown external database targets.
+5. Never assume that a database is safe merely because its environment is named `development`.
+
+If the database target is ambiguous, stop before writing.
+
+Do not modify existing organizations or existing customer records.
+
+## 8.3 Create isolated test fixtures
+
+Create one clearly identifiable test organization.
+
+Use a distinctive name such as:
+
+`ZERO_PLUS_REPORTS_E2E_TEST`
+
+Use a deterministic unique slug or another idempotency mechanism.
+
+Create only the minimum required related records.
+
+Depending on actual schema and test requirements, create:
+
+- Test organization.
+- Test owner/member identity if necessary.
+- Required organization membership.
+- A suitable test policy.
+- Multiple test servers with different states and setup modes where supported.
+- Security events across a controlled report period.
+- Events with different decisions.
+- Events across multiple routes and threat categories.
+- Reputation records.
+- AI model status records if required.
+- Eligible behavior aggregates and/or behavior records.
+- A second policy/organization fixture with behavior tracking disabled.
+
+Use actual Prisma models, required fields, relations, and enums.
+
+Do not invent schema fields.
+
+Use existing test factories or fixture utilities where available.
+
+Do not create unrelated users or records.
+
+Do not use real customer data.
+
+Do not fabricate production-like claims from these fixtures.
+
+Mark test records clearly so they can be identified later.
+
+Make fixture creation idempotent.
+
+Running the setup twice must not create uncontrolled duplicates.
+
+Keep a record of all created IDs.
+
+Preserve existing database records.
+
+Do not truncate tables.
+
+Do not delete unrelated records.
+
+Do not run `prisma migrate reset`, `db push --force-reset`, or equivalent destructive commands.
+
+If a database schema change is needed, stop before applying it if it could destroy existing data.
+
+## 8.4 Test data quality
+
+Create enough varied data to exercise every important aggregation.
+
+Include:
+
+- Multiple decisions.
+- Multiple routes.
+- Multiple event categories.
+- Multiple timestamps.
+- Current-period records.
+- Previous-period records.
+- Multiple server states where supported.
+- Reputation examples.
+- Behavior data above the configured minimum threshold.
+- A separate behavior-disabled scenario.
+
+Ensure the test data is internally consistent.
+
+For example:
+
+- Event timestamps must fall within the intended report periods.
+- Servers must belong to the test organization.
+- Policies must belong to the correct organization.
+- Behavior records must satisfy the actual production eligibility rules.
+- Simulation traffic must not be misclassified as real traffic.
+
+Do not create arbitrary raw rows without understanding the actual schema and service semantics.
+
+## 8.5 Generate real reports
+
+Only after the Mock gate and database safety gate pass, perform real API calls.
+
+Use the actual Reports service or authenticated Reports routes.
+
+Prefer exercising the actual route and authentication flow if the existing test infrastructure supports it.
+
+Otherwise, invoke the real service with a legitimate test actor and the same authorization context used by production routes.
+
+Do not bypass service-level permissions.
+
+### Real test A — Behavior enabled
+
+Use the test organization with:
+
+- Behavior tracking enabled.
+- Sufficient eligible behavior data.
+- A test user with `behavior:view`.
+- A report request with behavior enabled.
+
+Generate a real report through Gemini.
+
+Verify:
+
+1. Gemini request succeeds.
+2. Report is persisted.
+3. Report reaches READY.
+4. Structured output is valid.
+5. The report uses the expected prompt version.
+6. The report uses the expected knowledge version.
+7. Token usage is captured.
+8. Cached token usage is stored when supplied.
+9. Behavior inclusion metadata is correct.
+10. Behavior findings are grounded in the supplied aggregates.
+11. No individual visitor data is present.
+
+### Real test B — Behavior disabled
+
+Use the separate test organization with behavior tracking disabled.
+
+Even if behavior records exist, generate a report with behavior requested.
+
+Verify:
+
+1. Report generation succeeds.
+2. Gemini does not receive behavior metric values.
+3. The final report does not contain fabricated behavior metrics.
+4. The behavior section is explicitly unavailable according to the output contract.
+5. The persisted behavior inclusion flag is correct.
+6. Token usage is recorded accurately.
+
+### Real test C — Insufficient data
+
+Generate a report for a test scenario with insufficient event data.
+
+Verify:
+
+- No Gemini API request is made.
+- A short deterministic report is produced.
+- The report reaches READY.
+- No fabricated numbers appear.
+- Gemini token usage is not falsely recorded.
+
+### Real test D — Report chat compatibility
+
+If the existing Reports chat endpoint is operational:
+
+- Use the generated report.
+- Send a small test question.
+- Verify that the existing centralized Gemini client is used.
+- Verify that the chat uses the correct report context.
+- Verify organization and report authorization.
+- Verify that the response contract remains compatible.
+
+Do not implement the future general chatbot.
+
+## 8.6 Live API cost controls
+
+Real API tests must be deliberately small.
+
+Use:
+
+- A small number of report generations.
+- Bounded context.
+- Bounded output tokens.
+- Existing timeout and retry limits.
+- No unnecessary repeated generation.
+- No infinite retry loops.
+
+Do not benchmark hundreds of requests.
+
+Do not perform load testing.
+
+Do not run uncontrolled loops.
+
+If the provider returns 429, respect Retry-After and the configured retry budget.
+
+If the budget is exhausted, stop and report the result.
+
+## 8.7 Verify real provider usage
+
+For every successful Gemini request, inspect actual returned usage metadata.
+
+Where available, capture:
+
+- Prompt tokens.
+- Candidate/output tokens.
+- Total tokens.
+- Cached content tokens.
+- Tool-use prompt tokens.
+- Other relevant usage fields supported by the actual response.
+
+Compare provider-reported usage with the values persisted in the Report record.
+
+Verify that:
+
+- Unknown values remain unknown.
+- Cached token counts are not invented.
+- Zero is not used to represent missing metadata.
+- The report's stored token information corresponds to its actual Gemini request.
+
+Do not claim caching savings unless the provider's response confirms cached token usage.
+
+---
+
+# 9. PHASE 9 — REVIEW THE COMPLETE REPORTS MODULE
+
+After implementation and tests, perform a final bounded review.
+
+Review only the Reports module and its direct relevant dependencies.
+
+Verify:
+
+## Architecture
+
+- Context builder is separate from prompts.
+- Prompts are separate from service orchestration.
+- Service owns the report lifecycle.
+- Routes own HTTP validation and authentication integration.
+- Gemini client remains the single provider integration layer.
+- No duplicate Gemini implementation exists.
+
+## Data integrity
+
+- Correct organization scoping.
+- Correct date ranges.
+- Correct comparisons.
+- Correct aggregation.
+- Correct behavior eligibility.
+- Correct permission enforcement.
+- Correct handling of missing data.
+
+## AI reliability
+
+- Structured response validation.
+- No invented numbers.
+- No fabricated behavior data.
+- Actual policy-linked recommendations.
+- Correct language.
+- Correct template version.
+- Correct knowledge version.
+
+## Operational reliability
+
+- Timeouts.
+- Bounded retries.
+- Concurrency.
+- Lock cleanup.
+- Failure states.
+- Token persistence.
+- Safe logs.
+- No exposed secrets.
+
+## Backward compatibility
+
+- Existing report routes still work.
+- Existing response contracts remain compatible.
+- Existing report chat still works.
+- Existing Gemini client exports remain compatible.
+- No unrelated modules are affected.
+
+---
+
+# 10. DATABASE AND SCHEMA CHANGE POLICY
+
+Prefer using the existing schema from Step 83.
+
+Do not modify Prisma schema simply to make implementation easier.
+
+If an essential missing field is discovered:
+
+1. Identify the exact missing requirement.
+2. Inspect the existing schema and related service.
+3. Make the smallest necessary change.
+4. Preserve existing data.
+5. Use `prisma db push`, not migration files.
+6. Never use destructive reset commands.
+7. Stop if Prisma reports a destructive operation or possible data loss.
+8. Report the issue rather than forcing the operation.
+
+No seed script should run automatically during normal backend startup.
+
+Test data creation must remain an explicit test-only action.
+
+---
+
+# 11. FINAL ACCEPTANCE CRITERIA
+
+The task is complete only when all applicable criteria below are satisfied.
+
+### Implementation
+
+- [ ] `reports.context.ts` created.
+- [ ] `reports.prompts.ts` created.
+- [ ] `reports.service.ts` extended without unnecessary rewrite.
+- [ ] `reports.schema.ts` updated.
+- [ ] `reports.routes.ts` updated.
+- [ ] Existing report chat preserved.
+- [ ] No duplicate Gemini client.
+- [ ] Existing public contracts preserved where possible.
+
+### Context
+
+- [ ] Organization overview.
+- [ ] Server overview.
+- [ ] Event aggregations.
+- [ ] Period comparison.
+- [ ] Reputation summary.
+- [ ] Policy summary.
+- [ ] AI status.
+- [ ] Conditional behavior aggregation.
+- [ ] Deterministic ordering.
+- [ ] Per-section limits.
+- [ ] Total context budget.
+- [ ] No raw visitor records.
+
+### Prompts
+
+- [ ] All four report types supported.
+- [ ] Versioned templates.
+- [ ] Structured output.
+- [ ] No fabricated metrics.
+- [ ] Policy-grounded recommendations.
+- [ ] Explicit insufficient-data behavior.
+- [ ] Arabic and English handling.
+
+### Service
+
+- [ ] Authorization.
+- [ ] Organization isolation.
+- [ ] Report lifecycle.
+- [ ] Insufficient-data short-circuit.
+- [ ] Per-organization concurrency.
+- [ ] Timeout and bounded retry.
+- [ ] Structured output validation.
+- [ ] Token persistence.
+- [ ] Version persistence.
+
+### Tests
+
+- [ ] Focused Mock tests pass.
+- [ ] Existing Gemini tests pass.
+- [ ] Existing Reports tests pass.
+- [ ] TypeScript passes.
+- [ ] Production build passes.
+- [ ] Full backend unit tests executed.
+- [ ] Behavior enabled scenario passes.
+- [ ] Behavior disabled scenario passes.
+- [ ] Unauthorized behavior access scenario passes.
+- [ ] Cross-tenant tests pass.
+- [ ] Real Gemini report generation succeeds.
+- [ ] Real insufficient-data scenario succeeds without Gemini.
+- [ ] Real token usage is verified.
+- [ ] Existing report chat is verified where operational.
+
+Do not mark the task fully verified if real API tests were not completed.
+
+Clearly separate Mock verification from real provider verification.
+
+---
+
+# 12. FINAL REPORT REQUIRED
+
+When finished, provide a detailed but factual implementation report.
+
+Use this exact structure:
+
+## A. Executive Summary
+What was implemented and the final status.
+
+## B. Step 87 — Context Builder
+- Exact functionality.
+- Aggregation queries.
+- Reused existing services.
+- Behavior eligibility and permissions.
+- Limits and token budget.
+- Tests.
+
+## C. Step 88 — Prompt Templates
+- Supported report types.
+- Template versions.
+- Structured output.
+- Factual constraints.
+- Tests.
+
+## D. Step 89 — Report Pipeline
+- Lifecycle.
+- Persistence.
+- Concurrency.
+- Timeout/retry.
+- Insufficient-data behavior.
+- Token and version tracking.
+- Tests.
+
+## E. Step 90 — Routes and Schemas
+- Request fields.
+- Response contracts.
+- Permissions.
+- Existing chat integration.
+- Compatibility.
+
+## F. Exact Files Changed
+Separate:
+- Created.
+- Modified.
+- Not modified.
+
+Explain each file's responsibility.
+
+## G. Mock Test Results
+List exact commands, totals, passes, failures, cancellations, and skips.
+
+## H. Real Database Test Results
+Include:
+- Test organization identifier/name.
+- Test fixtures created.
+- Report IDs.
+- Behavior-enabled outcome.
+- Behavior-disabled outcome.
+- Insufficient-data outcome.
+- Whether test records were retained.
+
+Do not expose secrets or unnecessary personal information.
+
+## I. Real Gemini API Results
+For each real request:
+- Model.
+- Use case.
+- Result.
+- Prompt tokens.
+- Output tokens.
+- Total tokens.
+- Cached tokens, if provided.
+- Duration.
+- Retry count.
+- Validation result.
+
+## J. Environment Variables
+List every new or changed variable.
+
+For each:
+- Required or optional.
+- Default.
+- Purpose.
+- Whether a restart is needed.
+
+Do not duplicate unchanged variables unnecessarily.
+
+## K. Remaining Issues
+List only verified remaining issues and limitations.
+
+Clearly distinguish:
+- Fixed.
+- Verified.
+- Partially verified.
+- Not tested.
+- Blocked.
+
+## L. Final Scope Confirmation
+Confirm:
+- No unrelated modules changed.
+- No secrets exposed.
+- No production database modified.
+- No destructive database operations.
+- No unnecessary dependencies added.
+- Existing user modifications preserved.
+
+---
+
+# 13. STOP CONDITIONS
+
+Stop and report instead of guessing if:
+
+1. A required Prisma field does not exist and a safe change cannot be established.
+2. An aggregation query could leak cross-organization data.
+3. Behavior permission semantics are unclear.
+4. The existing report chat contract cannot be preserved safely.
+5. Redis concurrency cannot be implemented safely using available infrastructure.
+6. The database target cannot be confirmed as development/test.
+7. A schema operation could destroy data.
+8. Gemini API credentials are missing or invalid.
+9. The Gemini provider returns an unsupported response shape.
+10. The existing Gemini client cannot safely support a required operation.
+
+Never bypass a security check merely to make a test pass.
+
+Never silently downgrade a failed real test to a Mock test and call it successful.
+
+---
+
+# FINAL INSTRUCTION
+
+Implement Steps 87–90 as the final Reports module implementation.
+
+Work incrementally.
+
+Read only the explicitly allowed files and direct dependencies.
+
+Preserve existing working code.
+
+Test each phase before proceeding.
+
+Complete all Mock tests, TypeScript checks, and build checks first.
+
+Then perform the explicitly authorized, controlled real database and Gemini API tests using the existing environment configuration.
+
+Do not start implementing the future general chatbot.
+
+The final deliverable must be a working, tested, secure Reports module with real end-to-end evidence, not merely a set of created files.</long_text_quote></user_query>

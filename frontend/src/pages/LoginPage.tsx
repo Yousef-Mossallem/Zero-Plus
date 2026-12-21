@@ -13,9 +13,9 @@
 // i18n: كل النصوص جاية من locales (قسم auth + errors)، وفيه زر اختيار لغة.
 // ==================================================================
 
-import { useState, useEffect, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
+import { useState, useEffect, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   Mail,
   ArrowRight,
@@ -26,24 +26,24 @@ import {
   LockKeyhole,
   Fingerprint,
   Info,
-} from 'lucide-react'
-import { useAuthStore } from '../store/authStore'
-import type { LoginRequest } from '../services/authService'
-import LanguageSwitcher from '../components/LanguageSwitcher'
-import { ZeroLogo } from '../components/ZeroLogo'
-import GeminiAura from './landing/GeminiAura'
+} from "lucide-react";
+import { useAuthStore } from "../store/authStore";
+import type { LoginRequest } from "../services/authService";
+import LanguageSwitcher from "../components/LanguageSwitcher";
+import { ZeroLogo } from "../components/ZeroLogo";
+import GeminiAura from "./landing/GeminiAura";
 
 // ==================================================================
 // Constants & Helpers
 // ==================================================================
 
 /** نفس قيود emailSchema في الباك */
-const EMAIL_MIN_LENGTH = 5
-const EMAIL_MAX_LENGTH = 255
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const EMAIL_MIN_LENGTH = 5;
+const EMAIL_MAX_LENGTH = 255;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** أكواد أخطاء التحقق: بتتترجم وقت العرض من errors.json → validation.email.* */
-type EmailErrorCode = 'required' | 'tooShort' | 'tooLong' | 'invalid'
+type EmailErrorCode = "required" | "tooShort" | "tooLong" | "invalid";
 
 /**
  * هل المتصفح يدعم WebAuthn؟
@@ -51,11 +51,11 @@ type EmailErrorCode = 'required' | 'tooShort' | 'tooLong' | 'invalid'
  */
 function isPasskeySupported(): boolean {
   return (
-    typeof window !== 'undefined' &&
-    typeof window.PublicKeyCredential !== 'undefined' &&
-    typeof navigator !== 'undefined' &&
-    typeof navigator.credentials !== 'undefined'
-  )
+    typeof window !== "undefined" &&
+    typeof window.PublicKeyCredential !== "undefined" &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.credentials !== "undefined"
+  );
 }
 
 // ==================================================================
@@ -63,28 +63,28 @@ function isPasskeySupported(): boolean {
 // ==================================================================
 
 export default function LoginPage() {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
   // الأقسام: auth للصفحة، errors لرسائل التحقق
-  const { t } = useTranslation(['auth', 'errors'])
+  const { t } = useTranslation(["auth", "errors"]);
 
-  const login = useAuthStore((s) => s.login)
-  const status = useAuthStore((s) => s.status)
-  const error = useAuthStore((s) => s.error)
-  const clearError = useAuthStore((s) => s.clearError)
-  const isAuthenticated = useAuthStore((s) => s.status === 'authenticated')
+  const login = useAuthStore((s) => s.login);
+  const status = useAuthStore((s) => s.status);
+  const error = useAuthStore((s) => s.error);
+  const clearError = useAuthStore((s) => s.clearError);
+  const isAuthenticated = useAuthStore((s) => s.status === "authenticated");
 
-  const isLoading = status === 'loading'
+  const isLoading = status === "loading";
 
   // ----------------------------------------------------------------
   // Form State
   // ----------------------------------------------------------------
 
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState("");
   // بنخزن الكود مش الجملة، عشان لو اللغة اتغيرت الرسالة تتترجم فوراً
-  const [emailError, setEmailError] = useState<EmailErrorCode | undefined>()
-  const [emailTouched, setEmailTouched] = useState(false)
-  const [passkeySupported] = useState(isPasskeySupported)
+  const [emailError, setEmailError] = useState<EmailErrorCode | undefined>();
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [passkeySupported] = useState(isPasskeySupported);
 
   // ----------------------------------------------------------------
   // Redirect if already authenticated
@@ -92,80 +92,80 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/dashboard', { replace: true })
+      navigate("/dashboard", { replace: true });
     }
-  }, [isAuthenticated, navigate])
+  }, [isAuthenticated, navigate]);
 
   // مسح الخطأ العام عند الخروج من الصفحة
   useEffect(() => {
-    return () => clearError()
-  }, [clearError])
+    return () => clearError();
+  }, [clearError]);
 
   // ----------------------------------------------------------------
   // Validation
   // ----------------------------------------------------------------
 
   const validateEmail = (value: string): EmailErrorCode | undefined => {
-    const trimmed = value.trim()
+    const trimmed = value.trim();
 
-    if (!trimmed) return 'required'
-    if (trimmed.length < EMAIL_MIN_LENGTH) return 'tooShort'
-    if (trimmed.length > EMAIL_MAX_LENGTH) return 'tooLong'
-    if (!EMAIL_REGEX.test(trimmed)) return 'invalid'
+    if (!trimmed) return "required";
+    if (trimmed.length < EMAIL_MIN_LENGTH) return "tooShort";
+    if (trimmed.length > EMAIL_MAX_LENGTH) return "tooLong";
+    if (!EMAIL_REGEX.test(trimmed)) return "invalid";
 
-    return undefined
-  }
+    return undefined;
+  };
 
   // ----------------------------------------------------------------
   // Handlers
   // ----------------------------------------------------------------
 
   const handleEmailChange = (value: string) => {
-    setEmail(value)
+    setEmail(value);
 
     // لو كان فيه خطأ تحقق، نمسحه أول ما المستخدم يبدأ يكتب
-    if (emailError) setEmailError(undefined)
-    if (error) clearError()
-  }
+    if (emailError) setEmailError(undefined);
+    if (error) clearError();
+  };
 
   const handleEmailBlur = () => {
-    setEmailTouched(true)
-    setEmailError(validateEmail(email))
-  }
+    setEmailTouched(true);
+    setEmailError(validateEmail(email));
+  };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
+    e.preventDefault();
 
-    if (isLoading) return
+    if (isLoading) return;
 
-    setEmailTouched(true)
+    setEmailTouched(true);
 
-    const validationError = validateEmail(email)
-    setEmailError(validationError)
+    const validationError = validateEmail(email);
+    setEmailError(validationError);
 
-    if (validationError) return
+    if (validationError) return;
 
     const payload: LoginRequest = {
       email: email.trim().toLowerCase(),
-    }
+    };
 
-    const result = await login(payload)
+    const result = await login(payload);
 
     if (result.success) {
-      navigate('/dashboard', { replace: true })
+      navigate("/dashboard", { replace: true });
     }
     // لو فشل: الـ error في الـ store بيتعرض تلقائيًا في الكارد
     // والزرار بيفضل شغال عشان المستخدم يعيد المحاولة
-  }
+  };
 
-  const showEmailError = emailTouched && !!emailError
+  const showEmailError = emailTouched && !!emailError;
 
   // مميزات الهيرو: المفتاح بيوصف الوظيفة، والنص بييجي من الترجمة
   const features = [
-    { icon: Activity, key: 'liveTraffic' },
-    { icon: LockKeyhole, key: 'sessionSecured' },
-    { icon: Zap, key: 'instantDecisions' },
-  ] as const
+    { icon: Activity, key: "liveTraffic" },
+    { icon: LockKeyhole, key: "sessionSecured" },
+    { icon: Zap, key: "instantDecisions" },
+  ] as const;
 
   // ----------------------------------------------------------------
   // Render
@@ -193,11 +193,14 @@ export default function LoginPage() {
             <div className="flex items-center gap-3">
               <ZeroLogo size={36} glow />
               <div>
-                <span className="text-lg font-bold tracking-tight text-white" dir="ltr">
+                <span
+                  className="text-lg font-bold tracking-tight text-white"
+                  dir="ltr"
+                >
                   Zero<span className="text-signal-400">Plus</span>
                 </span>
                 <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-slate-500">
-                  {t('brand.tagline')}
+                  {t("brand.tagline")}
                 </p>
               </div>
             </div>
@@ -211,19 +214,21 @@ export default function LoginPage() {
             <div className="mb-7 flex items-center gap-3">
               <span className="flex items-center gap-2 rounded-full border border-signal-400/25 bg-signal-400/[0.08] px-3 py-1">
                 <Fingerprint className="h-3.5 w-3.5 text-signal-300" />
-                <span className="text-[11px] font-medium text-signal-200">Passwordless access</span>
+                <span className="text-[11px] font-medium text-signal-200">
+                  Passwordless access
+                </span>
               </span>
             </div>
 
             <h1 className="text-[46px] font-semibold leading-[1.02] tracking-tight text-white xl:text-[62px]">
-              {t('login.hero.titleLine')}
+              {t("login.hero.titleLine")}
               <span className="mt-2 block bg-linear-to-r from-signal-300 via-signal-400 to-emerald-300 bg-clip-text text-transparent">
-                {t('login.hero.titleHighlight')}
+                {t("login.hero.titleHighlight")}
               </span>
             </h1>
 
             <p className="mt-6 max-w-md text-[14px] leading-relaxed text-slate-400">
-              {t('login.hero.description')}
+              {t("login.hero.description")}
             </p>
 
             <div className="mt-10 border-y border-white/8">
@@ -233,7 +238,7 @@ export default function LoginPage() {
                   className="flex items-center gap-4 border-b border-white/6 py-3.5 last:border-0"
                 >
                   <span className="font-mono text-[9px] text-slate-700">
-                    {String(index + 1).padStart(2, '0')}
+                    {String(index + 1).padStart(2, "0")}
                   </span>
                   <Icon className="h-4 w-4 shrink-0 text-signal-400" />
                   <span className="text-[12.5px] text-slate-300">
@@ -248,7 +253,7 @@ export default function LoginPage() {
           </div>
 
           <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.16em] text-slate-600">
-            <span>{t('login.hero.footer')}</span>
+            <span>{t("login.hero.footer")}</span>
             <span className="flex items-center gap-2">
               <span className="h-1 w-1 bg-emerald-400" />
               passkey ready
@@ -291,16 +296,18 @@ export default function LoginPage() {
               <div className="p-6 sm:p-8">
                 <div className="mb-7">
                   <h2 className="text-[26px] font-semibold tracking-tight text-white">
-                    {t('login.title')}
+                    {t("login.title")}
                   </h2>
-                  <p className="mt-1.5 text-[12.5px] text-slate-400">{t('login.subtitle')}</p>
+                  <p className="mt-1.5 text-[12.5px] text-slate-400">
+                    {t("login.subtitle")}
+                  </p>
                 </div>
 
                 {/* Unsupported browser */}
                 {!passkeySupported && (
                   <div className="mb-6 flex items-start gap-3 border border-amber-500/25 bg-amber-500/[0.08] px-4 py-3 text-[12px] text-amber-300">
                     <Info className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{t('login.unsupported')}</span>
+                    <span>{t("login.unsupported")}</span>
                   </div>
                 )}
 
@@ -315,13 +322,18 @@ export default function LoginPage() {
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-5" noValidate aria-busy={isLoading}>
+                <form
+                  onSubmit={handleSubmit}
+                  className="space-y-5"
+                  noValidate
+                  aria-busy={isLoading}
+                >
                   <div className="space-y-2">
                     <label
                       htmlFor="login-email"
                       className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-slate-400"
                     >
-                      {t('login.emailLabel')}
+                      {t("login.emailLabel")}
                     </label>
 
                     <div className="relative">
@@ -333,12 +345,14 @@ export default function LoginPage() {
                         value={email}
                         onChange={(e) => handleEmailChange(e.target.value)}
                         onBlur={handleEmailBlur}
-                        placeholder={t('login.emailPlaceholder')}
+                        placeholder={t("login.emailPlaceholder")}
                         disabled={isLoading}
                         autoComplete="username webauthn"
                         autoFocus
                         aria-invalid={showEmailError}
-                        aria-describedby={showEmailError ? 'login-email-error' : undefined}
+                        aria-describedby={
+                          showEmailError ? "login-email-error" : undefined
+                        }
                         className={`
                           w-full rounded-xl border bg-ink-800 py-3 pl-11 pr-4
                           font-mono text-[12.5px] text-white placeholder:font-sans placeholder:text-slate-600
@@ -347,8 +361,8 @@ export default function LoginPage() {
                           disabled:opacity-50
                           ${
                             showEmailError
-                              ? 'border-rose-500/55'
-                              : 'border-white/10 hover:border-white/20'
+                              ? "border-rose-500/55"
+                              : "border-white/10 hover:border-white/20"
                           }
                         `}
                       />
@@ -358,8 +372,11 @@ export default function LoginPage() {
                     </div>
 
                     {showEmailError && emailError && (
-                      <p id="login-email-error" className="text-[11px] text-rose-400">
-                        {t(`validation.email.${emailError}`, { ns: 'errors' })}
+                      <p
+                        id="login-email-error"
+                        className="text-[11px] text-rose-400"
+                      >
+                        {t(`validation.email.${emailError}`, { ns: "errors" })}
                       </p>
                     )}
                   </div>
@@ -367,7 +384,7 @@ export default function LoginPage() {
                   <div className="flex items-start gap-3 border border-white/8 bg-white/[0.02] px-4 py-3">
                     <Fingerprint className="mt-0.5 h-4 w-4 shrink-0 text-signal-400" />
                     <p className="text-[11.5px] leading-relaxed text-slate-400">
-                      {t('login.passkeyHint')}
+                      {t("login.passkeyHint")}
                     </p>
                   </div>
 
@@ -386,12 +403,12 @@ export default function LoginPage() {
                     {isLoading ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        {t('login.submit.waiting')}
+                        {t("login.submit.waiting")}
                       </>
                     ) : (
                       <>
                         <Fingerprint className="h-4 w-4" />
-                        {t('login.submit.continue')}
+                        {t("login.submit.continue")}
                         <ArrowRight className="h-4 w-4 transition-transform duration-300 rtl:rotate-180 ltr:group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
                       </>
                     )}
@@ -400,27 +417,27 @@ export default function LoginPage() {
 
                 <div className="mt-7 border-t border-white/8 pt-5 text-center text-[12px] text-slate-500">
                   <p>
-                    {t('login.noAccount')}{' '}
+                    {t("login.noAccount")}{" "}
                     <Link
                       to="/signup"
                       className="font-semibold text-signal-400 transition hover:text-signal-300"
                     >
-                      {t('login.createOne')}
+                      {t("login.createOne")}
                     </Link>
                   </p>
                   <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-700">
-                    {t('login.lostAccess')}
+                    {t("login.lostAccess")}
                   </p>
                 </div>
               </div>
             </div>
 
             <p className="mt-5 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-slate-700">
-              {t('login.trustNote')}
+              {t("login.trustNote")}
             </p>
           </div>
         </div>
       </div>
     </div>
-  )
+  );
 }

@@ -22,6 +22,12 @@ import joblib
 
 from app.config import Settings, get_settings
 from app.models.base_model import BaseOnlineModel, ModelKind, ModelMeta
+from app.persistence.serialization import (
+    deserialize_payload,
+    encode_snapshot,
+    serialize_payload,
+    snapshot_payload,
+)
 
 logger = logging.getLogger("zero-plus-ai.model_store")
 
@@ -167,9 +173,115 @@ class ModelStore:
     # Save
     # ------------------------------------------------------------------
 
+    def build_payload(self, model: BaseOnlineModel) -> Optional[Dict[str, Any]]:
+        """Build the export payload (with store envelope) for a model."""
+        if model is None:
+            return None
+        org_id = model.org_id
+        kind = model.kind
+        payload = model.export_state()
+        payload["_store"] = {
+            "saved_at": time.time(),
+            "org_id": org_id,
+            "kind": kind.value if isinstance(kind, ModelKind) else str(kind),
+            "format": "zero-plus-model-v1",
+        }
+        return payload
+
+    def encode_payload(
+        self,
+        payload: Dict[str, Any],
+        *,
+        compress: Optional[int] = None,
+        yield_cb: Any = None,
+        snapshot: Optional[Dict[str, Any]] = None,
+    ) -> bytes:
+        """Serialize an export payload using the fast ZPM format.
+
+        Pass `snapshot` (from `capture_snapshot`) to encode an already-detached
+        snapshot, which lets the caller serialize outside the inference lock.
+        """
+        level = self.compress if compress is None else int(compress)
+        return serialize_payload(
+            payload, compress=level, yield_cb=yield_cb, snapshot=snapshot
+        )
+
+    def capture_snapshot(self, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """
+        Materialize a detached snapshot of an export payload.
+
+        MUST be called while the owning model is locked. The result contains
+        only bytes and scalars, so it stays stable once the lock is released
+        and can be encoded concurrently with further learning.
+        """
+        if payload is None:
+            return None
+        try:
+            return snapshot_payload(payload)
+        except Exception as exc:
+            logger.exception("capture_snapshot failed: %s", exc)
+            return None
+
+    def encode_snapshot_bytes(
+        self,
+        snapshot: Dict[str, Any],
+        *,
+        compress: Optional[int] = None,
+        yield_cb: Any = None,
+    ) -> bytes:
+        """Encode a detached snapshot. Safe to call outside the inference lock."""
+        level = self.compress if compress is None else int(compress)
+        return encode_snapshot(snapshot, compress=level, yield_cb=yield_cb)
+
+    def write_blob(
+        self,
+        org_id: str,
+        kind: Union[ModelKind, str],
+        payload: Dict[str, Any],
+        blob_bytes: bytes,
+        *,
+        model_meta: Optional[Dict[str, Any]] = None,
+    ) -> bool:
+        """
+        Atomically persist already-serialized model bytes + metadata + index.
+
+        Split from `save()` so the background persister can snapshot/serialize
+        outside the store lock and only hold it for the atomic write.
+        """
+        if payload is None or blob_bytes is None:
+            return False
+        with self._lock:
+            try:
+                odir = self.org_dir(org_id)
+                odir.mkdir(parents=True, exist_ok=True)
+                blob_path = self.model_path(org_id, kind)
+                if not self._atomic_bytes_dump(blob_bytes, blob_path):
+                    return False
+
+                blob_hash = hashlib.sha256(blob_bytes).hexdigest()
+
+                meta = dict(model_meta) if isinstance(model_meta, dict) else {}
+                meta["_store"] = payload.get("_store") or {}
+                meta["blob_path"] = str(blob_path)
+                meta["blob_size"] = len(blob_bytes)
+                meta["blob_hash"] = blob_hash
+                if not self._atomic_json_dump(meta, self.meta_path(org_id, kind)):
+                    return False
+                self._touch_index(
+                    org_id, kind, meta,
+                    blob_hash=blob_hash,
+                    feature_version=getattr(self.settings, "provisioning_feature_version", "1.0.0"),
+                )
+                return True
+            except Exception as exc:
+                logger.exception(
+                    "write_blob failed org=%s kind=%s: %s", org_id, kind, exc
+                )
+                return False
+
     def save(self, model: BaseOnlineModel, *, force: bool = False) -> bool:
         """
-        Persist a model instance (export_state → joblib + meta json).
+        Persist a model instance (export_state → fast ZPM blob + meta json).
         Returns True on success.
         """
         if model is None:
@@ -178,55 +290,32 @@ class ModelStore:
         org_id = model.org_id
         kind = model.kind
 
-        with self._lock:
-            try:
-                odir = self.org_dir(org_id)
-                odir.mkdir(parents=True, exist_ok=True)
-
-                payload = model.export_state()
-                # stamp store metadata
-                payload["_store"] = {
-                    "saved_at": time.time(),
-                    "org_id": org_id,
-                    "kind": kind.value if isinstance(kind, ModelKind) else str(kind),
-                    "format": "zero-plus-model-v1",
-                }
-
-                blob_path = self.model_path(org_id, kind)
-                ok = self._atomic_joblib_dump(payload, blob_path)
-                if not ok:
-                    return False
-
-                blob_hash = _compute_file_hash(blob_path)
-
-                meta = model.meta.to_dict() if hasattr(model, "meta") else {}
-                meta["_store"] = payload["_store"]
-                meta["blob_path"] = str(blob_path)
-                meta["blob_size"] = blob_path.stat().st_size if blob_path.exists() else 0
-                if blob_hash:
-                    meta["blob_hash"] = blob_hash
-                if not self._atomic_json_dump(meta, self.meta_path(org_id, kind)):
-                    return False
-                self._touch_index(
-                    org_id, kind, meta,
-                    blob_hash=blob_hash,
-                    feature_version=getattr(self.settings, "provisioning_feature_version", "1.0.0"),
-                )
-
-                if hasattr(model, "meta") and hasattr(model.meta, "touch_save"):
-                    model.meta.touch_save()
-
-                logger.info(
-                    "Saved model org=%s kind=%s path=%s size=%s",
-                    org_id,
-                    _kind_stem(kind),
-                    blob_path,
-                    meta.get("blob_size"),
-                )
-                return True
-            except Exception as exc:
-                logger.exception("save failed org=%s: %s", org_id, exc)
+        try:
+            payload = self.build_payload(model)
+            if payload is None:
                 return False
+            blob_bytes = self.encode_payload(payload)
+            meta = dict(payload.get("meta") or {})
+            ok = self.write_blob(
+                org_id, kind, payload, blob_bytes, model_meta=meta,
+            )
+            if not ok:
+                return False
+
+            if hasattr(model, "meta") and hasattr(model.meta, "touch_save"):
+                model.meta.touch_save()
+
+            logger.info(
+                "Saved model org=%s kind=%s path=%s size=%s",
+                org_id,
+                _kind_stem(kind),
+                self.model_path(org_id, kind),
+                len(blob_bytes),
+            )
+            return True
+        except Exception as exc:
+            logger.exception("save failed org=%s: %s", org_id, exc)
+            return False
 
     def should_save(self, model: BaseOnlineModel, *, force: bool = False) -> bool:
         """
@@ -256,16 +345,20 @@ class ModelStore:
         path = self.model_path(org_id, kind)
         if not path.exists():
             return None
-        with self._lock:
-            try:
-                payload = joblib.load(path)
-                if not isinstance(payload, dict):
-                    logger.warning("Corrupt model payload (not dict): %s", path)
-                    return None
-                return payload
-            except Exception as exc:
-                logger.warning("Failed to load %s: %s", path, exc)
+        try:
+            blob = path.read_bytes()
+        except OSError as exc:
+            logger.warning("Failed to read %s: %s", path, exc)
+            return None
+        try:
+            payload = deserialize_payload(blob)
+            if not isinstance(payload, dict):
+                logger.warning("Corrupt model payload (not dict): %s", path)
                 return None
+            return payload
+        except Exception as exc:
+            logger.warning("Failed to load %s: %s", path, exc)
+            return None
 
     def load_into(
         self,
@@ -738,6 +831,28 @@ class ModelStore:
     # ------------------------------------------------------------------
     # Atomic I/O
     # ------------------------------------------------------------------
+
+    def _atomic_bytes_dump(self, data: bytes, dest: Path) -> bool:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp_name = tempfile.mkstemp(
+            dir=str(dest.parent),
+            prefix=f".{dest.stem}.",
+            suffix=".tmp",
+        )
+        tmp_path = Path(tmp_name)
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(data)
+            os.replace(str(tmp_path), str(dest))
+            return True
+        except Exception as exc:
+            logger.exception("atomic bytes dump failed → %s: %s", dest, exc)
+            try:
+                if tmp_path.exists():
+                    tmp_path.unlink()
+            except OSError:
+                pass
+            return False
 
     def _atomic_joblib_dump(self, obj: Any, dest: Path) -> bool:
         dest.parent.mkdir(parents=True, exist_ok=True)

@@ -66,11 +66,7 @@ export const DEFAULT_POLICY: Readonly<CompanyPolicy> = Object.freeze({
 
 /** أنواع الإجراءات الممكنة. */
 export type PolicyAction =
-  | 'allow'
-  | 'challenge'
-  | 'rate_limit'
-  | 'temporary_ban'
-  | 'permanent_ban';
+  "allow" | "challenge" | "rate_limit" | "temporary_ban" | "permanent_ban";
 
 /**
  * سبب القرار.
@@ -78,13 +74,13 @@ export type PolicyAction =
  * ولا نكتفي بمعرفة "ماذا" اتُّخذ.
  */
 export type PolicyReason =
-  | 'permanent_ban_score'
-  | 'auto_ban_after_fails'
-  | 'max_requests_ban'
-  | 'max_requests_rate_limit'
-  | 'temporary_ban_score'
-  | 'challenge_score'
-  | 'below_threshold';
+  | "permanent_ban_score"
+  | "auto_ban_after_fails"
+  | "max_requests_ban"
+  | "max_requests_rate_limit"
+  | "temporary_ban_score"
+  | "challenge_score"
+  | "below_threshold";
 
 /** المعطيات اللازمة لاتخاذ القرار. */
 export interface PolicyContext {
@@ -117,7 +113,7 @@ export interface ResolvedPolicy {
 
 /** درجة صالحة = رقم محدود بين 0 و 100. */
 const isScore = (v: unknown): boolean =>
-  typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100;
+  typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100;
 
 /**
  * فاحص صلاحية لكل حقل في السياسة.
@@ -126,11 +122,13 @@ const isScore = (v: unknown): boolean =>
  */
 const VALIDATORS: Record<keyof CompanyPolicy, (v: unknown) => boolean> = {
   // عدد صحيح >= 0 (الصفر يعطّل الحظر التلقائي).
-  autoBanAfterFails: (v) => typeof v === 'number' && Number.isInteger(v) && v >= 0,
+  autoBanAfterFails: (v) =>
+    typeof v === "number" && Number.isInteger(v) && v >= 0,
   // مدة موجبة (حظر مدته صفر أو سالبة بلا معنى).
-  temporaryBanMinutes: (v) => typeof v === 'number' && Number.isFinite(v) && v > 0,
+  temporaryBanMinutes: (v) =>
+    typeof v === "number" && Number.isFinite(v) && v > 0,
   permanentBanScore: isScore,
-  banOnMaxRequests: (v) => typeof v === 'boolean',
+  banOnMaxRequests: (v) => typeof v === "boolean",
   challengeScore: isScore,
   temporaryBanScore: isScore,
 };
@@ -143,10 +141,12 @@ const VALIDATORS: Record<keyof CompanyPolicy, (v: unknown) => boolean> = {
  *
  * @param raw السياسة كما وصلت من الـ Backend
  */
-export function resolvePolicy(raw?: Partial<CompanyPolicy> | null): ResolvedPolicy {
+export function resolvePolicy(
+  raw?: Partial<CompanyPolicy> | null,
+): ResolvedPolicy {
   // الحالة الأولى: لا توجد سياسة أصلاً (فشل الجلب) -> الافتراضية كاملة.
   // نُرجع نسخة {...DEFAULT_POLICY} حتى لا يعدّل أحد الكائن المجمّد الأصلي.
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== "object") {
     return { policy: { ...DEFAULT_POLICY }, usedFallback: true };
   }
 
@@ -197,12 +197,12 @@ export function resolveBan(
   const { policy } = resolvePolicy(rawPolicy);
 
   if (riskScore >= policy.permanentBanScore) {
-    return { action: 'permanent_ban', reason: 'permanent_ban_score' };
+    return { action: "permanent_ban", reason: "permanent_ban_score" };
   }
 
   return {
-    action: 'temporary_ban',
-    reason: 'temporary_ban_score',
+    action: "temporary_ban",
+    reason: "temporary_ban_score",
     banMinutes: policy.temporaryBanMinutes,
   };
 }
@@ -233,19 +233,21 @@ export function decidePolicy(
 
   // درجة غير صالحة (NaN مثلاً) لا نعتبرها آمنة (فلا نسمح)،
   // ولا نحظر بسببها (فلا نظلم)؛ نعاملها كأقل درجة تستوجب Challenge.
-  const score = Number.isFinite(ctx.riskScore) ? ctx.riskScore : policy.challengeScore;
+  const score = Number.isFinite(ctx.riskScore)
+    ? ctx.riskScore
+    : policy.challengeScore;
 
   // (1) الحظر الدائم.
   if (score >= policy.permanentBanScore) {
-    return { action: 'permanent_ban', reason: 'permanent_ban_score' };
+    return { action: "permanent_ban", reason: "permanent_ban_score" };
   }
 
   // (2) الحظر التلقائي بعد فشل الـ Challenge. autoBanAfterFails = 0 يعطّله.
   const fails = ctx.failedChallenges ?? 0;
   if (policy.autoBanAfterFails > 0 && fails >= policy.autoBanAfterFails) {
     return {
-      action: 'temporary_ban',
-      reason: 'auto_ban_after_fails',
+      action: "temporary_ban",
+      reason: "auto_ban_after_fails",
       banMinutes: policy.temporaryBanMinutes,
     };
   }
@@ -254,27 +256,27 @@ export function decidePolicy(
   if (ctx.maxRequestsExceeded) {
     return policy.banOnMaxRequests
       ? {
-          action: 'temporary_ban',
-          reason: 'max_requests_ban',
+          action: "temporary_ban",
+          reason: "max_requests_ban",
           banMinutes: policy.temporaryBanMinutes,
         }
-      : { action: 'rate_limit', reason: 'max_requests_rate_limit' };
+      : { action: "rate_limit", reason: "max_requests_rate_limit" };
   }
 
   // (4) الحظر المؤقت حسب الدرجة.
   if (score >= policy.temporaryBanScore) {
     return {
-      action: 'temporary_ban',
-      reason: 'temporary_ban_score',
+      action: "temporary_ban",
+      reason: "temporary_ban_score",
       banMinutes: policy.temporaryBanMinutes,
     };
   }
 
   // (5) طلب Challenge حسب الدرجة.
   if (score >= policy.challengeScore) {
-    return { action: 'challenge', reason: 'challenge_score' };
+    return { action: "challenge", reason: "challenge_score" };
   }
 
   // (6) لا شيء يستدعي تدخلاً.
-  return { action: 'allow', reason: 'below_threshold' };
+  return { action: "allow", reason: "below_threshold" };
 }

@@ -1,0 +1,152 @@
+{
+  "source": "models_store/_base_models/small/anomaly.joblib",
+  "ranking": {
+    "pr_auc": 0.6636,
+    "roc_auc": 0.7365,
+    "n_samples": 930,
+    "n_positive": 500,
+    "n_negative": 430
+  },
+  "binary": {
+    "0.45": {
+      "threshold": 0.45,
+      "tp": 500,
+      "fp": 422,
+      "tn": 8,
+      "fn": 0,
+      "precision": 0.5423,
+      "recall": 1.0,
+      "f1": 0.7032,
+      "fpr": 0.9814,
+      "fnr": 0.0,
+      "accuracy": 0.5462,
+      "confusion_matrix": {
+        "tp": 500,
+        "fp": 422,
+        "tn": 8,
+        "fn": 0
+      }
+    },
+    "0.50": {
+      "threshold": 0.5,
+      "tp": 497,
+      "fp": 399,
+      "tn": 31,
+      "fn": 3,
+      "precision": 0.5547,
+      "recall": 0.994,
+      "f1": 0.712,
+      "fpr": 0.9279,
+      "fnr": 0.006,
+      "accuracy": 0.5677,
+      "confusion_matrix": {
+        "tp": 497,
+        "fp": 399,
+        "tn": 31,
+        "fn": 3
+      }
+    },
+    "0.55": {
+      "threshold": 0.55,
+      "tp": 493,
+      "fp": 342,
+      "tn": 88,
+      "fn": 7,
+      "precision": 0.5904,
+      "recall": 0.986,
+      "f1": 0.7386,
+      "fpr": 0.7953,
+      "fnr": 0.014,
+      "accuracy": 0.6247,
+      "confusion_matrix": {
+        "tp": 493,
+        "fp": 342,
+        "tn": 88,
+        "fn": 7
+      }
+    },
+    "0.60": {
+      "threshold": 0.6,
+      "tp": 490,
+      "fp": 280,
+      "tn": 150,
+      "fn": 10,
+      "precision": 0.6364,
+      "recall": 0.98,
+      "f1": 0.7717,
+      "fpr": 0.6512,
+      "fnr": 0.02,
+      "accuracy": 0.6882,
+      "confusion_matrix": {
+        "tp": 490,
+        "fp": 280,
+        "tn": 150,
+        "fn": 10
+      }
+    },
+    "0.65": {
+      "threshold": 0.65,
+      "tp": 481,
+      "fp": 242,
+      "tn": 188,
+      "fn": 19,
+      "precision": 0.6653,
+      "recall": 0.962,
+      "f1": 0.7866,
+      "fpr": 0.5628,
+      "fnr": 0.038,
+      "accuracy": 0.7194,
+      "confusion_matrix": {
+        "tp": 481,
+        "fp": 242,
+        "tn": 188,
+        "fn": 19
+      }
+    },
+    "0.70": {
+      "threshold": 0.7,
+      "tp": 461,
+      "fp": 184,
+      "tn": 246,
+      "fn": 39,
+      "precision": 0.7147,
+      "recall": 0.922,
+      "f1": 0.8052,
+      "fpr": 0.4279,
+      "fnr": 0.078,
+      "accuracy": 0.7602,
+      "confusion_matrix": {
+        "tp": 461,
+        "fp": 184,
+        "tn": 246,
+        "fn": 39
+      }
+    },
+    "0.75": {
+      "threshold": 0.75,
+      "tp": 404,
+      "fp": 155,
+      "tn": 275,
+      "fn": 96,
+      "precision": 0.7227,
+      "recall": 0.808,
+      "f1": 0.763,
+      "fpr": 0.3605,
+      "fnr": 0.192,
+      "accuracy": 0.7301,
+      "confusion_matrix": {
+        "tp": 404,
+        "fp": 155,
+        "tn": 275,
+        "fn": 96
+      }
+    }
+  },
+  "inference_ms": {
+    "n": 930,
+    "mean": 0.1041,
+    "p50": 0.0821,
+    "p95": 0.19994,
+    "p99": 0.33489
+  }
+}

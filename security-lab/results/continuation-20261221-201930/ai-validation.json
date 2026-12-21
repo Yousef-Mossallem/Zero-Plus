@@ -1,0 +1,84 @@
+{
+  "runId": "cont-1797877691544",
+  "collectedAt": "2026-12-21T18:28:21.710Z",
+  "health": {
+    "ok": true,
+    "status": 200,
+    "ms": 120.445,
+    "body": {
+      "status": "ok",
+      "service": "zero-plus-ai",
+      "timestamp": "2026-12-21T18:28:11.646522+00:00"
+    }
+  },
+  "ready": {
+    "ok": true,
+    "status": 200,
+    "ms": 128.284,
+    "body": {
+      "status": "ready",
+      "service": "zero-plus-ai",
+      "startup_complete": true,
+      "timestamp": "2026-12-21T18:28:11.649330+00:00"
+    }
+  },
+  "modelStatus": {
+    "ok": false,
+    "status": 404,
+    "ms": 21.729,
+    "body": {
+      "detail": "Not Found"
+    }
+  },
+  "behaviorStatus": {
+    "ok": true,
+    "status": 200,
+    "ms": 12.356,
+    "body": {
+      "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
+      "training_status": "none",
+      "rollout_mode": "disabled",
+      "n_samples": 0,
+      "evaluated": false,
+      "evaluation_passed": false,
+      "evaluation_metrics": null,
+      "model_ready": false,
+      "model_version": "behavior-v1",
+      "pending_samples": 7,
+      "last_trained_at": null,
+      "training_error": null
+    }
+  },
+  "invalidInputHandling": {
+    "status": 0,
+    "rejected": false
+  },
+  "missingBehaviorFallback": {
+    "anomalyAvailable": true,
+    "surgeAvailable": true,
+    "behaviorStatus": "disabled",
+    "rolloutMode": "disabled",
+    "recommendation": "allow"
+  },
+  "httpLatency": {
+    "n": 30,
+    "meanMs": 21.887,
+    "p50Ms": 21.302,
+    "p95Ms": 27.02,
+    "p99Ms": 46.839,
+    "minMs": 16.875,
+    "maxMs": 54.592
+  },
+  "internalReportedLatency": {
+    "n": 0,
+    "meanMs": null,
+    "p50Ms": null,
+    "p95Ms": null,
+    "p99Ms": null,
+    "minMs": null,
+    "maxMs": null
+  },
+  "warmupCount": 5,
+  "concurrency": 1,
+  "scope": "Direct HTTP POST /analyze to AI service (127.0.0.1:8001) with unique IPs/paths to avoid cache hits"
+}

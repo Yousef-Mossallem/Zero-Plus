@@ -27,13 +27,13 @@
  * ==================================================================
  */
 
-import { createHash } from 'node:crypto'
+import { createHash } from "node:crypto";
 import type {
   FastifyInstance,
   FastifyPluginAsync,
   FastifyRequest,
   FastifyReply,
-} from 'fastify'
+} from "fastify";
 
 import {
   enableTunnel,
@@ -44,7 +44,7 @@ import {
   rotateAgentToken,
   disableAgent,
   registerTunnelPeer,
-} from './agents.service.js'
+} from "./agents.service.js";
 
 import {
   serverIdParamsSchema,
@@ -53,7 +53,7 @@ import {
   listHeartbeatsQuerySchema,
   disableAgentBodySchema,
   tunnelRegisterBodySchema,
-} from './agents.schema.js'
+} from "./agents.schema.js";
 
 // ------------------------------------------------------------------
 // خريطة أخطاء → HTTP
@@ -65,53 +65,53 @@ const ERROR_MAP: Record<
 > = {
   SERVER_NOT_FOUND: {
     status: 404,
-    code: 'SERVER_NOT_FOUND',
-    message: 'Server not found in your organization',
-    messageAr: 'السيرفر غير موجود في منظمتك',
+    code: "SERVER_NOT_FOUND",
+    message: "Server not found in your organization",
+    messageAr: "السيرفر غير موجود في منظمتك",
   },
   USER_NOT_FOUND: {
     status: 404,
-    code: 'USER_NOT_FOUND',
-    message: 'User not found or inactive',
-    messageAr: 'المستخدم غير موجود أو غير نشط',
+    code: "USER_NOT_FOUND",
+    message: "User not found or inactive",
+    messageAr: "المستخدم غير موجود أو غير نشط",
   },
   INVALID_AGENT_TOKEN: {
     status: 401,
-    code: 'INVALID_AGENT_TOKEN',
-    message: 'Invalid or missing agent token',
-    messageAr: 'توكن الـ Agent غير صالح أو مفقود',
+    code: "INVALID_AGENT_TOKEN",
+    message: "Invalid or missing agent token",
+    messageAr: "توكن الـ Agent غير صالح أو مفقود",
   },
   AGENT_TOKEN_ALREADY_ISSUED: {
     status: 409,
-    code: 'AGENT_TOKEN_ALREADY_ISSUED',
+    code: "AGENT_TOKEN_ALREADY_ISSUED",
     message:
-      'Agent token already issued. Use rotateToken: true to generate a new one.',
+      "Agent token already issued. Use rotateToken: true to generate a new one.",
     messageAr:
-      'تم إصدار توكن الـ Agent مسبقًا. استخدم rotateToken: true لتوليد توكن جديد.',
+      "تم إصدار توكن الـ Agent مسبقًا. استخدم rotateToken: true لتوليد توكن جديد.",
   },
   FORBIDDEN_ORG: {
     status: 403,
-    code: 'FORBIDDEN_ORG',
-    message: 'Access denied to this organization',
-    messageAr: 'غير مسموح بالوصول إلى هذه المنظمة',
+    code: "FORBIDDEN_ORG",
+    message: "Access denied to this organization",
+    messageAr: "غير مسموح بالوصول إلى هذه المنظمة",
   },
   AGENT_SERVER_MISMATCH: {
     status: 403,
-    code: 'AGENT_SERVER_MISMATCH',
-    message: 'Agent token does not match the specified server',
-    messageAr: 'توكن الـ Agent لا يطابق السيرفر المحدد',
+    code: "AGENT_SERVER_MISMATCH",
+    message: "Agent token does not match the specified server",
+    messageAr: "توكن الـ Agent لا يطابق السيرفر المحدد",
   },
   ORGANIZATION_INACTIVE: {
     status: 403,
-    code: 'ORGANIZATION_INACTIVE',
-    message: 'Organization is inactive',
-    messageAr: 'المنظمة غير نشطة',
+    code: "ORGANIZATION_INACTIVE",
+    message: "Organization is inactive",
+    messageAr: "المنظمة غير نشطة",
   },
-}
+};
 
 function handleError(error: unknown, reply: FastifyReply) {
-  const message = error instanceof Error ? error.message : String(error)
-  const mapped = ERROR_MAP[message]
+  const message = error instanceof Error ? error.message : String(error);
+  const mapped = ERROR_MAP[message];
 
   if (mapped) {
     return reply.status(mapped.status).send({
@@ -121,65 +121,79 @@ function handleError(error: unknown, reply: FastifyReply) {
         message: mapped.message,
         messageAr: mapped.messageAr,
       },
-    })
+    });
   }
 
   // أخطاء الخدمة اللي بتحمل statusCode و code (مثل AgentServiceError): نحافظ عليهم بدل 500 عام
-  if (error && typeof error === 'object') {
-    const e = error as { statusCode?: unknown; code?: unknown; message?: string; messageAr?: string }
-    if (typeof e.statusCode === 'number' && e.statusCode >= 400 && e.statusCode < 500 && typeof e.code === 'string') {
+  if (error && typeof error === "object") {
+    const e = error as {
+      statusCode?: unknown;
+      code?: unknown;
+      message?: string;
+      messageAr?: string;
+    };
+    if (
+      typeof e.statusCode === "number" &&
+      e.statusCode >= 400 &&
+      e.statusCode < 500 &&
+      typeof e.code === "string"
+    ) {
       return reply.status(e.statusCode).send({
         success: false,
-        error: { code: e.code, message: e.message ?? e.code, ...(e.messageAr ? { messageAr: e.messageAr } : {}) },
-      })
+        error: {
+          code: e.code,
+          message: e.message ?? e.code,
+          ...(e.messageAr ? { messageAr: e.messageAr } : {}),
+        },
+      });
     }
   }
 
   // Zod
   if (
     error &&
-    typeof error === 'object' &&
-    'name' in error &&
-    (error as { name: string }).name === 'ZodError'
+    typeof error === "object" &&
+    "name" in error &&
+    (error as { name: string }).name === "ZodError"
   ) {
-    const issues = (error as { issues?: unknown }).issues
+    const issues = (error as { issues?: unknown }).issues;
 
     // تسجيل تفاصيل الخطأ عشان يظهر السبب الحقيقي للـ 400 في الـ console
-    reply.log.warn({ issues }, '[agents.routes] validation failed')
+    reply.log.warn({ issues }, "[agents.routes] validation failed");
 
     return reply.status(400).send({
       success: false,
       error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Validation failed',
-        messageAr: 'فشل التحقق من البيانات',
+        code: "VALIDATION_ERROR",
+        message: "Validation failed",
+        messageAr: "فشل التحقق من البيانات",
         details: issues,
       },
-    })
+    });
   }
 
-  console.error('[agents.routes] unhandled error:', error)
+  console.error("[agents.routes] unhandled error:", error);
   return reply.status(500).send({
     success: false,
     error: {
-      code: 'INTERNAL_ERROR',
-      message: 'An unexpected error occurred',
-      messageAr: 'حدث خطأ غير متوقع',
+      code: "INTERNAL_ERROR",
+      message: "An unexpected error occurred",
+      messageAr: "حدث خطأ غير متوقع",
     },
-  })
+  });
 }
 
 function getActorId(request: FastifyRequest): string {
-  const user = (request as { user?: { id?: string; sub?: string } }).user
-  const id = user?.id ?? user?.sub
-  if (!id || typeof id !== 'string') {
-    throw new Error('USER_NOT_FOUND')
+  const user = (request as { user?: { id?: string; sub?: string } }).user;
+  const id = user?.id ?? user?.sub;
+  if (!id || typeof id !== "string") {
+    throw new Error("USER_NOT_FOUND");
   }
-  return id
+  return id;
 }
 
 function parseServerId(params: unknown): string {
-  return serverIdParamsSchema.parse(params).serverId
+  return serverIdParamsSchema.parse(params).serverId;
 }
 
 // ==================================================================
@@ -198,22 +212,22 @@ export const agentsServerRoutes: FastifyPluginAsync = async (
   // الحل: الـ body الفاضي يتحول لـ {} وباقي الحالات تمر على الـ parser
   // الافتراضي (يحافظ على الحماية من __proto__ / constructor).
   // ----------------------------------------------------------------
-  const defaultJsonParser = fastify.getDefaultJsonParser('error', 'error')
+  const defaultJsonParser = fastify.getDefaultJsonParser("error", "error");
 
   fastify.addContentTypeParser(
-    'application/json',
-    { parseAs: 'string' },
+    "application/json",
+    { parseAs: "string" },
     (request, body, done) => {
-      const raw = typeof body === 'string' ? body : String(body ?? '')
+      const raw = typeof body === "string" ? body : String(body ?? "");
 
-      if (raw.trim() === '') {
-        done(null, {})
-        return
+      if (raw.trim() === "") {
+        done(null, {});
+        return;
       }
 
-      defaultJsonParser(request, raw, done)
+      defaultJsonParser(request, raw, done);
     },
-  )
+  );
 
   /**
    * POST /servers/:serverId/enable-tunnel
@@ -221,35 +235,30 @@ export const agentsServerRoutes: FastifyPluginAsync = async (
    * صلاحية: servers:enable-agent
    */
   fastify.post(
-    '/:serverId/enable-tunnel',
+    "/:serverId/enable-tunnel",
     {
       preHandler: [
         fastify.authenticate,
-        fastify.requirePermission('servers:enable-agent'),
+        fastify.requirePermission("servers:enable-agent"),
       ],
     },
     async (request, reply) => {
       try {
-        const actorId = getActorId(request)
-        const serverId = parseServerId(request.params)
-        const body = enableTunnelBodySchema.parse(request.body ?? {})
+        const actorId = getActorId(request);
+        const serverId = parseServerId(request.params);
+        const body = enableTunnelBodySchema.parse(request.body ?? {});
 
-        const result = await enableTunnel(
-          fastify,
-          actorId,
-          serverId,
-          body,
-        )
+        const result = await enableTunnel(fastify, actorId, serverId, body);
 
         return reply.status(200).send({
           success: true,
           data: result,
-        })
+        });
       } catch (err) {
-        return handleError(err, reply)
+        return handleError(err, reply);
       }
     },
-  )
+  );
 
   /**
    * POST /servers/:serverId/rotate-agent-token
@@ -260,33 +269,29 @@ export const agentsServerRoutes: FastifyPluginAsync = async (
    * ولا يعتمد على أي حقل من الـ body).
    */
   fastify.post(
-    '/:serverId/rotate-agent-token',
+    "/:serverId/rotate-agent-token",
     {
       preHandler: [
         fastify.authenticate,
-        fastify.requirePermission('servers:enable-agent'),
+        fastify.requirePermission("servers:enable-agent"),
       ],
     },
     async (request, reply) => {
       try {
-        const actorId = getActorId(request)
-        const serverId = parseServerId(request.params)
+        const actorId = getActorId(request);
+        const serverId = parseServerId(request.params);
 
-        const result = await rotateAgentToken(
-          fastify,
-          actorId,
-          serverId,
-        )
+        const result = await rotateAgentToken(fastify, actorId, serverId);
 
         return reply.status(200).send({
           success: true,
           data: result,
-        })
+        });
       } catch (err) {
-        return handleError(err, reply)
+        return handleError(err, reply);
       }
     },
-  )
+  );
 
   /**
    * POST /servers/:serverId/disable-agent
@@ -294,35 +299,30 @@ export const agentsServerRoutes: FastifyPluginAsync = async (
    * صلاحية: servers:enable-agent
    */
   fastify.post(
-    '/:serverId/disable-agent',
+    "/:serverId/disable-agent",
     {
       preHandler: [
         fastify.authenticate,
-        fastify.requirePermission('servers:enable-agent'),
+        fastify.requirePermission("servers:enable-agent"),
       ],
     },
     async (request, reply) => {
       try {
-        const actorId = getActorId(request)
-        const serverId = parseServerId(request.params)
-        const body = disableAgentBodySchema.parse(request.body ?? {})
+        const actorId = getActorId(request);
+        const serverId = parseServerId(request.params);
+        const body = disableAgentBodySchema.parse(request.body ?? {});
 
-        const result = await disableAgent(
-          fastify,
-          actorId,
-          serverId,
-          body,
-        )
+        const result = await disableAgent(fastify, actorId, serverId, body);
 
         return reply.status(200).send({
           success: true,
           data: result,
-        })
+        });
       } catch (err) {
-        return handleError(err, reply)
+        return handleError(err, reply);
       }
     },
-  )
+  );
 
   /**
    * GET /servers/:serverId/agent-status
@@ -330,28 +330,28 @@ export const agentsServerRoutes: FastifyPluginAsync = async (
    * صلاحية: servers:view
    */
   fastify.get(
-    '/:serverId/agent-status',
+    "/:serverId/agent-status",
     {
       preHandler: [
         fastify.authenticate,
-        fastify.requirePermission('servers:view'),
+        fastify.requirePermission("servers:view"),
       ],
     },
     async (request, reply) => {
       try {
-        const actorId = getActorId(request)
-        const serverId = parseServerId(request.params)
-        const result = await getAgentStatus(fastify, actorId, serverId)
+        const actorId = getActorId(request);
+        const serverId = parseServerId(request.params);
+        const result = await getAgentStatus(fastify, actorId, serverId);
 
         return reply.status(200).send({
           success: true,
           data: result,
-        })
+        });
       } catch (err) {
-        return handleError(err, reply)
+        return handleError(err, reply);
       }
     },
-  )
+  );
 
   /**
    * GET /servers/:serverId/heartbeats
@@ -359,36 +359,31 @@ export const agentsServerRoutes: FastifyPluginAsync = async (
    * صلاحية: servers:view
    */
   fastify.get(
-    '/:serverId/heartbeats',
+    "/:serverId/heartbeats",
     {
       preHandler: [
         fastify.authenticate,
-        fastify.requirePermission('servers:view'),
+        fastify.requirePermission("servers:view"),
       ],
     },
     async (request, reply) => {
       try {
-        const actorId = getActorId(request)
-        const serverId = parseServerId(request.params)
-        const query = listHeartbeatsQuerySchema.parse(request.query)
+        const actorId = getActorId(request);
+        const serverId = parseServerId(request.params);
+        const query = listHeartbeatsQuerySchema.parse(request.query);
 
-        const result = await listHeartbeats(
-          fastify,
-          actorId,
-          serverId,
-          query,
-        )
+        const result = await listHeartbeats(fastify, actorId, serverId, query);
 
         return reply.status(200).send({
           success: true,
           data: result,
-        })
+        });
       } catch (err) {
-        return handleError(err, reply)
+        return handleError(err, reply);
       }
     },
-  )
-}
+  );
+};
 
 // ==================================================================
 // Plugin — مسار داخلي للـ Agent
@@ -399,44 +394,47 @@ export const agentsServerRoutes: FastifyPluginAsync = async (
 // Strict rate limiter for internal tunnel registration
 // ------------------------------------------------------------------
 
-const TUNNEL_REGISTER_WINDOW_MS = 60_000
-const TUNNEL_REGISTER_MAX_REQUESTS = 10
-const tunnelRegisterHits = new Map<string, { count: number; resetAt: number }>()
+const TUNNEL_REGISTER_WINDOW_MS = 60_000;
+const TUNNEL_REGISTER_MAX_REQUESTS = 10;
+const tunnelRegisterHits = new Map<
+  string,
+  { count: number; resetAt: number }
+>();
 
 function checkTunnelRegisterRateLimit(key: string): {
-  allowed: boolean
-  retryAfterSec: number
+  allowed: boolean;
+  retryAfterSec: number;
 } {
-  const now = Date.now()
+  const now = Date.now();
 
   if (tunnelRegisterHits.size > 5000) {
     for (const [k, v] of tunnelRegisterHits.entries()) {
-      if (v.resetAt <= now) tunnelRegisterHits.delete(k)
+      if (v.resetAt <= now) tunnelRegisterHits.delete(k);
     }
     if (tunnelRegisterHits.size > 5000) {
-      const first = tunnelRegisterHits.keys().next()
-      if (!first.done) tunnelRegisterHits.delete(first.value)
+      const first = tunnelRegisterHits.keys().next();
+      if (!first.done) tunnelRegisterHits.delete(first.value);
     }
   }
 
-  const entry = tunnelRegisterHits.get(key)
+  const entry = tunnelRegisterHits.get(key);
   if (!entry || entry.resetAt <= now) {
     tunnelRegisterHits.set(key, {
       count: 1,
       resetAt: now + TUNNEL_REGISTER_WINDOW_MS,
-    })
-    return { allowed: true, retryAfterSec: 0 }
+    });
+    return { allowed: true, retryAfterSec: 0 };
   }
 
   if (entry.count >= TUNNEL_REGISTER_MAX_REQUESTS) {
     return {
       allowed: false,
       retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)),
-    }
+    };
   }
 
-  entry.count += 1
-  return { allowed: true, retryAfterSec: 0 }
+  entry.count += 1;
+  return { allowed: true, retryAfterSec: 0 };
 }
 
 export const agentsInternalRoutes: FastifyPluginAsync = async (
@@ -452,51 +450,54 @@ export const agentsInternalRoutes: FastifyPluginAsync = async (
    * لا يستخدم JWT المستخدم ولا requirePermission
    * محمي بـ rate limit صارم (10 طلبات / دقيقة لكل IP + توكن)
    */
-  fastify.post('/tunnel/register', async (request, reply) => {
+  fastify.post("/tunnel/register", async (request, reply) => {
     try {
       const headers = request.headers as Record<
         string,
         string | string[] | undefined
-      >
-      const token = extractAgentToken(headers)
+      >;
+      const token = extractAgentToken(headers);
 
       if (!token) {
         return reply.status(401).send({
           success: false,
           error: {
-            code: 'INVALID_AGENT_TOKEN',
-            message: 'Missing agent token',
-            messageAr: 'توكن الـ Agent مفقود',
+            code: "INVALID_AGENT_TOKEN",
+            message: "Missing agent token",
+            messageAr: "توكن الـ Agent مفقود",
           },
-        })
+        });
       }
 
-      const tokenKey = createHash('sha256').update(token).digest('hex').slice(0, 16)
-      const rateKey = `${request.ip}:${tokenKey}`
-      const rate = checkTunnelRegisterRateLimit(rateKey)
+      const tokenKey = createHash("sha256")
+        .update(token)
+        .digest("hex")
+        .slice(0, 16);
+      const rateKey = `${request.ip}:${tokenKey}`;
+      const rate = checkTunnelRegisterRateLimit(rateKey);
       if (!rate.allowed) {
-        reply.header('Retry-After', String(rate.retryAfterSec))
+        reply.header("Retry-After", String(rate.retryAfterSec));
         return reply.status(429).send({
           success: false,
           error: {
-            code: 'RATE_LIMITED',
-            message: 'Too many tunnel registration attempts. Try again later.',
-            messageAr: 'تم تجاوز الحد المسموح لتسجيل النفق. حاول لاحقًا.',
+            code: "RATE_LIMITED",
+            message: "Too many tunnel registration attempts. Try again later.",
+            messageAr: "تم تجاوز الحد المسموح لتسجيل النفق. حاول لاحقًا.",
           },
-        })
+        });
       }
 
-      const body = tunnelRegisterBodySchema.parse(request.body ?? {})
-      const result = await registerTunnelPeer(fastify, token, body)
+      const body = tunnelRegisterBodySchema.parse(request.body ?? {});
+      const result = await registerTunnelPeer(fastify, token, body);
 
       return reply.status(200).send({
         success: true,
         data: result,
-      })
+      });
     } catch (err) {
-      return handleError(err, reply)
+      return handleError(err, reply);
     }
-  })
+  });
 
   /**
    * POST /internal/agent/heartbeat
@@ -507,42 +508,42 @@ export const agentsInternalRoutes: FastifyPluginAsync = async (
    *
    * لا يستخدم JWT المستخدم ولا requirePermission
    */
-  fastify.post('/heartbeat', async (request, reply) => {
+  fastify.post("/heartbeat", async (request, reply) => {
     try {
       const headers = request.headers as Record<
         string,
         string | string[] | undefined
-      >
-      const token = extractAgentToken(headers)
+      >;
+      const token = extractAgentToken(headers);
 
       if (!token) {
         return reply.status(401).send({
           success: false,
           error: {
-            code: 'INVALID_AGENT_TOKEN',
-            message: 'Missing agent token',
-            messageAr: 'توكن الـ Agent مفقود',
+            code: "INVALID_AGENT_TOKEN",
+            message: "Missing agent token",
+            messageAr: "توكن الـ Agent مفقود",
           },
-        })
+        });
       }
 
-      const body = agentHeartbeatBodySchema.parse(request.body ?? {})
-      const result = await processHeartbeat(fastify, token, body)
+      const body = agentHeartbeatBodySchema.parse(request.body ?? {});
+      const result = await processHeartbeat(fastify, token, body);
 
       return reply.status(200).send({
         success: true,
         ok: result.ok,
         nextHeartbeatSec: result.nextHeartbeatSec,
         data: result,
-      })
+      });
     } catch (err) {
-      return handleError(err, reply)
+      return handleError(err, reply);
     }
-  })
-}
+  });
+};
 
 // ------------------------------------------------------------------
 // تصدير افتراضي = مسارات السيرفر (للتوافق)
 // ------------------------------------------------------------------
 
-export default agentsServerRoutes
+export default agentsServerRoutes;

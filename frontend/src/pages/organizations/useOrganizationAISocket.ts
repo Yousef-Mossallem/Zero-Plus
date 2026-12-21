@@ -4,26 +4,26 @@
 // يربط بغرفة المنظمة: org:{organizationId}
 // ==================================================================
 
-import { useEffect, useRef } from 'react'
-import { SocketEvents, getSocket } from '../../services/socket'
-import type { AIModelStatus } from '../../services/organizationsService'
+import { useEffect, useRef } from "react";
+import { SocketEvents, getSocket } from "../../services/socket";
+import type { AIModelStatus } from "../../services/organizationsService";
 
 export interface AiModelStatusEventPayload {
-  organizationId: string
-  status: AIModelStatus
-  retraining: boolean
-  modelReady: boolean
-  modelVersion: number | null
-  trainedAt: string | null
-  trainingSource: string | null
-  error: string | null
-  at: string
+  organizationId: string;
+  status: AIModelStatus;
+  retraining: boolean;
+  modelReady: boolean;
+  modelVersion: number | null;
+  trainedAt: string | null;
+  trainingSource: string | null;
+  error: string | null;
+  at: string;
 }
 
 interface UseOrganizationAISocketOptions {
-  organizationId: string | null
-  onStatusUpdate: (payload: AiModelStatusEventPayload) => void
-  enabled?: boolean
+  organizationId: string | null;
+  onStatusUpdate: (payload: AiModelStatusEventPayload) => void;
+  enabled?: boolean;
 }
 
 /**
@@ -35,27 +35,27 @@ export function useOrganizationAISocket({
   onStatusUpdate,
   enabled = true,
 }: UseOrganizationAISocketOptions) {
-  const onStatusUpdateRef = useRef(onStatusUpdate)
+  const onStatusUpdateRef = useRef(onStatusUpdate);
   useEffect(() => {
-    onStatusUpdateRef.current = onStatusUpdate
-  }, [onStatusUpdate])
+    onStatusUpdateRef.current = onStatusUpdate;
+  }, [onStatusUpdate]);
 
   useEffect(() => {
-    if (!enabled || !organizationId) return
+    if (!enabled || !organizationId) return;
 
-    const socket = getSocket()
+    const socket = getSocket();
 
     const handler = (payload: unknown) => {
       // التحقق من أن البيانات تخص مؤسستنا
-      const typed = payload as AiModelStatusEventPayload | null
-      if (!typed || typed.organizationId !== organizationId) return
-      onStatusUpdateRef.current(typed)
-    }
+      const typed = payload as AiModelStatusEventPayload | null;
+      if (!typed || typed.organizationId !== organizationId) return;
+      onStatusUpdateRef.current(typed);
+    };
 
-    socket.on(SocketEvents.AI_MODEL_STATUS, handler)
+    socket.on(SocketEvents.AI_MODEL_STATUS, handler);
 
     return () => {
-      socket.off(SocketEvents.AI_MODEL_STATUS, handler)
-    }
-  }, [organizationId, enabled])
+      socket.off(SocketEvents.AI_MODEL_STATUS, handler);
+    };
+  }, [organizationId, enabled]);
 }

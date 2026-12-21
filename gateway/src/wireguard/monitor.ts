@@ -18,7 +18,7 @@ import {
   type PeerConnectionState,
   type PeerManagerOptions,
   type WireGuardPeerRecord,
-} from './peers';
+} from "./peers";
 import {
   createModuleLogger,
   describeWireGuardError,
@@ -29,7 +29,7 @@ import {
   resolveWireGuardPeerOptions,
   type BackendConnectionOptions,
   type ResolvedBackendConnection,
-} from './reconcile';
+} from "./reconcile";
 
 // ------------------------------------------------------
 // Backend Contract
@@ -66,7 +66,7 @@ export interface PeerReportOutcome {
 }
 
 export interface MonitorErrorEntry {
-  phase: 'read' | 'report';
+  phase: "read" | "report";
   code: string;
   message: string;
   publicKey?: string;
@@ -103,16 +103,14 @@ export interface MonitorHandle {
 // Errors
 // ------------------------------------------------------
 
-export type WireGuardMonitorErrorCode =
-  | 'WG_STATE_UNREADABLE'
-  | 'MONITOR_BUSY';
+export type WireGuardMonitorErrorCode = "WG_STATE_UNREADABLE" | "MONITOR_BUSY";
 
 export class WireGuardMonitorError extends Error {
   public readonly code: WireGuardMonitorErrorCode;
 
   constructor(code: WireGuardMonitorErrorCode, message: string) {
     super(message);
-    this.name = 'WireGuardMonitorError';
+    this.name = "WireGuardMonitorError";
     this.code = code;
   }
 }
@@ -126,17 +124,17 @@ const DEFAULT_STALE_HANDSHAKE_SEC = 180;
 export function buildPeerStatusReport(
   peer: Pick<
     WireGuardPeerRecord,
-    | 'publicKey'
-    | 'latestHandshakeAt'
-    | 'latestHandshakeAgeSec'
-    | 'rxBytes'
-    | 'txBytes'
+    | "publicKey"
+    | "latestHandshakeAt"
+    | "latestHandshakeAgeSec"
+    | "rxBytes"
+    | "txBytes"
   >,
   connectionState: PeerConnectionState,
 ): HubPeerStatusReport {
   return {
     publicKey: peer.publicKey,
-    tunnelUp: connectionState === 'connected',
+    tunnelUp: connectionState === "connected",
     lastHandshakeAgeSec: peer.latestHandshakeAgeSec,
     lastHandshakeAt: peer.latestHandshakeAt
       ? peer.latestHandshakeAt.toISOString()
@@ -176,13 +174,13 @@ async function reportPeer(
   connection: ResolvedBackendConnection,
 ): Promise<ReportSendResult> {
   const res = await connection.transport({
-    method: 'POST',
+    method: "POST",
     url: `${connection.baseUrl}/internal/gateway/peer-status`,
     headers: {
-      'X-Gateway-Key': connection.secret,
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      'User-Agent': 'ZeroPlus-Gateway/1.0',
+      "X-Gateway-Key": connection.secret,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      "User-Agent": "ZeroPlus-Gateway/1.0",
     },
     timeoutMs: connection.timeoutMs,
     body: report,
@@ -192,7 +190,7 @@ async function reportPeer(
     return {
       ok: false,
       statusCode: res.status,
-      code: 'BACKEND_AUTH_FAILED',
+      code: "BACKEND_AUTH_FAILED",
       message: `Backend rejected the Gateway key (HTTP ${res.status})`,
     };
   }
@@ -201,9 +199,9 @@ async function reportPeer(
     let backendCode: string | null = null;
     try {
       const parsed: unknown = JSON.parse(res.bodyText);
-      if (parsed && typeof parsed === 'object' && 'code' in parsed) {
+      if (parsed && typeof parsed === "object" && "code" in parsed) {
         const value = (parsed as { code?: unknown }).code;
-        if (typeof value === 'string') backendCode = value;
+        if (typeof value === "string") backendCode = value;
       }
     } catch {
       // Non-JSON error body: report the HTTP status only.
@@ -223,13 +221,13 @@ async function reportPeer(
     return {
       ok: false,
       statusCode: res.status,
-      code: 'BACKEND_INVALID_RESPONSE',
-      message: 'Backend peer-status response was not valid JSON',
+      code: "BACKEND_INVALID_RESPONSE",
+      message: "Backend peer-status response was not valid JSON",
     };
   }
 
   const confirmed =
-    typeof payload === 'object' &&
+    typeof payload === "object" &&
     payload !== null &&
     (payload as { success?: unknown }).success === true;
 
@@ -238,23 +236,23 @@ async function reportPeer(
     : {
         ok: false,
         statusCode: res.status,
-        code: 'BACKEND_INVALID_RESPONSE',
-        message: 'Backend peer-status response did not confirm success',
+        code: "BACKEND_INVALID_RESPONSE",
+        message: "Backend peer-status response did not confirm success",
       };
 }
 
 async function executeMonitor(options: MonitorOptions): Promise<MonitorResult> {
   const startedAt = new Date();
   const result = emptyResult(startedAt);
-  const logger = options.logger ?? createModuleLogger('[WG-MONITOR]');
+  const logger = options.logger ?? createModuleLogger("[WG-MONITOR]");
   let connection: ResolvedBackendConnection | null = null;
 
   try {
-    connection = resolveBackendConnection(options, '[WG-MONITOR]');
+    connection = resolveBackendConnection(options, "[WG-MONITOR]");
     const peerOptions = resolveWireGuardPeerOptions(options.peerOptions);
     const staleThresholdSec =
       options.staleThresholdSec ??
-      readEnvInt('WG_STALE_HANDSHAKE_SEC', DEFAULT_STALE_HANDSHAKE_SEC);
+      readEnvInt("WG_STALE_HANDSHAKE_SEC", DEFAULT_STALE_HANDSHAKE_SEC);
 
     let peers: WireGuardPeerRecord[];
     try {
@@ -263,7 +261,7 @@ async function executeMonitor(options: MonitorOptions): Promise<MonitorResult> {
       peers = await listPeers(peerOptions);
     } catch (err) {
       throw new WireGuardMonitorError(
-        'WG_STATE_UNREADABLE',
+        "WG_STATE_UNREADABLE",
         `Could not read WireGuard interface state: ${describeWireGuardError(err).message}`,
       );
     }
@@ -294,7 +292,10 @@ async function executeMonitor(options: MonitorOptions): Promise<MonitorResult> {
       } catch (err) {
         const described = describeWireGuardError(err);
         outcome.code = described.code;
-        outcome.message = redactBackendSecret(described.message, connection?.secret ?? '');
+        outcome.message = redactBackendSecret(
+          described.message,
+          connection?.secret ?? "",
+        );
       }
 
       result.reports.push(outcome);
@@ -303,12 +304,12 @@ async function executeMonitor(options: MonitorOptions): Promise<MonitorResult> {
       } else {
         result.failed += 1;
         result.errors.push({
-          phase: 'report',
-          code: outcome.code ?? 'INTERNAL_ERROR',
-          message: outcome.message ?? 'Peer status report failed',
+          phase: "report",
+          code: outcome.code ?? "INTERNAL_ERROR",
+          message: outcome.message ?? "Peer status report failed",
           publicKey: peer.publicKey,
         });
-        logger.warn('Failed to report WireGuard peer status', {
+        logger.warn("Failed to report WireGuard peer status", {
           code: outcome.code,
           statusCode: outcome.statusCode,
           connectionState,
@@ -323,12 +324,12 @@ async function executeMonitor(options: MonitorOptions): Promise<MonitorResult> {
         ? { code: err.code, message: err.message }
         : describeWireGuardError(err);
     result.errors.push({
-      phase: 'read',
+      phase: "read",
       code: described.code,
-      message: redactBackendSecret(described.message, connection?.secret ?? ''),
+      message: redactBackendSecret(described.message, connection?.secret ?? ""),
     });
     result.success = false;
-    logger.error('WireGuard monitoring cycle failed', { code: described.code });
+    logger.error("WireGuard monitoring cycle failed", { code: described.code });
   } finally {
     const completedAt = new Date();
     result.completedAt = completedAt.toISOString();
@@ -355,9 +356,9 @@ export async function monitorWireGuardPeers(
     const startedAt = new Date();
     const busy = emptyResult(startedAt);
     busy.errors.push({
-      phase: 'read',
-      code: 'MONITOR_BUSY',
-      message: 'A monitoring cycle is already in progress',
+      phase: "read",
+      code: "MONITOR_BUSY",
+      message: "A monitoring cycle is already in progress",
     });
     busy.completedAt = startedAt.toISOString();
     return busy;
@@ -395,32 +396,32 @@ export function stopWireGuardMonitor(): void {
 export function startWireGuardMonitor(
   options: MonitorScheduleOptions = {},
 ): MonitorHandle {
-  const logger = options.logger ?? createModuleLogger('[WG-MONITOR]');
+  const logger = options.logger ?? createModuleLogger("[WG-MONITOR]");
   stopWireGuardMonitor();
 
-  const enabled = options.enabled ?? readEnvBool('WG_MONITOR_ENABLED', false);
+  const enabled = options.enabled ?? readEnvBool("WG_MONITOR_ENABLED", false);
   if (!enabled) {
-    logger.info('Monitoring disabled; no timer scheduled');
+    logger.info("Monitoring disabled; no timer scheduled");
     return { stop: stopWireGuardMonitor };
   }
 
   const intervalMs = Math.max(
     MIN_MONITOR_INTERVAL_MS,
     options.intervalMs ??
-      readEnvInt('WG_MONITOR_INTERVAL_MS', DEFAULT_MONITOR_INTERVAL_MS),
+      readEnvInt("WG_MONITOR_INTERVAL_MS", DEFAULT_MONITOR_INTERVAL_MS),
   );
 
   const tick = (): void => {
     void monitorWireGuardPeers(options)
       .then((result) => {
-        logger.info('Monitoring cycle finished', {
+        logger.info("Monitoring cycle finished", {
           inspected: result.inspected,
           reported: result.reported,
           failed: result.failed,
         });
       })
       .catch((err: unknown) => {
-        logger.error('Monitoring cycle crashed', {
+        logger.error("Monitoring cycle crashed", {
           code: describeWireGuardError(err).code,
         });
       });
@@ -429,8 +430,8 @@ export function startWireGuardMonitor(
   if (options.immediate) tick();
 
   monitorTimer = setInterval(tick, intervalMs);
-  if (typeof monitorTimer.unref === 'function') monitorTimer.unref();
+  if (typeof monitorTimer.unref === "function") monitorTimer.unref();
 
-  logger.info('Monitoring scheduled', { intervalMs });
+  logger.info("Monitoring scheduled", { intervalMs });
   return { stop: stopWireGuardMonitor };
 }

@@ -1,0 +1,41 @@
+{
+  "generatedAt": "2026-12-19T16:27:06.167Z",
+  "cases": [
+    {
+      "name": "challenge-all-visitors-enabled",
+      "patchHttpStatus": 200,
+      "appliedPolicySubset": {
+        "enableJsChallenge": true,
+        "challengeAllVisitors": true,
+        "enableBehaviorTracking": true
+      },
+      "requestHttpStatus": 403,
+      "expectedStatus": 401,
+      "matchedExpectation": false
+    },
+    {
+      "name": "js-challenge-disabled",
+      "patchHttpStatus": 200,
+      "appliedPolicySubset": {
+        "enableJsChallenge": false,
+        "challengeAllVisitors": false,
+        "enableBehaviorTracking": true
+      },
+      "requestHttpStatus": 403,
+      "expectedStatus": 200,
+      "matchedExpectation": false
+    },
+    {
+      "name": "baseline-restored-behavior-enabled",
+      "patchHttpStatus": 200,
+      "appliedPolicySubset": {
+        "enableJsChallenge": true,
+        "challengeAllVisitors": false,
+        "enableBehaviorTracking": true
+      },
+      "requestHttpStatus": 403,
+      "expectedStatus": 200,
+      "matchedExpectation": false
+    }
+  ]
+}

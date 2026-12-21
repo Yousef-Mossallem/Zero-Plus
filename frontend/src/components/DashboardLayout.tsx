@@ -4,13 +4,13 @@
 // بيلف كل الصفحات المحمية فقط: Command Rail + المحتوى + لوحة الأوامر.
 // ==================================================================
 
-import { Outlet, useLocation } from 'react-router-dom'
-import Navbar from './Navbar'
-import CommandPalette from './CommandPalette'
-import GeminiAura from '../pages/landing/GeminiAura'
+import { Outlet, useLocation } from "react-router-dom";
+import Navbar from "./Navbar";
+import CommandPalette from "./CommandPalette";
+import GeminiAura from "../pages/landing/GeminiAura";
 
 export default function DashboardLayout() {
-  const { pathname } = useLocation()
+  const { pathname } = useLocation();
 
   return (
     <div className="relative flex min-h-screen w-full text-white">
@@ -30,5 +30,5 @@ export default function DashboardLayout() {
       {/* ⌘K — تنقل سريع */}
       <CommandPalette />
     </div>
-  )
+  );
 }

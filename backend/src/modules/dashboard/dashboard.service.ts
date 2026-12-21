@@ -31,8 +31,8 @@ import {
   type DashboardRange as PrismaDashboardRange,
   type DashboardTopBy as PrismaDashboardTopBy,
   type ServerStatus,
-} from '@prisma/client'
-import type { FastifyInstance } from 'fastify'
+} from "@prisma/client";
+import type { FastifyInstance } from "fastify";
 
 import {
   computeThreatLevel,
@@ -62,16 +62,16 @@ import {
   type TopBy,
   type TopItem,
   type TopResult,
-} from './dashboard.schema.js'
+} from "./dashboard.schema.js";
 
 // ==================================================================
 // Errors
 // ==================================================================
 
 export class DashboardServiceError extends Error {
-  public readonly statusCode: number
-  public readonly code: string
-  public readonly details?: unknown
+  public readonly statusCode: number;
+  public readonly code: string;
+  public readonly details?: unknown;
 
   constructor(
     message: string,
@@ -79,11 +79,11 @@ export class DashboardServiceError extends Error {
     code: string,
     details?: unknown,
   ) {
-    super(message)
-    this.name = 'DashboardServiceError'
-    this.statusCode = statusCode
-    this.code = code
-    this.details = details
+    super(message);
+    this.name = "DashboardServiceError";
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
   }
 }
 
@@ -92,50 +92,50 @@ export class DashboardServiceError extends Error {
 // ==================================================================
 
 const RANGE_TO_PRISMA: Record<DashboardRange, PrismaDashboardRange> = {
-  '1h': 'LAST_1H',
-  '24h': 'LAST_24H',
-  '7d': 'LAST_7D',
-  '30d': 'LAST_30D',
-}
+  "1h": "LAST_1H",
+  "24h": "LAST_24H",
+  "7d": "LAST_7D",
+  "30d": "LAST_30D",
+};
 
 const PRISMA_TO_RANGE: Record<PrismaDashboardRange, DashboardRange> = {
-  LAST_1H: '1h',
-  LAST_24H: '24h',
-  LAST_7D: '7d',
-  LAST_30D: '30d',
-}
+  LAST_1H: "1h",
+  LAST_24H: "24h",
+  LAST_7D: "7d",
+  LAST_30D: "30d",
+};
 
 const TOP_BY_TO_PRISMA: Record<TopBy, PrismaDashboardTopBy> = {
-  ip: 'IP',
-  path: 'PATH',
-  country: 'COUNTRY',
-  asn: 'ASN',
-  ipType: 'IP_TYPE',
-  stage: 'STAGE',
-}
+  ip: "IP",
+  path: "PATH",
+  country: "COUNTRY",
+  asn: "ASN",
+  ipType: "IP_TYPE",
+  stage: "STAGE",
+};
 
 const PRISMA_TO_TOP_BY: Record<PrismaDashboardTopBy, TopBy> = {
-  IP: 'ip',
-  PATH: 'path',
-  COUNTRY: 'country',
-  ASN: 'asn',
-  IP_TYPE: 'ipType',
-  STAGE: 'stage',
-}
+  IP: "ip",
+  PATH: "path",
+  COUNTRY: "country",
+  ASN: "asn",
+  IP_TYPE: "ipType",
+  STAGE: "stage",
+};
 
 /**
  * القيم الافتراضية لازم تطابق defaults في Dashboard model
  * داخل prisma/schema.prisma.
  */
 const CONFIG_DEFAULTS: DashboardConfigResult = {
-  defaultRange: '24h',
-  defaultTopBy: 'ip',
+  defaultRange: "24h",
+  defaultTopBy: "ip",
   refreshIntervalSec: 45,
   layout: null,
   defaultServerId: null,
   isCustomized: false,
   updatedAt: null,
-}
+};
 
 // ==================================================================
 // Helpers
@@ -148,16 +148,16 @@ function emptyServerStatus(): Record<ServerStatus, number> {
     OFFLINE: 0,
     PENDING: 0,
     MAINTENANCE: 0,
-  }
+  };
 }
 
 function round1(n: number): number {
-  return Math.round(n * 10) / 10
+  return Math.round(n * 10) / 10;
 }
 
 /** فلتر سيرفر آمن يُدمج داخل استعلامات SecurityEvent الخام */
 function eventServerFilter(serverId?: string): Prisma.Sql {
-  return serverId ? Prisma.sql`AND se."serverId" = ${serverId}` : Prisma.empty
+  return serverId ? Prisma.sql`AND se."serverId" = ${serverId}` : Prisma.empty;
 }
 
 function eventWhere(
@@ -170,7 +170,7 @@ function eventWhere(
     organizationId,
     createdAt: { gte: periodStart, lte: periodEnd },
     ...(serverId ? { serverId } : {}),
-  }
+  };
 }
 
 // ==================================================================
@@ -178,73 +178,73 @@ function eventWhere(
 // ==================================================================
 
 type EventStatsRow = {
-  total: bigint
-  allowed: bigint
-  monitored: bigint
-  rate_limited: bigint
-  blocked: bigint
-  challenged: bigint
-  challenge_passed: bigint
-  challenge_failed: bigint
-  surge_count: bigint
-  avg_risk: number | null
-}
+  total: bigint;
+  allowed: bigint;
+  monitored: bigint;
+  rate_limited: bigint;
+  blocked: bigint;
+  challenged: bigint;
+  challenge_passed: bigint;
+  challenge_failed: bigint;
+  surge_count: bigint;
+  avg_risk: number | null;
+};
 
 type ReputationStatsRow = {
-  active_bans: bigint
-  permanent_bans: bigint
-  critical_entries: bigint
-  new_bans: bigint
-}
+  active_bans: bigint;
+  permanent_bans: bigint;
+  critical_entries: bigint;
+  new_bans: bigint;
+};
 
 type TimelineRow = {
-  bucket: Date
-  total: bigint
-  blocked: bigint
-  challenged: bigint
-  rate_limited: bigint
-  allowed: bigint
-  monitored: bigint
-  challenge_passed: bigint
-  challenge_failed: bigint
-  surge_count: bigint
-  risk_sum: number | null
-}
+  bucket: Date;
+  total: bigint;
+  blocked: bigint;
+  challenged: bigint;
+  rate_limited: bigint;
+  allowed: bigint;
+  monitored: bigint;
+  challenge_passed: bigint;
+  challenge_failed: bigint;
+  surge_count: bigint;
+  risk_sum: number | null;
+};
 
 type TopRow = {
-  value: string | null
-  total: bigint
-  allowed: bigint
-  monitored: bigint
-  rate_limited: bigint
-  blocked: bigint
-  challenged: bigint
-  avg_risk: number | null
-  max_risk: number | null
-}
+  value: string | null;
+  total: bigint;
+  allowed: bigint;
+  monitored: bigint;
+  rate_limited: bigint;
+  blocked: bigint;
+  challenged: bigint;
+  avg_risk: number | null;
+  max_risk: number | null;
+};
 
 type AsnLabelRow = {
-  asn: number
-  label: string | null
-}
+  asn: number;
+  label: string | null;
+};
 
 type ThreatRow = {
-  code: string | null
-  total: bigint
-  blocked: bigint
-  challenged: bigint
-}
+  code: string | null;
+  total: bigint;
+  blocked: bigint;
+  challenged: bigint;
+};
 
 type ServerEventRow = {
-  serverId: string
-  total: bigint
-  blocked: bigint
-}
+  serverId: string;
+  total: bigint;
+  blocked: bigint;
+};
 
 type ServerLastEventRow = {
-  serverId: string
-  createdAt: Date
-}
+  serverId: string;
+  createdAt: Date;
+};
 
 // ==================================================================
 // SQL fragments
@@ -283,7 +283,7 @@ const TOP_DIMENSION_SQL: Record<
     value: Prisma.sql`COALESCE(se."decidedAtStage"::text, 'UNKNOWN')`,
     groupBy: Prisma.sql`se."decidedAtStage"`,
   },
-}
+};
 
 /**
  * يبني نقاط الـ timeline كاملة (بما فيها الـ buckets الفارغة = أصفار).
@@ -295,20 +295,20 @@ function buildTimelinePoints(
   periodStart: Date,
   periodEnd: Date,
 ): TimelinePoint[] {
-  const bucketMs = RANGE_CONFIG[range].bucketMinutes * 60_000
-  const byBucket = new Map<number, TimelineRow>()
+  const bucketMs = RANGE_CONFIG[range].bucketMinutes * 60_000;
+  const byBucket = new Map<number, TimelineRow>();
 
   for (const row of rows) {
-    byBucket.set(new Date(row.bucket).getTime(), row)
+    byBucket.set(new Date(row.bucket).getTime(), row);
   }
 
-  const first = Math.floor(periodStart.getTime() / bucketMs) * bucketMs
-  const last = Math.floor(periodEnd.getTime() / bucketMs) * bucketMs
+  const first = Math.floor(periodStart.getTime() / bucketMs) * bucketMs;
+  const last = Math.floor(periodEnd.getTime() / bucketMs) * bucketMs;
 
-  const points: TimelinePoint[] = []
+  const points: TimelinePoint[] = [];
 
   for (let ts = first; ts <= last; ts += bucketMs) {
-    const row = byBucket.get(ts)
+    const row = byBucket.get(ts);
 
     if (!row) {
       points.push({
@@ -320,11 +320,11 @@ function buildTimelinePoints(
         allowed: 0,
         monitored: 0,
         avgRiskScore: 0,
-      })
-      continue
+      });
+      continue;
     }
 
-    const total = Number(row.total)
+    const total = Number(row.total);
 
     points.push({
       time: new Date(ts).toISOString(),
@@ -334,12 +334,11 @@ function buildTimelinePoints(
       rateLimited: Number(row.rate_limited),
       allowed: Number(row.allowed),
       monitored: Number(row.monitored),
-      avgRiskScore:
-        total > 0 ? round1(Number(row.risk_sum ?? 0) / total) : 0,
-    })
+      avgRiskScore: total > 0 ? round1(Number(row.risk_sum ?? 0) / total) : 0,
+    });
   }
 
-  return points
+  return points;
 }
 
 // ==================================================================
@@ -350,7 +349,7 @@ export class DashboardService {
   constructor(private readonly fastify: FastifyInstance) {}
 
   private get prisma() {
-    return this.fastify.prisma
+    return this.fastify.prisma;
   }
 
   /**
@@ -360,17 +359,17 @@ export class DashboardService {
     organizationId: string,
     serverId: string | undefined,
   ): Promise<void> {
-    if (!serverId) return
+    if (!serverId) return;
     const s = await this.prisma.server.findFirst({
       where: { id: serverId, organizationId },
       select: { id: true },
-    })
+    });
     if (!s) {
       throw new DashboardServiceError(
-        'السيرفر غير موجود ضمن حسابك',
+        "السيرفر غير موجود ضمن حسابك",
         404,
-        'SERVER_NOT_FOUND',
-      )
+        "SERVER_NOT_FOUND",
+      );
     }
   }
 
@@ -383,31 +382,31 @@ export class DashboardService {
     range: DashboardRange,
     serverId?: string,
   ): Promise<OverviewResult> {
-    await this.assertServerOwned(organizationId, serverId)
+    await this.assertServerOwned(organizationId, serverId);
 
-    const { periodStart, periodEnd, config } = periodFromRange(range)
+    const { periodStart, periodEnd, config } = periodFromRange(range);
 
     const [eventStats, reputation, serversGrouped, unreadNotifications] =
       await Promise.all([
         this.queryEventStats(organizationId, periodStart, periodEnd, serverId),
         this.queryReputationStats(organizationId, periodStart, periodEnd),
         this.prisma.server.groupBy({
-          by: ['status'],
+          by: ["status"],
           where: { organizationId },
           _count: { _all: true },
         }),
         this.prisma.notification.count({
           where: { organizationId, isRead: false },
         }),
-      ])
+      ]);
 
-    const servers = emptyServerStatus()
+    const servers = emptyServerStatus();
     for (const row of serversGrouped) {
-      servers[row.status] = row._count._all
+      servers[row.status] = row._count._all;
     }
 
-    const surgeCount = Number(eventStats.surge_count)
-    const challenged = Number(eventStats.challenged)
+    const surgeCount = Number(eventStats.surge_count);
+    const challenged = Number(eventStats.challenged);
 
     return {
       range,
@@ -437,7 +436,7 @@ export class DashboardService {
       unreadNotifications,
       serverId: serverId ?? null,
       generatedAt: new Date().toISOString(),
-    }
+    };
   }
 
   // ================================================================
@@ -449,16 +448,16 @@ export class DashboardService {
     range: DashboardRange,
     serverId?: string,
   ): Promise<TimelineResult> {
-    await this.assertServerOwned(organizationId, serverId)
+    await this.assertServerOwned(organizationId, serverId);
 
-    const { periodStart, periodEnd, config } = periodFromRange(range)
+    const { periodStart, periodEnd, config } = periodFromRange(range);
     const rows = await this.queryTimelineRows(
       organizationId,
       range,
       periodStart,
       periodEnd,
       serverId,
-    )
+    );
 
     return {
       range,
@@ -468,7 +467,7 @@ export class DashboardService {
       serverId: serverId ?? null,
       points: buildTimelinePoints(rows, range, periodStart, periodEnd),
       generatedAt: new Date().toISOString(),
-    }
+    };
   }
 
   // ================================================================
@@ -482,9 +481,9 @@ export class DashboardService {
     limit: number,
     serverId?: string,
   ): Promise<TopResult> {
-    await this.assertServerOwned(organizationId, serverId)
+    await this.assertServerOwned(organizationId, serverId);
 
-    const { periodStart, periodEnd } = periodFromRange(range)
+    const { periodStart, periodEnd } = periodFromRange(range);
     const items = await this.queryTopItems(
       by,
       organizationId,
@@ -492,7 +491,7 @@ export class DashboardService {
       periodEnd,
       limit,
       serverId,
-    )
+    );
 
     return {
       by,
@@ -501,7 +500,7 @@ export class DashboardService {
       serverId: serverId ?? null,
       items,
       generatedAt: new Date().toISOString(),
-    }
+    };
   }
 
   // ================================================================
@@ -511,11 +510,11 @@ export class DashboardService {
   async getServersSummary(
     organizationId: string,
   ): Promise<ServersSummaryResult> {
-    const hourAgo = new Date(Date.now() - 60 * 60 * 1000)
+    const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
 
     const servers = await this.prisma.server.findMany({
       where: { organizationId },
-      orderBy: { domain: 'asc' },
+      orderBy: { domain: "asc" },
       select: {
         id: true,
         domain: true,
@@ -534,15 +533,15 @@ export class DashboardService {
         lastProbeAt: true,
         lastHealthCheckAt: true,
       },
-    })
+    });
 
-    const ids = servers.map((s) => s.id)
+    const ids = servers.map((s) => s.id);
 
-    let evRows: ServerEventRow[] = []
-    let lastRows: ServerLastEventRow[] = []
+    let evRows: ServerEventRow[] = [];
+    let lastRows: ServerLastEventRow[] = [];
 
     if (ids.length > 0) {
-      ;[evRows, lastRows] = await Promise.all([
+      [evRows, lastRows] = await Promise.all([
         this.prisma.$queryRaw<ServerEventRow[]>`
           SELECT
             se."serverId" AS "serverId",
@@ -563,7 +562,7 @@ export class DashboardService {
             AND se."serverId" IN (${Prisma.join(ids)})
           ORDER BY se."serverId", se."createdAt" DESC
         `,
-      ])
+      ]);
     }
 
     const evMap = new Map(
@@ -571,14 +570,14 @@ export class DashboardService {
         r.serverId,
         { total: Number(r.total), blocked: Number(r.blocked) },
       ]),
-    )
+    );
 
     const lastMap = new Map(
       lastRows.map((r) => [r.serverId, new Date(r.createdAt)]),
-    )
+    );
 
     const items: ServerSummaryItem[] = servers.map((s) => {
-      const ev = evMap.get(s.id)
+      const ev = evMap.get(s.id);
       return {
         id: s.id,
         domain: s.domain,
@@ -599,23 +598,23 @@ export class DashboardService {
         blockedLastHour: ev?.blocked ?? 0,
         lastHealthCheckAt: s.lastHealthCheckAt?.toISOString() ?? null,
         lastEventAt: lastMap.get(s.id)?.toISOString() ?? null,
-      }
-    })
+      };
+    });
 
     const totals = {
       count: items.length,
-      online: items.filter((s) => s.status === 'ONLINE').length,
-      degraded: items.filter((s) => s.status === 'DEGRADED').length,
-      offline: items.filter((s) => s.status === 'OFFLINE').length,
-      pending: items.filter((s) => s.status === 'PENDING').length,
-      maintenance: items.filter((s) => s.status === 'MAINTENANCE').length,
-    }
+      online: items.filter((s) => s.status === "ONLINE").length,
+      degraded: items.filter((s) => s.status === "DEGRADED").length,
+      offline: items.filter((s) => s.status === "OFFLINE").length,
+      pending: items.filter((s) => s.status === "PENDING").length,
+      maintenance: items.filter((s) => s.status === "MAINTENANCE").length,
+    };
 
     return {
       servers: items,
       totals,
       generatedAt: new Date().toISOString(),
-    }
+    };
   }
 
   // ================================================================
@@ -627,9 +626,9 @@ export class DashboardService {
     range: DashboardRange,
     serverId?: string,
   ): Promise<ThreatMapResult> {
-    await this.assertServerOwned(organizationId, serverId)
+    await this.assertServerOwned(organizationId, serverId);
 
-    const { periodStart, periodEnd } = periodFromRange(range)
+    const { periodStart, periodEnd } = periodFromRange(range);
 
     return this.queryThreatMapData(
       organizationId,
@@ -637,7 +636,7 @@ export class DashboardService {
       periodStart,
       periodEnd,
       serverId,
-    )
+    );
   }
 
   // ================================================================
@@ -658,33 +657,33 @@ export class DashboardService {
         where: { id: organizationId },
         select: { aiModelStatus: true, behaviorModelStatus: true },
       }),
-    ])
+    ]);
 
     const range =
       query.range ??
       (configRow
         ? PRISMA_TO_RANGE[configRow.defaultRange]
-        : CONFIG_DEFAULTS.defaultRange)
+        : CONFIG_DEFAULTS.defaultRange);
 
     const topBy =
       query.topBy ??
       (configRow
         ? PRISMA_TO_TOP_BY[configRow.defaultTopBy]
-        : CONFIG_DEFAULTS.defaultTopBy)
+        : CONFIG_DEFAULTS.defaultTopBy);
 
-    let serverId: string | undefined
+    let serverId: string | undefined;
 
-    if (query.serverId === 'all') {
-      serverId = undefined
+    if (query.serverId === "all") {
+      serverId = undefined;
     } else if (query.serverId) {
-      await this.assertServerOwned(organizationId, query.serverId)
-      serverId = query.serverId
+      await this.assertServerOwned(organizationId, query.serverId);
+      serverId = query.serverId;
     } else if (configRow?.defaultServerId) {
-      await this.assertServerOwned(organizationId, configRow.defaultServerId)
-      serverId = configRow.defaultServerId
+      await this.assertServerOwned(organizationId, configRow.defaultServerId);
+      serverId = configRow.defaultServerId;
     }
 
-    const { periodStart, periodEnd, config } = periodFromRange(range)
+    const { periodStart, periodEnd, config } = periodFromRange(range);
 
     const [
       timelineRows,
@@ -713,7 +712,7 @@ export class DashboardService {
       ),
       this.prisma.securityEvent.findMany({
         where: eventWhere(organizationId, periodStart, periodEnd, serverId),
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
         take: SUMMARY_RECENT_LIMIT,
         select: {
           id: true,
@@ -741,7 +740,7 @@ export class DashboardService {
       }),
       this.prisma.notification.findMany({
         where: { organizationId, isRead: false },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
         take: SUMMARY_NOTIFICATIONS_LIMIT,
         select: {
           id: true,
@@ -758,128 +757,128 @@ export class DashboardService {
         periodEnd,
         serverId,
       ),
-    ])
+    ]);
 
     // ---- تجميع أرقام الفترة من نفس استعلام الـ timeline (بدون استعلام إضافي)
-    let total = 0
-    let allowed = 0
-    let monitored = 0
-    let rateLimited = 0
-    let blocked = 0
-    let challenged = 0
-    let challengePassed = 0
-    let challengeFailed = 0
-    let surgeCount = 0
-    let riskSum = 0
+    let total = 0;
+    let allowed = 0;
+    let monitored = 0;
+    let rateLimited = 0;
+    let blocked = 0;
+    let challenged = 0;
+    let challengePassed = 0;
+    let challengeFailed = 0;
+    let surgeCount = 0;
+    let riskSum = 0;
 
     for (const row of timelineRows) {
-      total += Number(row.total)
-      allowed += Number(row.allowed)
-      monitored += Number(row.monitored)
-      rateLimited += Number(row.rate_limited)
-      blocked += Number(row.blocked)
-      challenged += Number(row.challenged)
-      challengePassed += Number(row.challenge_passed)
-      challengeFailed += Number(row.challenge_failed)
-      surgeCount += Number(row.surge_count)
-      riskSum += Number(row.risk_sum ?? 0)
+      total += Number(row.total);
+      allowed += Number(row.allowed);
+      monitored += Number(row.monitored);
+      rateLimited += Number(row.rate_limited);
+      blocked += Number(row.blocked);
+      challenged += Number(row.challenged);
+      challengePassed += Number(row.challenge_passed);
+      challengeFailed += Number(row.challenge_failed);
+      surgeCount += Number(row.surge_count);
+      riskSum += Number(row.risk_sum ?? 0);
     }
 
-    const serversCount = emptyServerStatus()
+    const serversCount = emptyServerStatus();
     for (const server of servers) {
-      serversCount[server.status] += 1
+      serversCount[server.status] += 1;
     }
 
     const monitorOnlyCount = servers.filter(
-      (server) => server.mode === 'MONITOR_ONLY',
-    ).length
+      (server) => server.mode === "MONITOR_ONLY",
+    ).length;
 
     // ---- Attention Required: فقط حالات مدعومة ببيانات فعلية
-    const attention: AttentionItem[] = []
+    const attention: AttentionItem[] = [];
 
     if (servers.length === 0) {
       attention.push({
-        code: 'NO_SERVERS',
-        severity: 'info',
-        title: 'لا توجد سيرفرات محمية',
+        code: "NO_SERVERS",
+        severity: "info",
+        title: "لا توجد سيرفرات محمية",
         message:
-          'لم يتم إضافة أي سيرفر بعد. أضف سيرفرًا لبدء المراقبة والحماية.',
-      })
+          "لم يتم إضافة أي سيرفر بعد. أضف سيرفرًا لبدء المراقبة والحماية.",
+      });
     }
 
     if (serversCount.OFFLINE > 0) {
       attention.push({
-        code: 'SERVERS_OFFLINE',
-        severity: 'critical',
-        title: 'سيرفرات غير متصلة',
+        code: "SERVERS_OFFLINE",
+        severity: "critical",
+        title: "سيرفرات غير متصلة",
         message: `${serversCount.OFFLINE} سيرفر في حالة OFFLINE ويحتاج إلى مراجعة.`,
         count: serversCount.OFFLINE,
-      })
+      });
     }
 
     if (serversCount.DEGRADED > 0) {
       attention.push({
-        code: 'SERVERS_DEGRADED',
-        severity: 'warning',
-        title: 'أداء متدهور',
+        code: "SERVERS_DEGRADED",
+        severity: "warning",
+        title: "أداء متدهور",
         message: `${serversCount.DEGRADED} سيرفر في حالة DEGRADED.`,
         count: serversCount.DEGRADED,
-      })
+      });
     }
 
     if (surgeCount > 0) {
       attention.push({
-        code: 'SURGE_DETECTED',
-        severity: 'warning',
-        title: 'ارتفاع مفاجئ في الطلبات',
+        code: "SURGE_DETECTED",
+        severity: "warning",
+        title: "ارتفاع مفاجئ في الطلبات",
         message: `تم رصد ${surgeCount} حدث ارتفاع مفاجئ خلال الفترة المحددة.`,
         count: surgeCount,
-      })
+      });
     }
 
-    if (organization?.aiModelStatus === 'FAILED') {
+    if (organization?.aiModelStatus === "FAILED") {
       attention.push({
-        code: 'AI_MODEL_FAILED',
-        severity: 'warning',
-        title: 'فشل تجهيز موديل الشذوذ',
+        code: "AI_MODEL_FAILED",
+        severity: "warning",
+        title: "فشل تجهيز موديل الشذوذ",
         message:
-          'فشلت آخر محاولة لتجهيز موديل الذكاء الاصطناعي الخاص بالشذوذ. راجع إعدادات المؤسسة.',
-      })
+          "فشلت آخر محاولة لتجهيز موديل الذكاء الاصطناعي الخاص بالشذوذ. راجع إعدادات المؤسسة.",
+      });
     }
 
-    if (organization?.behaviorModelStatus === 'FAILED') {
+    if (organization?.behaviorModelStatus === "FAILED") {
       attention.push({
-        code: 'BEHAVIOR_MODEL_FAILED',
-        severity: 'warning',
-        title: 'فشل تجهيز موديل السلوك',
+        code: "BEHAVIOR_MODEL_FAILED",
+        severity: "warning",
+        title: "فشل تجهيز موديل السلوك",
         message:
-          'فشلت آخر محاولة لتجهيز موديل تحليل السلوك. راجع إعدادات المؤسسة.',
-      })
+          "فشلت آخر محاولة لتجهيز موديل تحليل السلوك. راجع إعدادات المؤسسة.",
+      });
     }
 
     if (monitorOnlyCount > 0) {
       attention.push({
-        code: 'MONITOR_ONLY_SERVERS',
-        severity: 'info',
-        title: 'حماية غير مفعّلة بالكامل',
+        code: "MONITOR_ONLY_SERVERS",
+        severity: "info",
+        title: "حماية غير مفعّلة بالكامل",
         message: `${monitorOnlyCount} سيرفر يعمل بوضع MONITOR_ONLY (مراقبة بدون حظر).`,
         count: monitorOnlyCount,
-      })
+      });
     }
 
-    const severityRank = { critical: 0, warning: 1, info: 2 } as const
+    const severityRank = { critical: 0, warning: 1, info: 2 } as const;
     attention.sort(
       (a, b) => severityRank[a.severity] - severityRank[b.severity],
-    )
+    );
 
     const threatCountries = threatMap.countries.slice(
       0,
       SUMMARY_THREAT_COUNTRIES_LIMIT,
-    )
+    );
 
     const otherCountryTotal = threatMap.countries
       .slice(SUMMARY_THREAT_COUNTRIES_LIMIT)
-      .reduce((sum, country) => sum + country.total, 0)
+      .reduce((sum, country) => sum + country.total, 0);
 
     const recentActivity: RecentActivityItem[] = recentEvents.map((event) => ({
       id: event.id,
@@ -895,7 +894,7 @@ export class DashboardService {
       challenged: event.isChallenged,
       challengePassed: event.challengePassed,
       reason: event.reasonSummary,
-    }))
+    }));
 
     const notifications: NotificationSummaryItem[] = latestNotifications.map(
       (notification) => ({
@@ -905,7 +904,7 @@ export class DashboardService {
         severity: notification.severity,
         createdAt: notification.createdAt.toISOString(),
       }),
-    )
+    );
 
     return {
       range,
@@ -939,7 +938,12 @@ export class DashboardService {
         aiAnomalyEnabled: policy?.enableAiAnomaly ?? null,
         surgeDetectionEnabled: policy?.enableSurgeDetection ?? null,
       },
-      timeline: buildTimelinePoints(timelineRows, range, periodStart, periodEnd),
+      timeline: buildTimelinePoints(
+        timelineRows,
+        range,
+        periodStart,
+        periodEnd,
+      ),
       top: topItems,
       threatMap: {
         countries: threatCountries,
@@ -953,7 +957,7 @@ export class DashboardService {
       },
       attention,
       generatedAt: new Date().toISOString(),
-    }
+    };
   }
 
   // ================================================================
@@ -963,9 +967,9 @@ export class DashboardService {
   async getConfig(organizationId: string): Promise<DashboardConfigResult> {
     const row = await this.prisma.dashboard.findUnique({
       where: { organizationId },
-    })
+    });
 
-    return this.mapConfig(row)
+    return this.mapConfig(row);
   }
 
   async updateConfig(
@@ -973,64 +977,64 @@ export class DashboardService {
     input: DashboardConfigUpdate,
   ): Promise<DashboardConfigResult> {
     if (input.defaultServerId) {
-      await this.assertServerOwned(organizationId, input.defaultServerId)
+      await this.assertServerOwned(organizationId, input.defaultServerId);
     }
 
     const createData: Prisma.DashboardUncheckedCreateInput = {
       organizationId,
-    }
-    const updateData: Prisma.DashboardUncheckedUpdateInput = {}
+    };
+    const updateData: Prisma.DashboardUncheckedUpdateInput = {};
 
     if (input.defaultRange !== undefined) {
-      const value = RANGE_TO_PRISMA[input.defaultRange]
-      createData.defaultRange = value
-      updateData.defaultRange = value
+      const value = RANGE_TO_PRISMA[input.defaultRange];
+      createData.defaultRange = value;
+      updateData.defaultRange = value;
     }
 
     if (input.defaultTopBy !== undefined) {
-      const value = TOP_BY_TO_PRISMA[input.defaultTopBy]
-      createData.defaultTopBy = value
-      updateData.defaultTopBy = value
+      const value = TOP_BY_TO_PRISMA[input.defaultTopBy];
+      createData.defaultTopBy = value;
+      updateData.defaultTopBy = value;
     }
 
     if (input.refreshIntervalSec !== undefined) {
-      createData.refreshIntervalSec = input.refreshIntervalSec
-      updateData.refreshIntervalSec = input.refreshIntervalSec
+      createData.refreshIntervalSec = input.refreshIntervalSec;
+      updateData.refreshIntervalSec = input.refreshIntervalSec;
     }
 
     if (input.layout !== undefined) {
       const value =
         input.layout === null
           ? Prisma.DbNull
-          : (input.layout as Prisma.InputJsonValue)
-      createData.layout = value
-      updateData.layout = value
+          : (input.layout as Prisma.InputJsonValue);
+      createData.layout = value;
+      updateData.layout = value;
     }
 
     if (input.defaultServerId !== undefined) {
-      createData.defaultServerId = input.defaultServerId
-      updateData.defaultServerId = input.defaultServerId
+      createData.defaultServerId = input.defaultServerId;
+      updateData.defaultServerId = input.defaultServerId;
     }
 
     const row = await this.prisma.dashboard.upsert({
       where: { organizationId },
       create: createData,
       update: updateData,
-    })
+    });
 
-    return this.mapConfig(row)
+    return this.mapConfig(row);
   }
 
   async resetConfig(organizationId: string): Promise<DashboardConfigResult> {
-    await this.prisma.dashboard.deleteMany({ where: { organizationId } })
-    return { ...CONFIG_DEFAULTS }
+    await this.prisma.dashboard.deleteMany({ where: { organizationId } });
+    return { ...CONFIG_DEFAULTS };
   }
 
   private mapConfig(row: PrismaDashboard | null): DashboardConfigResult {
-    if (!row) return { ...CONFIG_DEFAULTS }
+    if (!row) return { ...CONFIG_DEFAULTS };
 
     const parsedLayout =
-      row.layout === null ? null : dashboardLayoutSchema.safeParse(row.layout)
+      row.layout === null ? null : dashboardLayoutSchema.safeParse(row.layout);
 
     return {
       defaultRange: PRISMA_TO_RANGE[row.defaultRange],
@@ -1040,7 +1044,7 @@ export class DashboardService {
       defaultServerId: row.defaultServerId,
       isCustomized: true,
       updatedAt: row.updatedAt.toISOString(),
-    }
+    };
   }
 
   // ================================================================
@@ -1075,7 +1079,7 @@ export class DashboardService {
         AND se."createdAt" >= ${periodStart}
         AND se."createdAt" <= ${periodEnd}
         ${eventServerFilter(serverId)}
-    `
+    `;
 
     return (
       rows[0] ?? {
@@ -1090,7 +1094,7 @@ export class DashboardService {
         surge_count: BigInt(0),
         avg_risk: null,
       }
-    )
+    );
   }
 
   /**
@@ -1136,16 +1140,16 @@ export class DashboardService {
             AND re."bannedAt" <= ${periodEnd}
             AND re."banStatus" <> 'NONE'
         ) AS new_bans
-    `
+    `;
 
-    const row = rows[0]
+    const row = rows[0];
 
     return {
       activeBans: Number(row?.active_bans ?? 0),
       permanentBans: Number(row?.permanent_bans ?? 0),
       criticalEntries: Number(row?.critical_entries ?? 0),
       newBansInRange: Number(row?.new_bans ?? 0),
-    }
+    };
   }
 
   /**
@@ -1163,14 +1167,14 @@ export class DashboardService {
     // 1h → buckets كل 5 دقايق | غيرها → date_trunc(hour|day) بحدود UTC صريحة.
     // الـ bucket دائمًا timestamptz حتى يقرأه الـ driver كـ instant صحيح.
     const bucket =
-      range === '1h'
+      range === "1h"
         ? Prisma.sql`to_timestamp(
             floor(extract(epoch FROM se."createdAt") / 300) * 300
           )`
         : Prisma.sql`date_trunc(
             ${Prisma.raw(`'${RANGE_CONFIG[range].truncUnit}'`)},
             se."createdAt"
-          ) AT TIME ZONE 'UTC'`
+          ) AT TIME ZONE 'UTC'`;
 
     return this.prisma.$queryRaw<TimelineRow[]>`
       SELECT
@@ -1196,7 +1200,7 @@ export class DashboardService {
         ${eventServerFilter(serverId)}
       GROUP BY 1
       ORDER BY 1 ASC
-    `
+    `;
   }
 
   /**
@@ -1211,7 +1215,7 @@ export class DashboardService {
     limit: number,
     serverId?: string,
   ): Promise<TopItem[]> {
-    const dimension = TOP_DIMENSION_SQL[by]
+    const dimension = TOP_DIMENSION_SQL[by];
 
     const rows = await this.prisma.$queryRaw<TopRow[]>`
       SELECT
@@ -1232,10 +1236,10 @@ export class DashboardService {
       GROUP BY ${dimension.groupBy}
       ORDER BY total DESC, value ASC
       LIMIT ${limit}
-    `
+    `;
 
     const items: TopItem[] = rows.map((r) => ({
-      value: r.value ?? 'UNKNOWN',
+      value: r.value ?? "UNKNOWN",
       label: null,
       total: Number(r.total),
       blocked: Number(r.blocked),
@@ -1245,14 +1249,14 @@ export class DashboardService {
       monitored: Number(r.monitored),
       avgRiskScore: round1(Number(r.avg_risk ?? 0)),
       maxRiskScore: Number(r.max_risk ?? 0),
-    }))
+    }));
 
     // asOrg label للـ ASN: استعلام صغير منفصل بدل correlated subquery داخل
     // استعلام التجميع (كان يسبب عمود غير مجمّع + تكلفة لكل صف).
-    if (by === 'asn' && items.length > 0) {
+    if (by === "asn" && items.length > 0) {
       const asns = items
         .map((item) => Number(item.value))
-        .filter((asn) => Number.isInteger(asn))
+        .filter((asn) => Number.isInteger(asn));
 
       if (asns.length > 0) {
         const labels = await this.prisma.$queryRaw<AsnLabelRow[]>`
@@ -1264,19 +1268,19 @@ export class DashboardService {
             AND re.asn IN (${Prisma.join(asns)})
             AND re."asOrg" IS NOT NULL
           ORDER BY re.asn, re."updatedAt" DESC
-        `
+        `;
 
         const labelMap = new Map(
           labels.map((label) => [String(label.asn), label.label]),
-        )
+        );
 
         for (const item of items) {
-          item.label = labelMap.get(item.value) ?? null
+          item.label = labelMap.get(item.value) ?? null;
         }
       }
     }
 
-    return items
+    return items;
   }
 
   /** توزيع الدول + threat level (مشترك بين /threat-map و /summary) */
@@ -1300,22 +1304,22 @@ export class DashboardService {
         ${eventServerFilter(serverId)}
       GROUP BY se."countryCode"
       ORDER BY total DESC
-    `
+    `;
 
-    let unknownCountryTotal = 0
-    const countries: ThreatMapCountry[] = []
+    let unknownCountryTotal = 0;
+    const countries: ThreatMapCountry[] = [];
 
     for (const r of rows) {
-      const total = Number(r.total)
-      const blocked = Number(r.blocked)
-      const challenged = Number(r.challenged)
+      const total = Number(r.total);
+      const blocked = Number(r.blocked);
+      const challenged = Number(r.challenged);
 
       if (!r.code) {
-        unknownCountryTotal += total
-        continue
+        unknownCountryTotal += total;
+        continue;
       }
 
-      const blockRate = total > 0 ? blocked / total : 0
+      const blockRate = total > 0 ? blocked / total : 0;
 
       countries.push({
         code: r.code,
@@ -1324,7 +1328,7 @@ export class DashboardService {
         challenged,
         blockRate: round1(blockRate * 100) / 100,
         threatLevel: computeThreatLevel(blockRate),
-      })
+      });
     }
 
     return {
@@ -1334,8 +1338,8 @@ export class DashboardService {
       countries,
       unknownCountryTotal,
       generatedAt: new Date().toISOString(),
-    }
+    };
   }
 }
 
-export default DashboardService
+export default DashboardService;

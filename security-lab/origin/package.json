@@ -1,0 +1,10 @@
+{
+  "name": "zero-plus-lab-origin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Harmless fake business origin website for isolated Zero Plus local security validation.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

@@ -8,9 +8,9 @@
  * ==================================================================
  */
 
-import type { FastifyInstance } from 'fastify'
-import bcrypt from 'bcryptjs'
-import { randomBytes } from 'crypto'
+import type { FastifyInstance } from "fastify";
+import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
@@ -18,9 +18,9 @@ import {
   verifyAuthenticationResponse,
   type VerifiedRegistrationResponse,
   type VerifiedAuthenticationResponse,
-} from '@simplewebauthn/server'
-import type { UserRole } from '@prisma/client'
-import { computeUserPermissions } from '../../lib/permissions.js'
+} from "@simplewebauthn/server";
+import type { UserRole } from "@prisma/client";
+import { computeUserPermissions } from "../../lib/permissions.js";
 import type {
   RegisterStartInput,
   RegisterFinishInput,
@@ -29,61 +29,68 @@ import type {
   UpdateProfileInput,
   SetPasswordInput,
   FinishPasskeyInviteInput,
-} from './auth.schema.js'
+} from "./auth.schema.js";
 
 // ------------------------------------------------------------------
 // Config
 // ------------------------------------------------------------------
 
-const SALT_ROUNDS = 12
+const SALT_ROUNDS = 12;
 
 function getRpId(): string {
-  return process.env.WEBAUTHN_RP_ID || 'localhost'
+  return process.env.WEBAUTHN_RP_ID || "localhost";
 }
 
 function getRpName(): string {
-  return process.env.WEBAUTHN_RP_NAME || 'Zero Plus'
+  return process.env.WEBAUTHN_RP_NAME || "Zero Plus";
 }
 
 function getOrigin(): string {
-  return process.env.WEBAUTHN_ORIGIN || 'http://localhost:5173'
+  return process.env.WEBAUTHN_ORIGIN || "http://localhost:5173";
 }
 
 function getFrontendUrl(): string {
-  return process.env.FRONTEND_URL || process.env.APP_URL || getOrigin()
+  return process.env.FRONTEND_URL || process.env.APP_URL || getOrigin();
 }
 
-const CHALLENGE_TTL_SEC = Number(process.env.WEBAUTHN_CHALLENGE_TTL_SEC ?? 60)
-const INVITE_TTL_MINUTES = Number(process.env.PASSKEY_INVITE_TTL_MINUTES ?? 5)
-const TEAM_INVITE_CHALLENGE_PREFIX = 'team-reg:'
+const CHALLENGE_TTL_SEC = Number(process.env.WEBAUTHN_CHALLENGE_TTL_SEC ?? 60);
+const INVITE_TTL_MINUTES = Number(process.env.PASSKEY_INVITE_TTL_MINUTES ?? 5);
+const TEAM_INVITE_CHALLENGE_PREFIX = "team-reg:";
 
 // ------------------------------------------------------------------
 // Challenge store (Redis أو memory)
 // ------------------------------------------------------------------
 
 type ChallengeRecord = {
-  challenge: string
+  challenge: string;
   pending?: {
-    organizationName: string
-    fullName: string
-    email: string
-    sizeProfile: string
-    passwordHash: string | null
-  }
-  userId?: string
+    organizationName: string;
+    fullName: string;
+    email: string;
+    sizeProfile: string;
+    passwordHash: string | null;
+  };
+  userId?: string;
   /** قبول دعوة فريق */
-  teamInviteToken?: string
-}
+  teamInviteToken?: string;
+};
 
 type RedisLike = {
-  set: (key: string, value: string, mode: string, ttl: number) => Promise<unknown>
-  get: (key: string) => Promise<string | null>
-  del: (key: string) => Promise<unknown>
-}
+  set: (
+    key: string,
+    value: string,
+    mode: string,
+    ttl: number,
+  ) => Promise<unknown>;
+  get: (key: string) => Promise<string | null>;
+  del: (key: string) => Promise<unknown>;
+};
 
 function getRedis(fastify: FastifyInstance): RedisLike | null {
-  const r = (fastify as FastifyInstance & { redis?: RedisLike }).redis
-  return r && typeof r.set === 'function' && typeof r.get === 'function' ? r : null
+  const r = (fastify as FastifyInstance & { redis?: RedisLike }).redis;
+  return r && typeof r.set === "function" && typeof r.get === "function"
+    ? r
+    : null;
 }
 
 async function saveChallenge(
@@ -92,42 +99,42 @@ async function saveChallenge(
   record: ChallengeRecord,
   ttlSec: number = CHALLENGE_TTL_SEC,
 ): Promise<void> {
-  const payload = JSON.stringify(record)
-  const redis = getRedis(fastify)
+  const payload = JSON.stringify(record);
+  const redis = getRedis(fastify);
   if (redis) {
-    await redis.set(`webauthn:${key}`, payload, 'EX', ttlSec)
-    return
+    await redis.set(`webauthn:${key}`, payload, "EX", ttlSec);
+    return;
   }
   const g = globalThis as unknown as {
-    __zpChallenges?: Map<string, { exp: number; data: string }>
-  }
-  if (!g.__zpChallenges) g.__zpChallenges = new Map()
+    __zpChallenges?: Map<string, { exp: number; data: string }>;
+  };
+  if (!g.__zpChallenges) g.__zpChallenges = new Map();
   g.__zpChallenges.set(key, {
     exp: Date.now() + ttlSec * 1000,
     data: payload,
-  })
+  });
 }
 
 async function takeChallenge(
   fastify: FastifyInstance,
   key: string,
 ): Promise<ChallengeRecord | null> {
-  const redis = getRedis(fastify)
+  const redis = getRedis(fastify);
   if (redis) {
-    const raw = await redis.get(`webauthn:${key}`)
-    if (!raw) return null
-    await redis.del(`webauthn:${key}`)
-    return JSON.parse(raw) as ChallengeRecord
+    const raw = await redis.get(`webauthn:${key}`);
+    if (!raw) return null;
+    await redis.del(`webauthn:${key}`);
+    return JSON.parse(raw) as ChallengeRecord;
   }
   const g = globalThis as unknown as {
-    __zpChallenges?: Map<string, { exp: number; data: string }>
-  }
-  const store = g.__zpChallenges
-  if (!store) return null
-  const entry = store.get(key)
-  store.delete(key)
-  if (!entry || entry.exp < Date.now()) return null
-  return JSON.parse(entry.data) as ChallengeRecord
+    __zpChallenges?: Map<string, { exp: number; data: string }>;
+  };
+  const store = g.__zpChallenges;
+  if (!store) return null;
+  const entry = store.get(key);
+  store.delete(key);
+  if (!entry || entry.exp < Date.now()) return null;
+  return JSON.parse(entry.data) as ChallengeRecord;
 }
 
 // ------------------------------------------------------------------
@@ -135,20 +142,20 @@ async function takeChallenge(
 // ------------------------------------------------------------------
 
 async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, SALT_ROUNDS)
+  return bcrypt.hash(password, SALT_ROUNDS);
 }
 
 function generateSlug(name: string): string {
   return name
     .toLowerCase()
     .trim()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/[\s_-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replace(/[^\w\s-]/g, "")
+    .replace(/[\s_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
 function generateInviteToken(): string {
-  return randomBytes(32).toString('base64url')
+  return randomBytes(32).toString("base64url");
 }
 
 /**
@@ -159,14 +166,14 @@ export async function loadUserPermissionContext(
   fastify: FastifyInstance,
   userId: string,
 ): Promise<{
-  role: UserRole
-  permissions: string[]
-  organizationId: string
-  email: string
-  fullName: string
-  isActive: boolean
-  organizationActive: boolean
-  tokenVersion: number
+  role: UserRole;
+  permissions: string[];
+  organizationId: string;
+  email: string;
+  fullName: string;
+  isActive: boolean;
+  organizationActive: boolean;
+  tokenVersion: number;
 }> {
   const user = await fastify.prisma.user.findUnique({
     where: { id: userId },
@@ -193,10 +200,10 @@ export async function loadUserPermissionContext(
         },
       },
     },
-  })
+  });
 
   if (!user) {
-    throw new Error('USER_NOT_FOUND')
+    throw new Error("USER_NOT_FOUND");
   }
 
   const permissions = computeUserPermissions({
@@ -205,7 +212,7 @@ export async function loadUserPermissionContext(
       permissions: m.group.permissions,
     })),
     overrides: user.permissionOverrides,
-  })
+  });
 
   return {
     role: user.role,
@@ -216,7 +223,7 @@ export async function loadUserPermissionContext(
     isActive: user.isActive,
     organizationActive: user.organization.isActive,
     tokenVersion: user.tokenVersion,
-  }
+  };
 }
 
 /**
@@ -226,16 +233,16 @@ export async function loadUserPermissionContext(
 export function issueAccessToken(
   fastify: FastifyInstance,
   payload: {
-    id: string
-    email: string
-    role: string
-    organizationId: string
-    permissions: string[]
-    passkeyId?: string
-    tokenVersion: number
+    id: string;
+    email: string;
+    role: string;
+    organizationId: string;
+    permissions: string[];
+    passkeyId?: string;
+    tokenVersion: number;
   },
 ): string {
-  if (typeof fastify.signAccessToken === 'function') {
+  if (typeof fastify.signAccessToken === "function") {
     return fastify.signAccessToken({
       id: payload.id,
       email: payload.email,
@@ -244,7 +251,7 @@ export function issueAccessToken(
       permissions: payload.permissions,
       passkeyId: payload.passkeyId,
       tokenVersion: payload.tokenVersion,
-    })
+    });
   }
 
   // fallback لو الـ plugin لسه ما اتحملش في اختبارات
@@ -256,7 +263,7 @@ export function issueAccessToken(
     permissions: payload.permissions,
     tokenVersion: payload.tokenVersion,
     ...(payload.passkeyId ? { passkeyId: payload.passkeyId } : {}),
-  })
+  });
 }
 
 // ==================================================================
@@ -271,18 +278,18 @@ export async function registerStart(
     organizationName,
     fullName,
     email,
-    sizeProfile = 'medium',
+    sizeProfile = "medium",
     password,
-  } = data
+  } = data;
 
   const existingUser = await fastify.prisma.user.findUnique({
     where: { email },
-  })
+  });
   if (existingUser) {
-    throw new Error('EMAIL_ALREADY_EXISTS')
+    throw new Error("EMAIL_ALREADY_EXISTS");
   }
 
-  const passwordHash = password ? await hashPassword(password) : null
+  const passwordHash = password ? await hashPassword(password) : null;
 
   const options = await generateRegistrationOptions({
     rpName: getRpName(),
@@ -290,13 +297,13 @@ export async function registerStart(
     userName: email,
     userDisplayName: fullName,
     authenticatorSelection: {
-      authenticatorAttachment: 'platform',
-      userVerification: 'required',
-      residentKey: 'preferred',
+      authenticatorAttachment: "platform",
+      userVerification: "required",
+      residentKey: "preferred",
       requireResidentKey: false,
     },
     supportedAlgorithmIDs: [-7, -257],
-  })
+  });
 
   await saveChallenge(fastify, `reg:${email}`, {
     challenge: options.challenge,
@@ -307,12 +314,12 @@ export async function registerStart(
       sizeProfile,
       passwordHash,
     },
-  })
+  });
 
   return {
     options,
     rpId: getRpId(),
-  }
+  };
 }
 
 // ==================================================================
@@ -323,16 +330,16 @@ export async function registerFinish(
   fastify: FastifyInstance,
   data: RegisterFinishInput,
 ) {
-  const { email, deviceName, credential } = data
+  const { email, deviceName, credential } = data;
 
-  const record = await takeChallenge(fastify, `reg:${email}`)
+  const record = await takeChallenge(fastify, `reg:${email}`);
   if (!record?.pending || !record.challenge) {
-    throw new Error('CHALLENGE_EXPIRED')
+    throw new Error("CHALLENGE_EXPIRED");
   }
 
-  const pending = record.pending
+  const pending = record.pending;
 
-  let verification: VerifiedRegistrationResponse
+  let verification: VerifiedRegistrationResponse;
   try {
     verification = await verifyRegistrationResponse({
       response: credential as any,
@@ -340,44 +347,44 @@ export async function registerFinish(
       expectedOrigin: getOrigin(),
       expectedRPID: getRpId(),
       requireUserVerification: true,
-    })
+    });
   } catch {
-    throw new Error('WEBAUTHN_VERIFICATION_FAILED')
+    throw new Error("WEBAUTHN_VERIFICATION_FAILED");
   }
 
   if (!verification.verified || !verification.registrationInfo) {
-    throw new Error('WEBAUTHN_VERIFICATION_FAILED')
+    throw new Error("WEBAUTHN_VERIFICATION_FAILED");
   }
 
   const { credential: regCred, credentialDeviceType } =
-    verification.registrationInfo
+    verification.registrationInfo;
 
-  const credentialId = regCred.id
-  const counter = regCred.counter
-  const transports = (credential.response.transports ?? []) as string[]
+  const credentialId = regCred.id;
+  const counter = regCred.counter;
+  const transports = (credential.response.transports ?? []) as string[];
   const aaguid =
-    (verification.registrationInfo as any).aaguid?.toString?.() ?? null
+    (verification.registrationInfo as any).aaguid?.toString?.() ?? null;
 
   const existingUser = await fastify.prisma.user.findUnique({
     where: { email: pending.email },
-  })
+  });
   if (existingUser) {
-    throw new Error('EMAIL_ALREADY_EXISTS')
+    throw new Error("EMAIL_ALREADY_EXISTS");
   }
 
   const existingCred = await fastify.prisma.passkeyCredential.findUnique({
     where: { credentialId },
-  })
+  });
   if (existingCred) {
-    throw new Error('PASSKEY_ALREADY_REGISTERED')
+    throw new Error("PASSKEY_ALREADY_REGISTERED");
   }
 
-  let slug = generateSlug(pending.organizationName)
+  let slug = generateSlug(pending.organizationName);
   const existingOrg = await fastify.prisma.organization.findUnique({
     where: { slug },
-  })
+  });
   if (existingOrg) {
-    slug = `${slug}-${Math.floor(1000 + Math.random() * 9000)}`
+    slug = `${slug}-${Math.floor(1000 + Math.random() * 9000)}`;
   }
 
   const result = await fastify.prisma.$transaction(async (tx) => {
@@ -385,18 +392,18 @@ export async function registerFinish(
       data: {
         name: pending.organizationName,
         slug,
-        plan: 'free',
+        plan: "free",
         isActive: true,
         sizeProfile: pending.sizeProfile,
       },
-    })
+    });
 
     const user = await tx.user.create({
       data: {
         email: pending.email,
         fullName: pending.fullName,
         passwordHash: pending.passwordHash,
-        role: 'OWNER',
+        role: "OWNER",
         organizationId: organization.id,
         isActive: true,
         lastLoginAt: new Date(),
@@ -410,7 +417,7 @@ export async function registerFinish(
         tokenVersion: true,
         createdAt: true,
       },
-    })
+    });
 
     const passkey = await tx.passkeyCredential.create({
       data: {
@@ -418,7 +425,7 @@ export async function registerFinish(
         publicKey: new Uint8Array(regCred.publicKey),
         counter,
         transports,
-        deviceName: deviceName ?? credentialDeviceType ?? 'Passkey',
+        deviceName: deviceName ?? credentialDeviceType ?? "Passkey",
         aaguid,
         userId: user.id,
         lastUsedAt: new Date(),
@@ -429,21 +436,21 @@ export async function registerFinish(
         transports: true,
         createdAt: true,
       },
-    })
+    });
 
     await tx.policy.create({
       data: { organizationId: organization.id },
-    })
+    });
 
-    return { user, organization, passkey }
-  })
+    return { user, organization, passkey };
+  });
 
   // OWNER → كل الصلاحيات من الكتالوج
   const permissions = computeUserPermissions({
     role: result.user.role as UserRole,
     groups: [],
     overrides: [],
-  })
+  });
 
   const token = issueAccessToken(fastify, {
     id: result.user.id,
@@ -453,7 +460,7 @@ export async function registerFinish(
     permissions,
     passkeyId: result.passkey.id,
     tokenVersion: result.user.tokenVersion,
-  })
+  });
 
   return {
     token,
@@ -476,7 +483,7 @@ export async function registerFinish(
       deviceName: result.passkey.deviceName,
       transports: result.passkey.transports,
     },
-  }
+  };
 }
 
 // ==================================================================
@@ -487,7 +494,7 @@ export async function loginStart(
   fastify: FastifyInstance,
   data: LoginStartInput,
 ) {
-  const { email } = data
+  const { email } = data;
 
   const user = await fastify.prisma.user.findUnique({
     where: { email },
@@ -503,7 +510,7 @@ export async function loginStart(
         select: { isActive: true },
       },
     },
-  })
+  });
 
   if (
     !user ||
@@ -511,27 +518,27 @@ export async function loginStart(
     !user.organization.isActive ||
     user.passkeys.length === 0
   ) {
-    throw new Error('INVALID_CREDENTIALS')
+    throw new Error("INVALID_CREDENTIALS");
   }
 
   const options = await generateAuthenticationOptions({
     rpID: getRpId(),
-    userVerification: 'required',
+    userVerification: "required",
     allowCredentials: user.passkeys.map((pk) => ({
       id: pk.credentialId,
       transports: pk.transports as AuthenticatorTransport[],
     })),
-  })
+  });
 
   await saveChallenge(fastify, `login:${email}`, {
     challenge: options.challenge,
     userId: user.id,
-  })
+  });
 
   return {
     options,
     rpId: getRpId(),
-  }
+  };
 }
 
 // ==================================================================
@@ -542,11 +549,11 @@ export async function loginFinish(
   fastify: FastifyInstance,
   data: LoginFinishInput,
 ) {
-  const { email, credential } = data
+  const { email, credential } = data;
 
-  const record = await takeChallenge(fastify, `login:${email}`)
+  const record = await takeChallenge(fastify, `login:${email}`);
   if (!record?.challenge || !record.userId) {
-    throw new Error('CHALLENGE_EXPIRED')
+    throw new Error("CHALLENGE_EXPIRED");
   }
 
   const passkey = await fastify.prisma.passkeyCredential.findFirst({
@@ -570,18 +577,18 @@ export async function loginFinish(
         },
       },
     },
-  })
+  });
 
   if (!passkey?.user) {
-    throw new Error('INVALID_CREDENTIALS')
+    throw new Error("INVALID_CREDENTIALS");
   }
 
-  const user = passkey.user
+  const user = passkey.user;
 
-  if (!user.isActive) throw new Error('ACCOUNT_DISABLED')
-  if (!user.organization.isActive) throw new Error('ORGANIZATION_DISABLED')
+  if (!user.isActive) throw new Error("ACCOUNT_DISABLED");
+  if (!user.organization.isActive) throw new Error("ORGANIZATION_DISABLED");
 
-  let verification: VerifiedAuthenticationResponse
+  let verification: VerifiedAuthenticationResponse;
   try {
     verification = await verifyAuthenticationResponse({
       response: credential as any,
@@ -595,16 +602,16 @@ export async function loginFinish(
         transports: passkey.transports as AuthenticatorTransport[],
       },
       requireUserVerification: true,
-    })
+    });
   } catch {
-    throw new Error('WEBAUTHN_VERIFICATION_FAILED')
+    throw new Error("WEBAUTHN_VERIFICATION_FAILED");
   }
 
   if (!verification.verified) {
-    throw new Error('WEBAUTHN_VERIFICATION_FAILED')
+    throw new Error("WEBAUTHN_VERIFICATION_FAILED");
   }
 
-  const newCounter = verification.authenticationInfo.newCounter
+  const newCounter = verification.authenticationInfo.newCounter;
 
   await fastify.prisma.$transaction([
     fastify.prisma.passkeyCredential.update({
@@ -618,9 +625,9 @@ export async function loginFinish(
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
     }),
-  ])
+  ]);
 
-  const ctx = await loadUserPermissionContext(fastify, user.id)
+  const ctx = await loadUserPermissionContext(fastify, user.id);
 
   const token = issueAccessToken(fastify, {
     id: user.id,
@@ -630,7 +637,7 @@ export async function loginFinish(
     permissions: ctx.permissions,
     passkeyId: passkey.id,
     tokenVersion: ctx.tokenVersion,
-  })
+  });
 
   return {
     token,
@@ -652,7 +659,7 @@ export async function loginFinish(
       id: passkey.id,
       deviceName: passkey.deviceName,
     },
-  }
+  };
 }
 
 // ==================================================================
@@ -675,22 +682,22 @@ export async function teamInviteRegisterStart(
         select: { id: true, name: true, isActive: true },
       },
     },
-  })
+  });
 
-  if (!invite) throw new Error('INVITE_NOT_FOUND')
-  if (invite.status === 'REVOKED') throw new Error('INVITE_REVOKED')
-  if (invite.status === 'ACCEPTED') throw new Error('INVITE_ALREADY_USED')
-  if (invite.expiresAt < new Date() || invite.status === 'EXPIRED') {
-    throw new Error('INVITE_EXPIRED')
+  if (!invite) throw new Error("INVITE_NOT_FOUND");
+  if (invite.status === "REVOKED") throw new Error("INVITE_REVOKED");
+  if (invite.status === "ACCEPTED") throw new Error("INVITE_ALREADY_USED");
+  if (invite.expiresAt < new Date() || invite.status === "EXPIRED") {
+    throw new Error("INVITE_EXPIRED");
   }
-  if (!invite.organization.isActive) throw new Error('ORGANIZATION_DISABLED')
+  if (!invite.organization.isActive) throw new Error("ORGANIZATION_DISABLED");
 
   const existing = await fastify.prisma.user.findUnique({
     where: { email: invite.email },
-  })
-  if (existing) throw new Error('EMAIL_ALREADY_EXISTS')
+  });
+  if (existing) throw new Error("EMAIL_ALREADY_EXISTS");
 
-  const displayName = (fullName || invite.email.split('@')[0] || 'User').trim()
+  const displayName = (fullName || invite.email.split("@")[0] || "User").trim();
 
   const options = await generateRegistrationOptions({
     rpName: getRpName(),
@@ -698,13 +705,13 @@ export async function teamInviteRegisterStart(
     userName: invite.email,
     userDisplayName: displayName,
     authenticatorSelection: {
-      authenticatorAttachment: 'platform',
-      userVerification: 'required',
-      residentKey: 'preferred',
+      authenticatorAttachment: "platform",
+      userVerification: "required",
+      residentKey: "preferred",
       requireResidentKey: false,
     },
     supportedAlgorithmIDs: [-7, -257],
-  })
+  });
 
   await saveChallenge(
     fastify,
@@ -716,12 +723,12 @@ export async function teamInviteRegisterStart(
         organizationName: invite.organization.name,
         fullName: displayName,
         email: invite.email,
-        sizeProfile: 'medium',
+        sizeProfile: "medium",
         passwordHash: null,
       },
     },
     Math.max(CHALLENGE_TTL_SEC, 120),
-  )
+  );
 
   return {
     options,
@@ -732,7 +739,7 @@ export async function teamInviteRegisterStart(
       organizationName: invite.organization.name,
       expiresAt: invite.expiresAt,
     },
-  }
+  };
 }
 
 /**
@@ -742,32 +749,40 @@ export async function teamInviteRegisterFinish(
   fastify: FastifyInstance,
   inviteToken: string,
   data: {
-    fullName?: string
-    deviceName?: string
-    credential: FinishPasskeyInviteInput['credential']
+    fullName?: string;
+    deviceName?: string;
+    credential: FinishPasskeyInviteInput["credential"];
   },
 ) {
   const record = await takeChallenge(
     fastify,
     `${TEAM_INVITE_CHALLENGE_PREFIX}${inviteToken}`,
-  )
+  );
   if (!record?.challenge || record.teamInviteToken !== inviteToken) {
-    throw new Error('CHALLENGE_EXPIRED')
+    throw new Error("CHALLENGE_EXPIRED");
   }
 
   const invite = await fastify.prisma.teamInvite.findUnique({
     where: { token: inviteToken },
     include: {
-      organization: { select: { id: true, name: true, slug: true, isActive: true, sizeProfile: true } },
+      organization: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          isActive: true,
+          sizeProfile: true,
+        },
+      },
     },
-  })
+  });
 
-  if (!invite) throw new Error('INVITE_NOT_FOUND')
-  if (invite.status !== 'PENDING') throw new Error('INVITE_ALREADY_USED')
-  if (invite.expiresAt < new Date()) throw new Error('INVITE_EXPIRED')
-  if (!invite.organization.isActive) throw new Error('ORGANIZATION_DISABLED')
+  if (!invite) throw new Error("INVITE_NOT_FOUND");
+  if (invite.status !== "PENDING") throw new Error("INVITE_ALREADY_USED");
+  if (invite.expiresAt < new Date()) throw new Error("INVITE_EXPIRED");
+  if (!invite.organization.isActive) throw new Error("ORGANIZATION_DISABLED");
 
-  let verification: VerifiedRegistrationResponse
+  let verification: VerifiedRegistrationResponse;
   try {
     verification = await verifyRegistrationResponse({
       response: data.credential as any,
@@ -775,34 +790,38 @@ export async function teamInviteRegisterFinish(
       expectedOrigin: getOrigin(),
       expectedRPID: getRpId(),
       requireUserVerification: true,
-    })
+    });
   } catch {
-    throw new Error('WEBAUTHN_VERIFICATION_FAILED')
+    throw new Error("WEBAUTHN_VERIFICATION_FAILED");
   }
 
   if (!verification.verified || !verification.registrationInfo) {
-    throw new Error('WEBAUTHN_VERIFICATION_FAILED')
+    throw new Error("WEBAUTHN_VERIFICATION_FAILED");
   }
 
   const { credential: regCred, credentialDeviceType } =
-    verification.registrationInfo
+    verification.registrationInfo;
 
   const existingUser = await fastify.prisma.user.findUnique({
     where: { email: invite.email },
-  })
-  if (existingUser) throw new Error('EMAIL_ALREADY_EXISTS')
+  });
+  if (existingUser) throw new Error("EMAIL_ALREADY_EXISTS");
 
   const existingCred = await fastify.prisma.passkeyCredential.findUnique({
     where: { credentialId: regCred.id },
-  })
-  if (existingCred) throw new Error('PASSKEY_ALREADY_REGISTERED')
+  });
+  if (existingCred) throw new Error("PASSKEY_ALREADY_REGISTERED");
 
-  const fullName =
-    (data.fullName || record.pending?.fullName || invite.email.split('@')[0] || 'User').trim()
+  const fullName = (
+    data.fullName ||
+    record.pending?.fullName ||
+    invite.email.split("@")[0] ||
+    "User"
+  ).trim();
 
   const initialGroupIds = Array.isArray(invite.initialGroupIds)
     ? invite.initialGroupIds.filter(Boolean)
-    : []
+    : [];
 
   const result = await fastify.prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
@@ -822,7 +841,7 @@ export async function teamInviteRegisterFinish(
         role: true,
         organizationId: true,
       },
-    })
+    });
 
     const passkey = await tx.passkeyCredential.create({
       data: {
@@ -830,8 +849,7 @@ export async function teamInviteRegisterFinish(
         publicKey: new Uint8Array(regCred.publicKey),
         counter: regCred.counter,
         transports: (data.credential.response.transports ?? []) as string[],
-        deviceName:
-          data.deviceName ?? credentialDeviceType ?? 'Passkey',
+        deviceName: data.deviceName ?? credentialDeviceType ?? "Passkey",
         aaguid:
           (verification.registrationInfo as any).aaguid?.toString?.() ?? null,
         userId: user.id,
@@ -842,7 +860,7 @@ export async function teamInviteRegisterFinish(
         deviceName: true,
         transports: true,
       },
-    })
+    });
 
     // ربط المجموعات الأولية (لو موجودة وتابعة لنفس المنظمة)
     if (initialGroupIds.length > 0) {
@@ -852,27 +870,27 @@ export async function teamInviteRegisterFinish(
           organizationId: invite.organizationId,
         },
         select: { id: true },
-      })
+      });
       for (const g of groups) {
         await tx.groupMembership.create({
           data: { userId: user.id, groupId: g.id },
-        })
+        });
       }
     }
 
     await tx.teamInvite.update({
       where: { id: invite.id },
       data: {
-        status: 'ACCEPTED',
+        status: "ACCEPTED",
         usedAt: new Date(),
         acceptedByUserId: user.id,
       },
-    })
+    });
 
-    return { user, passkey }
-  })
+    return { user, passkey };
+  });
 
-  const ctx = await loadUserPermissionContext(fastify, result.user.id)
+  const ctx = await loadUserPermissionContext(fastify, result.user.id);
 
   const token = issueAccessToken(fastify, {
     id: result.user.id,
@@ -882,7 +900,7 @@ export async function teamInviteRegisterFinish(
     permissions: ctx.permissions,
     passkeyId: result.passkey.id,
     tokenVersion: ctx.tokenVersion,
-  })
+  });
 
   return {
     token,
@@ -905,7 +923,7 @@ export async function teamInviteRegisterFinish(
       deviceName: result.passkey.deviceName,
       transports: result.passkey.transports,
     },
-  }
+  };
 }
 
 /**
@@ -921,12 +939,12 @@ export async function getTeamInvitePreview(
       organization: { select: { name: true, isActive: true } },
       invitedBy: { select: { fullName: true, email: true } },
     },
-  })
+  });
 
-  if (!invite) throw new Error('INVITE_NOT_FOUND')
-  if (invite.status === 'REVOKED') throw new Error('INVITE_REVOKED')
-  if (invite.status === 'ACCEPTED') throw new Error('INVITE_ALREADY_USED')
-  if (invite.expiresAt < new Date()) throw new Error('INVITE_EXPIRED')
+  if (!invite) throw new Error("INVITE_NOT_FOUND");
+  if (invite.status === "REVOKED") throw new Error("INVITE_REVOKED");
+  if (invite.status === "ACCEPTED") throw new Error("INVITE_ALREADY_USED");
+  if (invite.expiresAt < new Date()) throw new Error("INVITE_EXPIRED");
 
   return {
     email: invite.email,
@@ -935,7 +953,7 @@ export async function getTeamInvitePreview(
     invitedByName: invite.invitedBy.fullName,
     expiresAt: invite.expiresAt,
     status: invite.status,
-  }
+  };
 }
 
 // ==================================================================
@@ -954,13 +972,13 @@ export async function createPasskeyInvite(
         select: { credentialId: true, transports: true },
       },
     },
-  })
+  });
 
   if (!user || !user.isActive) {
-    throw new Error('USER_NOT_FOUND')
+    throw new Error("USER_NOT_FOUND");
   }
 
-  const token = generateInviteToken()
+  const token = generateInviteToken();
 
   const options = await generateRegistrationOptions({
     rpName: getRpName(),
@@ -972,14 +990,14 @@ export async function createPasskeyInvite(
       transports: pk.transports as AuthenticatorTransport[],
     })),
     authenticatorSelection: {
-      authenticatorAttachment: 'platform',
-      userVerification: 'required',
-      residentKey: 'preferred',
+      authenticatorAttachment: "platform",
+      userVerification: "required",
+      residentKey: "preferred",
     },
     supportedAlgorithmIDs: [-7, -257],
-  })
+  });
 
-  const expiresAt = new Date(Date.now() + INVITE_TTL_MINUTES * 60 * 1000)
+  const expiresAt = new Date(Date.now() + INVITE_TTL_MINUTES * 60 * 1000);
 
   await fastify.prisma.passkeyInvite.create({
     data: {
@@ -988,9 +1006,9 @@ export async function createPasskeyInvite(
       expiresAt,
       userId,
     },
-  })
+  });
 
-  const inviteUrl = `${getFrontendUrl()}/add-device/${token}`
+  const inviteUrl = `${getFrontendUrl()}/add-device/${token}`;
 
   return {
     token,
@@ -999,7 +1017,7 @@ export async function createPasskeyInvite(
     expiresInSeconds: INVITE_TTL_MINUTES * 60,
     options,
     rpId: getRpId(),
-  }
+  };
 }
 
 // ==================================================================
@@ -1026,12 +1044,12 @@ export async function getPasskeyInviteOptions(
         },
       },
     },
-  })
+  });
 
-  if (!invite) throw new Error('INVITE_NOT_FOUND')
-  if (invite.usedAt) throw new Error('INVITE_ALREADY_USED')
-  if (invite.expiresAt < new Date()) throw new Error('INVITE_EXPIRED')
-  if (!invite.user.isActive) throw new Error('USER_NOT_FOUND')
+  if (!invite) throw new Error("INVITE_NOT_FOUND");
+  if (invite.usedAt) throw new Error("INVITE_ALREADY_USED");
+  if (invite.expiresAt < new Date()) throw new Error("INVITE_EXPIRED");
+  if (!invite.user.isActive) throw new Error("USER_NOT_FOUND");
 
   const options = await generateRegistrationOptions({
     rpName: getRpName(),
@@ -1043,17 +1061,17 @@ export async function getPasskeyInviteOptions(
       transports: pk.transports as AuthenticatorTransport[],
     })),
     authenticatorSelection: {
-      authenticatorAttachment: 'platform',
-      userVerification: 'required',
-      residentKey: 'preferred',
+      authenticatorAttachment: "platform",
+      userVerification: "required",
+      residentKey: "preferred",
     },
     supportedAlgorithmIDs: [-7, -257],
-  })
+  });
 
   await fastify.prisma.passkeyInvite.update({
     where: { id: invite.id },
     data: { challenge: options.challenge },
-  })
+  });
 
   return {
     options,
@@ -1063,7 +1081,7 @@ export async function getPasskeyInviteOptions(
       email: invite.user.email,
     },
     expiresAt: invite.expiresAt,
-  }
+  };
 }
 
 export async function finishPasskeyInvite(
@@ -1071,22 +1089,22 @@ export async function finishPasskeyInvite(
   token: string,
   data: FinishPasskeyInviteInput,
 ) {
-  const { deviceName, credential } = data
+  const { deviceName, credential } = data;
 
   const invite = await fastify.prisma.passkeyInvite.findUnique({
     where: { token },
     include: {
       user: { select: { id: true, isActive: true } },
     },
-  })
+  });
 
-  if (!invite) throw new Error('INVITE_NOT_FOUND')
-  if (invite.usedAt) throw new Error('INVITE_ALREADY_USED')
-  if (invite.expiresAt < new Date()) throw new Error('INVITE_EXPIRED')
-  if (!invite.user.isActive) throw new Error('USER_NOT_FOUND')
-  if (!invite.challenge) throw new Error('CHALLENGE_EXPIRED')
+  if (!invite) throw new Error("INVITE_NOT_FOUND");
+  if (invite.usedAt) throw new Error("INVITE_ALREADY_USED");
+  if (invite.expiresAt < new Date()) throw new Error("INVITE_EXPIRED");
+  if (!invite.user.isActive) throw new Error("USER_NOT_FOUND");
+  if (!invite.challenge) throw new Error("CHALLENGE_EXPIRED");
 
-  let verification: VerifiedRegistrationResponse
+  let verification: VerifiedRegistrationResponse;
   try {
     verification = await verifyRegistrationResponse({
       response: credential as any,
@@ -1094,22 +1112,22 @@ export async function finishPasskeyInvite(
       expectedOrigin: getOrigin(),
       expectedRPID: getRpId(),
       requireUserVerification: true,
-    })
+    });
   } catch {
-    throw new Error('WEBAUTHN_VERIFICATION_FAILED')
+    throw new Error("WEBAUTHN_VERIFICATION_FAILED");
   }
 
   if (!verification.verified || !verification.registrationInfo) {
-    throw new Error('WEBAUTHN_VERIFICATION_FAILED')
+    throw new Error("WEBAUTHN_VERIFICATION_FAILED");
   }
 
   const { credential: regCred, credentialDeviceType } =
-    verification.registrationInfo
+    verification.registrationInfo;
 
   const existingCred = await fastify.prisma.passkeyCredential.findUnique({
     where: { credentialId: regCred.id },
-  })
-  if (existingCred) throw new Error('PASSKEY_ALREADY_REGISTERED')
+  });
+  if (existingCred) throw new Error("PASSKEY_ALREADY_REGISTERED");
 
   const passkey = await fastify.prisma.$transaction(async (tx) => {
     const created = await tx.passkeyCredential.create({
@@ -1118,7 +1136,7 @@ export async function finishPasskeyInvite(
         publicKey: new Uint8Array(regCred.publicKey),
         counter: regCred.counter,
         transports: (credential.response.transports ?? []) as string[],
-        deviceName: deviceName ?? credentialDeviceType ?? 'Passkey',
+        deviceName: deviceName ?? credentialDeviceType ?? "Passkey",
         aaguid:
           (verification.registrationInfo as any).aaguid?.toString?.() ?? null,
         userId: invite.userId,
@@ -1130,20 +1148,20 @@ export async function finishPasskeyInvite(
         transports: true,
         createdAt: true,
       },
-    })
+    });
 
     await tx.passkeyInvite.update({
       where: { id: invite.id },
       data: { usedAt: new Date() },
-    })
+    });
 
-    return created
-  })
+    return created;
+  });
 
   return {
     passkey,
-    message: 'Device added successfully',
-  }
+    message: "Device added successfully",
+  };
 }
 
 // ==================================================================
@@ -1157,24 +1175,24 @@ export async function revokePasskey(
 ) {
   const passkey = await fastify.prisma.passkeyCredential.findFirst({
     where: { id: passkeyId, userId },
-  })
+  });
 
-  if (!passkey) throw new Error('PASSKEY_NOT_FOUND')
+  if (!passkey) throw new Error("PASSKEY_NOT_FOUND");
 
   const activeCount = await fastify.prisma.passkeyCredential.count({
     where: { userId, isRevoked: false },
-  })
+  });
 
   if (activeCount <= 1 && !passkey.isRevoked) {
-    throw new Error('CANNOT_REVOKE_LAST_PASSKEY')
+    throw new Error("CANNOT_REVOKE_LAST_PASSKEY");
   }
 
   await fastify.prisma.passkeyCredential.update({
     where: { id: passkeyId },
     data: { isRevoked: true },
-  })
+  });
 
-  return { ok: true }
+  return { ok: true };
 }
 
 export async function listPasskeys(fastify: FastifyInstance, userId: string) {
@@ -1187,8 +1205,8 @@ export async function listPasskeys(fastify: FastifyInstance, userId: string) {
       lastUsedAt: true,
       createdAt: true,
     },
-    orderBy: { lastUsedAt: 'desc' },
-  })
+    orderBy: { lastUsedAt: "desc" },
+  });
 }
 
 // ==================================================================
@@ -1238,25 +1256,27 @@ export async function getMe(fastify: FastifyInstance, userId: string) {
         },
       },
     },
-  })
+  });
 
-  if (!user) throw new Error('USER_NOT_FOUND')
+  if (!user) throw new Error("USER_NOT_FOUND");
 
-  const ctx = await loadUserPermissionContext(fastify, userId)
+  const ctx = await loadUserPermissionContext(fastify, userId);
 
   return {
     ...user,
     permissions: ctx.permissions,
-    groups: (user.groupMemberships as unknown as Array<{
-      group: { id: string; name: string; permissions: unknown }
-    }>).map((m) => {
-      return ({
+    groups: (
+      user.groupMemberships as unknown as Array<{
+        group: { id: string; name: string; permissions: unknown };
+      }>
+    ).map((m) => {
+      return {
         id: m.group.id,
         name: m.group.name,
         permissions: m.group.permissions,
-      })
+      };
     }),
-  }
+  };
 }
 
 /**
@@ -1268,9 +1288,9 @@ export async function refreshTokenForUser(
   userId: string,
   passkeyId?: string,
 ) {
-  const ctx = await loadUserPermissionContext(fastify, userId)
-  if (!ctx.isActive) throw new Error('ACCOUNT_DISABLED')
-  if (!ctx.organizationActive) throw new Error('ORGANIZATION_DISABLED')
+  const ctx = await loadUserPermissionContext(fastify, userId);
+  if (!ctx.isActive) throw new Error("ACCOUNT_DISABLED");
+  if (!ctx.organizationActive) throw new Error("ORGANIZATION_DISABLED");
 
   return issueAccessToken(fastify, {
     id: userId,
@@ -1280,7 +1300,7 @@ export async function refreshTokenForUser(
     permissions: ctx.permissions,
     passkeyId,
     tokenVersion: ctx.tokenVersion,
-  })
+  });
 }
 
 // ==================================================================
@@ -1304,7 +1324,7 @@ export async function updateProfile(
       role: true,
       organizationId: true,
     },
-  })
+  });
 }
 
 export async function setPassword(
@@ -1312,10 +1332,10 @@ export async function setPassword(
   userId: string,
   data: SetPasswordInput,
 ) {
-  const passwordHash = await hashPassword(data.newPassword)
+  const passwordHash = await hashPassword(data.newPassword);
   await fastify.prisma.user.update({
     where: { id: userId },
     data: { passwordHash },
-  })
-  return { ok: true }
+  });
+  return { ok: true };
 }

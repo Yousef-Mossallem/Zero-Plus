@@ -19,10 +19,10 @@
 // ======================================================
 
 /** Default tracking cookie name (matches config.ts tracking.cookieName default). */
-export const BEHAVIOR_COOKIE_NAME = '__zp_tid' as const;
+export const BEHAVIOR_COOKIE_NAME = "__zp_tid" as const;
 
 /** Default tracking header name (matches config.ts tracking.headerName default). */
-export const BEHAVIOR_HEADER_NAME = 'x-zp-tracking-id' as const;
+export const BEHAVIOR_HEADER_NAME = "x-zp-tracking-id" as const;
 
 /** Wire protocol version for browser-to-Gateway telemetry batches. */
 export const BEHAVIOR_PROTOCOL_VERSION = 1 as const;
@@ -80,11 +80,11 @@ export const BEHAVIOR_MAX_PATH_SEGMENTS = 20;
 // ======================================================
 
 export const BEHAVIOR_EVENT_TYPES = [
-  'page_view',
-  'transition',
-  'click',
-  'scroll',
-  'session_heartbeat',
+  "page_view",
+  "transition",
+  "click",
+  "scroll",
+  "session_heartbeat",
 ] as const;
 
 export type BehaviorEventType = (typeof BEHAVIOR_EVENT_TYPES)[number];
@@ -94,10 +94,10 @@ export const BEHAVIOR_EVENT_TYPE_SET: ReadonlySet<string> = new Set(
 );
 
 export const BEHAVIOR_MODALITIES = [
-  'unknown',
-  'mouse',
-  'touch',
-  'keyboard',
+  "unknown",
+  "mouse",
+  "touch",
+  "keyboard",
 ] as const;
 
 export type BehaviorModality = (typeof BEHAVIOR_MODALITIES)[number];
@@ -108,7 +108,7 @@ export const BEHAVIOR_MODALITY_SET: ReadonlySet<string> = new Set(
 
 export function isValidBehaviorSeq(value: unknown): value is number {
   return (
-    typeof value === 'number' &&
+    typeof value === "number" &&
     Number.isInteger(value) &&
     value >= BEHAVIOR_MIN_SEQ &&
     value <= BEHAVIOR_MAX_SEQ
@@ -118,7 +118,7 @@ export function isValidBehaviorSeq(value: unknown): value is number {
 export function isValidBehaviorModality(
   value: unknown,
 ): value is BehaviorModality {
-  return typeof value === 'string' && BEHAVIOR_MODALITY_SET.has(value);
+  return typeof value === "string" && BEHAVIOR_MODALITY_SET.has(value);
 }
 
 // ======================================================
@@ -127,29 +127,29 @@ export function isValidBehaviorModality(
 
 export const BEHAVIOR_PAYLOAD_FIELDS = Object.freeze({
   // Batch envelope / protocol metadata
-  version: 'version',
-  trackingId: 'trackingId',
-  sessionId: 'sessionId',
-  seq: 'seq',
-  modality: 'modality',
-  sentAt: 'sentAt',
-  events: 'events',
+  version: "version",
+  trackingId: "trackingId",
+  sessionId: "sessionId",
+  seq: "seq",
+  modality: "modality",
+  sentAt: "sentAt",
+  events: "events",
 
   // Event envelope
-  type: 'type',
-  timestamp: 'timestamp',
-  data: 'data',
+  type: "type",
+  timestamp: "timestamp",
+  data: "data",
 
   // Event-specific data fields
-  path: 'path',
-  referrerPath: 'referrerPath',
-  elementLabel: 'elementLabel',
-  dwellMs: 'dwellMs',
-  scrollDepth: 'scrollDepth',
-  rageClick: 'rageClick',
-  isEntry: 'isEntry',
-  isExit: 'isExit',
-  longPause: 'longPause',
+  path: "path",
+  referrerPath: "referrerPath",
+  elementLabel: "elementLabel",
+  dwellMs: "dwellMs",
+  scrollDepth: "scrollDepth",
+  rageClick: "rageClick",
+  isEntry: "isEntry",
+  isExit: "isExit",
+  longPause: "longPause",
 } as const);
 
 // ======================================================

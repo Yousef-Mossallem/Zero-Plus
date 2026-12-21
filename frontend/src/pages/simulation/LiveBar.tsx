@@ -4,12 +4,12 @@
 // Progress + approximate live RPS + Stop + short Run ID
 // ==================================================================
 
-import { AlertTriangle, Gauge, Square, Timer } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+import { AlertTriangle, Gauge, Square, Timer } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
-import { Badge, Button, Card } from '../../components/ui/kit'
-import type { SimulationRun } from '../../services/simulationsService'
-import { elapsedSec, formatClock, progressPercent, shortId } from './shared'
+import { Badge, Button, Card } from "../../components/ui/kit";
+import type { SimulationRun } from "../../services/simulationsService";
+import { elapsedSec, formatClock, progressPercent, shortId } from "./shared";
 
 export default function LiveBar({
   run,
@@ -20,18 +20,18 @@ export default function LiveBar({
   pollError,
   onStop,
 }: {
-  run: SimulationRun
-  now: number
-  rps: number | null
-  stopping: boolean
-  canStop: boolean
-  pollError: string | null
-  onStop: () => void
+  run: SimulationRun;
+  now: number;
+  rps: number | null;
+  stopping: boolean;
+  canStop: boolean;
+  pollError: string | null;
+  onStop: () => void;
 }) {
-  const { t } = useTranslation('simulation')
-  const pct = progressPercent(run, now)
-  const elapsed = elapsedSec(run, now)
-  const total = run.durationSec
+  const { t } = useTranslation("simulation");
+  const pct = progressPercent(run, now);
+  const elapsed = elapsedSec(run, now);
+  const total = run.durationSec;
 
   return (
     <Card className="overflow-hidden p-0" accent>
@@ -44,16 +44,21 @@ export default function LiveBar({
                 <span className="zp-anim-pulse-ring absolute inline-flex h-full w-full rounded-full bg-cyan-400/60" />
                 <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cyan-400" />
               </span>
-              <p className="text-sm font-semibold text-white">{t('live.running')}</p>
-              <Badge tone="slate" className="font-mono normal-case tracking-normal">
+              <p className="text-sm font-semibold text-white">
+                {t("live.running")}
+              </p>
+              <Badge
+                tone="slate"
+                className="font-mono normal-case tracking-normal"
+              >
                 {shortId(run.id)}
               </Badge>
             </div>
 
             <p className="shrink-0 text-xs tabular-nums text-slate-400">
-              {elapsed !== null ? formatClock(elapsed) : '--:--'}
+              {elapsed !== null ? formatClock(elapsed) : "--:--"}
               <span className="mx-1 text-slate-600">/</span>
-              {total !== null ? formatClock(total) : '--:--'}
+              {total !== null ? formatClock(total) : "--:--"}
             </p>
           </div>
 
@@ -77,10 +82,10 @@ export default function LiveBar({
             <Gauge className="h-4 w-4 shrink-0 text-cyan-300" />
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                {t('live.liveRps')}
+                {t("live.liveRps")}
               </p>
               <p className="text-sm font-semibold tabular-nums text-white">
-                {rps !== null ? `≈ ${rps.toFixed(1)}` : 'N/A'}
+                {rps !== null ? `≈ ${rps.toFixed(1)}` : "N/A"}
               </p>
             </div>
           </div>
@@ -89,10 +94,10 @@ export default function LiveBar({
             <Timer className="h-4 w-4 shrink-0 text-indigo-300" />
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                {t('live.progress')}
+                {t("live.progress")}
               </p>
               <p className="text-sm font-semibold tabular-nums text-white">
-                {pct !== null ? `${Math.round(pct)}%` : 'N/A'}
+                {pct !== null ? `${Math.round(pct)}%` : "N/A"}
               </p>
             </div>
           </div>
@@ -105,7 +110,7 @@ export default function LiveBar({
             onClick={onStop}
             className="shrink-0"
           >
-            {stopping ? t('live.stopping') : t('live.stop')}
+            {stopping ? t("live.stopping") : t("live.stop")}
           </Button>
         </div>
       </div>
@@ -123,5 +128,5 @@ export default function LiveBar({
         </div>
       )}
     </Card>
-  )
+  );
 }

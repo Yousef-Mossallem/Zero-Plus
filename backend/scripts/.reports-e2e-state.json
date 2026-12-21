@@ -1,0 +1,53 @@
+{
+  "createdAt": "2026-12-18T23:57:39.433Z",
+  "period": {
+    "nowIso": "2026-12-18T23:57:39.433Z",
+    "periodStart": "2026-12-04T00:00:00.000Z",
+    "periodEnd": "2026-12-17T23:59:59.000Z",
+    "prevPeriodStart": "2026-11-20T00:00:01.000Z",
+    "prevPeriodEnd": "2026-12-04T00:00:00.000Z",
+    "behaviorDays": [
+      "2026-12-08T00:00:00.000Z",
+      "2026-12-09T00:00:00.000Z",
+      "2026-12-10T00:00:00.000Z",
+      "2026-12-11T00:00:00.000Z",
+      "2026-12-12T00:00:00.000Z",
+      "2026-12-13T00:00:00.000Z",
+      "2026-12-14T00:00:00.000Z",
+      "2026-12-15T00:00:00.000Z",
+      "2026-12-16T00:00:00.000Z",
+      "2026-12-17T00:00:00.000Z"
+    ]
+  },
+  "organizations": {
+    "A": {
+      "id": "e2e-org-a",
+      "name": "Zero Plus E2E — Behavior Enabled",
+      "slug": "zero-plus-e2e-behavior-enabled",
+      "ownerId": "e2e-user-a-owner",
+      "ownerEmail": "owner.behavior-enabled@e2e.zero-plus.test"
+    },
+    "B": {
+      "id": "e2e-org-b",
+      "name": "Zero Plus E2E — Behavior Disabled",
+      "slug": "zero-plus-e2e-behavior-disabled",
+      "ownerId": "e2e-user-b-owner",
+      "ownerEmail": "owner.behavior-disabled@e2e.zero-plus.test"
+    },
+    "C": {
+      "id": "e2e-org-c",
+      "name": "Zero Plus E2E — Insufficient Data",
+      "slug": "zero-plus-e2e-insufficient-data",
+      "ownerId": "e2e-user-c-owner",
+      "ownerEmail": "owner.insufficient-data@e2e.zero-plus.test"
+    }
+  },
+  "expected": {
+    "orgACurrentEvents": 25,
+    "orgAPreviousEvents": 8,
+    "orgBCurrentEvents": 10,
+    "orgBPreviousEvents": 3,
+    "orgATotalVisits": 475,
+    "orgBTotalVisits": 530
+  }
+}

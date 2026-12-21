@@ -9,7 +9,7 @@
 //   GET   /behavior/servers/:serverId/snippet → داخل BehaviorTrackingSection
 // ==================================================================
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bot,
   Gauge,
@@ -24,11 +24,21 @@ import {
   Timer,
   Undo2,
   X,
-} from 'lucide-react'
-import { useTranslation } from 'react-i18next'
-import { useToast } from '../components/ui/Toast'
-import { Button, Card, ErrorState, Field, Modal, PageHeader, PageShell, Skeleton, TextInput } from '../components/ui/kit'
-import { parseApiError } from '../services/apiError'
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useToast } from "../components/ui/Toast";
+import {
+  Button,
+  Card,
+  ErrorState,
+  Field,
+  Modal,
+  PageHeader,
+  PageShell,
+  Skeleton,
+  TextInput,
+} from "../components/ui/kit";
+import { parseApiError } from "../services/apiError";
 import {
   getMyPolicy,
   getPolicyDefaults,
@@ -38,11 +48,11 @@ import {
   type PolicyChange,
   type PolicyFieldKey,
   type PolicyValues,
-} from '../services/policiesService'
-import { selectUserRole, useAuthStore } from '../store/authStore'
-import { cn, formatNumber, timeAgo } from '../utils/format'
-import BehaviorTrackingSection from './policies/BehaviorTrackingSection'
-import { Section, ToggleRow } from './policies/blocks'
+} from "../services/policiesService";
+import { selectUserRole, useAuthStore } from "../store/authStore";
+import { cn, formatNumber, timeAgo } from "../utils/format";
+import BehaviorTrackingSection from "./policies/BehaviorTrackingSection";
+import { Section, ToggleRow } from "./policies/blocks";
 import {
   BOOL_KEYS,
   NUM_META,
@@ -53,208 +63,269 @@ import {
   type BoolKey,
   type Draft,
   type NumKey,
-} from './policies/form'
+} from "./policies/form";
 
-function formatChangeVal(val: number | boolean | string[] | null, autoLabel: string): string {
-  if (val === null) return autoLabel
-  if (Array.isArray(val)) return val.length === 0 ? '[]' : val.join(', ')
-  return String(val)
+function formatChangeVal(
+  val: number | boolean | string[] | null,
+  autoLabel: string,
+): string {
+  if (val === null) return autoLabel;
+  if (Array.isArray(val)) return val.length === 0 ? "[]" : val.join(", ");
+  return String(val);
 }
 
 export default function PoliciesPage() {
-  const { t } = useTranslation(['policies', 'common'])
-  const toast = useToast()
-  const role = useAuthStore(selectUserRole)
-  const canEdit = role !== null && ['OWNER', 'ADMIN', 'ANALYST'].includes(role)
+  const { t } = useTranslation(["policies", "common"]);
+  const toast = useToast();
+  const role = useAuthStore(selectUserRole);
+  const canEdit = role !== null && ["OWNER", "ADMIN", "ANALYST"].includes(role);
 
-  const [policy, setPolicy] = useState<Policy | null>(null)
-  const [defaults, setDefaults] = useState<PolicyValues | null>(null)
-  const [draft, setDraft] = useState<Draft | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const [togglingTracking, setTogglingTracking] = useState(false)
-  const [resetFields, setResetFields] = useState<PolicyFieldKey[] | null | undefined>(undefined)
-  const [lastChanges, setLastChanges] = useState<PolicyChange[]>([])
-  const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
+  const [policy, setPolicy] = useState<Policy | null>(null);
+  const [defaults, setDefaults] = useState<PolicyValues | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [togglingTracking, setTogglingTracking] = useState(false);
+  const [resetFields, setResetFields] = useState<
+    PolicyFieldKey[] | null | undefined
+  >(undefined);
+  const [lastChanges, setLastChanges] = useState<PolicyChange[]>([]);
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
 
   // ---------------- Load ----------------
   const load = useCallback(async () => {
-    setLoading(true)
+    setLoading(true);
     try {
-      const [p, d] = await Promise.all([getMyPolicy(), getPolicyDefaults()])
-      setPolicy(p)
-      setDefaults(d)
-      setDraft(toDraft(p))
-      setServerErrors({})
-      setError(null)
+      const [p, d] = await Promise.all([getMyPolicy(), getPolicyDefaults()]);
+      setPolicy(p);
+      setDefaults(d);
+      setDraft(toDraft(p));
+      setServerErrors({});
+      setError(null);
     } catch (err) {
-      const { message } = parseApiError(err)
-      setError(message)
-      toast.error(t('toast.loadFailed'), message)
+      const { message } = parseApiError(err);
+      setError(message);
+      toast.error(t("toast.loadFailed"), message);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [t, toast])
+  }, [t, toast]);
 
   useEffect(() => {
-    void load()
-  }, [load])
+    void load();
+  }, [load]);
 
   // ---------------- Derived ----------------
   const clientErrors = useMemo(
-    () => (draft ? validate(draft, (k, opts) => String(t(k as never, (opts || {}) as never))) : {}),
+    () =>
+      draft
+        ? validate(draft, (k, opts) =>
+            String(t(k as never, (opts || {}) as never)),
+          )
+        : {},
     [draft, t],
-  )
+  );
   const errors = useMemo(() => {
-    const merged: Record<string, string> = { ...serverErrors }
+    const merged: Record<string, string> = { ...serverErrors };
     for (const [k, v] of Object.entries(clientErrors)) {
-      if (v) merged[k] = v
+      if (v) merged[k] = v;
     }
     // ربط أخطاء عناصر array مثل behaviorExcludedPaths.3
     for (const [k, v] of Object.entries(serverErrors)) {
-      if (k.startsWith('behaviorExcludedPaths.') && !merged.behaviorExcludedPaths) {
-        merged.behaviorExcludedPaths = v
+      if (
+        k.startsWith("behaviorExcludedPaths.") &&
+        !merged.behaviorExcludedPaths
+      ) {
+        merged.behaviorExcludedPaths = v;
       }
     }
-    return merged
-  }, [clientErrors, serverErrors])
+    return merged;
+  }, [clientErrors, serverErrors]);
 
-  const hasClientErrors = Object.keys(clientErrors).length > 0
-  const patch = useMemo(() => (draft && policy ? buildPatch(draft, policy) : {}), [draft, policy])
-  const dirtyCount = Object.keys(patch).length
-  const dirty = dirtyCount > 0
+  const hasClientErrors = Object.keys(clientErrors).length > 0;
+  const patch = useMemo(
+    () => (draft && policy ? buildPatch(draft, policy) : {}),
+    [draft, policy],
+  );
+  const dirtyCount = Object.keys(patch).length;
+  const dirty = dirtyCount > 0;
 
   useEffect(() => {
-    if (!dirty) return
-    const handler = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener('beforeunload', handler)
-    return () => window.removeEventListener('beforeunload', handler)
-  }, [dirty])
+    if (!dirty) return;
+    const handler = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty]);
 
   // ---------------- Handlers ----------------
   const clearServerErr = (key: string) => {
     setServerErrors((prev) => {
-      if (!prev[key] && !Object.keys(prev).some((k) => k.startsWith(`${key}.`))) return prev
-      const next = { ...prev }
-      delete next[key]
+      if (!prev[key] && !Object.keys(prev).some((k) => k.startsWith(`${key}.`)))
+        return prev;
+      const next = { ...prev };
+      delete next[key];
       for (const k of Object.keys(next)) {
-        if (k.startsWith(`${key}.`)) delete next[k]
+        if (k.startsWith(`${key}.`)) delete next[k];
       }
-      return next
-    })
-  }
+      return next;
+    });
+  };
 
   const setNum = (key: NumKey, value: string) => {
-    clearServerErr(key)
-    setDraft((d) => (d ? { ...d, [key]: value } : d))
-  }
+    clearServerErr(key);
+    setDraft((d) => (d ? { ...d, [key]: value } : d));
+  };
   const setBool = (key: BoolKey, value: boolean) => {
-    clearServerErr(key)
-    setDraft((d) => (d ? { ...d, [key]: value } : d))
-  }
+    clearServerErr(key);
+    setDraft((d) => (d ? { ...d, [key]: value } : d));
+  };
   const setExcludedPaths = (paths: string[]) => {
-    clearServerErr('behaviorExcludedPaths')
-    setDraft((d) => (d ? { ...d, behaviorExcludedPaths: paths } : d))
-  }
+    clearServerErr("behaviorExcludedPaths");
+    setDraft((d) => (d ? { ...d, behaviorExcludedPaths: paths } : d));
+  };
 
   const isModified = (key: NumKey | BoolKey) => {
-    if (!draft || !policy) return false
-    if ((BOOL_KEYS as string[]).includes(key)) return draft[key as BoolKey] !== policy[key as BoolKey]
-    return draft[key as NumKey].trim() !== (policy[key as NumKey] === null ? '' : String(policy[key as NumKey]))
-  }
+    if (!draft || !policy) return false;
+    if ((BOOL_KEYS as string[]).includes(key))
+      return draft[key as BoolKey] !== policy[key as BoolKey];
+    return (
+      draft[key as NumKey].trim() !==
+      (policy[key as NumKey] === null ? "" : String(policy[key as NumKey]))
+    );
+  };
 
-  const applyMutationResult = (res: { message: string; policy: Policy; changes: PolicyChange[] }) => {
-    setPolicy(res.policy)
-    setDraft(toDraft(res.policy))
-    setLastChanges(res.changes)
-    setServerErrors({})
+  const applyMutationResult = (res: {
+    message: string;
+    policy: Policy;
+    changes: PolicyChange[];
+  }) => {
+    setPolicy(res.policy);
+    setDraft(toDraft(res.policy));
+    setLastChanges(res.changes);
+    setServerErrors({});
     if (res.changes.length === 0) {
-      toast.info(res.message)
+      toast.info(res.message);
     } else {
-      toast.success(res.message, t('toast.updated', { count: res.changes.length }))
+      toast.success(
+        res.message,
+        t("toast.updated", { count: res.changes.length }),
+      );
     }
-  }
+  };
 
   const save = async () => {
-    if (!dirty || hasClientErrors) return
-    setSaving(true)
-    setServerErrors({})
+    if (!dirty || hasClientErrors) return;
+    setSaving(true);
+    setServerErrors({});
     try {
-      const res = await updateMyPolicy(patch)
-      applyMutationResult(res)
+      const res = await updateMyPolicy(patch);
+      applyMutationResult(res);
     } catch (err) {
-      const parsed = parseApiError(err)
+      const parsed = parseApiError(err);
       if (Object.keys(parsed.fieldErrors).length > 0) {
-        setServerErrors(parsed.fieldErrors)
+        setServerErrors(parsed.fieldErrors);
       }
-      toast.error(parsed.status === 403 ? t('toast.forbidden') : t('toast.saveFailed'), parsed.message)
+      toast.error(
+        parsed.status === 403 ? t("toast.forbidden") : t("toast.saveFailed"),
+        parsed.message,
+      );
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   // تفعيل/إيقاف Behavior Tracking مباشرة بعد موافقة المستخدم الصريحة
   const handleToggleTracking = async (enable: boolean): Promise<boolean> => {
-    setTogglingTracking(true)
+    setTogglingTracking(true);
     try {
-      const res = await updateMyPolicy({ enableBehaviorTracking: enable })
-      setPolicy(res.policy)
-      setDraft((d) => (d ? { ...d, enableBehaviorTracking: res.policy.enableBehaviorTracking } : toDraft(res.policy)))
-      setLastChanges(res.changes)
+      const res = await updateMyPolicy({ enableBehaviorTracking: enable });
+      setPolicy(res.policy);
+      setDraft((d) =>
+        d
+          ? { ...d, enableBehaviorTracking: res.policy.enableBehaviorTracking }
+          : toDraft(res.policy),
+      );
+      setLastChanges(res.changes);
       if (res.changes.length === 0) {
-        toast.info(res.message)
+        toast.info(res.message);
       } else {
-        toast.success(res.message, t('toast.updated', { count: res.changes.length }))
+        toast.success(
+          res.message,
+          t("toast.updated", { count: res.changes.length }),
+        );
       }
-      return res.policy.enableBehaviorTracking === enable
+      return res.policy.enableBehaviorTracking === enable;
     } catch (err) {
-      const parsed = parseApiError(err)
-      toast.error(parsed.status === 403 ? t('toast.forbidden') : t('toast.saveFailed'), parsed.message)
-      return false
+      const parsed = parseApiError(err);
+      toast.error(
+        parsed.status === 403 ? t("toast.forbidden") : t("toast.saveFailed"),
+        parsed.message,
+      );
+      return false;
     } finally {
-      setTogglingTracking(false)
+      setTogglingTracking(false);
     }
-  }
+  };
 
   const confirmReset = async () => {
-    if (resetFields === undefined) return
-    setSaving(true)
+    if (resetFields === undefined) return;
+    setSaving(true);
     try {
-      const res = await resetMyPolicy(resetFields ?? undefined)
-      applyMutationResult(res)
-      setResetFields(undefined)
+      const res = await resetMyPolicy(resetFields ?? undefined);
+      applyMutationResult(res);
+      setResetFields(undefined);
     } catch (err) {
-      toast.error(t('toast.resetFailed'), parseApiError(err).message)
+      toast.error(t("toast.resetFailed"), parseApiError(err).message);
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   // ---------------- Zone preview ----------------
   const zones = useMemo(() => {
     const read = (key: NumKey) => {
-      const n = draft && !errors[key] ? parseInt10(draft[key]) : undefined
-      return n ?? (policy ? (policy[key] as number) : 0)
-    }
-    const allow = read('allowMaxScore')
-    const rate = Math.max(allow, read('rateLimitMaxScore'))
-    const challenge = Math.max(rate, read('challengeMaxScore'))
+      const n = draft && !errors[key] ? parseInt10(draft[key]) : undefined;
+      return n ?? (policy ? (policy[key] as number) : 0);
+    };
+    const allow = read("allowMaxScore");
+    const rate = Math.max(allow, read("rateLimitMaxScore"));
+    const challenge = Math.max(rate, read("challengeMaxScore"));
     return [
-      { name: t('zones.allow'), range: `0 – ${allow}`, width: allow + 1, cls: 'bg-emerald-400' },
-      { name: t('zones.rateLimit'), range: `${allow + 1} – ${rate}`, width: rate - allow, cls: 'bg-amber-400' },
-      { name: t('zones.challenge'), range: `${rate + 1} – ${challenge}`, width: challenge - rate, cls: 'bg-indigo-400' },
-      { name: t('zones.block'), range: `${challenge + 1} – 100`, width: 100 - challenge, cls: 'bg-rose-500' },
-    ]
-  }, [draft, errors, policy, t])
+      {
+        name: t("zones.allow"),
+        range: `0 – ${allow}`,
+        width: allow + 1,
+        cls: "bg-emerald-400",
+      },
+      {
+        name: t("zones.rateLimit"),
+        range: `${allow + 1} – ${rate}`,
+        width: rate - allow,
+        cls: "bg-amber-400",
+      },
+      {
+        name: t("zones.challenge"),
+        range: `${rate + 1} – ${challenge}`,
+        width: challenge - rate,
+        cls: "bg-indigo-400",
+      },
+      {
+        name: t("zones.block"),
+        range: `${challenge + 1} – 100`,
+        width: 100 - challenge,
+        cls: "bg-rose-500",
+      },
+    ];
+  }, [draft, errors, policy, t]);
 
   // ---------------- Numeric field renderer ----------------
   const num = (key: NumKey) => {
-    if (!draft || !defaults) return null
-    const meta = NUM_META[key]
-    const def = defaults[key]
-    const defStr = def === null ? t('auto') : formatNumber(def)
-    const hintText = `${t(`fields.${key}.hint` as never)} ${t('defaultSuffix', { val: defStr })}${meta.unit && def !== null ? ` ${meta.unit}` : ''}`
+    if (!draft || !defaults) return null;
+    const meta = NUM_META[key];
+    const def = defaults[key];
+    const defStr = def === null ? t("auto") : formatNumber(def);
+    const hintText = `${t(`fields.${key}.hint` as never)} ${t("defaultSuffix", { val: defStr })}${meta.unit && def !== null ? ` ${meta.unit}` : ""}`;
 
     return (
       <Field
@@ -269,9 +340,12 @@ export default function PoliciesPage() {
             value={draft[key]}
             disabled={!canEdit || saving}
             invalid={Boolean(errors[key])}
-            placeholder={meta.nullable ? t('auto') : undefined}
+            placeholder={meta.nullable ? t("auto") : undefined}
             onChange={(e) => setNum(key, e.target.value)}
-            className={cn(isModified(key) && 'border-amber-400/40', meta.unit && 'pe-16')}
+            className={cn(
+              isModified(key) && "border-amber-400/40",
+              meta.unit && "pe-16",
+            )}
           />
           {meta.unit && (
             <span className="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-500">
@@ -280,8 +354,8 @@ export default function PoliciesPage() {
           )}
         </div>
       </Field>
-    )
-  }
+    );
+  };
 
   const resetBtn = (fields: PolicyFieldKey[]) =>
     canEdit ? (
@@ -292,24 +366,33 @@ export default function PoliciesPage() {
         disabled={saving || togglingTracking}
         onClick={() => setResetFields(fields)}
       >
-        {t('sections.resetSection')}
+        {t("sections.resetSection")}
       </Button>
-    ) : undefined
+    ) : undefined;
 
   return (
     <PageShell>
       <PageHeader
         icon={SlidersHorizontal}
-        title={t('page.title')}
-        subtitle={t('page.subtitle')}
+        title={t("page.title")}
+        subtitle={t("page.subtitle")}
         actions={
           <>
-            <Button icon={RefreshCw} onClick={() => void load()} disabled={loading || saving}>
-              {t('page.reload')}
+            <Button
+              icon={RefreshCw}
+              onClick={() => void load()}
+              disabled={loading || saving}
+            >
+              {t("page.reload")}
             </Button>
             {canEdit && (
-              <Button icon={RotateCcw} variant="danger" onClick={() => setResetFields(null)} disabled={loading || saving}>
-                {t('page.reset')}
+              <Button
+                icon={RotateCcw}
+                variant="danger"
+                onClick={() => setResetFields(null)}
+                disabled={loading || saving}
+              >
+                {t("page.reset")}
               </Button>
             )}
           </>
@@ -319,12 +402,14 @@ export default function PoliciesPage() {
       {!canEdit && !loading && (
         <div className="zp-anim-fade-up flex items-center gap-3 rounded-xl border border-white/8 bg-white/3 px-4 py-3 text-sm text-slate-400">
           <Lock className="h-4 w-4 shrink-0 text-slate-500" />
-          {t('page.readOnly')}
+          {t("page.readOnly")}
         </div>
       )}
 
       {error && !policy ? (
-        <Card><ErrorState message={error} onRetry={() => void load()} /></Card>
+        <Card>
+          <ErrorState message={error} onRetry={() => void load()} />
+        </Card>
       ) : loading || !draft || !defaults || !policy ? (
         <div className="space-y-6">
           <Skeleton className="h-52 w-full rounded-2xl" />
@@ -338,17 +423,24 @@ export default function PoliciesPage() {
           {/* ============ Risk thresholds ============ */}
           <Section
             icon={Gauge}
-            title={t('sections.thresholds.title')}
-            description={t('sections.thresholds.desc')}
+            title={t("sections.thresholds.title")}
+            description={t("sections.thresholds.desc")}
             delay={0}
-            action={resetBtn(['allowMaxScore', 'rateLimitMaxScore', 'challengeMaxScore'])}
+            action={resetBtn([
+              "allowMaxScore",
+              "rateLimitMaxScore",
+              "challengeMaxScore",
+            ])}
           >
             <div>
               <div className="flex h-4 w-full overflow-hidden rounded-full bg-white/6">
                 {zones.map((z) => (
                   <div
                     key={z.name}
-                    className={cn('h-full transition-all duration-500 ease-out', z.cls)}
+                    className={cn(
+                      "h-full transition-all duration-500 ease-out",
+                      z.cls,
+                    )}
                     style={{ width: `${z.width}%` }}
                     title={`${z.name}: ${z.range}`}
                   />
@@ -356,8 +448,11 @@ export default function PoliciesPage() {
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {zones.map((z) => (
-                  <div key={z.name} className="flex items-center gap-2.5 text-xs">
-                    <span className={cn('h-2.5 w-2.5 rounded-full', z.cls)} />
+                  <div
+                    key={z.name}
+                    className="flex items-center gap-2.5 text-xs"
+                  >
+                    <span className={cn("h-2.5 w-2.5 rounded-full", z.cls)} />
                     <span className="text-slate-300">{z.name}</span>
                     <span className="text-slate-500">{z.range}</span>
                   </div>
@@ -366,7 +461,13 @@ export default function PoliciesPage() {
             </div>
 
             <div className="grid gap-5 border-t border-white/6 pt-5 sm:grid-cols-3">
-              {(['allowMaxScore', 'rateLimitMaxScore', 'challengeMaxScore'] as const).map((key) => (
+              {(
+                [
+                  "allowMaxScore",
+                  "rateLimitMaxScore",
+                  "challengeMaxScore",
+                ] as const
+              ).map((key) => (
                 <div key={key} className="space-y-3">
                   {num(key)}
                   <input
@@ -374,10 +475,15 @@ export default function PoliciesPage() {
                     min={0}
                     max={99}
                     disabled={!canEdit || saving}
-                    value={Math.min(99, Math.max(0, parseInt10(draft[key]) ?? 0))}
+                    value={Math.min(
+                      99,
+                      Math.max(0, parseInt10(draft[key]) ?? 0),
+                    )}
                     onChange={(e) => setNum(key, e.target.value)}
                     className="h-1.5 w-full cursor-pointer accent-cyan-400 disabled:cursor-not-allowed disabled:opacity-40"
-                    aria-label={t(`fields.${key}.label` as never) || NUM_META[key].label}
+                    aria-label={
+                      t(`fields.${key}.label` as never) || NUM_META[key].label
+                    }
                   />
                 </div>
               ))}
@@ -388,102 +494,116 @@ export default function PoliciesPage() {
             {/* ============ Challenges ============ */}
             <Section
               icon={ShieldCheck}
-              title={t('sections.challenges.title')}
-              description={t('sections.challenges.desc')}
+              title={t("sections.challenges.title")}
+              description={t("sections.challenges.desc")}
               delay={60}
-              action={resetBtn(['enableJsChallenge', 'challengeAllVisitors', 'passTokenTtlMinutes'])}
+              action={resetBtn([
+                "enableJsChallenge",
+                "challengeAllVisitors",
+                "passTokenTtlMinutes",
+              ])}
             >
               <ToggleRow
-                label={t('sections.challenges.silentJs')}
-                hint={t('sections.challenges.silentJsHint')}
+                label={t("sections.challenges.silentJs")}
+                hint={t("sections.challenges.silentJsHint")}
                 checked={draft.enableJsChallenge}
-                modified={isModified('enableJsChallenge')}
+                modified={isModified("enableJsChallenge")}
                 disabled={!canEdit || saving}
-                onChange={(v) => setBool('enableJsChallenge', v)}
+                onChange={(v) => setBool("enableJsChallenge", v)}
               />
               <ToggleRow
-                label={t('sections.challenges.challengeAll')}
-                hint={t('sections.challenges.challengeAllHint')}
+                label={t("sections.challenges.challengeAll")}
+                hint={t("sections.challenges.challengeAllHint")}
                 checked={draft.challengeAllVisitors}
-                modified={isModified('challengeAllVisitors')}
+                modified={isModified("challengeAllVisitors")}
                 disabled={!canEdit || saving}
-                onChange={(v) => setBool('challengeAllVisitors', v)}
+                onChange={(v) => setBool("challengeAllVisitors", v)}
               />
-              {num('passTokenTtlMinutes')}
+              {num("passTokenTtlMinutes")}
             </Section>
 
             {/* ============ AI ============ */}
             <Section
               icon={Bot}
-              title={t('sections.ai.title')}
-              description={t('sections.ai.desc')}
+              title={t("sections.ai.title")}
+              description={t("sections.ai.desc")}
               delay={120}
-              action={resetBtn(['enableAiAnomaly'])}
+              action={resetBtn(["enableAiAnomaly"])}
             >
               <ToggleRow
-                label={t('sections.ai.useAi')}
-                hint={t('sections.ai.useAiHint')}
+                label={t("sections.ai.useAi")}
+                hint={t("sections.ai.useAiHint")}
                 checked={draft.enableAiAnomaly}
-                modified={isModified('enableAiAnomaly')}
+                modified={isModified("enableAiAnomaly")}
                 disabled={!canEdit || saving}
-                onChange={(v) => setBool('enableAiAnomaly', v)}
+                onChange={(v) => setBool("enableAiAnomaly", v)}
               />
               <p className="rounded-xl border border-cyan-400/15 bg-cyan-500/5 px-4 py-3 text-xs leading-relaxed text-slate-400">
-                {t('sections.ai.note')}
+                {t("sections.ai.note")}
               </p>
             </Section>
 
             {/* ============ Rate limiting ============ */}
             <Section
               icon={Timer}
-              title={t('sections.rateLimiting.title')}
-              description={t('sections.rateLimiting.desc')}
+              title={t("sections.rateLimiting.title")}
+              description={t("sections.rateLimiting.desc")}
               delay={180}
-              action={resetBtn(['rateLimitRequests', 'rateLimitWindowSec', 'maxRequestsPerIp', 'maxRequestsWindowSec', 'banOnMaxRequests'])}
+              action={resetBtn([
+                "rateLimitRequests",
+                "rateLimitWindowSec",
+                "maxRequestsPerIp",
+                "maxRequestsWindowSec",
+                "banOnMaxRequests",
+              ])}
             >
               <div className="grid gap-5 sm:grid-cols-2">
-                {num('rateLimitRequests')}
-                {num('rateLimitWindowSec')}
-                {num('maxRequestsPerIp')}
-                {num('maxRequestsWindowSec')}
+                {num("rateLimitRequests")}
+                {num("rateLimitWindowSec")}
+                {num("maxRequestsPerIp")}
+                {num("maxRequestsWindowSec")}
               </div>
               <ToggleRow
-                label={t('sections.rateLimiting.banOnHard')}
-                hint={t('sections.rateLimiting.banOnHardHint')}
+                label={t("sections.rateLimiting.banOnHard")}
+                hint={t("sections.rateLimiting.banOnHardHint")}
                 checked={draft.banOnMaxRequests}
-                modified={isModified('banOnMaxRequests')}
+                modified={isModified("banOnMaxRequests")}
                 disabled={!canEdit || saving}
-                onChange={(v) => setBool('banOnMaxRequests', v)}
+                onChange={(v) => setBool("banOnMaxRequests", v)}
               />
             </Section>
 
             {/* ============ Automatic bans ============ */}
             <Section
               icon={ShieldAlert}
-              title={t('sections.autoBans.title')}
-              description={t('sections.autoBans.desc')}
+              title={t("sections.autoBans.title")}
+              description={t("sections.autoBans.desc")}
               delay={240}
-              action={resetBtn(['autoBanAfterFails', 'temporaryBanMinutes', 'permanentBanScore'])}
+              action={resetBtn([
+                "autoBanAfterFails",
+                "temporaryBanMinutes",
+                "permanentBanScore",
+              ])}
             >
               <div className="grid gap-5 sm:grid-cols-2">
-                {num('autoBanAfterFails')}
-                {num('temporaryBanMinutes')}
+                {num("autoBanAfterFails")}
+                {num("temporaryBanMinutes")}
               </div>
-              {num('permanentBanScore')}
+              {num("permanentBanScore")}
             </Section>
           </div>
 
           {/* ============ Server capacity ============ */}
           <Section
             icon={Server}
-            title={t('sections.capacity.title')}
-            description={t('sections.capacity.desc')}
+            title={t("sections.capacity.title")}
+            description={t("sections.capacity.desc")}
             delay={300}
-            action={resetBtn(['maxServerRps', 'capacityWarnPercent'])}
+            action={resetBtn(["maxServerRps", "capacityWarnPercent"])}
           >
             <div className="grid gap-5 sm:grid-cols-2">
-              {num('maxServerRps')}
-              {num('capacityWarnPercent')}
+              {num("maxServerRps")}
+              {num("capacityWarnPercent")}
             </div>
           </Section>
 
@@ -501,13 +621,13 @@ export default function PoliciesPage() {
             onSetExcludedPaths={setExcludedPaths}
             onResetSection={() =>
               setResetFields([
-                'enableBehaviorTracking',
-                'behaviorRetentionDays',
-                'behaviorSampleRate',
-                'behaviorExcludedPaths',
-                'behaviorCollectMouse',
-                'behaviorRequireConsent',
-                'behaviorUseBeacon',
+                "enableBehaviorTracking",
+                "behaviorRetentionDays",
+                "behaviorSampleRate",
+                "behaviorExcludedPaths",
+                "behaviorCollectMouse",
+                "behaviorRequireConsent",
+                "behaviorUseBeacon",
               ])
             }
             isModified={(k) => isModified(k)}
@@ -517,23 +637,34 @@ export default function PoliciesPage() {
           {lastChanges.length > 0 && (
             <Card className="p-5" accent>
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-white">{t('lastChanges.title')}</h3>
+                <h3 className="text-sm font-semibold text-white">
+                  {t("lastChanges.title")}
+                </h3>
                 <button
                   type="button"
                   onClick={() => setLastChanges([])}
                   className="text-slate-500 hover:text-white"
-                  aria-label={t('lastChanges.dismiss')}
+                  aria-label={t("lastChanges.dismiss")}
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
               <ul className="space-y-1.5">
                 {lastChanges.map((c) => (
-                  <li key={c.field} className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-mono text-xs text-slate-300">{c.field}</span>
-                    <span className="text-slate-600">{formatChangeVal(c.from, t('auto'))}</span>
+                  <li
+                    key={c.field}
+                    className="flex flex-wrap items-center gap-2 text-sm"
+                  >
+                    <span className="font-mono text-xs text-slate-300">
+                      {c.field}
+                    </span>
+                    <span className="text-slate-600">
+                      {formatChangeVal(c.from, t("auto"))}
+                    </span>
                     <span className="text-slate-600">→</span>
-                    <span className="text-emerald-300">{formatChangeVal(c.to, t('auto'))}</span>
+                    <span className="text-emerald-300">
+                      {formatChangeVal(c.to, t("auto"))}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -541,7 +672,7 @@ export default function PoliciesPage() {
           )}
 
           <p className="text-center text-xs text-slate-600">
-            {t('updatedAt', { time: timeAgo(policy.updatedAt) })}
+            {t("updatedAt", { time: timeAgo(policy.updatedAt) })}
           </p>
 
           {/* ============ شريط الحفظ ============ */}
@@ -550,10 +681,10 @@ export default function PoliciesPage() {
               <div className="zp-anim-scale-in flex w-full max-w-xl items-center justify-between gap-4 rounded-2xl border border-amber-400/25 bg-[#0D1013]/95 px-5 py-3.5 shadow-2xl shadow-black/60 backdrop-blur-xl">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-white">
-                    {t('bar.unsaved', { count: dirtyCount })}
+                    {t("bar.unsaved", { count: dirtyCount })}
                   </p>
                   <p className="truncate text-xs text-slate-500">
-                    {hasClientErrors ? t('bar.fixErrors') : t('bar.review')}
+                    {hasClientErrors ? t("bar.fixErrors") : t("bar.review")}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-2">
@@ -562,14 +693,20 @@ export default function PoliciesPage() {
                     icon={Undo2}
                     disabled={saving}
                     onClick={() => {
-                      if (policy) setDraft(toDraft(policy))
-                      setServerErrors({})
+                      if (policy) setDraft(toDraft(policy));
+                      setServerErrors({});
                     }}
                   >
-                    {t('bar.discard')}
+                    {t("bar.discard")}
                   </Button>
-                  <Button variant="primary" icon={Save} loading={saving} disabled={hasClientErrors} onClick={() => void save()}>
-                    {t('bar.save')}
+                  <Button
+                    variant="primary"
+                    icon={Save}
+                    loading={saving}
+                    disabled={hasClientErrors}
+                    onClick={() => void save()}
+                  >
+                    {t("bar.save")}
                   </Button>
                 </div>
               </div>
@@ -582,21 +719,39 @@ export default function PoliciesPage() {
       <Modal
         open={resetFields !== undefined}
         onClose={() => !saving && setResetFields(undefined)}
-        title={resetFields === null ? t('resetModal.title') : t('resetModal.sectionTitle')}
-        description={resetFields === null ? t('resetModal.description') : t('resetModal.sectionDesc', { count: resetFields?.length ?? 0 })}
+        title={
+          resetFields === null
+            ? t("resetModal.title")
+            : t("resetModal.sectionTitle")
+        }
+        description={
+          resetFields === null
+            ? t("resetModal.description")
+            : t("resetModal.sectionDesc", { count: resetFields?.length ?? 0 })
+        }
         icon={RotateCcw}
         tone="amber"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setResetFields(undefined)} disabled={saving}>
-              {t('actions.cancel', { ns: 'common' })}
+            <Button
+              variant="ghost"
+              onClick={() => setResetFields(undefined)}
+              disabled={saving}
+            >
+              {t("actions.cancel", { ns: "common" })}
             </Button>
-            <Button variant="danger" loading={saving} onClick={() => void confirmReset()}>
-              {resetFields === null ? t('resetModal.confirm') : t('resetModal.confirmSection')}
+            <Button
+              variant="danger"
+              loading={saving}
+              onClick={() => void confirmReset()}
+            >
+              {resetFields === null
+                ? t("resetModal.confirm")
+                : t("resetModal.confirmSection")}
             </Button>
           </>
         }
       />
     </PageShell>
-  )
+  );
 }

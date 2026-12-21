@@ -1,0 +1,4986 @@
+{
+  "generated_at": "2026-12-20T01:05:20",
+  "methodology": {
+    "train_eval_independent": true,
+    "train_seed_salt": 7001,
+    "eval_seed_salt": 9001,
+    "thresholds": [
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75
+    ],
+    "metrics_note": "Ranking metrics (PR-AUC, ROC-AUC) use continuous calibrated scores; binary metrics use fixed thresholds on the same scores."
+  },
+  "anomaly": {
+    "dataset": {
+      "train_clean": 2400,
+      "eval_total": 930,
+      "eval_positive": 500,
+      "eval_negative": 430,
+      "eval_scenarios": [
+        "attack_bot",
+        "attack_cred",
+        "attack_scanner",
+        "attack_tor",
+        "mild",
+        "normal",
+        "sensitive_bad",
+        "sensitive_ok",
+        "suspicious"
+      ],
+      "thresholds": [
+        0.45,
+        0.5,
+        0.55,
+        0.6,
+        0.65,
+        0.7,
+        0.75
+      ]
+    },
+    "configs": [
+      {
+        "name": "10_8_250",
+        "config": {
+          "n_trees": 10,
+          "height": 8,
+          "window_size": 250
+        },
+        "trained_samples": 2400,
+        "learned": 2330,
+        "training_ms": 739.67,
+        "training_cpu_ms": 750.0,
+        "inference_ms": {
+          "n": 930,
+          "mean": 0.12462,
+          "p50": 0.07905,
+          "p95": 0.29482,
+          "p99": 0.36559
+        },
+        "model_size": {
+          "zpm_blob_bytes": 48519,
+          "raw_state_pickle_bytes": 172563
+        },
+        "approx_ram_kb": 2.15,
+        "ranking": {
+          "pr_auc": 0.7496,
+          "roc_auc": 0.8215,
+          "n_samples": 930,
+          "n_positive": 500,
+          "n_negative": 430
+        },
+        "binary": {
+          "0.45": {
+            "threshold": 0.45,
+            "tp": 500,
+            "fp": 426,
+            "tn": 4,
+            "fn": 0,
+            "precision": 0.54,
+            "recall": 1.0,
+            "f1": 0.7013,
+            "fpr": 0.9907,
+            "fnr": 0.0,
+            "accuracy": 0.5419,
+            "confusion_matrix": {
+              "tp": 500,
+              "fp": 426,
+              "tn": 4,
+              "fn": 0
+            }
+          },
+          "0.50": {
+            "threshold": 0.5,
+            "tp": 500,
+            "fp": 399,
+            "tn": 31,
+            "fn": 0,
+            "precision": 0.5562,
+            "recall": 1.0,
+            "f1": 0.7148,
+            "fpr": 0.9279,
+            "fnr": 0.0,
+            "accuracy": 0.571,
+            "confusion_matrix": {
+              "tp": 500,
+              "fp": 399,
+              "tn": 31,
+              "fn": 0
+            }
+          },
+          "0.55": {
+            "threshold": 0.55,
+            "tp": 499,
+            "fp": 358,
+            "tn": 72,
+            "fn": 1,
+            "precision": 0.5823,
+            "recall": 0.998,
+            "f1": 0.7354,
+            "fpr": 0.8326,
+            "fnr": 0.002,
+            "accuracy": 0.614,
+            "confusion_matrix": {
+              "tp": 499,
+              "fp": 358,
+              "tn": 72,
+              "fn": 1
+            }
+          },
+          "0.60": {
+            "threshold": 0.6,
+            "tp": 497,
+            "fp": 294,
+            "tn": 136,
+            "fn": 3,
+            "precision": 0.6283,
+            "recall": 0.994,
+            "f1": 0.7699,
+            "fpr": 0.6837,
+            "fnr": 0.006,
+            "accuracy": 0.6806,
+            "confusion_matrix": {
+              "tp": 497,
+              "fp": 294,
+              "tn": 136,
+              "fn": 3
+            }
+          },
+          "0.65": {
+            "threshold": 0.65,
+            "tp": 492,
+            "fp": 231,
+            "tn": 199,
+            "fn": 8,
+            "precision": 0.6805,
+            "recall": 0.984,
+            "f1": 0.8046,
+            "fpr": 0.5372,
+            "fnr": 0.016,
+            "accuracy": 0.743,
+            "confusion_matrix": {
+              "tp": 492,
+              "fp": 231,
+              "tn": 199,
+              "fn": 8
+            }
+          },
+          "0.70": {
+            "threshold": 0.7,
+            "tp": 479,
+            "fp": 157,
+            "tn": 273,
+            "fn": 21,
+            "precision": 0.7531,
+            "recall": 0.958,
+            "f1": 0.8433,
+            "fpr": 0.3651,
+            "fnr": 0.042,
+            "accuracy": 0.8086,
+            "confusion_matrix": {
+              "tp": 479,
+              "fp": 157,
+              "tn": 273,
+              "fn": 21
+            }
+          },
+          "0.75": {
+            "threshold": 0.75,
+            "tp": 431,
+            "fp": 117,
+            "tn": 313,
+            "fn": 69,
+            "precision": 0.7865,
+            "recall": 0.862,
+            "f1": 0.8225,
+            "fpr": 0.2721,
+            "fnr": 0.138,
+            "accuracy": 0.8,
+            "confusion_matrix": {
+              "tp": 431,
+              "fp": 117,
+              "tn": 313,
+              "fn": 69
+            }
+          }
+        },
+        "per_scenario": {
+          "attack_bot": {
+            "samples": 121,
+            "label": "positive",
+            "score": {
+              "n": 121,
+              "mean": 0.8189,
+              "median": 0.8091,
+              "p95": 0.8965,
+              "min": 0.689,
+              "max": 0.9054
+            },
+            "detection_rate": 1.0
+          },
+          "attack_cred": {
+            "samples": 138,
+            "label": "positive",
+            "score": {
+              "n": 138,
+              "mean": 0.7985,
+              "median": 0.8067,
+              "p95": 0.9342,
+              "min": 0.6361,
+              "max": 0.9752
+            },
+            "detection_rate": 1.0
+          },
+          "attack_scanner": {
+            "samples": 55,
+            "label": "positive",
+            "score": {
+              "n": 55,
+              "mean": 0.7951,
+              "median": 0.7796,
+              "p95": 0.9037,
+              "min": 0.7463,
+              "max": 0.9609
+            },
+            "detection_rate": 1.0
+          },
+          "attack_tor": {
+            "samples": 54,
+            "label": "positive",
+            "score": {
+              "n": 54,
+              "mean": 0.8336,
+              "median": 0.8433,
+              "p95": 0.9163,
+              "min": 0.5602,
+              "max": 0.9378
+            },
+            "detection_rate": 1.0
+          },
+          "mild": {
+            "samples": 107,
+            "label": "negative",
+            "score": {
+              "n": 107,
+              "mean": 0.6876,
+              "median": 0.6776,
+              "p95": 0.8695,
+              "min": 0.4174,
+              "max": 0.9333
+            },
+            "false_positive_rate": 0.9907
+          },
+          "normal": {
+            "samples": 236,
+            "label": "negative",
+            "score": {
+              "n": 236,
+              "mean": 0.6982,
+              "median": 0.6843,
+              "p95": 0.9201,
+              "min": 0.4359,
+              "max": 0.9895
+            },
+            "false_positive_rate": 0.9958
+          },
+          "sensitive_bad": {
+            "samples": 55,
+            "label": "positive",
+            "score": {
+              "n": 55,
+              "mean": 0.8364,
+              "median": 0.8298,
+              "p95": 0.8807,
+              "min": 0.7709,
+              "max": 0.8989
+            },
+            "detection_rate": 1.0
+          },
+          "sensitive_ok": {
+            "samples": 87,
+            "label": "negative",
+            "score": {
+              "n": 87,
+              "mean": 0.5892,
+              "median": 0.5701,
+              "p95": 0.7419,
+              "min": 0.4373,
+              "max": 0.8223
+            },
+            "false_positive_rate": 0.977
+          },
+          "suspicious": {
+            "samples": 77,
+            "label": "positive",
+            "score": {
+              "n": 77,
+              "mean": 0.7991,
+              "median": 0.8089,
+              "p95": 0.9077,
+              "min": 0.5076,
+              "max": 1.0
+            },
+            "detection_rate": 1.0
+          }
+        },
+        "per_sample": [
+          {
+            "score": 0.89105,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.959236,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.970281,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.803657,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.69187,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.658924,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.774164,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.628866,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.609781,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.611053,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.693848,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.989504,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.638436,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.908877,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.694421,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.800227,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.561392,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.772507,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.72289,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.599197,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.724687,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.771157,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.605181,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.580719,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.699264,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.714962,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.897221,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.692569,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.602494,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.681414,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.58342,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.795983,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.612964,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.571686,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.810157,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.717786,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.60187,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.783166,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.784017,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.7155,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.592695,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.688952,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.59027,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.56306,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.610212,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.879162,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.812327,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.7145,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.624525,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.796293,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.622696,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.605038,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.593334,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.920352,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.685833,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.877417,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.583636,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.496574,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.579848,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.716976,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.768787,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.675407,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.676049,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.797684,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.676779,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.590235,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.799916,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.491383,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.920021,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.684178,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.684443,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.546144,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.914256,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.672332,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.562642,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.522445,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.911754,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.591116,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.765738,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.79107,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.741084,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.699142,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.835286,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.516433,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.779979,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.528056,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.703016,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.828081,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.560957,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.838246,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.607341,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.578966,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.605774,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.600821,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.599194,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.924949,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.584164,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.570123,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.920954,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.79854,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.50959,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.880103,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.598886,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.575994,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.72119,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.628176,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.602224,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.803684,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.62865,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.533703,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.606372,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.569115,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.570529,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.687768,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.633938,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.895906,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.7352,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.590797,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.622859,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.609758,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.748554,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.940136,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.809733,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.924345,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.680409,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.723909,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.5744,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.699071,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.699304,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.622348,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.719433,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.574277,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.927239,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.892394,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.581872,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.804928,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.80342,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.483854,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.640114,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.728949,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.514471,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.811249,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.921615,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.759845,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.691611,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.584997,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.605121,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.68651,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.603561,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.524404,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.732409,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.886455,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.922333,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.913883,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.717656,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.614842,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.57109,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.526663,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.915443,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.908289,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.799843,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.685692,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.669008,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.556428,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.600932,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.868862,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.795903,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.906141,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.508221,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.769969,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.775543,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.903531,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.829805,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.918147,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.566901,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.485043,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.65784,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.535012,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.554385,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.688518,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.550173,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.874805,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.823807,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.823544,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.659071,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.867805,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.763548,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.543487,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.657561,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.683414,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.83576,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.597331,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.872091,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.72886,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.765774,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.562022,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.798946,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.552696,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.566894,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.801756,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.80598,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.874811,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.642465,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.540265,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.544009,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.834449,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.684587,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.659551,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.600453,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.662672,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.545864,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.491526,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.906624,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.658203,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.435895,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.589371,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.677863,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.576921,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.607407,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.596865,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.904602,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.601571,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.459881,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.657155,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.49462,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.518608,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.80419,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.6086,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.93581,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.785382,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.782798,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.677978,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.849729,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.662275,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.686513,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.672145,
+            "label": 0,
+            "scenario": "normal"
+          },
+          {
+            "score": 0.71578,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.62528,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.664121,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.765788,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.677557,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.665033,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.703932,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.581937,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.665039,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.813168,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.7649,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.753445,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.662397,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.62226,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.752431,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.716325,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.589334,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.700343,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.466994,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.599569,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.669821,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.806555,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.638572,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.726831,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.417388,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.631775,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.793761,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.655968,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.674965,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.814262,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.729529,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.933313,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.750447,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.618219,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.547417,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.623915,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.660127,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.686503,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.765616,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.658738,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.49619,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.567531,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.866543,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.692308,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.798295,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.677501,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.674365,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.675523,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.549201,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.745976,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.628104,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.680913,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.741049,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.910281,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.485123,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.594398,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.698508,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.870906,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.587267,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.754997,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.794628,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.742729,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.588969,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.902832,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.581514,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.606032,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.662658,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.588794,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.755946,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.722342,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.60422,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.664981,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.672255,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.833832,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.84388,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.838791,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.870731,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.488345,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.811621,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.545938,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.579232,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.931286,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.592432,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.737125,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.647356,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.683359,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.483736,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.530161,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.681501,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.70926,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.783152,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.644596,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.684521,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.657792,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.78344,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.751567,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.834875,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.600919,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.584601,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.698082,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.566867,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.786504,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.600097,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.685901,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.792477,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.809791,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.61074,
+            "label": 0,
+            "scenario": "mild"
+          },
+          {
+            "score": 0.453747,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.523072,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.437265,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.463983,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.442821,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.494626,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.710541,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.493378,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.550482,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.499963,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.648521,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.478787,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.467956,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.589893,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.729455,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.53929,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.620393,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.511566,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.624037,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.626019,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.542405,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.51449,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.662636,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.522496,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.492275,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.592989,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.678955,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.66975,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.53082,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.482195,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.523764,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.644711,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.646358,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.748261,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.493334,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.584451,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.478791,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.620304,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.541345,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.48958,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.568481,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.62472,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.611328,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.53897,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.537482,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.616002,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.703794,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.665588,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.528813,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.667771,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.568845,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.702638,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.595917,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.782515,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.629548,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.624944,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.570105,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.705836,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.519673,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.522621,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.525931,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.633091,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.564932,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.527654,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.538397,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.721579,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.643088,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.584004,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.822339,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.81087,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.704555,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.664276,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.624038,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.527347,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.537598,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.670804,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.521652,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.747271,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.688579,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.708099,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.609012,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.668186,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.482101,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.472139,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.569387,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.495697,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 0.549074,
+            "label": 0,
+            "scenario": "sensitive_ok"
+          },
+          {
+            "score": 1.0,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.962555,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.687878,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.906411,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.935634,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.831362,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.840484,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.790938,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.64954,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.869172,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.833821,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.883132,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.638632,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.912866,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.842612,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.878321,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.868639,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.791995,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.805286,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.782733,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.88208,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.712733,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.771648,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.80898,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.764908,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.774044,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.853349,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.830088,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.833482,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.828048,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.653383,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.791623,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.771307,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.695387,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.802426,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.600794,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.808923,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.865509,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.865606,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.837286,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.826006,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.807148,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.757716,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.884749,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.882867,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.856339,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.760587,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.857685,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.80813,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.879938,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.614612,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.702563,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.507593,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.814581,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.789544,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.871237,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.775262,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.881728,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.704115,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.863597,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.75297,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.853774,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.696637,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.892701,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.787629,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.715185,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.682546,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.73625,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.771066,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.739274,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.876251,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.742319,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.849651,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.831612,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.89559,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.72496,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.673439,
+            "label": 1,
+            "scenario": "suspicious"
+          },
+          {
+            "score": 0.898943,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.860099,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.837351,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.857177,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.855462,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.8878,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.828106,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.884127,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.845532,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.844522,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.879284,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.848875,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.839268,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.875167,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.813181,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.851698,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.872345,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.870404,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.829816,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.829504,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.868367,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.8434,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.801591,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.801813,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.827034,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.826849,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.868043,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.866393,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.795085,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.865985,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.819719,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.819726,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.792196,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.866551,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.817728,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.829035,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.817474,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.817561,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.817654,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.787166,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.818896,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.869628,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.78276,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.869616,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.836163,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.812637,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.836507,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.812192,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.812425,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.812661,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.812899,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.813139,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.873491,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.770861,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.810082,
+            "label": 1,
+            "scenario": "sensitive_bad"
+          },
+          {
+            "score": 0.770615,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.865636,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.809316,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.838192,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.876196,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.861821,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.80278,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.874121,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.859431,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.87091,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.826357,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.812521,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.794982,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.795661,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.75004,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.87689,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.748133,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.797549,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.798145,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.880852,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.878232,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.792159,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.792903,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.793634,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.867305,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.880141,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.809092,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.879022,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.732574,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.863768,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.862551,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.784818,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.878921,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.803854,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.878111,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.778775,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.802924,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.822142,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.721727,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.867154,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.865786,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.880468,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.877881,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.772459,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.817558,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.879206,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.769918,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.879267,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.793484,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.768828,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.770574,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.883973,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.815429,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.862652,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.702842,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.772668,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.885709,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.770078,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.771736,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.709791,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.7794,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.780646,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.876729,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.71502,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.877505,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.782521,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.878008,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.781193,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.894973,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.775907,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.777267,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.778579,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.779847,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.832776,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.710484,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.885152,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.783164,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.885068,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.781668,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.884705,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.779907,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.902383,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.897309,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.771528,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.773107,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.898186,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.872593,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.768537,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.770301,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.897024,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.820444,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.69844,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.70766,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.896455,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.776753,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.778074,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.77935,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.809074,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.832663,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.779192,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.90541,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.828206,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.879766,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.877339,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.799092,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.877361,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.76681,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.768756,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.826977,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.882323,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.900098,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.89534,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.758512,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.893861,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.889895,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.886381,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.75237,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.785231,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.755874,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.688982,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.767849,
+            "label": 1,
+            "scenario": "attack_bot"
+          },
+          {
+            "score": 0.758942,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.761326,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.869354,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.867801,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.746329,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.762413,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.751877,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.767713,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.769647,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.771482,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.759831,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.775777,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.777322,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.879833,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.776323,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.76376,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.766012,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.76813,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.784748,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.785974,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.905074,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.780471,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.781764,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.891893,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.780245,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.903713,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.777116,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.778568,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.903747,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.776153,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.777653,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.779094,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.780481,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.765782,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.784085,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.768765,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.787431,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.771462,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.773263,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.774978,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.794433,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.79532,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.796187,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.797036,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.797869,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.798684,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.799484,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.779595,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.781125,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.80395,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.782789,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.784207,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.960859,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.775482,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.776926,
+            "label": 1,
+            "scenario": "attack_scanner"
+          },
+          {
+            "score": 0.975211,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.765817,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.636128,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.720934,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.786714,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.735688,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.667316,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.742784,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.813131,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.744496,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.825675,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.825567,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.825472,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.670038,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.948005,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.691101,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.814972,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.762511,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.756196,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.699408,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.822883,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.946699,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.756692,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.759072,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.760672,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.706169,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.774922,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.879073,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.940815,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.751189,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.704263,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.819356,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.766352,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.8214,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.712943,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.883126,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.715935,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.772802,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.781631,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.830615,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.93769,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.716457,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.831154,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.718912,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.881829,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.823053,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.719137,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.930303,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.808366,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.811628,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.774958,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.828493,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.715474,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.720303,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.820516,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.827435,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.928251,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.776104,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.718831,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.771862,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.827061,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.7815,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.721268,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.936378,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.814763,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.821589,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.718364,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.716493,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.828787,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.931305,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.820239,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.817119,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.770082,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.927509,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.717833,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.81219,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.818904,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.820111,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.826914,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.773561,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.708584,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.93377,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.922851,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.715958,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.772914,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.767718,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.715112,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.871659,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.808286,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.917961,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.763704,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.773773,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.815952,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.917315,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.909824,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.70931,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.714676,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.769634,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.822718,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.809192,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.913079,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.763704,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.805196,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.812979,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.763749,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.717274,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.721898,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.828118,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.724046,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.824836,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.928306,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.821601,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.719138,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.777103,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.819277,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.819219,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.762411,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.821424,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.822593,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.829507,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.774608,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.7078,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.780713,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.886964,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.778621,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.834189,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.886538,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.831637,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.711307,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.819169,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.778358,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.715169,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.832504,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.78297,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.776124,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.945926,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.82999,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.810085,
+            "label": 1,
+            "scenario": "attack_cred"
+          },
+          {
+            "score": 0.937753,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.926989,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.833798,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.920822,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.846239,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.823068,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.913802,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.892485,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.888691,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.579325,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.821367,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.890306,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.884379,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.767468,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.839648,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.801921,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.848921,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.794042,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.794672,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.869639,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.849778,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.831139,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.859842,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.862059,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.874484,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.827979,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.84369,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.849543,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.833399,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.778949,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.831276,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.828154,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.876385,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.858218,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.886895,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.877687,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.88133,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.768316,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.560218,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.835506,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.844129,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.857254,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.867846,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.724997,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.810309,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.870194,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.842891,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.842506,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.830467,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.830422,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.829629,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.829621,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.680135,
+            "label": 1,
+            "scenario": "attack_tor"
+          },
+          {
+            "score": 0.862072,
+            "label": 1,
+            "scenario": "attack_tor"
+          }
+        ]
+      }
+    ]
+  },
+  "duration_sec": 1.73
+}

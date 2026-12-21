@@ -48,19 +48,58 @@
     }
   },
   "fields": {
-    "allowMaxScore": { "label": "Erlauben bis", "hint": "Werte bis zu dieser Grenze werden direkt zugelassen." },
-    "rateLimitMaxScore": { "label": "Ratenbegrenzung bis", "hint": "Werte bis zu dieser Grenze unterliegen der Begrenzung." },
-    "challengeMaxScore": { "label": "Challenge bis", "hint": "Oberhalb dieses Werts wird die Anfrage blockiert." },
-    "passTokenTtlMinutes": { "label": "Freigabedauer", "hint": "Wie lange ein geprüfter Besucher freigeschaltet bleibt." },
-    "rateLimitRequests": { "label": "Weiches Limit — Anfragen", "hint": "Erlaubte Anfragen pro IP im Zeitfenster." },
-    "rateLimitWindowSec": { "label": "Weiches Limit — Zeitfenster", "hint": "Fensterdauer für das weiche Limit." },
-    "maxRequestsPerIp": { "label": "Hartes Limit — Anfragen", "hint": "Absolutes Maximum pro IP im Zeitfenster." },
-    "maxRequestsWindowSec": { "label": "Hartes Limit — Zeitfenster", "hint": "Fensterdauer für das harte Limit." },
-    "maxServerRps": { "label": "Serverkapazität überschreiben", "hint": "Leer lassen, um die automatisch ermittelte Kapazität zu verwenden." },
-    "capacityWarnPercent": { "label": "Kapazitätswarnung bei", "hint": "Benachrichtigen, wenn die Auslastung diesen Prozentsatz erreicht." },
-    "autoBanAfterFails": { "label": "Automatische Sperre nach Fehlern", "hint": "Fehlgeschlagene erweiterte Prüfungen bis zur Sperre." },
-    "temporaryBanMinutes": { "label": "Temporäre Sperrdauer", "hint": "Dauer einer automatischen temporären Sperre." },
-    "permanentBanScore": { "label": "Permanenter Sperrwert", "hint": "Reputationswert (1–10), der eine permanente Sperre auslöst." }
+    "allowMaxScore": {
+      "label": "Erlauben bis",
+      "hint": "Werte bis zu dieser Grenze werden direkt zugelassen."
+    },
+    "rateLimitMaxScore": {
+      "label": "Ratenbegrenzung bis",
+      "hint": "Werte bis zu dieser Grenze unterliegen der Begrenzung."
+    },
+    "challengeMaxScore": {
+      "label": "Challenge bis",
+      "hint": "Oberhalb dieses Werts wird die Anfrage blockiert."
+    },
+    "passTokenTtlMinutes": {
+      "label": "Freigabedauer",
+      "hint": "Wie lange ein geprüfter Besucher freigeschaltet bleibt."
+    },
+    "rateLimitRequests": {
+      "label": "Weiches Limit — Anfragen",
+      "hint": "Erlaubte Anfragen pro IP im Zeitfenster."
+    },
+    "rateLimitWindowSec": {
+      "label": "Weiches Limit — Zeitfenster",
+      "hint": "Fensterdauer für das weiche Limit."
+    },
+    "maxRequestsPerIp": {
+      "label": "Hartes Limit — Anfragen",
+      "hint": "Absolutes Maximum pro IP im Zeitfenster."
+    },
+    "maxRequestsWindowSec": {
+      "label": "Hartes Limit — Zeitfenster",
+      "hint": "Fensterdauer für das harte Limit."
+    },
+    "maxServerRps": {
+      "label": "Serverkapazität überschreiben",
+      "hint": "Leer lassen, um die automatisch ermittelte Kapazität zu verwenden."
+    },
+    "capacityWarnPercent": {
+      "label": "Kapazitätswarnung bei",
+      "hint": "Benachrichtigen, wenn die Auslastung diesen Prozentsatz erreicht."
+    },
+    "autoBanAfterFails": {
+      "label": "Automatische Sperre nach Fehlern",
+      "hint": "Fehlgeschlagene erweiterte Prüfungen bis zur Sperre."
+    },
+    "temporaryBanMinutes": {
+      "label": "Temporäre Sperrdauer",
+      "hint": "Dauer einer automatischen temporären Sperre."
+    },
+    "permanentBanScore": {
+      "label": "Permanenter Sperrwert",
+      "hint": "Reputationswert (1–10), der eine permanente Sperre auslöst."
+    }
   },
   "defaultSuffix": "Standard: {{val}}",
   "auto": "automatisch",

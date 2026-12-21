@@ -10,16 +10,9 @@
 //   - Verify operational state and return public Hub connection info
 // ======================================================
 
-import { constants as fsConstants } from 'fs';
-import {
-  chmod,
-  mkdir,
-  open,
-  readFile,
-  rename,
-  unlink,
-} from 'fs/promises';
-import path from 'path';
+import { constants as fsConstants } from "fs";
+import { chmod, mkdir, open, readFile, rename, unlink } from "fs/promises";
+import path from "path";
 
 import {
   classifyWgCommandFailure,
@@ -31,7 +24,7 @@ import {
   validateWireGuardKey,
   WireGuardPeerError,
   type CommandRunner,
-} from './peers';
+} from "./peers";
 
 // ------------------------------------------------------
 // Types
@@ -63,10 +56,10 @@ export interface WireGuardHubInfo {
 }
 
 export type HubErrorCode =
-  | 'HUB_CONFIG_INVALID'
-  | 'HUB_KEY_ERROR'
-  | 'HUB_DEPENDENCY_MISSING'
-  | 'HUB_INIT_FAILED';
+  | "HUB_CONFIG_INVALID"
+  | "HUB_KEY_ERROR"
+  | "HUB_DEPENDENCY_MISSING"
+  | "HUB_INIT_FAILED";
 
 export class WireGuardHubError extends Error {
   public readonly code: HubErrorCode;
@@ -74,7 +67,7 @@ export class WireGuardHubError extends Error {
 
   constructor(code: HubErrorCode, message: string, cause?: unknown) {
     super(message);
-    this.name = 'WireGuardHubError';
+    this.name = "WireGuardHubError";
     this.code = code;
     if (cause !== undefined) {
       this.cause = cause;
@@ -86,9 +79,9 @@ export class WireGuardHubError extends Error {
 // Constants
 // ------------------------------------------------------
 
-const DEFAULT_INTERFACE = 'wg0';
+const DEFAULT_INTERFACE = "wg0";
 const DEFAULT_LISTEN_PORT = 51820;
-const DEFAULT_PRIVATE_KEY_PATH = '/etc/wireguard/wg0.key';
+const DEFAULT_PRIVATE_KEY_PATH = "/etc/wireguard/wg0.key";
 const DEFAULT_TIMEOUT_MS = 10_000;
 
 // ------------------------------------------------------
@@ -98,11 +91,11 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 function envBool(name: string, fallback: boolean): boolean {
   const raw = process.env[name]?.trim().toLowerCase();
   if (!raw) return fallback;
-  return ['true', '1', 'yes', 'on'].includes(raw);
+  return ["true", "1", "yes", "on"].includes(raw);
 }
 
 function resolveHubSettings(input: WireGuardHubConfig) {
-  const enabled = input.enabled ?? envBool('WG_ENABLED', false);
+  const enabled = input.enabled ?? envBool("WG_ENABLED", false);
   const interfaceName = validateInterfaceName(
     input.interfaceName ?? process.env.WG_INTERFACE ?? DEFAULT_INTERFACE,
   );
@@ -117,20 +110,14 @@ function resolveHubSettings(input: WireGuardHubConfig) {
       ? Number(process.env.WG_LISTEN_PORT)
       : DEFAULT_LISTEN_PORT);
 
-  if (
-    !Number.isInteger(listenPort) ||
-    listenPort < 1 ||
-    listenPort > 65535
-  ) {
+  if (!Number.isInteger(listenPort) || listenPort < 1 || listenPort > 65535) {
     throw new WireGuardHubError(
-      'HUB_CONFIG_INVALID',
+      "HUB_CONFIG_INVALID",
       `Invalid WireGuard UDP listen port: ${listenPort}`,
     );
   }
 
-  const subnetCidr = (
-    input.subnetCidr ?? process.env.WG_TUNNEL_SUBNET
-  )?.trim();
+  const subnetCidr = (input.subnetCidr ?? process.env.WG_TUNNEL_SUBNET)?.trim();
   const hubTunnelIp = (
     input.hubTunnelIp ?? process.env.WG_HUB_TUNNEL_IP
   )?.trim();
@@ -145,8 +132,8 @@ function resolveHubSettings(input: WireGuardHubConfig) {
 
   if (!subnetCidr || !hubTunnelIp || !hubEndpoint || !privateKeyPath) {
     throw new WireGuardHubError(
-      'HUB_CONFIG_INVALID',
-      'Missing required WireGuard Hub configuration (WG_TUNNEL_SUBNET, WG_HUB_TUNNEL_IP, WG_HUB_ENDPOINT)',
+      "HUB_CONFIG_INVALID",
+      "Missing required WireGuard Hub configuration (WG_TUNNEL_SUBNET, WG_HUB_TUNNEL_IP, WG_HUB_ENDPOINT)",
     );
   }
 
@@ -176,7 +163,7 @@ async function writePrivateKeyAtomically(
 ): Promise<void> {
   const dir = path.dirname(keyPath);
   await mkdir(dir, { recursive: true, mode: 0o700 });
-  if (process.platform !== 'win32') {
+  if (process.platform !== "win32") {
     await chmod(dir, 0o700).catch(() => undefined);
   }
 
@@ -189,13 +176,13 @@ async function writePrivateKeyAtomically(
       fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL,
       0o600,
     );
-    await handle.writeFile(`${privateKey}\n`, 'utf8');
+    await handle.writeFile(`${privateKey}\n`, "utf8");
     await handle.sync();
     await handle.close();
     handle = null;
 
     await rename(tmpPath, keyPath);
-    if (process.platform !== 'win32') {
+    if (process.platform !== "win32") {
       await chmod(keyPath, 0o600);
     }
   } catch (err) {
@@ -204,8 +191,8 @@ async function writePrivateKeyAtomically(
     }
     await unlink(tmpPath).catch(() => undefined);
     throw new WireGuardHubError(
-      'HUB_KEY_ERROR',
-      'Failed to persist WireGuard Hub private key',
+      "HUB_KEY_ERROR",
+      "Failed to persist WireGuard Hub private key",
       err,
     );
   }
@@ -218,18 +205,18 @@ async function loadOrCreateHubPrivateKey(
   timeoutMs: number,
 ): Promise<string> {
   try {
-    const raw = await readFile(keyPath, 'utf8');
+    const raw = await readFile(keyPath, "utf8");
     const trimmed = raw.trim();
     try {
-      validateWireGuardKey(trimmed, 'private key');
+      validateWireGuardKey(trimmed, "private key");
     } catch {
       throw new WireGuardHubError(
-        'HUB_KEY_ERROR',
+        "HUB_KEY_ERROR",
         `Stored WireGuard private key at ${keyPath} is malformed`,
       );
     }
 
-    if (process.platform !== 'win32') {
+    if (process.platform !== "win32") {
       await chmod(keyPath, 0o600).catch(() => undefined);
     }
 
@@ -238,26 +225,26 @@ async function loadOrCreateHubPrivateKey(
     if (err instanceof WireGuardHubError) throw err;
 
     const errno = (err as NodeJS.ErrnoException)?.code;
-    if (errno !== 'ENOENT') {
+    if (errno !== "ENOENT") {
       throw new WireGuardHubError(
-        'HUB_KEY_ERROR',
-        `Unable to read WireGuard private key at ${keyPath} (${errno ?? 'unknown error'})`,
+        "HUB_KEY_ERROR",
+        `Unable to read WireGuard private key at ${keyPath} (${errno ?? "unknown error"})`,
       );
     }
   }
 
-  const genRes = await runner(wgBin, ['genkey'], { timeoutMs });
+  const genRes = await runner(wgBin, ["genkey"], { timeoutMs });
   if (!genRes.ok) {
-    throw classifyWgCommandFailure(genRes, 'wg genkey');
+    throw classifyWgCommandFailure(genRes, "wg genkey");
   }
 
   const generated = genRes.stdout.trim();
   try {
-    validateWireGuardKey(generated, 'private key');
+    validateWireGuardKey(generated, "private key");
   } catch {
     throw new WireGuardHubError(
-      'HUB_KEY_ERROR',
-      'Generated WireGuard private key failed format validation',
+      "HUB_KEY_ERROR",
+      "Generated WireGuard private key failed format validation",
     );
   }
 
@@ -271,17 +258,17 @@ async function derivePublicKey(
   runner: CommandRunner,
   timeoutMs: number,
 ): Promise<string> {
-  const pubRes = await runner(wgBin, ['pubkey'], {
+  const pubRes = await runner(wgBin, ["pubkey"], {
     timeoutMs,
     input: `${privateKey}\n`,
   });
 
   if (!pubRes.ok) {
-    throw classifyWgCommandFailure(pubRes, 'wg pubkey');
+    throw classifyWgCommandFailure(pubRes, "wg pubkey");
   }
 
   const publicKey = pubRes.stdout.trim();
-  return validateWireGuardKey(publicKey, 'hub public key');
+  return validateWireGuardKey(publicKey, "hub public key");
 }
 
 // ------------------------------------------------------
@@ -308,23 +295,23 @@ export async function initializeWireGuardHub(
 
   const runner = options.commandRunner ?? runWgCommand;
   const wgBin = options.commandRunner
-    ? (options.wgPath ?? 'wg')
-    : (options.wgPath ?? (await findWgExecutable(['wg'])));
+    ? (options.wgPath ?? "wg")
+    : (options.wgPath ?? (await findWgExecutable(["wg"])));
   const ipBin = options.commandRunner
-    ? (options.ipPath ?? 'ip')
-    : (options.ipPath ?? (await findWgExecutable(['ip'])));
+    ? (options.ipPath ?? "ip")
+    : (options.ipPath ?? (await findWgExecutable(["ip"])));
 
   if (!wgBin) {
     throw new WireGuardHubError(
-      'HUB_DEPENDENCY_MISSING',
-      'WireGuard executable (wg) is not installed',
+      "HUB_DEPENDENCY_MISSING",
+      "WireGuard executable (wg) is not installed",
     );
   }
 
   if (!ipBin) {
     throw new WireGuardHubError(
-      'HUB_DEPENDENCY_MISSING',
-      'iproute2 executable (ip) is not installed',
+      "HUB_DEPENDENCY_MISSING",
+      "iproute2 executable (ip) is not installed",
     );
   }
 
@@ -345,18 +332,18 @@ export async function initializeWireGuardHub(
   // Check if interface already exists
   const linkCheck = await runner(
     ipBin,
-    ['link', 'show', 'dev', settings.interfaceName],
+    ["link", "show", "dev", settings.interfaceName],
     { timeoutMs: settings.timeoutMs },
   );
 
   if (!linkCheck.ok) {
     const createRes = await runner(
       ipBin,
-      ['link', 'add', 'dev', settings.interfaceName, 'type', 'wireguard'],
+      ["link", "add", "dev", settings.interfaceName, "type", "wireguard"],
       { timeoutMs: settings.timeoutMs },
     );
     if (!createRes.ok) {
-      throw classifyWgCommandFailure(createRes, 'create interface');
+      throw classifyWgCommandFailure(createRes, "create interface");
     }
   }
 
@@ -364,60 +351,60 @@ export async function initializeWireGuardHub(
   const addrRes = await runner(
     ipBin,
     [
-      'address',
-      'replace',
+      "address",
+      "replace",
       `${settings.hubTunnelIp}/${settings.prefix}`,
-      'dev',
+      "dev",
       settings.interfaceName,
     ],
     { timeoutMs: settings.timeoutMs },
   );
   if (!addrRes.ok) {
-    throw classifyWgCommandFailure(addrRes, 'configure hub address');
+    throw classifyWgCommandFailure(addrRes, "configure hub address");
   }
 
   // Configure listen-port and private-key via stdin (never CLI args or temp files)
   const setRes = await runner(
     wgBin,
     [
-      'set',
+      "set",
       settings.interfaceName,
-      'listen-port',
+      "listen-port",
       String(settings.listenPort),
-      'private-key',
-      '/dev/stdin',
+      "private-key",
+      "/dev/stdin",
     ],
     { timeoutMs: settings.timeoutMs, input: `${privateKey}\n` },
   );
   if (!setRes.ok) {
-    throw classifyWgCommandFailure(setRes, 'configure hub key and port');
+    throw classifyWgCommandFailure(setRes, "configure hub key and port");
   }
 
   // Bring interface up
   const upRes = await runner(
     ipBin,
-    ['link', 'set', 'up', 'dev', settings.interfaceName],
+    ["link", "set", "up", "dev", settings.interfaceName],
     { timeoutMs: settings.timeoutMs },
   );
   if (!upRes.ok) {
-    throw classifyWgCommandFailure(upRes, 'bring interface up');
+    throw classifyWgCommandFailure(upRes, "bring interface up");
   }
 
   // Verify interface is operational and matches expected public key
   const verifyPub = await runner(
     wgBin,
-    ['show', settings.interfaceName, 'public-key'],
+    ["show", settings.interfaceName, "public-key"],
     { timeoutMs: settings.timeoutMs },
   );
   if (!verifyPub.ok) {
-    throw classifyWgCommandFailure(verifyPub, 'verify hub public key');
+    throw classifyWgCommandFailure(verifyPub, "verify hub public key");
   }
 
   const activePub = verifyPub.stdout.trim();
   if (activePub !== hubPublicKey) {
     throw new WireGuardPeerError(
-      'COMMAND_FAILED',
-      'Active WireGuard interface public key does not match Hub key',
+      "COMMAND_FAILED",
+      "Active WireGuard interface public key does not match Hub key",
     );
   }
 

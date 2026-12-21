@@ -28,8 +28,8 @@ import {
   BEHAVIOR_MAX_EVENTS_PER_BATCH,
   BEHAVIOR_MAX_FUTURE_SKEW_MS,
   BEHAVIOR_MAX_SCROLL_DEPTH,
-} from './contract.js';
-import { BEHAVIOR_TIMELINE_MAX_ENTRIES } from './timeline.js';
+} from "./contract.js";
+import { BEHAVIOR_TIMELINE_MAX_ENTRIES } from "./timeline.js";
 
 // ======================================================
 // 1. Calibration Metadata
@@ -46,10 +46,10 @@ export const BEHAVIOR_THRESHOLDS_ARE_PROVISIONAL = true as const;
 // ======================================================
 
 export const BEHAVIOR_GROUP_IDS = [
-  'navigationTiming',
-  'interaction',
-  'scrollProgression',
-  'sessionConsistency',
+  "navigationTiming",
+  "interaction",
+  "scrollProgression",
+  "sessionConsistency",
 ] as const;
 
 export type BehaviorGroupId = (typeof BEHAVIOR_GROUP_IDS)[number];
@@ -58,14 +58,13 @@ export type BehaviorGroupId = (typeof BEHAVIOR_GROUP_IDS)[number];
  * Point weight per detection group. Sums to exactly 100.
  * Provisional - requires calibration in Step 61.
  */
-export const BEHAVIOR_GROUP_WEIGHTS: Readonly<
-  Record<BehaviorGroupId, number>
-> = Object.freeze({
-  navigationTiming: 35,
-  interaction: 30,
-  scrollProgression: 25,
-  sessionConsistency: 10,
-});
+export const BEHAVIOR_GROUP_WEIGHTS: Readonly<Record<BehaviorGroupId, number>> =
+  Object.freeze({
+    navigationTiming: 35,
+    interaction: 30,
+    scrollProgression: 25,
+    sessionConsistency: 10,
+  });
 
 /** Required sum of all group weights. */
 export const BEHAVIOR_TOTAL_GROUP_WEIGHT = 100 as const;
@@ -91,19 +90,19 @@ export const BEHAVIOR_MAX_TOTAL_POINTS = BEHAVIOR_TOTAL_GROUP_WEIGHT;
 // ======================================================
 
 export const BEHAVIOR_METRIC_IDS = [
-  'dwellMs',
-  'pageViewIntervalMs',
-  'clickIntervalMs',
-  'scrollDepthPercent',
-  'clicksPerPage',
-  'rageClickCountPerPage',
-  'longPauseCountPerSession',
-  'eventsPerBatch',
+  "dwellMs",
+  "pageViewIntervalMs",
+  "clickIntervalMs",
+  "scrollDepthPercent",
+  "clicksPerPage",
+  "rageClickCountPerPage",
+  "longPauseCountPerSession",
+  "eventsPerBatch",
 ] as const;
 
 export type BehaviorMetricId = (typeof BEHAVIOR_METRIC_IDS)[number];
 
-export type BehaviorMetricUnit = 'ms' | 'percent' | 'count';
+export type BehaviorMetricUnit = "ms" | "percent" | "count";
 
 export interface BehaviorRange {
   readonly min: number;
@@ -132,65 +131,65 @@ export const BEHAVIOR_METRIC_THRESHOLDS: Readonly<
   Record<BehaviorMetricId, BehaviorMetricThreshold>
 > = Object.freeze({
   dwellMs: Object.freeze({
-    metric: 'dwellMs',
-    group: 'navigationTiming',
-    unit: 'ms',
+    metric: "dwellMs",
+    group: "navigationTiming",
+    unit: "ms",
     human: Object.freeze({ min: 2_000, max: BEHAVIOR_MAX_DWELL_MS }),
     automated: Object.freeze({ min: 0, max: 1_000 }),
     provisional: true,
   }),
   pageViewIntervalMs: Object.freeze({
-    metric: 'pageViewIntervalMs',
-    group: 'navigationTiming',
-    unit: 'ms',
+    metric: "pageViewIntervalMs",
+    group: "navigationTiming",
+    unit: "ms",
     human: Object.freeze({ min: 1_500, max: 600_000 }),
     automated: Object.freeze({ min: 0, max: 200 }),
     provisional: true,
   }),
   clickIntervalMs: Object.freeze({
-    metric: 'clickIntervalMs',
-    group: 'interaction',
-    unit: 'ms',
+    metric: "clickIntervalMs",
+    group: "interaction",
+    unit: "ms",
     human: Object.freeze({ min: 300, max: 60_000 }),
     automated: Object.freeze({ min: 0, max: 100 }),
     provisional: true,
   }),
   scrollDepthPercent: Object.freeze({
-    metric: 'scrollDepthPercent',
-    group: 'scrollProgression',
-    unit: 'percent',
+    metric: "scrollDepthPercent",
+    group: "scrollProgression",
+    unit: "percent",
     human: Object.freeze({ min: 5, max: BEHAVIOR_MAX_SCROLL_DEPTH }),
     automated: Object.freeze({ min: 0, max: 2 }),
     provisional: true,
   }),
   clicksPerPage: Object.freeze({
-    metric: 'clicksPerPage',
-    group: 'interaction',
-    unit: 'count',
+    metric: "clicksPerPage",
+    group: "interaction",
+    unit: "count",
     human: Object.freeze({ min: 0, max: 40 }),
     automated: Object.freeze({ min: 0, max: 0 }),
     provisional: true,
   }),
   rageClickCountPerPage: Object.freeze({
-    metric: 'rageClickCountPerPage',
-    group: 'interaction',
-    unit: 'count',
+    metric: "rageClickCountPerPage",
+    group: "interaction",
+    unit: "count",
     human: Object.freeze({ min: 0, max: 2 }),
     automated: Object.freeze({ min: 5, max: Number.MAX_SAFE_INTEGER }),
     provisional: true,
   }),
   longPauseCountPerSession: Object.freeze({
-    metric: 'longPauseCountPerSession',
-    group: 'sessionConsistency',
-    unit: 'count',
+    metric: "longPauseCountPerSession",
+    group: "sessionConsistency",
+    unit: "count",
     human: Object.freeze({ min: 1, max: Number.MAX_SAFE_INTEGER }),
     automated: Object.freeze({ min: 0, max: 0 }),
     provisional: true,
   }),
   eventsPerBatch: Object.freeze({
-    metric: 'eventsPerBatch',
-    group: 'sessionConsistency',
-    unit: 'count',
+    metric: "eventsPerBatch",
+    group: "sessionConsistency",
+    unit: "count",
     human: Object.freeze({ min: 1, max: 40 }),
     automated: Object.freeze({
       min: BEHAVIOR_MAX_EVENTS_PER_BATCH,

@@ -4,38 +4,30 @@
 // كل الـ Endpoints الخاصة بإشعارات الداشبورد
 // ==================================================================
 
-import type {
-  FastifyInstance,
-  FastifyRequest,
-  FastifyReply,
-} from 'fastify'
+import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 
 import {
   listNotificationsQuerySchema,
   markAllReadBodySchema,
   notificationIdParamsSchema,
   unreadCountQuerySchema,
-} from './notifications.schema.js'
+} from "./notifications.schema.js";
 
 import {
   NotificationServiceError,
   NotificationsService,
-} from './notifications.service.js'
+} from "./notifications.service.js";
 
 // ------------------------------------------------------------------
 // Helpers
 // ------------------------------------------------------------------
 
 function getOrganizationId(request: FastifyRequest): string {
-  const orgId = request.user?.organizationId
+  const orgId = request.user?.organizationId;
   if (!orgId) {
-    throw new NotificationServiceError(
-      'Unauthorized',
-      401,
-      'UNAUTHORIZED',
-    )
+    throw new NotificationServiceError("Unauthorized", 401, "UNAUTHORIZED");
   }
-  return orgId
+  return orgId;
 }
 
 function sendServiceError(
@@ -49,14 +41,14 @@ function sendServiceError(
       message: error.message,
       code: error.code,
       ...(error.details !== undefined ? { details: error.details } : {}),
-    })
+    });
   }
 
-  request.log.error(error)
+  request.log.error(error);
   return reply.status(500).send({
     success: false,
-    message: 'Internal server error',
-  })
+    message: "Internal server error",
+  });
 }
 
 // ------------------------------------------------------------------
@@ -64,7 +56,7 @@ function sendServiceError(
 // ------------------------------------------------------------------
 
 export async function notificationsRoutes(fastify: FastifyInstance) {
-  const service = new NotificationsService(fastify)
+  const service = new NotificationsService(fastify);
 
   // ================================================================
   // GET /notifications
@@ -72,39 +64,39 @@ export async function notificationsRoutes(fastify: FastifyInstance) {
   // ================================================================
 
   fastify.get(
-    '/',
+    "/",
     {
       preHandler: [fastify.authenticate],
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
-        const organizationId = getOrganizationId(request)
+        const organizationId = getOrganizationId(request);
 
         const parsed = listNotificationsQuerySchema.safeParse(
           request.query ?? {},
-        )
+        );
 
         if (!parsed.success) {
           return reply.status(400).send({
             success: false,
-            message: 'Invalid query parameters',
+            message: "Invalid query parameters",
             errors: parsed.error.flatten(),
-          })
+          });
         }
 
-        const result = await service.list(organizationId, parsed.data)
+        const result = await service.list(organizationId, parsed.data);
 
         return reply.status(200).send({
           success: true,
           data: result.data,
           pagination: result.pagination,
           summary: result.summary,
-        })
+        });
       } catch (error: unknown) {
-        return sendServiceError(error, request, reply)
+        return sendServiceError(error, request, reply);
       }
     },
-  )
+  );
 
   // ================================================================
   // GET /notifications/unread-count
@@ -112,80 +104,76 @@ export async function notificationsRoutes(fastify: FastifyInstance) {
   // ================================================================
 
   fastify.get(
-    '/unread-count',
+    "/unread-count",
     {
       preHandler: [fastify.authenticate],
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
-        const organizationId = getOrganizationId(request)
+        const organizationId = getOrganizationId(request);
 
-        const parsed = unreadCountQuerySchema.safeParse(
-          request.query ?? {},
-        )
+        const parsed = unreadCountQuerySchema.safeParse(request.query ?? {});
 
         if (!parsed.success) {
           return reply.status(400).send({
             success: false,
-            message: 'Invalid query parameters',
+            message: "Invalid query parameters",
             errors: parsed.error.flatten(),
-          })
+          });
         }
 
         const result = await service.getUnreadCount(
           organizationId,
           parsed.data,
-        )
+        );
 
         return reply.status(200).send({
           success: true,
           data: result,
-        })
+        });
       } catch (error: unknown) {
-        return sendServiceError(error, request, reply)
+        return sendServiceError(error, request, reply);
       }
     },
-  )
+  );
 
   // ================================================================
   // GET /notifications/:id
   // ================================================================
 
   fastify.get(
-    '/:id',
+    "/:id",
     {
       preHandler: [fastify.authenticate],
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
-        const organizationId = getOrganizationId(request)
+        const organizationId = getOrganizationId(request);
 
-        const params = notificationIdParamsSchema.safeParse(
-          request.params,
-        )
+        const params = notificationIdParamsSchema.safeParse(request.params);
 
         if (!params.success) {
           return reply.status(400).send({
             success: false,
-            message: 'Invalid notification id',
+            message: "Invalid notification id",
             errors: params.error.flatten(),
-          })
+          });
         }
 
         const notification = await service.getById(
           organizationId,
           params.data.id,
-        )
+        );
 
         return reply.status(200).send({
           success: true,
           data: notification,
-        })
+        });
       } catch (error: unknown) {
-        return sendServiceError(error, request, reply)
+        return sendServiceError(error, request, reply);
       }
     },
-  )
+  );
 
   // ================================================================
   // POST /notifications/:id/read
@@ -193,40 +181,35 @@ export async function notificationsRoutes(fastify: FastifyInstance) {
   // ================================================================
 
   fastify.post(
-    '/:id/read',
+    "/:id/read",
     {
       preHandler: [fastify.authenticate],
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
-        const organizationId = getOrganizationId(request)
+        const organizationId = getOrganizationId(request);
 
-        const params = notificationIdParamsSchema.safeParse(
-          request.params,
-        )
+        const params = notificationIdParamsSchema.safeParse(request.params);
 
         if (!params.success) {
           return reply.status(400).send({
             success: false,
-            message: 'Invalid notification id',
+            message: "Invalid notification id",
             errors: params.error.flatten(),
-          })
+          });
         }
 
-        const result = await service.markRead(
-          organizationId,
-          params.data.id,
-        )
+        const result = await service.markRead(organizationId, params.data.id);
 
         return reply.status(200).send({
           success: true,
           data: result,
-        })
+        });
       } catch (error: unknown) {
-        return sendServiceError(error, request, reply)
+        return sendServiceError(error, request, reply);
       }
     },
-  )
+  );
 
   // ================================================================
   // POST /notifications/read-all
@@ -234,40 +217,35 @@ export async function notificationsRoutes(fastify: FastifyInstance) {
   // ================================================================
 
   fastify.post(
-    '/read-all',
+    "/read-all",
     {
       preHandler: [fastify.authenticate],
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
-        const organizationId = getOrganizationId(request)
+        const organizationId = getOrganizationId(request);
 
-        const parsed = markAllReadBodySchema.safeParse(
-          request.body ?? {},
-        )
+        const parsed = markAllReadBodySchema.safeParse(request.body ?? {});
 
         if (!parsed.success) {
           return reply.status(400).send({
             success: false,
-            message: 'Invalid body',
+            message: "Invalid body",
             errors: parsed.error.flatten(),
-          })
+          });
         }
 
-        const result = await service.markAllRead(
-          organizationId,
-          parsed.data,
-        )
+        const result = await service.markAllRead(organizationId, parsed.data);
 
         return reply.status(200).send({
           success: true,
           data: result,
-        })
+        });
       } catch (error: unknown) {
-        return sendServiceError(error, request, reply)
+        return sendServiceError(error, request, reply);
       }
     },
-  )
+  );
 
   // ================================================================
   // DELETE /notifications/:id
@@ -275,7 +253,7 @@ export async function notificationsRoutes(fastify: FastifyInstance) {
   // ================================================================
 
   fastify.delete(
-    '/:id',
+    "/:id",
     {
       preHandler: [
         fastify.authenticate,
@@ -285,34 +263,29 @@ export async function notificationsRoutes(fastify: FastifyInstance) {
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
-        const organizationId = getOrganizationId(request)
+        const organizationId = getOrganizationId(request);
 
-        const params = notificationIdParamsSchema.safeParse(
-          request.params,
-        )
+        const params = notificationIdParamsSchema.safeParse(request.params);
 
         if (!params.success) {
           return reply.status(400).send({
             success: false,
-            message: 'Invalid notification id',
+            message: "Invalid notification id",
             errors: params.error.flatten(),
-          })
+          });
         }
 
-        const result = await service.delete(
-          organizationId,
-          params.data.id,
-        )
+        const result = await service.delete(organizationId, params.data.id);
 
         return reply.status(200).send({
           success: true,
           data: result,
-        })
+        });
       } catch (error: unknown) {
-        return sendServiceError(error, request, reply)
+        return sendServiceError(error, request, reply);
       }
     },
-  )
+  );
 }
 
-export default notificationsRoutes
+export default notificationsRoutes;

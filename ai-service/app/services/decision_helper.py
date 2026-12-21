@@ -45,6 +45,10 @@ class DecisionInput:
     surge: ScoreResult
     drift: SessionDriftResult
     path: Optional[PathSensitivityResult] = None
+    # Behavior score (0..1) — supplied ONLY when rollout mode is ACTIVE and a
+    # ready score was produced. SHADOW/DISABLED leave this None so behavior can
+    # never influence the recommendation.
+    behavior_score: Optional[float] = None
     # optional overrides from config thresholds already applied upstream
     processing_ms: float = 0.0
 
@@ -163,6 +167,10 @@ def decide(inp: DecisionInput, *, settings: Optional[Settings] = None) -> Decisi
     surge_detected = bool(inp.surge.details.get("detected")) if inp.surge.details else (s >= 0.55)
 
     reasons: List[ReasonItem] = []
+    behavior_active = inp.behavior_score is not None
+    behavior_b = _clip01(float(inp.behavior_score)) if behavior_active else 0.0
+    b_high = float(getattr(settings, "behavior_high_threshold", 0.75))
+    b_med = float(getattr(settings, "behavior_medium_threshold", 0.50))
     flags = {
         "clearance_valid": clr_valid,
         "clearance_present": clr_present,
@@ -173,6 +181,9 @@ def decide(inp: DecisionInput, *, settings: Optional[Settings] = None) -> Decisi
         "anomaly_medium": a_med <= a < a_high,
         "drift_high": d >= d_high,
         "drift_medium": d_med <= d < d_high,
+        "behavior_active": behavior_active,
+        "behavior_high": behavior_active and behavior_b >= b_high,
+        "behavior_medium": behavior_active and b_med <= behavior_b < b_high,
     }
 
     # --- composite pressure score (for confidence + mild tiers) ---
@@ -183,6 +194,9 @@ def decide(inp: DecisionInput, *, settings: Optional[Settings] = None) -> Decisi
         + 0.12 * risk
         + 0.10 * sens_w * max(a, d, s)
     )
+    if behavior_active:
+        # ACTIVE behavior adds bounded pressure; it never replaces other signals.
+        pressure = _clip01(pressure + 0.15 * behavior_b * (1.0 - pressure))
 
     # ---------- decision ladder ----------
     rec = Recommendation.ALLOW
@@ -327,6 +341,48 @@ def decide(inp: DecisionInput, *, settings: Optional[Settings] = None) -> Decisi
         else:
             future = FutureGuidance(action=None)
 
+    # ---------- ACTIVE behavior participation (bounded, never blocks) ----------
+    # Behavior is an independent signal. When ACTIVE and a ready score exists
+    # it may escalate a clean/monitor decision, but it can never downgrade an
+    # existing escalation and never produces BLOCK / REVOKE_CLEARANCE alone.
+    if behavior_active and flags["behavior_high"]:
+        reasons.append(ReasonItem(
+            code="high_behavior_anomaly",
+            message="Behavior pattern strongly deviates from the learned baseline",
+            weight=behavior_b,
+        ))
+        if rec in (Recommendation.ALLOW, Recommendation.MONITOR):
+            if flags["path_high"]:
+                rec = Recommendation.JAVASCRIPT_CHALLENGE
+                future = FutureGuidance(
+                    action=FutureAction.MONITOR,
+                    reason="Behavior anomaly on sensitive path",
+                    ttl_sec=300,
+                    confidence=_clip01(0.5 + 0.4 * behavior_b),
+                )
+            else:
+                rec = Recommendation.MONITOR
+                future = FutureGuidance(
+                    action=FutureAction.MONITOR,
+                    reason="Elevated behavior anomaly",
+                    ttl_sec=240,
+                    confidence=_clip01(0.45 + 0.35 * behavior_b),
+                )
+    elif behavior_active and flags["behavior_medium"]:
+        reasons.append(ReasonItem(
+            code="medium_behavior_anomaly",
+            message="Behavior pattern moderately deviates from the learned baseline",
+            weight=behavior_b,
+        ))
+        if rec == Recommendation.ALLOW and flags["path_high"]:
+            rec = Recommendation.MONITOR
+            future = FutureGuidance(
+                action=FutureAction.MONITOR,
+                reason="Behavior anomaly on sensitive path",
+                ttl_sec=240,
+                confidence=_clip01(0.4 + 0.35 * behavior_b),
+            )
+
     # ensure at least one reason
     if not reasons:
         reasons.append(ReasonItem(code="default", message="Default policy path", weight=0.1))
@@ -399,6 +455,7 @@ def decide(inp: DecisionInput, *, settings: Optional[Settings] = None) -> Decisi
             "risk": risk,
             "path_weight": sens_w,
             "pressure": pressure,
+            "behavior": behavior_b if behavior_active else 0.0,
         },
         flags=flags,
     )
@@ -428,6 +485,7 @@ def decide_from_parts(
     path: Optional[PathSensitivityResult] = None,
     settings: Optional[Settings] = None,
     processing_ms: float = 0.0,
+    behavior_score: Optional[float] = None,
 ) -> DecisionOutput:
     return decide(
         DecisionInput(
@@ -436,6 +494,7 @@ def decide_from_parts(
             surge=surge,
             drift=drift,
             path=path,
+            behavior_score=behavior_score,
             processing_ms=processing_ms,
         ),
         settings=settings,

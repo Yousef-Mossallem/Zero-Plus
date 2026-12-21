@@ -117,9 +117,7 @@ export interface JsChallengeContext {
   ja3: string | null;
   requestId: string;
   policy?:
-    | Partial<JsChallengePolicySlice>
-    | Partial<OrgPolicyFromBackend>
-    | null;
+    Partial<JsChallengePolicySlice> | Partial<OrgPolicyFromBackend> | null;
   /** محاكاة موثوقة (من app.ts فقط). مفيش قراءة هيدرز هنا. */
   simulation?: JsChallengeSimulationContext | null;
 }

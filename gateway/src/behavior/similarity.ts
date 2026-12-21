@@ -30,32 +30,32 @@
 //   derived keys. No migration or recovery is implemented, by design.
 // ==================================================================
 
-import { createHash, createHmac } from 'node:crypto';
+import { createHash, createHmac } from "node:crypto";
 
 import {
   BEHAVIOR_MAX_DWELL_MS,
   BEHAVIOR_MAX_EVENTS_PER_BATCH,
   BEHAVIOR_MAX_SCROLL_DEPTH,
-} from './contract.js';
+} from "./contract.js";
 import {
   BEHAVIOR_METRIC_IDS,
   BEHAVIOR_TIME_TOLERANCES,
   type BehaviorMetricId,
-} from './thresholds.js';
+} from "./thresholds.js";
 import {
   BEHAVIOR_FEATURE_SCHEMA_VERSION,
   type BehaviorFeatureId,
   type BehaviorFeatures,
   type BehaviorSimilarityAssessment,
-} from './signals.js';
-import { config } from '../config.js';
+} from "./signals.js";
+import { config } from "../config.js";
 import {
   BEHAVIOR_VISITOR_TTL_SECONDS,
   getBehaviorVisitorProfile,
   getRedis,
   upsertBehaviorVisitorProfile,
-} from '../services/redis.client.js';
-import type { DecisionAction } from '../types/index.js';
+} from "../services/redis.client.js";
+import type { DecisionAction } from "../types/index.js";
 
 // ======================================================
 // 1. Constants
@@ -95,7 +95,7 @@ export const BEHAVIOR_SIMILARITY_CHURN_MAX_SOURCES_PER_SERVER = 1000;
 export const BEHAVIOR_SIMILARITY_CHURN_SUSPICIOUS_COUNT = 5;
 
 /** Churn is a weak signal by contract and can never be decisive. */
-export const BEHAVIOR_SIMILARITY_CHURN_EVIDENCE_STRENGTH = 'weak' as const;
+export const BEHAVIOR_SIMILARITY_CHURN_EVIDENCE_STRENGTH = "weak" as const;
 
 /** Comparable dimensions required before any distance is meaningful. */
 export const BEHAVIOR_SIMILARITY_MIN_COMPARABLE_DIMENSIONS = 3;
@@ -136,16 +136,16 @@ export const BEHAVIOR_SIMILARITY_MAX_USER_AGENT_LENGTH = 512;
 const DIGEST_LENGTH = 32;
 
 /** Redis hash field carrying the serialized profile. */
-const PROFILE_FIELD = 'similarityProfile';
+const PROFILE_FIELD = "similarityProfile";
 
 const OUTPUT_PRECISION = 6;
 
 /** Every decision the shared contract can produce. */
 const KNOWN_DECISION_ACTIONS = [
-  'ALLOW',
-  'RATE_LIMIT',
-  'CHALLENGE',
-  'BLOCK',
+  "ALLOW",
+  "RATE_LIMIT",
+  "CHALLENGE",
+  "BLOCK",
 ] as const satisfies readonly DecisionAction[];
 
 /**
@@ -153,7 +153,7 @@ const KNOWN_DECISION_ACTIONS = [
  * BLOCK and CHALLENGE are deliberately excluded.
  */
 export const BEHAVIOR_SIMILARITY_COMMIT_ELIGIBLE_DECISIONS: ReadonlySet<string> =
-  new Set<string>(['ALLOW', 'RATE_LIMIT']);
+  new Set<string>(["ALLOW", "RATE_LIMIT"]);
 
 // ======================================================
 // 2. Metric Specifications
@@ -171,49 +171,49 @@ const METRIC_SPECS: Readonly<
   Record<BehaviorMetricId, BehaviorSimilarityMetricSpec>
 > = Object.freeze({
   dwellMs: Object.freeze({
-    featureId: 'dwellMs',
+    featureId: "dwellMs",
     min: 0,
     max: BEHAVIOR_MAX_DWELL_MS,
     minStdDev: BEHAVIOR_TIME_TOLERANCES.dwellRoundingToleranceMs,
   }),
   pageViewIntervalMs: Object.freeze({
-    featureId: 'pageViewIntervalMs',
+    featureId: "pageViewIntervalMs",
     min: 0,
     max: BEHAVIOR_MAX_DWELL_MS,
     minStdDev: BEHAVIOR_TIME_TOLERANCES.intervalJitterToleranceMs,
   }),
   clickIntervalMs: Object.freeze({
-    featureId: 'clickIntervalMs',
+    featureId: "clickIntervalMs",
     min: 0,
     max: BEHAVIOR_MAX_DWELL_MS,
     minStdDev: BEHAVIOR_TIME_TOLERANCES.intervalJitterToleranceMs,
   }),
   scrollDepthPercent: Object.freeze({
-    featureId: 'scrollDepthPercent',
+    featureId: "scrollDepthPercent",
     min: 0,
     max: BEHAVIOR_MAX_SCROLL_DEPTH,
     minStdDev: BEHAVIOR_SIMILARITY_UNIT_STD_DEV_FLOOR,
   }),
   clicksPerPage: Object.freeze({
-    featureId: 'clicksPerPage',
+    featureId: "clicksPerPage",
     min: 0,
     max: BEHAVIOR_MAX_EVENTS_PER_BATCH,
     minStdDev: BEHAVIOR_SIMILARITY_UNIT_STD_DEV_FLOOR,
   }),
   rageClickCountPerPage: Object.freeze({
-    featureId: 'rageClickCountPerPage',
+    featureId: "rageClickCountPerPage",
     min: 0,
     max: BEHAVIOR_MAX_EVENTS_PER_BATCH,
     minStdDev: BEHAVIOR_SIMILARITY_UNIT_STD_DEV_FLOOR,
   }),
   longPauseCountPerSession: Object.freeze({
-    featureId: 'longPauseCountPerSession',
+    featureId: "longPauseCountPerSession",
     min: 0,
     max: BEHAVIOR_MAX_EVENTS_PER_BATCH,
     minStdDev: BEHAVIOR_SIMILARITY_UNIT_STD_DEV_FLOOR,
   }),
   eventsPerBatch: Object.freeze({
-    featureId: 'eventsPerBatch',
+    featureId: "eventsPerBatch",
     min: 0,
     max: BEHAVIOR_MAX_EVENTS_PER_BATCH,
     minStdDev: BEHAVIOR_SIMILARITY_UNIT_STD_DEV_FLOOR,
@@ -256,34 +256,34 @@ export interface BehaviorSimilarityDimensionComparison {
 export interface BehaviorSimilarityChurnSignal {
   readonly available: boolean;
   readonly unavailableReason:
-    | 'missing_trusted_ip'
-    | 'missing_user_agent'
-    | 'missing_secret'
-    | 'redis_unavailable'
+    | "missing_trusted_ip"
+    | "missing_user_agent"
+    | "missing_secret"
+    | "redis_unavailable"
     | null;
   /** Distinct new visitor identities from this source inside the window. */
   readonly newVisitorCount: number;
   readonly windowMs: number;
   readonly suspicious: boolean;
   /** Always 'weak' or 'none'. Never decisive. */
-  readonly strength: 'none' | 'weak';
+  readonly strength: "none" | "weak";
 }
 
 export type BehaviorSimilarityErrorReason =
-  | 'invalid_input'
-  | 'invalid_profile'
-  | 'missing_secret'
-  | 'redis_unavailable'
-  | 'capacity_exceeded';
+  | "invalid_input"
+  | "invalid_profile"
+  | "missing_secret"
+  | "redis_unavailable"
+  | "capacity_exceeded";
 
 /**
  * Step 44 contract fields plus the evidence this module can support.
  * Structurally assignable to BehaviorSimilarityAssessment.
  */
 export interface BehaviorSimilarityResult extends BehaviorSimilarityAssessment {
-  readonly outcome: 'ok' | 'error';
+  readonly outcome: "ok" | "error";
   readonly errorReason: BehaviorSimilarityErrorReason | null;
-  readonly profileState: 'missing' | 'present' | 'invalid' | 'unknown';
+  readonly profileState: "missing" | "present" | "invalid" | "unknown";
   readonly committedVisits: number;
   readonly fingerprint: string | null;
   readonly distance: number | null;
@@ -311,18 +311,17 @@ export interface BehaviorSimilarityAssessInput {
 }
 
 export type BehaviorSimilarityCommitStatus =
-  | 'committed'
-  | 'skipped_ineligible_decision'
-  | 'skipped_duplicate_sequence'
-  | 'skipped_stale_sequence'
-  | 'invalid_input'
-  | 'invalid_profile'
-  | 'missing_secret'
-  | 'redis_unavailable'
-  | 'capacity_exceeded';
+  | "committed"
+  | "skipped_ineligible_decision"
+  | "skipped_duplicate_sequence"
+  | "skipped_stale_sequence"
+  | "invalid_input"
+  | "invalid_profile"
+  | "missing_secret"
+  | "redis_unavailable"
+  | "capacity_exceeded";
 
-export interface BehaviorSimilarityCommitInput
-  extends BehaviorSimilarityAssessInput {
+export interface BehaviorSimilarityCommitInput extends BehaviorSimilarityAssessInput {
   readonly decision: DecisionAction;
 }
 
@@ -334,10 +333,7 @@ export interface BehaviorSimilarityCommitInput
  * Redis outage or as suspicious behavior.
  */
 export type BehaviorSimilarityChurnRecordState =
-  | 'recorded'
-  | 'capacity_exhausted'
-  | 'redis_unavailable'
-  | 'not_applicable';
+  "recorded" | "capacity_exhausted" | "redis_unavailable" | "not_applicable";
 
 export interface BehaviorSimilarityCommitResult {
   readonly status: BehaviorSimilarityCommitStatus;
@@ -373,16 +369,16 @@ function round(value: number): number {
 }
 
 function isNonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value !== '';
+  return typeof value === "string" && value !== "";
 }
 
 function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
+  return typeof value === "number" && Number.isFinite(value);
 }
 
 function isSafeInteger(value: unknown): value is number {
   return (
-    typeof value === 'number' &&
+    typeof value === "number" &&
     Number.isInteger(value) &&
     Number.isSafeInteger(value)
   );
@@ -417,9 +413,9 @@ function readSecret(): string | null {
 }
 
 function keyedDigest(secret: string, domain: string, value: string): string {
-  return createHmac('sha256', secret)
-    .update(`${domain}\u0000${value}`, 'utf8')
-    .digest('hex')
+  return createHmac("sha256", secret)
+    .update(`${domain}\u0000${value}`, "utf8")
+    .digest("hex")
     .slice(0, DIGEST_LENGTH);
 }
 
@@ -442,14 +438,10 @@ export function deriveBehaviorSimilarityKeyParts(
   if (!isNonEmptyString(serverId) || !isNonEmptyString(visitorId)) return null;
 
   return {
-    serverDigest: keyedDigest(
-      secret,
-      'behavior-similarity-server',
-      serverId,
-    ),
+    serverDigest: keyedDigest(secret, "behavior-similarity-server", serverId),
     profileDigest: keyedDigest(
       secret,
-      'behavior-similarity-visitor',
+      "behavior-similarity-visitor",
       `${serverId}\u0000${visitorId}`,
     ),
   };
@@ -462,9 +454,9 @@ export function deriveBehaviorSimilarityKeyParts(
  * truncated into a colliding digest.
  */
 export function normalizeBehaviorUserAgent(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const normalized = value.trim().replace(/\s+/g, ' ').toLowerCase();
-  if (normalized === '') return null;
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().replace(/\s+/g, " ").toLowerCase();
+  if (normalized === "") return null;
   if (normalized.length > BEHAVIOR_SIMILARITY_MAX_USER_AGENT_LENGTH) {
     return null;
   }
@@ -484,7 +476,7 @@ function deriveUserAgentDigest(
 ): string | null {
   const normalized = normalizeBehaviorUserAgent(userAgent);
   if (normalized === null) return null;
-  return keyedDigest(secret, 'behavior-similarity-user-agent', normalized);
+  return keyedDigest(secret, "behavior-similarity-user-agent", normalized);
 }
 
 /**
@@ -507,7 +499,7 @@ export function deriveBehaviorSimilaritySourceDigest(
 
   return keyedDigest(
     secret,
-    'behavior-similarity-source',
+    "behavior-similarity-source",
     `${serverId}\u0000${trustedIp}\u0000${normalizedUa}`,
   );
 }
@@ -534,8 +526,10 @@ function churnIndexKey(serverDigest: string): string {
 
 const DIGEST_PATTERN = /^[0-9a-f]{32}$/;
 
-function parseMetricState(value: unknown): BehaviorSimilarityMetricState | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+function parseMetricState(
+  value: unknown,
+): BehaviorSimilarityMetricState | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
 
   const n = raw.n;
@@ -556,21 +550,23 @@ function parseMetricState(value: unknown): BehaviorSimilarityMetricState | null 
 export function parseBehaviorSimilarityProfile(
   raw: unknown,
 ): BehaviorSimilarityProfile | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const value = raw as Record<string, unknown>;
 
   if (value.v !== BEHAVIOR_SIMILARITY_PROFILE_SCHEMA_VERSION) return null;
 
   if (!isSafeInteger(value.visits) || (value.visits as number) < 1) return null;
-  if (!isSafeInteger(value.lastSeq) || (value.lastSeq as number) < 0) return null;
+  if (!isSafeInteger(value.lastSeq) || (value.lastSeq as number) < 0)
+    return null;
 
   const rawStats = value.stats;
-  if (!rawStats || typeof rawStats !== 'object' || Array.isArray(rawStats)) {
+  if (!rawStats || typeof rawStats !== "object" || Array.isArray(rawStats)) {
     return null;
   }
 
-  const stats: Partial<Record<BehaviorMetricId, BehaviorSimilarityMetricState>> =
-    {};
+  const stats: Partial<
+    Record<BehaviorMetricId, BehaviorSimilarityMetricState>
+  > = {};
   for (const metricId of BEHAVIOR_METRIC_IDS) {
     const entry = (rawStats as Record<string, unknown>)[metricId];
     if (entry === undefined || entry === null) continue;
@@ -642,8 +638,7 @@ function readMetricValue(
 ): number | null {
   const spec = METRIC_SPECS[metricId];
   const feature = features.features?.[spec.featureId] as
-    | { available?: unknown; value?: unknown }
-    | undefined;
+    { available?: unknown; value?: unknown } | undefined;
   if (!feature || feature.available !== true) return null;
 
   const value = feature.value;
@@ -665,10 +660,11 @@ function readCurrentMetrics(
 }
 
 function isUsableFeatures(value: unknown): value is BehaviorFeatures {
-  if (!value || typeof value !== 'object') return false;
+  if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
-  if (!candidate.features || typeof candidate.features !== 'object') return false;
-  if (!candidate.meta || typeof candidate.meta !== 'object') return false;
+  if (!candidate.features || typeof candidate.features !== "object")
+    return false;
+  if (!candidate.meta || typeof candidate.meta !== "object") return false;
 
   const meta = candidate.meta as Record<string, unknown>;
   if (!isSafeInteger(meta.eventCount) || (meta.eventCount as number) < 0) {
@@ -681,8 +677,7 @@ function isUsableFeatures(value: unknown): value is BehaviorFeatures {
 
 function readDistinctPageCount(features: BehaviorFeatures): number {
   const feature = features.features?.distinctPageCount as
-    | { available?: unknown; value?: unknown }
-    | undefined;
+    { available?: unknown; value?: unknown } | undefined;
   if (!feature || feature.available !== true) return 0;
   const value = feature.value;
   if (!isFiniteNumber(value) || value < 0) return 0;
@@ -718,13 +713,15 @@ export function buildBehaviorSimilarityFingerprint(
   for (const metricId of BEHAVIOR_METRIC_IDS) {
     const value = values.get(metricId);
     parts.push(
-      value === undefined ? `${metricId}=~` : `${metricId}=${coarseBucket(value)}`,
+      value === undefined
+        ? `${metricId}=~`
+        : `${metricId}=${coarseBucket(value)}`,
     );
   }
 
-  const fingerprint = createHash('sha256')
-    .update(parts.join('|'), 'utf8')
-    .digest('hex')
+  const fingerprint = createHash("sha256")
+    .update(parts.join("|"), "utf8")
+    .digest("hex")
     .slice(0, DIGEST_LENGTH);
 
   return { fingerprint, coverage: values.size };
@@ -740,8 +737,10 @@ function resolveStdDev(
 ): { stdDev: number; floor: number } {
   const spec = METRIC_SPECS[metricId];
   const variance = state.n >= 2 ? state.m2 / state.n : 0;
-  const stdDev = Number.isFinite(variance) && variance > 0 ? Math.sqrt(variance) : 0;
-  const relative = Math.abs(state.mean) * BEHAVIOR_SIMILARITY_RELATIVE_STD_DEV_FLOOR;
+  const stdDev =
+    Number.isFinite(variance) && variance > 0 ? Math.sqrt(variance) : 0;
+  const relative =
+    Math.abs(state.mean) * BEHAVIOR_SIMILARITY_RELATIVE_STD_DEV_FLOOR;
   const floor = Math.max(spec.minStdDev, relative);
   return { stdDev, floor };
 }
@@ -762,7 +761,10 @@ function compareDimensions(
     const { stdDev, floor } = resolveStdDev(state, metricId);
     const applied = Math.max(stdDev, floor);
     const rawZ = Math.abs(currentValue - state.mean) / applied;
-    const clamped = Math.min(Math.max(rawZ, 0), BEHAVIOR_SIMILARITY_MAX_DIMENSION_Z);
+    const clamped = Math.min(
+      Math.max(rawZ, 0),
+      BEHAVIOR_SIMILARITY_MAX_DIMENSION_Z,
+    );
 
     comparisons.push({
       metricId,
@@ -846,7 +848,7 @@ return redis.call('ZCARD', sourceKey)
 `;
 
 function unavailableChurn(
-  reason: BehaviorSimilarityChurnSignal['unavailableReason'],
+  reason: BehaviorSimilarityChurnSignal["unavailableReason"],
 ): BehaviorSimilarityChurnSignal {
   return {
     available: false,
@@ -854,7 +856,7 @@ function unavailableChurn(
     newVisitorCount: 0,
     windowMs: BEHAVIOR_SIMILARITY_CHURN_WINDOW_MS,
     suspicious: false,
-    strength: 'none',
+    strength: "none",
   };
 }
 
@@ -866,7 +868,7 @@ function buildChurnSignal(count: number): BehaviorSimilarityChurnSignal {
     newVisitorCount: count,
     windowMs: BEHAVIOR_SIMILARITY_CHURN_WINDOW_MS,
     suspicious,
-    strength: suspicious ? BEHAVIOR_SIMILARITY_CHURN_EVIDENCE_STRENGTH : 'none',
+    strength: suspicious ? BEHAVIOR_SIMILARITY_CHURN_EVIDENCE_STRENGTH : "none",
   };
 }
 
@@ -882,15 +884,15 @@ async function readChurn(
     const count = await getRedis().zcount(
       churnKey(serverDigest, sourceDigest),
       nowMs,
-      '+inf',
+      "+inf",
     );
     const parsed = Number(count);
     if (!Number.isFinite(parsed) || parsed < 0) {
-      return unavailableChurn('redis_unavailable');
+      return unavailableChurn("redis_unavailable");
     }
     return buildChurnSignal(Math.floor(parsed));
   } catch {
-    return unavailableChurn('redis_unavailable');
+    return unavailableChurn("redis_unavailable");
   }
 }
 
@@ -914,11 +916,11 @@ async function recordChurn(
       sourceDigest,
     );
     const count = Number(result);
-    if (count === -1) return 'capacity_exhausted';
-    if (Number.isFinite(count) && count >= 0) return 'recorded';
-    return 'redis_unavailable';
+    if (count === -1) return "capacity_exhausted";
+    if (Number.isFinite(count) && count >= 0) return "recorded";
+    return "redis_unavailable";
   } catch {
-    return 'redis_unavailable';
+    return "redis_unavailable";
   }
 }
 
@@ -933,10 +935,10 @@ function resolveNow(now: unknown): number {
 async function loadProfile(
   keyParts: BehaviorSimilarityKeyParts,
 ): Promise<
-  | { kind: 'missing' }
-  | { kind: 'present'; profile: BehaviorSimilarityProfile }
-  | { kind: 'invalid' }
-  | { kind: 'error' }
+  | { kind: "missing" }
+  | { kind: "present"; profile: BehaviorSimilarityProfile }
+  | { kind: "invalid" }
+  | { kind: "error" }
 > {
   let stored: Record<string, string> | null;
   try {
@@ -945,18 +947,18 @@ async function loadProfile(
       keyParts.profileDigest,
     );
   } catch {
-    return { kind: 'error' };
+    return { kind: "error" };
   }
 
-  if (stored === null) return { kind: 'missing' };
+  if (stored === null) return { kind: "missing" };
 
   const serialized = stored[PROFILE_FIELD];
-  if (typeof serialized !== 'string') return { kind: 'invalid' };
+  if (typeof serialized !== "string") return { kind: "invalid" };
 
   const profile = deserializeProfile(serialized);
-  if (profile === null) return { kind: 'invalid' };
+  if (profile === null) return { kind: "invalid" };
 
-  return { kind: 'present', profile };
+  return { kind: "present", profile };
 }
 
 function errorResult(
@@ -964,21 +966,21 @@ function errorResult(
   message: string,
 ): BehaviorSimilarityResult {
   return {
-    status: 'unavailable',
+    status: "unavailable",
     exactMatch: false,
     samplePointCount: 0,
     pageCount: 0,
     dimensionCount: 0,
-    outcome: 'error',
+    outcome: "error",
     errorReason: reason,
-    profileState: 'unknown',
+    profileState: "unknown",
     committedVisits: 0,
     fingerprint: null,
     distance: null,
     comparedDimensions: [],
     radicalChange: false,
     churn: unavailableChurn(
-      reason === 'missing_secret' ? 'missing_secret' : 'redis_unavailable',
+      reason === "missing_secret" ? "missing_secret" : "redis_unavailable",
     ),
     reason: message,
   };
@@ -989,14 +991,14 @@ export function isBehaviorSimilarityCommitEligible(
   decision: unknown,
 ): decision is DecisionAction {
   return (
-    typeof decision === 'string' &&
+    typeof decision === "string" &&
     BEHAVIOR_SIMILARITY_COMMIT_ELIGIBLE_DECISIONS.has(decision)
   );
 }
 
 function isKnownDecision(decision: unknown): decision is DecisionAction {
   return (
-    typeof decision === 'string' &&
+    typeof decision === "string" &&
     (KNOWN_DECISION_ACTIONS as readonly string[]).includes(decision)
   );
 }
@@ -1015,24 +1017,24 @@ function isKnownDecision(decision: unknown): decision is DecisionAction {
 export async function assessBehaviorSimilarity(
   input: BehaviorSimilarityAssessInput,
 ): Promise<BehaviorSimilarityResult> {
-  if (!input || typeof input !== 'object') {
-    return errorResult('invalid_input', 'Similarity input is missing.');
+  if (!input || typeof input !== "object") {
+    return errorResult("invalid_input", "Similarity input is missing.");
   }
   if (!isNonEmptyString(input.serverId) || !isNonEmptyString(input.visitorId)) {
     return errorResult(
-      'invalid_input',
-      'Server identity and visitor identity are required.',
+      "invalid_input",
+      "Server identity and visitor identity are required.",
     );
   }
   if (!isUsableFeatures(input.features)) {
-    return errorResult('invalid_input', 'Behavior features are malformed.');
+    return errorResult("invalid_input", "Behavior features are malformed.");
   }
 
   const secret = readSecret();
   if (secret === null) {
     return errorResult(
-      'missing_secret',
-      'No configured secret is available for keyed derivation.',
+      "missing_secret",
+      "No configured secret is available for keyed derivation.",
     );
   }
 
@@ -1042,30 +1044,31 @@ export async function assessBehaviorSimilarity(
   );
   if (keyParts === null) {
     return errorResult(
-      'missing_secret',
-      'Keyed profile derivation is unavailable.',
+      "missing_secret",
+      "Keyed profile derivation is unavailable.",
     );
   }
 
   const loaded = await loadProfile(keyParts);
-  if (loaded.kind === 'error') {
+  if (loaded.kind === "error") {
     return errorResult(
-      'redis_unavailable',
-      'Historical profile could not be read.',
+      "redis_unavailable",
+      "Historical profile could not be read.",
     );
   }
-  if (loaded.kind === 'invalid') {
+  if (loaded.kind === "invalid") {
     const result = errorResult(
-      'invalid_profile',
-      'Stored historical profile failed validation.',
+      "invalid_profile",
+      "Stored historical profile failed validation.",
     );
-    return { ...result, profileState: 'invalid' };
+    return { ...result, profileState: "invalid" };
   }
 
   const features = input.features;
   const nowMs = resolveNow(input.now);
   const current = readCurrentMetrics(features);
-  const { fingerprint, coverage } = buildBehaviorSimilarityFingerprint(features);
+  const { fingerprint, coverage } =
+    buildBehaviorSimilarityFingerprint(features);
   const samplePointCount = features.meta.eventCount;
   const pageCount = readDistinctPageCount(features);
 
@@ -1078,21 +1081,21 @@ export async function assessBehaviorSimilarity(
     sourceDigest === null
       ? unavailableChurn(
           isNonEmptyString(input.trustedIp)
-            ? 'missing_user_agent'
-            : 'missing_trusted_ip',
+            ? "missing_user_agent"
+            : "missing_trusted_ip",
         )
       : await readChurn(keyParts.serverDigest, sourceDigest, nowMs);
 
-  if (loaded.kind === 'missing') {
+  if (loaded.kind === "missing") {
     return {
-      status: 'insufficient_history',
+      status: "insufficient_history",
       exactMatch: false,
       samplePointCount,
       pageCount,
       dimensionCount: coverage,
-      outcome: 'ok',
+      outcome: "ok",
       errorReason: null,
-      profileState: 'missing',
+      profileState: "missing",
       committedVisits: 0,
       fingerprint,
       distance: null,
@@ -1100,7 +1103,7 @@ export async function assessBehaviorSimilarity(
       radicalChange: false,
       churn,
       reason:
-        'No committed visit exists for this visitor; no personal baseline can be formed.',
+        "No committed visit exists for this visitor; no personal baseline can be formed.",
     };
   }
 
@@ -1131,10 +1134,10 @@ export async function assessBehaviorSimilarity(
 
   const status =
     comparisons.length === 0 && coverage === 0
-      ? 'no_history'
+      ? "no_history"
       : comparisons.length === 0
-        ? 'insufficient_history'
-        : 'compared';
+        ? "insufficient_history"
+        : "compared";
 
   return {
     status,
@@ -1142,9 +1145,9 @@ export async function assessBehaviorSimilarity(
     samplePointCount,
     pageCount,
     dimensionCount: coverage,
-    outcome: 'ok',
+    outcome: "ok",
     errorReason: null,
-    profileState: 'present',
+    profileState: "present",
     committedVisits: profile.visits,
     fingerprint,
     distance,
@@ -1152,9 +1155,9 @@ export async function assessBehaviorSimilarity(
     radicalChange,
     churn,
     reason:
-      status === 'compared'
+      status === "compared"
         ? `Compared ${comparisons.length} dimension(s) against a ${profile.visits}-visit baseline.`
-        : 'No comparable historical dimension is available for this visitor.',
+        : "No comparable historical dimension is available for this visitor.",
   };
 }
 
@@ -1166,8 +1169,9 @@ function updatedStats(
   current: Map<BehaviorMetricId, number>,
   profile: BehaviorSimilarityProfile | null,
 ): Partial<Record<BehaviorMetricId, BehaviorSimilarityMetricState>> {
-  const stats: Partial<Record<BehaviorMetricId, BehaviorSimilarityMetricState>> =
-    {};
+  const stats: Partial<
+    Record<BehaviorMetricId, BehaviorSimilarityMetricState>
+  > = {};
 
   if (profile !== null) {
     for (const metricId of BEHAVIOR_METRIC_IDS) {
@@ -1207,7 +1211,7 @@ function commitFailure(
     visits,
     ttlSeconds: 0,
     churnRecorded: false,
-    churnRecordState: 'not_applicable',
+    churnRecordState: "not_applicable",
     reason,
   };
 }
@@ -1230,33 +1234,33 @@ function commitFailure(
 export async function commitBehaviorSimilarityProfile(
   input: BehaviorSimilarityCommitInput,
 ): Promise<BehaviorSimilarityCommitResult> {
-  if (!input || typeof input !== 'object') {
-    return commitFailure('invalid_input', 'Commit input is missing.');
+  if (!input || typeof input !== "object") {
+    return commitFailure("invalid_input", "Commit input is missing.");
   }
   if (!isNonEmptyString(input.serverId) || !isNonEmptyString(input.visitorId)) {
     return commitFailure(
-      'invalid_input',
-      'Server identity and visitor identity are required.',
+      "invalid_input",
+      "Server identity and visitor identity are required.",
     );
   }
   if (!isUsableFeatures(input.features)) {
-    return commitFailure('invalid_input', 'Behavior features are malformed.');
+    return commitFailure("invalid_input", "Behavior features are malformed.");
   }
   if (!isKnownDecision(input.decision)) {
-    return commitFailure('invalid_input', 'Decision is not a known action.');
+    return commitFailure("invalid_input", "Decision is not a known action.");
   }
   if (!isBehaviorSimilarityCommitEligible(input.decision)) {
     return commitFailure(
-      'skipped_ineligible_decision',
-      'Outcome is not eligible to train the historical profile.',
+      "skipped_ineligible_decision",
+      "Outcome is not eligible to train the historical profile.",
     );
   }
 
   const secret = readSecret();
   if (secret === null) {
     return commitFailure(
-      'missing_secret',
-      'No configured secret is available for keyed derivation.',
+      "missing_secret",
+      "No configured secret is available for keyed derivation.",
     );
   }
 
@@ -1266,40 +1270,40 @@ export async function commitBehaviorSimilarityProfile(
   );
   if (keyParts === null) {
     return commitFailure(
-      'missing_secret',
-      'Keyed profile derivation is unavailable.',
+      "missing_secret",
+      "Keyed profile derivation is unavailable.",
     );
   }
 
   const loaded = await loadProfile(keyParts);
-  if (loaded.kind === 'error') {
+  if (loaded.kind === "error") {
     return commitFailure(
-      'redis_unavailable',
-      'Historical profile could not be read.',
+      "redis_unavailable",
+      "Historical profile could not be read.",
     );
   }
-  if (loaded.kind === 'invalid') {
+  if (loaded.kind === "invalid") {
     return commitFailure(
-      'invalid_profile',
-      'Stored historical profile failed validation.',
+      "invalid_profile",
+      "Stored historical profile failed validation.",
     );
   }
 
-  const existing = loaded.kind === 'present' ? loaded.profile : null;
+  const existing = loaded.kind === "present" ? loaded.profile : null;
   const seq = input.features.meta.seq;
 
   if (existing !== null) {
     if (seq === existing.lastSeq) {
       return commitFailure(
-        'skipped_duplicate_sequence',
-        'Batch sequence was already committed for this visitor.',
+        "skipped_duplicate_sequence",
+        "Batch sequence was already committed for this visitor.",
         existing.visits,
       );
     }
     if (seq < existing.lastSeq) {
       return commitFailure(
-        'skipped_stale_sequence',
-        'Batch sequence precedes the last committed sequence.',
+        "skipped_stale_sequence",
+        "Batch sequence precedes the last committed sequence.",
         existing.visits,
       );
     }
@@ -1340,25 +1344,25 @@ export async function commitBehaviorSimilarityProfile(
     );
   } catch {
     return commitFailure(
-      'redis_unavailable',
-      'Historical profile could not be persisted.',
+      "redis_unavailable",
+      "Historical profile could not be persisted.",
     );
   }
 
   if (writeResult.capacityExceeded) {
     return commitFailure(
-      'capacity_exceeded',
-      'Per-server Behavior key capacity was exceeded.',
+      "capacity_exceeded",
+      "Per-server Behavior key capacity was exceeded.",
     );
   }
   if (!writeResult.ok) {
     return commitFailure(
-      'redis_unavailable',
-      'Historical profile could not be persisted.',
+      "redis_unavailable",
+      "Historical profile could not be persisted.",
     );
   }
 
-  let churnRecordState: BehaviorSimilarityChurnRecordState = 'not_applicable';
+  let churnRecordState: BehaviorSimilarityChurnRecordState = "not_applicable";
   if (existing === null) {
     const sourceDigest = deriveBehaviorSimilaritySourceDigest(
       input.serverId,
@@ -1376,13 +1380,13 @@ export async function commitBehaviorSimilarityProfile(
   }
 
   return {
-    status: 'committed',
+    status: "committed",
     committed: true,
     createdNewProfile: existing === null,
     visits: next.visits,
     ttlSeconds: BEHAVIOR_SIMILARITY_PROFILE_TTL_SECONDS,
-    churnRecorded: churnRecordState === 'recorded',
+    churnRecorded: churnRecordState === "recorded",
     churnRecordState,
-    reason: 'Historical profile committed.',
+    reason: "Historical profile committed.",
   };
 }

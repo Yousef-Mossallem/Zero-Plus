@@ -20,21 +20,18 @@
 //
 // ======================================================
 
-import http from 'http';
-import https from 'https';
-import { URL } from 'url';
-import type { FastifyRequest, FastifyReply } from 'fastify';
-import { config } from '../config';
-import {
-  getCachedOriginInfo,
-  cacheOriginInfo,
-} from '../services/redis.client';
+import http from "http";
+import https from "https";
+import { URL } from "url";
+import type { FastifyRequest, FastifyReply } from "fastify";
+import { config } from "../config";
+import { getCachedOriginInfo, cacheOriginInfo } from "../services/redis.client";
 import {
   resolveServerByHost,
   type GatewayServer,
-} from '../services/backend.client';
-import type { RequestContext, ServerSetupMode } from '../types';
-import { applyBehaviorTrackingStrip } from '../behavior/strip';
+} from "../services/backend.client";
+import type { RequestContext, ServerSetupMode } from "../types";
+import { applyBehaviorTrackingStrip } from "../behavior/strip";
 
 // ======================================================
 // الأنواع
@@ -73,27 +70,27 @@ export interface OriginInfo {
 
 const HEADERS_TO_STRIP_UPSTREAM = new Set([
   // مفاتيح داخلية
-  'x-gateway-key',
-  'x-zeroplus-probe',
-  'x-org-id',
+  "x-gateway-key",
+  "x-zeroplus-probe",
+  "x-org-id",
 
   // Fingerprints بتبقى من Nginx → Gateway فقط
   config.security.ja4HeaderName.toLowerCase(),
   config.security.ja3HeaderName.toLowerCase(),
-  'x-device-fingerprint',
+  "x-device-fingerprint",
 
   // الـ Real IP بنعيد بناءه هنا بشكل صح
   config.security.realIpHeaderName.toLowerCase(),
 
   // Connection headers (لازم تتمسح في HTTP/1.1 proxying)
-  'connection',
-  'keep-alive',
-  'proxy-authenticate',
-  'proxy-authorization',
-  'te',
-  'trailers',
-  'transfer-encoding',
-  'upgrade',
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "te",
+  "trailers",
+  "transfer-encoding",
+  "upgrade",
 ]);
 
 // ======================================================
@@ -102,11 +99,11 @@ const HEADERS_TO_STRIP_UPSTREAM = new Set([
 // ======================================================
 
 const HEADERS_TO_STRIP_DOWNSTREAM = new Set([
-  'connection',
-  'keep-alive',
-  'transfer-encoding',
-  'trailer',
-  'upgrade',
+  "connection",
+  "keep-alive",
+  "transfer-encoding",
+  "trailer",
+  "upgrade",
 ]);
 
 // ======================================================
@@ -119,7 +116,7 @@ async function resolveOrigin(host: string): Promise<OriginInfo | null> {
   const cached = await getCachedOriginInfo<OriginInfo>(host);
   if (cached) {
     // في وضع GUARD: لو الكاش قديم أو tunnelUp=false، نتحقق من الباك
-    if (cached.setupMode !== 'GUARD' || cached.tunnelUp) {
+    if (cached.setupMode !== "GUARD" || cached.tunnelUp) {
       return cached;
     }
   }
@@ -134,9 +131,10 @@ async function resolveOrigin(host: string): Promise<OriginInfo | null> {
   }
 
   // 3. تأكد إن الـ Server موثق وشغّال
-  const setupMode: ServerSetupMode = server.setupMode ?? 'ORIGIN';
-  if (setupMode !== 'GUARD' && !server.dnsVerified) return null;
-  if (server.status === 'OFFLINE' || server.status === 'MAINTENANCE') return null;
+  const setupMode: ServerSetupMode = server.setupMode ?? "ORIGIN";
+  if (setupMode !== "GUARD" && !server.dnsVerified) return null;
+  if (server.status === "OFFLINE" || server.status === "MAINTENANCE")
+    return null;
 
   const info: OriginInfo = {
     id: server.id,
@@ -152,7 +150,7 @@ async function resolveOrigin(host: string): Promise<OriginInfo | null> {
   };
 
   // 4. خزّن في Redis (60 ثانية لـ ORIGIN، 10 ثواني لـ GUARD لتحديث حالة النفق)
-  await cacheOriginInfo(host, info, setupMode === 'GUARD' ? 10 : 60);
+  await cacheOriginInfo(host, info, setupMode === "GUARD" ? 10 : 60);
 
   return info;
 }
@@ -162,23 +160,23 @@ type TargetResolution =
   | { ok: false; statusCode: number; error: string; message: string };
 
 function resolveTargetHost(origin: OriginInfo): TargetResolution {
-  const setupMode: ServerSetupMode = origin.setupMode ?? 'ORIGIN';
+  const setupMode: ServerSetupMode = origin.setupMode ?? "ORIGIN";
 
-  if (setupMode === 'GUARD') {
+  if (setupMode === "GUARD") {
     if (!origin.tunnelPeerIp) {
       return {
         ok: false,
         statusCode: 503,
-        error: 'GUARD tunnel destination is not configured',
-        message: 'نفق الحماية (GUARD) غير مهيأ بعنون وجهة صالح',
+        error: "GUARD tunnel destination is not configured",
+        message: "نفق الحماية (GUARD) غير مهيأ بعنون وجهة صالح",
       };
     }
     if (!origin.tunnelUp) {
       return {
         ok: false,
         statusCode: 503,
-        error: 'GUARD tunnel unavailable',
-        message: 'نفق الحماية (GUARD WireGuard) غير متاح حاليًا',
+        error: "GUARD tunnel unavailable",
+        message: "نفق الحماية (GUARD WireGuard) غير متاح حاليًا",
       };
     }
     return { ok: true, host: origin.tunnelPeerIp, isGuard: true };
@@ -188,8 +186,8 @@ function resolveTargetHost(origin: OriginInfo): TargetResolution {
     return {
       ok: false,
       statusCode: 502,
-      error: 'Origin IP is not configured',
-      message: 'عنوان السيرفر الأصلي غير مضبوط',
+      error: "Origin IP is not configured",
+      message: "عنوان السيرفر الأصلي غير مضبوط",
     };
   }
 
@@ -203,9 +201,9 @@ function resolveTargetHost(origin: OriginInfo): TargetResolution {
 function buildOriginUrl(
   origin: OriginInfo,
   targetHost: string,
-  requestUrl: string
+  requestUrl: string,
 ): URL {
-  const protocol = origin.sslEnabled ? 'https' : 'http';
+  const protocol = origin.sslEnabled ? "https" : "http";
   const base = `${protocol}://${targetHost}:${origin.originPort}`;
   return new URL(requestUrl, base);
 }
@@ -217,7 +215,7 @@ function buildOriginUrl(
 function buildUpstreamHeaders(
   request: FastifyRequest,
   origin: OriginInfo,
-  realIp: string
+  realIp: string,
 ): Record<string, string> {
   // Step 51: Strip tracking information BEFORE any header processing
   const stripResult = applyBehaviorTrackingStrip(request);
@@ -232,40 +230,40 @@ function buildUpstreamHeaders(
     if (HEADERS_TO_STRIP_UPSTREAM.has(lowerKey)) continue;
     if (value === undefined) continue;
 
-    headers[lowerKey] = Array.isArray(value) ? value.join(', ') : value;
+    headers[lowerKey] = Array.isArray(value) ? value.join(", ") : value;
   }
 
   // ===== Headers اللي بنضيفها نحن =====
 
   // X-Forwarded-For: الـ chain الكامل
-  const existingForwarded = request.headers['x-forwarded-for'];
+  const existingForwarded = request.headers["x-forwarded-for"];
   if (existingForwarded) {
-    headers['x-forwarded-for'] = `${existingForwarded}, ${realIp}`;
+    headers["x-forwarded-for"] = `${existingForwarded}, ${realIp}`;
   } else {
-    headers['x-forwarded-for'] = realIp;
+    headers["x-forwarded-for"] = realIp;
   }
 
   // X-Real-IP: الـ IP الأصلي دايمًا
-  headers['x-real-ip'] = realIp;
+  headers["x-real-ip"] = realIp;
 
   // X-Forwarded-Proto: البروتوكول اللي الزائر استخدمه
-  headers['x-forwarded-proto'] = request.protocol || 'http';
+  headers["x-forwarded-proto"] = request.protocol || "http";
 
   // X-Forwarded-Host: الـ domain اللي الزائر طلبه
-  headers['x-forwarded-host'] = origin.domain;
+  headers["x-forwarded-host"] = origin.domain;
 
   // Host: في GUARD بنحافظ على Host الأصلي للزائر (مختلف عن الدومين الأساسي لو فيه alias)
   // في ORIGIN السيرفر الأصلي لازم يشوف الدومين الأساسي الصح
-  headers['host'] =
-    origin.setupMode === 'GUARD'
+  headers["host"] =
+    origin.setupMode === "GUARD"
       ? (request.headers.host ?? origin.domain)
       : origin.domain;
 
   // X-ZeroPlus-Request-ID: للتتبع
-  headers['x-zeroplus-request-id'] = request.id;
+  headers["x-zeroplus-request-id"] = request.id;
 
   // X-ZeroPlus-Protected: علامة إن الطلب عدّى الـ Gateway
-  headers['x-zeroplus-protected'] = '1';
+  headers["x-zeroplus-protected"] = "1";
 
   return headers;
 }
@@ -281,7 +279,7 @@ function proxyRequest(
   targetHost: string,
   isGuard: boolean,
   headers: Record<string, string>,
-  timeoutMs: number
+  timeoutMs: number,
 ): Promise<ForwardResult> {
   return new Promise((resolve) => {
     const startTime = Date.now();
@@ -310,7 +308,8 @@ function proxyRequest(
 
     // لو HTTPS نتجاهل مشكلة الشهادة في التطوير
     if (origin.sslEnabled) {
-      (options as https.RequestOptions).rejectUnauthorized = config.server.isProd;
+      (options as https.RequestOptions).rejectUnauthorized =
+        config.server.isProd;
     }
 
     const proxyReq = transport.request(options, (proxyRes) => {
@@ -328,7 +327,10 @@ function proxyRequest(
         if (value === undefined) continue;
 
         try {
-          reply.header(key, Array.isArray(value) ? value.join(', ') : value as string);
+          reply.header(
+            key,
+            Array.isArray(value) ? value.join(", ") : (value as string),
+          );
         } catch {
           // بعض الـ headers ممكن تطرح خطأ، نتجاهلها
         }
@@ -337,12 +339,12 @@ function proxyRequest(
       // --- نقل الـ Body ---
       const chunks: Buffer[] = [];
 
-      proxyRes.on('data', (chunk: Buffer) => {
+      proxyRes.on("data", (chunk: Buffer) => {
         chunks.push(chunk);
         responseSizeBytes += chunk.length;
       });
 
-      proxyRes.on('end', () => {
+      proxyRes.on("end", () => {
         const body = Buffer.concat(chunks);
         reply.send(body);
 
@@ -354,14 +356,14 @@ function proxyRequest(
         });
       });
 
-      proxyRes.on('error', (err) => {
+      proxyRes.on("error", (err) => {
         // لو رد الـ Origin اتقطع قبل ما يكتمل، لازم نرد للزائر بدل ما نسيبه معلّق
         if (!reply.sent) {
-          reply.removeHeader('content-length');
-          reply.removeHeader('content-encoding');
+          reply.removeHeader("content-length");
+          reply.removeHeader("content-encoding");
           reply.status(502).send({
-            error: 'Bad Gateway',
-            message: 'انقطع رد السيرفر الأصلي قبل اكتماله',
+            error: "Bad Gateway",
+            message: "انقطع رد السيرفر الأصلي قبل اكتماله",
             requestId: request.id,
           });
         }
@@ -377,15 +379,15 @@ function proxyRequest(
     });
 
     // --- Timeout ---
-    proxyReq.on('timeout', () => {
+    proxyReq.on("timeout", () => {
       proxyReq.destroy();
 
       if (!reply.sent) {
         reply.status(504).send({
-          error: 'Gateway Timeout',
+          error: "Gateway Timeout",
           message: isGuard
-            ? 'انتهت مهلة الاتصال عبر نفق GUARD'
-            : 'السيرفر الأصلي لم يرد في الوقت المحدد',
+            ? "انتهت مهلة الاتصال عبر نفق GUARD"
+            : "السيرفر الأصلي لم يرد في الوقت المحدد",
           requestId: request.id,
         });
       }
@@ -395,12 +397,12 @@ function proxyRequest(
         originHealthy: false,
         responseTimeMs: Date.now() - startTime,
         responseSizeBytes: 0,
-        error: isGuard ? 'GUARD tunnel timeout' : 'Origin timeout',
+        error: isGuard ? "GUARD tunnel timeout" : "Origin timeout",
       });
     });
 
     // --- Connection Error ---
-    proxyReq.on('error', (err: NodeJS.ErrnoException) => {
+    proxyReq.on("error", (err: NodeJS.ErrnoException) => {
       if (reply.sent) {
         done({
           statusCode: 502,
@@ -413,10 +415,10 @@ function proxyRequest(
       }
 
       // نحدد الكود حسب نوع الخطأ
-      const isConnRefused = err.code === 'ECONNREFUSED';
-      const isTimeout = err.code === 'ETIMEDOUT' || err.code === 'ECONNRESET';
+      const isConnRefused = err.code === "ECONNREFUSED";
+      const isTimeout = err.code === "ETIMEDOUT" || err.code === "ECONNRESET";
       const isUnreachable =
-        err.code === 'EHOSTUNREACH' || err.code === 'ENETUNREACH';
+        err.code === "EHOSTUNREACH" || err.code === "ENETUNREACH";
 
       const statusCode =
         isConnRefused || (isGuard && isUnreachable)
@@ -426,21 +428,21 @@ function proxyRequest(
             : 502;
       const message = isGuard
         ? isTimeout
-          ? 'انتهت مهلة الاتصال عبر نفق GUARD'
-          : 'نفق الحماية (GUARD) غير متاح حاليًا'
+          ? "انتهت مهلة الاتصال عبر نفق GUARD"
+          : "نفق الحماية (GUARD) غير متاح حاليًا"
         : isConnRefused
-          ? 'السيرفر الأصلي غير متاح حاليًا'
+          ? "السيرفر الأصلي غير متاح حاليًا"
           : isTimeout
-            ? 'انتهت مهلة الاتصال بالسيرفر الأصلي'
-            : 'خطأ في الاتصال بالسيرفر الأصلي';
+            ? "انتهت مهلة الاتصال بالسيرفر الأصلي"
+            : "خطأ في الاتصال بالسيرفر الأصلي";
 
       reply.status(statusCode).send({
         error:
           statusCode === 503
             ? isGuard
-              ? 'Guard Tunnel Unavailable'
-              : 'Service Unavailable'
-            : 'Bad Gateway',
+              ? "Guard Tunnel Unavailable"
+              : "Service Unavailable"
+            : "Bad Gateway",
         message,
         requestId: request.id,
       });
@@ -451,7 +453,7 @@ function proxyRequest(
         responseTimeMs: Date.now() - startTime,
         responseSizeBytes: 0,
         error: isGuard
-          ? `GUARD tunnel error (${err.code ?? 'UNKNOWN'}): ${err.message}`
+          ? `GUARD tunnel error (${err.code ?? "UNKNOWN"}): ${err.message}`
           : `${err.code}: ${err.message}`,
       });
     });
@@ -462,13 +464,13 @@ function proxyRequest(
     if (rawBody && rawBody.length > 0) {
       proxyReq.write(rawBody);
     } else if (
-      request.method !== 'GET' &&
-      request.method !== 'HEAD' &&
+      request.method !== "GET" &&
+      request.method !== "HEAD" &&
       request.body
     ) {
       // لو الـ body اتـ parse من Fastify
       const bodyStr =
-        typeof request.body === 'string'
+        typeof request.body === "string"
           ? request.body
           : JSON.stringify(request.body);
       proxyReq.write(bodyStr);
@@ -489,17 +491,17 @@ function proxyRequest(
 export async function forwardToOrigin(
   request: FastifyRequest,
   reply: FastifyReply,
-  ctx: RequestContext
+  ctx: RequestContext,
 ): Promise<ForwardResult> {
-  const host = ctx.signals.host ?? (request.headers.host || '').split(':')[0];
+  const host = ctx.signals.host ?? (request.headers.host || "").split(":")[0];
 
   // Step 51: Prevent unknown /_zp/ paths from reaching origin
   const path = request.url;
   if (isReservedZeroPlusPath(path)) {
     if (!reply.sent) {
       reply.status(404).send({
-        error: 'Not Found',
-        message: 'المسار غير موجود',
+        error: "Not Found",
+        message: "المسار غير موجود",
         requestId: request.id,
       });
     }
@@ -509,7 +511,7 @@ export async function forwardToOrigin(
       originHealthy: false,
       responseTimeMs: 0,
       responseSizeBytes: 0,
-      error: 'Reserved /_zp/ path blocked from origin forwarding',
+      error: "Reserved /_zp/ path blocked from origin forwarding",
     };
   }
 
@@ -518,8 +520,8 @@ export async function forwardToOrigin(
 
   if (!origin) {
     reply.status(404).send({
-      error: 'Not Found',
-      message: 'الدومين غير موجود أو غير موثق',
+      error: "Not Found",
+      message: "الدومين غير موجود أو غير موثق",
       requestId: request.id,
     });
 
@@ -528,7 +530,7 @@ export async function forwardToOrigin(
       originHealthy: false,
       responseTimeMs: 0,
       responseSizeBytes: 0,
-      error: 'Domain not found or not verified',
+      error: "Domain not found or not verified",
     };
   }
 
@@ -539,8 +541,8 @@ export async function forwardToOrigin(
       reply.status(target.statusCode).send({
         error:
           target.statusCode === 503
-            ? 'Guard Tunnel Unavailable'
-            : 'Bad Gateway',
+            ? "Guard Tunnel Unavailable"
+            : "Bad Gateway",
         message: target.message,
         requestId: request.id,
       });
@@ -556,11 +558,7 @@ export async function forwardToOrigin(
   }
 
   // 2. بناء الـ headers
-  const upstreamHeaders = buildUpstreamHeaders(
-    request,
-    origin,
-    ctx.signals.ip
-  );
+  const upstreamHeaders = buildUpstreamHeaders(request, origin, ctx.signals.ip);
 
   // 3. حدد الـ timeout
   const timeoutMs = config.originProbe.healthTimeoutMs * 3; // 9 ثواني افتراضي
@@ -573,7 +571,7 @@ export async function forwardToOrigin(
     target.host,
     target.isGuard,
     upstreamHeaders,
-    timeoutMs
+    timeoutMs,
   );
 
   // 5. لو الـ Origin فشل (في وضع ORIGIN فقط)، سجّل في الـ Backend
@@ -581,11 +579,12 @@ export async function forwardToOrigin(
     // في الخلفية من غير ما نوقف الـ pipeline
     setImmediate(async () => {
       try {
-        await import('../services/backend.client').then(({ reportServerHealth }) =>
-          reportServerHealth(origin.id, {
-            originReachable: false,
-            lastError: result.error,
-          })
+        await import("../services/backend.client").then(
+          ({ reportServerHealth }) =>
+            reportServerHealth(origin.id, {
+              originReachable: false,
+              lastError: result.error,
+            }),
         );
       } catch {
         // مش مشكلة لو فشل
@@ -600,7 +599,9 @@ export async function forwardToOrigin(
 // دالة مساعدة للاختبار (بدون FastifyReply كامل)
 // ======================================================
 
-export async function resolveOriginForHost(host: string): Promise<OriginInfo | null> {
+export async function resolveOriginForHost(
+  host: string,
+): Promise<OriginInfo | null> {
   return resolveOrigin(host);
 }
 
@@ -615,13 +616,13 @@ export { resolveOrigin };
  * Handles URL encoding and malformed paths safely.
  */
 function isReservedZeroPlusPath(urlPath: string): boolean {
-  if (!urlPath || typeof urlPath !== 'string') return false;
+  if (!urlPath || typeof urlPath !== "string") return false;
 
   // Extract path before query string or fragment
   let path = urlPath;
-  const qIdx = path.indexOf('?');
+  const qIdx = path.indexOf("?");
   if (qIdx !== -1) path = path.slice(0, qIdx);
-  const hIdx = path.indexOf('#');
+  const hIdx = path.indexOf("#");
   if (hIdx !== -1) path = path.slice(0, hIdx);
 
   // Normalize: decode and handle malformed encoding
@@ -641,7 +642,7 @@ function isReservedZeroPlusPath(urlPath: string): boolean {
 
   for (const p of pathsToCheck) {
     // Match /_zp/ prefix exactly (not /ordinary_zp or /_zpfoo)
-    if (p === '/_zp' || p.startsWith('/_zp/')) {
+    if (p === "/_zp" || p.startsWith("/_zp/")) {
       return true;
     }
   }

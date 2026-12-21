@@ -25,10 +25,10 @@
 //   await app.register(policiesInternalRoutes, { prefix: '/internal/gateway' })
 // ==================================================================
 
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import type { ZodError } from 'zod'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { ZodError } from "zod";
 
-import { PoliciesService, PolicyServiceError } from './policies.service.js'
+import { PoliciesService, PolicyServiceError } from "./policies.service.js";
 
 import {
   gatewayPolicyByOrgParamsSchema,
@@ -36,12 +36,12 @@ import {
   gatewayResolveQuerySchema,
   resetPolicySchema,
   updatePolicySchema,
-} from './policies.schema.js'
+} from "./policies.schema.js";
 
 // ------------------------------------------------------------------
 // الأدوار المسموح لها بتعديل الـ Policy (VIEWER مشاهدة فقط)
 // ------------------------------------------------------------------
-const POLICY_EDIT_ROLES: string[] = ['OWNER', 'ADMIN', 'ANALYST']
+const POLICY_EDIT_ROLES: string[] = ["OWNER", "ADMIN", "ANALYST"];
 
 // ==================================================================
 // Helpers
@@ -49,9 +49,37 @@ const POLICY_EDIT_ROLES: string[] = ['OWNER', 'ADMIN', 'ANALYST']
 
 function formatZodIssues(error: ZodError) {
   return error.issues.map((issue) => ({
-    field: issue.path.map(String).join('.') || '(body)',
+    field: issue.path.map(String).join(".") || "(body)",
     message: issue.message,
-  }))
+  }));
+}
+
+/**
+ * Serializes Prisma Decimal fields as JSON numbers for policy responses.
+ */
+function serializePolicy(policy: any) {
+  if (!policy) return policy;
+  const budget = policy.aiAdditionalMonthlyBudgetUsd;
+  let budgetNumber: number;
+  if (typeof budget === "number") {
+    budgetNumber = budget;
+  } else if (
+    budget != null &&
+    typeof budget === "object" &&
+    typeof budget.toNumber === "function"
+  ) {
+    budgetNumber = budget.toNumber();
+  } else if (typeof budget === "string") {
+    budgetNumber = Number(budget);
+  } else {
+    budgetNumber = 0;
+  }
+  return {
+    ...policy,
+    aiAdditionalMonthlyBudgetUsd: Number.isFinite(budgetNumber)
+      ? budgetNumber
+      : 0,
+  };
 }
 
 function sendValidationError(
@@ -61,10 +89,10 @@ function sendValidationError(
 ) {
   return reply.status(400).send({
     success: false,
-    code: 'VALIDATION_ERROR',
+    code: "VALIDATION_ERROR",
     message,
     errors: formatZodIssues(error),
-  })
+  });
 }
 
 /**
@@ -83,16 +111,16 @@ function handleRouteError(
       code: error.code,
       message: error.message,
       ...(error.details !== undefined && { details: error.details }),
-    })
+    });
   }
 
-  request.log.error({ err: error }, 'Policies route error')
+  request.log.error({ err: error }, "Policies route error");
 
   return reply.status(500).send({
     success: false,
-    code: 'INTERNAL_ERROR',
-    message: 'Internal server error',
-  })
+    code: "INTERNAL_ERROR",
+    message: "Internal server error",
+  });
 }
 
 // ==================================================================
@@ -100,54 +128,54 @@ function handleRouteError(
 // ==================================================================
 
 async function policiesRoutes(fastify: FastifyInstance) {
-  const service = new PoliciesService(fastify)
+  const service = new PoliciesService(fastify);
 
   // ================================================================
   // GET /api/policies/defaults
   // ================================================================
   fastify.get(
-    '/defaults',
+    "/defaults",
     { preHandler: [fastify.authenticate] },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
         return reply.status(200).send({
           success: true,
           data: service.getDefaults(),
-        })
+        });
       } catch (error) {
-        return handleRouteError(request, reply, error)
+        return handleRouteError(request, reply, error);
       }
     },
-  )
+  );
 
   // ================================================================
   // GET /api/policies/me
   // ================================================================
   fastify.get(
-    '/me',
+    "/me",
     { preHandler: [fastify.authenticate] },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
         // organizationId من الـ JWT فقط
-        const { organizationId } = request.user
+        const { organizationId } = request.user;
 
-        const policy = await service.getPolicyByOrganization(organizationId)
+        const policy = await service.getPolicyByOrganization(organizationId);
 
         return reply.status(200).send({
           success: true,
-          data: policy,
-        })
+          data: serializePolicy(policy),
+        });
       } catch (error) {
-        return handleRouteError(request, reply, error)
+        return handleRouteError(request, reply, error);
       }
     },
-  )
+  );
 
   // ================================================================
   // PATCH /api/policies/me
   // ================================================================
   fastify.patch(
-    '/me',
+    "/me",
     {
       preHandler: [
         fastify.authenticate,
@@ -155,39 +183,39 @@ async function policiesRoutes(fastify: FastifyInstance) {
       ],
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
-      const parsed = updatePolicySchema.safeParse(request.body)
+      const parsed = updatePolicySchema.safeParse(request.body);
 
       if (!parsed.success) {
         return sendValidationError(
           reply,
-          'بيانات تعديل الـ Policy غير صالحة',
+          "بيانات تعديل الـ Policy غير صالحة",
           parsed.error,
-        )
+        );
       }
 
       try {
-        const { organizationId, id: userId, email } = request.user
+        const { organizationId, id: userId, email } = request.user;
 
         const { policy, changes } = await service.updatePolicy(
           organizationId,
           parsed.data,
           { userId, email },
-        )
+        );
 
         return reply.status(200).send({
           success: true,
           message:
             changes.length > 0
-              ? 'تم تحديث إعدادات الحماية'
-              : 'لا يوجد تغيير: القيم المبعوتة مطابقة للإعدادات الحالية',
-          data: policy,
+              ? "تم تحديث إعدادات الحماية"
+              : "لا يوجد تغيير: القيم المبعوتة مطابقة للإعدادات الحالية",
+          data: serializePolicy(policy),
           changes,
-        })
+        });
       } catch (error) {
-        return handleRouteError(request, reply, error)
+        return handleRouteError(request, reply, error);
       }
     },
-  )
+  );
 
   // ================================================================
   // POST /api/policies/me/reset
@@ -195,7 +223,7 @@ async function policiesRoutes(fastify: FastifyInstance) {
   // body: { "confirm": true, "fields": ["temporaryBanMinutes", ...] }
   // ================================================================
   fastify.post(
-    '/me/reset',
+    "/me/reset",
     {
       preHandler: [
         fastify.authenticate,
@@ -203,39 +231,39 @@ async function policiesRoutes(fastify: FastifyInstance) {
       ],
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
-      const parsed = resetPolicySchema.safeParse(request.body)
+      const parsed = resetPolicySchema.safeParse(request.body);
 
       if (!parsed.success) {
         return sendValidationError(
           reply,
-          'بيانات إعادة الضبط غير صالحة (confirm: true مطلوب)',
+          "بيانات إعادة الضبط غير صالحة (confirm: true مطلوب)",
           parsed.error,
-        )
+        );
       }
 
       try {
-        const { organizationId, id: userId, email } = request.user
+        const { organizationId, id: userId, email } = request.user;
 
         const { policy, changes } = await service.resetPolicy(
           organizationId,
           parsed.data,
           { userId, email },
-        )
+        );
 
         return reply.status(200).send({
           success: true,
           message:
             changes.length > 0
-              ? 'تمت إعادة الإعدادات للقيم الافتراضية'
-              : 'الإعدادات المطلوبة مطابقة للافتراضي بالفعل',
-          data: policy,
+              ? "تمت إعادة الإعدادات للقيم الافتراضية"
+              : "الإعدادات المطلوبة مطابقة للافتراضي بالفعل",
+          data: serializePolicy(policy),
           changes,
-        })
+        });
       } catch (error) {
-        return handleRouteError(request, reply, error)
+        return handleRouteError(request, reply, error);
       }
     },
-  )
+  );
 }
 
 // ==================================================================
@@ -243,84 +271,86 @@ async function policiesRoutes(fastify: FastifyInstance) {
 // ==================================================================
 
 async function policiesInternalRoutes(fastify: FastifyInstance) {
-  const service = new PoliciesService(fastify)
+  const service = new PoliciesService(fastify);
 
   // الـ Gateway لازم دايمًا ياخد أحدث نسخة (الـ cache عنده هو، مش في HTTP)
-  fastify.addHook('onRequest', async (_request, reply) => {
-    reply.header('Cache-Control', 'no-store')
-  })
+  fastify.addHook("onRequest", async (_request, reply) => {
+    reply.header("Cache-Control", "no-store");
+  });
 
   // ================================================================
   // GET /internal/gateway/policies/resolve?host=shop.example.com
   // ⭐ من الـ Host → السيرفر + الشركة + الـ Policy في رد واحد
   // ================================================================
   fastify.get(
-    '/policies/resolve',
+    "/policies/resolve",
     { preHandler: [fastify.authenticateGateway] },
     async (request: FastifyRequest, reply: FastifyReply) => {
-      const parsed = gatewayResolveQuerySchema.safeParse(request.query)
+      const parsed = gatewayResolveQuerySchema.safeParse(request.query);
 
       if (!parsed.success) {
-        return sendValidationError(reply, 'host غير صالح', parsed.error)
+        return sendValidationError(reply, "host غير صالح", parsed.error);
       }
 
       try {
-        const data = await service.resolveByHost(parsed.data.host)
-        return reply.status(200).send({ success: true, data })
+        const data = await service.resolveByHost(parsed.data.host);
+        return reply.status(200).send({ success: true, data });
       } catch (error) {
-        return handleRouteError(request, reply, error)
+        return handleRouteError(request, reply, error);
       }
     },
-  )
+  );
 
   // ================================================================
   // GET /internal/gateway/policies/by-server/:serverId
   // ================================================================
   fastify.get(
-    '/policies/by-server/:serverId',
+    "/policies/by-server/:serverId",
     { preHandler: [fastify.authenticateGateway] },
     async (request: FastifyRequest, reply: FastifyReply) => {
-      const parsed = gatewayPolicyByServerParamsSchema.safeParse(request.params)
+      const parsed = gatewayPolicyByServerParamsSchema.safeParse(
+        request.params,
+      );
 
       if (!parsed.success) {
-        return sendValidationError(reply, 'serverId غير صالح', parsed.error)
+        return sendValidationError(reply, "serverId غير صالح", parsed.error);
       }
 
       try {
-        const data = await service.resolveByServerId(parsed.data.serverId)
-        return reply.status(200).send({ success: true, data })
+        const data = await service.resolveByServerId(parsed.data.serverId);
+        return reply.status(200).send({ success: true, data });
       } catch (error) {
-        return handleRouteError(request, reply, error)
+        return handleRouteError(request, reply, error);
       }
     },
-  )
+  );
 
   // ================================================================
   // GET /internal/gateway/policies/by-org/:organizationId
   // (الـ Policy فقط، من غير بيانات سيرفر)
   // ================================================================
   fastify.get(
-    '/policies/by-org/:organizationId',
+    "/policies/by-org/:organizationId",
     { preHandler: [fastify.authenticateGateway] },
     async (request: FastifyRequest, reply: FastifyReply) => {
-      const parsed = gatewayPolicyByOrgParamsSchema.safeParse(request.params)
+      const parsed = gatewayPolicyByOrgParamsSchema.safeParse(request.params);
 
       if (!parsed.success) {
         return sendValidationError(
           reply,
-          'organizationId غير صالح',
+          "organizationId غير صالح",
           parsed.error,
-        )
+        );
       }
 
       try {
-        const data = await service.getGatewayPolicy(parsed.data.organizationId)
-        return reply.status(200).send({ success: true, data })
+        const data = await service.getGatewayPolicy(parsed.data.organizationId);
+        return reply.status(200).send({ success: true, data });
       } catch (error) {
-        return handleRouteError(request, reply, error)
+        return handleRouteError(request, reply, error);
       }
     },
-  )
+  );
 
   // ================================================================
   // GET /internal/gateway/policies/version/:organizationId
@@ -328,28 +358,28 @@ async function policiesInternalRoutes(fastify: FastifyInstance) {
   // يطلب resolve كامل
   // ================================================================
   fastify.get(
-    '/policies/version/:organizationId',
+    "/policies/version/:organizationId",
     { preHandler: [fastify.authenticateGateway] },
     async (request: FastifyRequest, reply: FastifyReply) => {
-      const parsed = gatewayPolicyByOrgParamsSchema.safeParse(request.params)
+      const parsed = gatewayPolicyByOrgParamsSchema.safeParse(request.params);
 
       if (!parsed.success) {
         return sendValidationError(
           reply,
-          'organizationId غير صالح',
+          "organizationId غير صالح",
           parsed.error,
-        )
+        );
       }
 
       try {
-        const data = await service.getPolicyVersion(parsed.data.organizationId)
-        return reply.status(200).send({ success: true, data })
+        const data = await service.getPolicyVersion(parsed.data.organizationId);
+        return reply.status(200).send({ success: true, data });
       } catch (error) {
-        return handleRouteError(request, reply, error)
+        return handleRouteError(request, reply, error);
       }
     },
-  )
+  );
 }
 
-export default policiesRoutes
-export { policiesRoutes, policiesInternalRoutes }
+export default policiesRoutes;
+export { policiesRoutes, policiesInternalRoutes };

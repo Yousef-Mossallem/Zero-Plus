@@ -6,7 +6,6 @@
 # ==================================================================
 
 services:
-
   # ----------------------------------------------------------------
   # PostgreSQL - قاعدة البيانات الدائمة
   # هنا بيتخزن: المستخدمين، الشركات، السيرفرات، الأحداث الأمنية، السمعة
@@ -148,7 +147,13 @@ services:
       BEHAVIOR_REDIS_MAX_KEYS_PER_SERVER: ${BEHAVIOR_REDIS_MAX_KEYS_PER_SERVER:-10000}
     healthcheck:
       # node is present in the runner image; no curl/wget dependency.
-      test: ["CMD", "node", "-e", "require('net').connect(3000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "require('net').connect(3000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))",
+        ]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -226,7 +231,13 @@ services:
       # /ready is a real route (ai-service/app/api/health.py): 200 only after
       # the lifespan startup finished, 503 while starting. python ships in the
       # image, so no curl/wget is required.
-      test: ["CMD", "python", "-c", "import sys,urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8001/ready', timeout=4); sys.exit(0 if r.status == 200 else 1)"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import sys,urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8001/ready', timeout=4); sys.exit(0 if r.status == 200 else 1)",
+        ]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -304,9 +315,24 @@ services:
       AI_ADMIN_API_KEY: ${AI_ADMIN_API_KEY:-}
       SIMULATION_TOKEN_SECRET: ${SIMULATION_TOKEN_SECRET:-}
       ZP_EDGE_TOKEN: ${ZP_EDGE_TOKEN:-}
+      # Behavior tracking. Without these the snippet endpoint answered 503
+      # TRACKER_SCRIPT_URL_NOT_CONFIGURED inside Docker, so no customer could
+      # ever obtain an installable snippet.
+      #
+      # BEHAVIOR_TRACKER_SCRIPT_URL is the PUBLIC customer-facing Gateway
+      # location; the Backend appends /_zp/behavior/script/{trackingId}.
+      # It must never be the internal http://gateway:3000 service URL.
+      BEHAVIOR_TRACKER_SCRIPT_URL: ${BEHAVIOR_TRACKER_SCRIPT_URL:-}
+      BEHAVIOR_SWEEPER_ENABLED: ${BEHAVIOR_SWEEPER_ENABLED:-true}
     healthcheck:
       # node ships in the image; no curl/wget dependency.
-      test: ["CMD", "node", "-e", "require('net').connect(4000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "require('net').connect(4000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))",
+        ]
       interval: 15s
       timeout: 5s
       retries: 5

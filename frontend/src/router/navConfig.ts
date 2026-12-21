@@ -15,57 +15,68 @@ import {
   UserRound,
   Users,
   type LucideIcon,
-} from 'lucide-react'
+} from "lucide-react";
 
 export type NavItem = {
-  labelKey: string
-  path: string
-  icon: LucideIcon
+  labelKey: string;
+  path: string;
+  icon: LucideIcon;
   /** لو موجودة، الرابط يظهر بس لو المستخدم عنده الصلاحية */
-  permission?: string
-}
+  permission?: string;
+};
 
 export type NavGroup = {
-  titleKey: string
-  items: NavItem[]
-}
+  titleKey: string;
+  items: NavItem[];
+};
 
 export const NAV_GROUPS: NavGroup[] = [
   {
-    titleKey: 'overview',
-    items: [{ labelKey: 'dashboard', path: '/dashboard', icon: LayoutDashboard }],
-  },
-  {
-    titleKey: 'security',
+    titleKey: "overview",
     items: [
-      { labelKey: 'securityEvents', path: '/security-events', icon: ShieldAlert },
-      { labelKey: 'reputation', path: '/reputation', icon: Fingerprint },
-      { labelKey: 'simulation', path: '/simulation', icon: FlaskConical },
-      { labelKey: 'behavior', path: '/behavior', icon: Activity, permission: 'behavior:view' },
+      { labelKey: "dashboard", path: "/dashboard", icon: LayoutDashboard },
     ],
   },
   {
-    titleKey: 'infrastructure',
+    titleKey: "security",
     items: [
-      { labelKey: 'servers', path: '/servers', icon: Server },
-      { labelKey: 'policies', path: '/policies', icon: SlidersHorizontal },
-      { labelKey: 'reports', path: '/reports', icon: FileText },
+      {
+        labelKey: "securityEvents",
+        path: "/security-events",
+        icon: ShieldAlert,
+      },
+      { labelKey: "reputation", path: "/reputation", icon: Fingerprint },
+      { labelKey: "simulation", path: "/simulation", icon: FlaskConical },
+      {
+        labelKey: "behavior",
+        path: "/behavior",
+        icon: Activity,
+        permission: "behavior:view",
+      },
     ],
   },
   {
-    titleKey: 'workspace',
+    titleKey: "infrastructure",
     items: [
-      { labelKey: 'organization', path: '/organizations', icon: Building2 },
-      { labelKey: 'team', path: '/team', icon: Users, permission: 'team:view' },
-      { labelKey: 'notifications', path: '/notifications', icon: Bell },
-      { labelKey: 'profile', path: '/profile', icon: UserRound },
+      { labelKey: "servers", path: "/servers", icon: Server },
+      { labelKey: "policies", path: "/policies", icon: SlidersHorizontal },
+      { labelKey: "reports", path: "/reports", icon: FileText },
     ],
   },
-]
+  {
+    titleKey: "workspace",
+    items: [
+      { labelKey: "organization", path: "/organizations", icon: Building2 },
+      { labelKey: "team", path: "/team", icon: Users, permission: "team:view" },
+      { labelKey: "notifications", path: "/notifications", icon: Bell },
+      { labelKey: "profile", path: "/profile", icon: UserRound },
+    ],
+  },
+];
 
 /** حدث عام لفتح لوحة الأوامر من أي مكان (السايد بار / اختصار الكيبورد) */
-export const COMMAND_EVENT = 'zp:command-open'
+export const COMMAND_EVENT = "zp:command-open";
 
 export function openCommandPalette() {
-  window.dispatchEvent(new CustomEvent(COMMAND_EVENT))
+  window.dispatchEvent(new CustomEvent(COMMAND_EVENT));
 }

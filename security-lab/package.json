@@ -1,0 +1,15 @@
+{
+  "name": "zero-plus-security-lab",
+  "private": true,
+  "type": "module",
+  "description": "Isolated local end-to-end validation lab. Test-only dependencies; not part of any deployed service.",
+  "scripts": {
+    "inspect": "node scripts/inspect-state.mjs",
+    "provision": "node scripts/provision-org-model.mjs",
+    "browser-tracking": "node scripts/browser-tracking.mjs",
+    "scenarios": "node scripts/run-scenarios.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

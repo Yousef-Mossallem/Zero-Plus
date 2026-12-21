@@ -28,9 +28,7 @@ export function CtaShieldBackdrop() {
           stroke="url(#cta-shield-grad)"
           strokeWidth="1.2"
           strokeDasharray="4 8"
-        >
-          
-        </circle>
+        ></circle>
 
         {/* Middle counter-rotating ring with tick marks */}
         <circle
@@ -40,9 +38,7 @@ export function CtaShieldBackdrop() {
           stroke="rgba(14,116,144,0.25)"
           strokeWidth="1.5"
           strokeDasharray="1 7"
-        >
-          
-        </circle>
+        ></circle>
 
         {/* Inner subtle magnetic glow ring */}
         <circle
@@ -52,10 +48,8 @@ export function CtaShieldBackdrop() {
           fill="rgba(14,116,144,0.03)"
           stroke="rgba(14,116,144,0.3)"
           strokeWidth="1"
-        >
-          
-        </circle>
+        ></circle>
       </svg>
     </div>
-  )
+  );
 }

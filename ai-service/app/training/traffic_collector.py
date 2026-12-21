@@ -76,6 +76,52 @@ def _clean_sample(
     return sample
 
 
+def prepare_sample_write(
+    org_id: str,
+    features: Mapping[str, Any],
+    *,
+    settings,
+    event_ts: Optional[float] = None,
+):
+    """
+    Validate + serialize one sample for storage.
+
+    Returns (key, json_payload, max_len, ttl_sec) or None when the sample is
+    invalid. Shared by record_sample and the pipelined /analyze finalizer.
+    """
+    try:
+        if not is_valid_org_id(org_id):
+            return None
+        sample = _clean_sample(features, event_ts if event_ts is not None else time.time())
+        if sample is None:
+            return None
+
+        max_len = int(getattr(settings, "retraining_buffer_size", 1000) or 1000)
+        ttl_sec = int(getattr(settings, "retraining_buffer_ttl_sec", 604_800) or 604_800)
+        return (
+            _samples_key(org_id.strip()),
+            json.dumps(sample),
+            max_len,
+            ttl_sec,
+        )
+    except Exception as exc:
+        logger.debug("Traffic sample not prepared org=%s: %s", org_id, exc)
+        return None
+
+
+def _is_redis_available(redis) -> bool:
+    """Cheap availability check: no PING when already connected."""
+    if redis is None:
+        return False
+    connected = getattr(redis, "is_connected", None)
+    if isinstance(connected, bool):
+        if connected:
+            return True
+        # Disconnected: fall back to the legacy check (may reconnect)
+        return bool(getattr(redis, "available", False))
+    return bool(getattr(redis, "available", False))
+
+
 def record_sample(
     redis,
     org_id: str,
@@ -90,22 +136,20 @@ def record_sample(
     Never raises. Returns True only when the sample was actually stored.
     """
     try:
-        if not is_valid_org_id(org_id):
-            return False
-        if redis is None or not getattr(redis, "available", False):
+        if not _is_redis_available(redis):
             return False
 
-        sample = _clean_sample(features, event_ts if event_ts is not None else time.time())
-        if sample is None:
+        prepared = prepare_sample_write(
+            org_id, features, settings=settings, event_ts=event_ts
+        )
+        if prepared is None:
             return False
-
-        max_len = int(getattr(settings, "retraining_buffer_size", 1000) or 1000)
-        ttl_sec = int(getattr(settings, "retraining_buffer_ttl_sec", 604_800) or 604_800)
+        key, payload, max_len, ttl_sec = prepared
 
         return bool(
             redis.list_push_cap(
-                _samples_key(org_id.strip()),
-                json.dumps(sample),
+                key,
+                payload,
                 max_len=max_len,
                 ttl_sec=ttl_sec,
             )
@@ -177,6 +221,7 @@ def consume_samples(redis, org_id: str, consumed: int) -> None:
 
 __all__ = [
     "is_valid_org_id",
+    "prepare_sample_write",
     "record_sample",
     "pending_samples",
     "read_samples",

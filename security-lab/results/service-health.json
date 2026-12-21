@@ -1,0 +1,251 @@
+{
+  "collectedAt": "2026-12-20T00:49:30.516Z",
+  "scope": "Local Zero Plus security lab only.",
+  "redis": {
+    "ok": true,
+    "ping": "PONG",
+    "dbsize": 35,
+    "infoServer": [
+      "redis_version:7.4.11\r",
+      "os:Linux 6.18.58.1-microsoft-standard-WSL2 x86_64\r",
+      "arch_bits:64\r"
+    ]
+  },
+  "postgresPrisma": {
+    "ok": true,
+    "queryTimeMs": 1533.68,
+    "counts": {
+      "organizations": 1,
+      "servers": 1,
+      "policies": 1,
+      "securityEvents": 254
+    },
+    "note": "Connected through the lab DB tunnel; direct TLS to the database host is blocked on this network."
+  },
+  "origin": {
+    "ok": true,
+    "httpStatus": 200,
+    "responseTimeMs": 72.59,
+    "url": "http://127.0.0.1:5055/health",
+    "body": {
+      "status": "ok",
+      "service": "zero-plus-lab-origin",
+      "host": "127.0.0.1",
+      "port": 5055,
+      "trackingConfigured": false,
+      "timestamp": "2026-12-20T00:49:26.352Z"
+    }
+  },
+  "aiHealth": {
+    "ok": true,
+    "httpStatus": 200,
+    "responseTimeMs": 4.33,
+    "url": "http://127.0.0.1:8001/health",
+    "body": {
+      "status": "ok",
+      "service": "zero-plus-ai",
+      "timestamp": "2026-12-20T00:49:26.369183+00:00"
+    }
+  },
+  "aiReady": {
+    "ok": true,
+    "httpStatus": 200,
+    "responseTimeMs": 2.97,
+    "url": "http://127.0.0.1:8001/ready",
+    "body": {
+      "status": "ready",
+      "service": "zero-plus-ai",
+      "startup_complete": true,
+      "timestamp": "2026-12-20T00:49:26.372781+00:00"
+    }
+  },
+  "backendHealth": {
+    "ok": true,
+    "httpStatus": 200,
+    "responseTimeMs": 5.7,
+    "url": "http://127.0.0.1:4000/health",
+    "body": {
+      "status": "ok",
+      "service": "zero-plus-backend",
+      "timestamp": "2026-12-20T00:49:26.377Z"
+    }
+  },
+  "gatewayHealth": {
+    "ok": true,
+    "httpStatus": 200,
+    "responseTimeMs": 6.29,
+    "url": "http://127.0.0.1:3000/health",
+    "body": {
+      "status": "ok",
+      "service": "zero-plus-gateway",
+      "redis": "connected",
+      "uptime": 2126.8123253,
+      "probesRunning": 0,
+      "challengeSweeper": {
+        "enabled": true,
+        "running": false,
+        "lastRunAt": 1797727756632,
+        "lastClaimed": 0,
+        "totalExpired": 1,
+        "totalRequeued": 0,
+        "totalDropped": 0
+      },
+      "policyCacheSize": 1,
+      "gateway": {
+        "requests": 177,
+        "lightLane": 18,
+        "clearedFastPath": 61,
+        "challengeAllFast": 0,
+        "shadowMonitor": 0,
+        "futureApplied": 46,
+        "clearanceRevoked": 0,
+        "ai": {
+          "called": 67,
+          "ok": 67,
+          "failed": 0,
+          "timeout": 0,
+          "shed": 0,
+          "skipped": 0,
+          "simOverride": 0,
+          "post": 64,
+          "postDropped": 0
+        },
+        "gates": [
+          {
+            "name": "ai",
+            "limit": 64,
+            "inflight": 0,
+            "waiting": 0,
+            "granted": 131,
+            "queued": 0,
+            "shed": 0
+          },
+          {
+            "name": "backend_reputation",
+            "limit": 128,
+            "inflight": 0,
+            "waiting": 0,
+            "granted": 67,
+            "queued": 0,
+            "shed": 0
+          },
+          {
+            "name": "ip_reputation",
+            "limit": 128,
+            "inflight": 0,
+            "waiting": 0,
+            "granted": 67,
+            "queued": 0,
+            "shed": 0
+          }
+        ],
+        "loadTrackedServers": 1,
+        "flags": {
+          "aiEnabled": true,
+          "aiBudgetMs": 400,
+          "aiFutureBlockMode": "challenge",
+          "lightLane": true,
+          "shadowMonitor": true,
+          "postDecisionAi": true
+        }
+      },
+      "behavior": {
+        "enabled": true,
+        "disabledReason": null,
+        "senderActive": true,
+        "lastSuccessfulFlushAt": 1797727730117,
+        "pendingBatches": 0,
+        "deliveredBatches": 0,
+        "failedRetryableBatches": 0,
+        "droppedInvalidBatches": 0
+      }
+    }
+  },
+  "gatewayReady": {
+    "ok": true,
+    "httpStatus": 200,
+    "responseTimeMs": 4.43,
+    "url": "http://127.0.0.1:3000/ready",
+    "body": {
+      "ready": true
+    }
+  },
+  "nginxHealth": {
+    "ok": true,
+    "httpStatus": 200,
+    "responseTimeMs": 6.61,
+    "url": "http://127.0.0.1/nginx-health",
+    "body": null
+  },
+  "nginxToGatewayToOrigin": {
+    "ok": false,
+    "httpStatus": 401,
+    "isOriginResponse": false,
+    "error": null
+  },
+  "internalAuth": {
+    "gatewayKey": {
+      "ok": true,
+      "httpStatus": 200,
+      "message": null
+    }
+  },
+  "aiModel": {
+    "ok": true,
+    "httpStatus": 200,
+    "body": {
+      "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
+      "status": "ready",
+      "model_ready": true,
+      "size": "medium",
+      "attempts": 2,
+      "updated_at": 1797725744.0818837,
+      "error": null,
+      "stage": "ready",
+      "model_version": 1,
+      "trained_at": 1797725744.0640259,
+      "training_source": "bootstrap"
+    }
+  },
+  "aiBehavior": {
+    "ok": true,
+    "httpStatus": 200,
+    "body": {
+      "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
+      "training_status": "none",
+      "rollout_mode": "disabled",
+      "n_samples": 0,
+      "evaluated": false,
+      "evaluation_passed": false,
+      "evaluation_metrics": null,
+      "model_ready": false,
+      "model_version": "behavior-v1",
+      "pending_samples": 4,
+      "last_trained_at": null,
+      "training_error": null
+    }
+  },
+  "organization": {
+    "id": "1afbe8fe-327b-41ec-8552-e99690278086",
+    "name": "Zero Plus Security Lab",
+    "slug": "zero-plus-security-lab",
+    "sizeProfile": "medium",
+    "aiModelStatus": "READY",
+    "aiModelReadyAt": "2026-12-19T16:21:59.736Z"
+  },
+  "server": {
+    "id": "a53640cf-efa0-490e-ac41-1d9739d58381",
+    "domain": "zero-plus-lab.test",
+    "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
+    "status": "ONLINE",
+    "mode": "PROTECT",
+    "setupMode": "ORIGIN",
+    "originIp": "127.0.0.1",
+    "originPort": 5055,
+    "dnsVerified": true
+  },
+  "nginxUpstream": {
+    "containerStatus": "'healthy'",
+    "upstream": "zero_plus_gateway -> gateway:3000"
+  }
+}

@@ -25,81 +25,81 @@
 //   const hint  = state.loadHint               // 'low'|'medium'|'high'|'critical'
 // ======================================================
 
-import { getRedis } from './redis.client'
-import type { ServerSetupMode } from '../types'
+import { getRedis } from "./redis.client";
+import type { ServerSetupMode } from "../types";
 import {
   reportServerHealth,
   type OrgPolicyFromBackend,
   type PolicyResolveData,
   type ServerHealthPayload,
-} from './backend.client'
+} from "./backend.client";
 
 // ======================================================
 // إعدادات
 // ======================================================
 
 /** كم ثانية نحسب فيها الـ RPS (sliding window) */
-const WINDOW_SEC = 10
+const WINDOW_SEC = 10;
 
 /** كل كام ms نبعت تقرير للـ Backend */
-const REPORT_INTERVAL_MS = 60_000
+const REPORT_INTERVAL_MS = 60_000;
 
 /** كل كام ms نطهّر الـ metadata القديمة (servers محذوفة) */
-const CLEANUP_INTERVAL_MS = 10 * 60_000
+const CLEANUP_INTERVAL_MS = 10 * 60_000;
 
 /** لو مفيش maxRps معروف → نفترض ده الـ safe limit */
-const DEFAULT_SAFE_RPS = 100
+const DEFAULT_SAFE_RPS = 100;
 
 /** لما تعدي النسبة دي → warn */
-const WARN_PERCENT_DEFAULT = 80
+const WARN_PERCENT_DEFAULT = 80;
 
 /** TTL مفتاح Agent في Redis (ثانية) */
-const AGENT_TTL_SEC = 90
+const AGENT_TTL_SEC = 90;
 
 /** TTL مفتاح عداد الـ RPS في Redis (ثانية) */
-const COUNTER_TTL_SEC = WINDOW_SEC * 3
+const COUNTER_TTL_SEC = WINDOW_SEC * 3;
 
 // ======================================================
 // Types
 // ======================================================
 
-export type LoadHint = 'low' | 'medium' | 'high' | 'critical'
-export type CapacitySource = 'probe' | 'agent' | 'policy' | 'default'
+export type LoadHint = "low" | "medium" | "high" | "critical";
+export type CapacitySource = "probe" | "agent" | "policy" | "default";
 
 export interface AgentMetrics {
   /** من الـ Agent (zp-agent) */
-  cpuPercent:   number
-  ramPercent:   number
-  cpuCores:     number
-  ramTotalMb:   number
-  connections:  number
-  agentRps:     number    // معدل الطلبات الحالي اللي الـ Agent عدّه (load) — مش سعة قصوى
-  latencyMs:    number
-  tunnelUp:     boolean
-  reportedAt:   number    // unix ms
+  cpuPercent: number;
+  ramPercent: number;
+  cpuCores: number;
+  ramTotalMb: number;
+  connections: number;
+  agentRps: number; // معدل الطلبات الحالي اللي الـ Agent عدّه (load) — مش سعة قصوى
+  latencyMs: number;
+  tunnelUp: boolean;
+  reportedAt: number; // unix ms
 }
 
 export interface ServerCapacityState {
-  serverId:         string
-  orgId:            string
-  setupMode?:       ServerSetupMode
-  maxRps:           number         // الـ capacity المعروف
-  safeRps:          number         // 85% من maxRps
-  warnPercent:      number         // من السياسة
-  currentRps:       number         // محسوب من Redis window
-  loadPercent:      number         // 0..100
-  loadHint:         LoadHint       // low|medium|high|critical
-  source:           CapacitySource // من فين جاي maxRps
-  queueNeeded:      boolean        // هل محتاج priority queue
-  agent:            AgentMetrics | null  // metrics من الـ Agent لو موجود
-  updatedAt:        number         // unix ms
+  serverId: string;
+  orgId: string;
+  setupMode?: ServerSetupMode;
+  maxRps: number; // الـ capacity المعروف
+  safeRps: number; // 85% من maxRps
+  warnPercent: number; // من السياسة
+  currentRps: number; // محسوب من Redis window
+  loadPercent: number; // 0..100
+  loadHint: LoadHint; // low|medium|high|critical
+  source: CapacitySource; // من فين جاي maxRps
+  queueNeeded: boolean; // هل محتاج priority queue
+  agent: AgentMetrics | null; // metrics من الـ Agent لو موجود
+  updatedAt: number; // unix ms
 }
 
 export interface CapacityReport {
-  serverId:    string
-  orgId:       string
-  state:       ServerCapacityState
-  reportedAt:  string   // ISO
+  serverId: string;
+  orgId: string;
+  state: ServerCapacityState;
+  reportedAt: string; // ISO
 }
 
 // ======================================================
@@ -107,22 +107,22 @@ export interface CapacityReport {
 // ======================================================
 
 function redisCounterKey(serverId: string): string {
-  return `zp:cap:${serverId}:rps`
+  return `zp:cap:${serverId}:rps`;
 }
 
 function redisAgentKey(serverId: string): string {
-  return `zp:cap:${serverId}:agent`
+  return `zp:cap:${serverId}:agent`;
 }
 
 function toLoadHint(loadPercent: number): LoadHint {
-  if (loadPercent < 60)  return 'low'
-  if (loadPercent < 80)  return 'medium'
-  if (loadPercent < 95)  return 'high'
-  return 'critical'
+  if (loadPercent < 60) return "low";
+  if (loadPercent < 80) return "medium";
+  if (loadPercent < 95) return "high";
+  return "critical";
 }
 
 function safeRps(maxRps: number): number {
-  return Math.max(1, Math.round(maxRps * 0.85))
+  return Math.max(1, Math.round(maxRps * 0.85));
 }
 
 // ======================================================
@@ -130,48 +130,48 @@ function safeRps(maxRps: number): number {
 // ======================================================
 
 interface ServerMeta {
-  serverId:     string
-  orgId:        string
-  setupMode:    ServerSetupMode
-  maxRps:       number
-  warnPercent:  number
-  source:       CapacitySource
-  lastReportAt: number
+  serverId: string;
+  orgId: string;
+  setupMode: ServerSetupMode;
+  maxRps: number;
+  warnPercent: number;
+  source: CapacitySource;
+  lastReportAt: number;
 }
 
 export class CapacityManager {
-  private servers = new Map<string, ServerMeta>()
-  private reportTimer:  ReturnType<typeof setInterval> | null = null
-  private cleanupTimer: ReturnType<typeof setInterval> | null = null
-  private started = false
+  private servers = new Map<string, ServerMeta>();
+  private reportTimer: ReturnType<typeof setInterval> | null = null;
+  private cleanupTimer: ReturnType<typeof setInterval> | null = null;
+  private started = false;
 
   // ------------------------------------------------
   // دورة الحياة
   // ------------------------------------------------
 
   start(): void {
-    if (this.started) return
-    this.started = true
+    if (this.started) return;
+    this.started = true;
 
     // تقرير دوري للـ Backend
     this.reportTimer = setInterval(() => {
-      void this._reportAll()
-    }, REPORT_INTERVAL_MS)
-    this.reportTimer.unref?.()
+      void this._reportAll();
+    }, REPORT_INTERVAL_MS);
+    this.reportTimer.unref?.();
 
     // تنظيف الـ servers القديمة من الذاكرة
     this.cleanupTimer = setInterval(() => {
-      this._cleanup()
-    }, CLEANUP_INTERVAL_MS)
-    this.cleanupTimer.unref?.()
+      this._cleanup();
+    }, CLEANUP_INTERVAL_MS);
+    this.cleanupTimer.unref?.();
   }
 
   stop(): void {
-    if (this.reportTimer)  clearInterval(this.reportTimer)
-    if (this.cleanupTimer) clearInterval(this.cleanupTimer)
-    this.reportTimer  = null
-    this.cleanupTimer = null
-    this.started = false
+    if (this.reportTimer) clearInterval(this.reportTimer);
+    if (this.cleanupTimer) clearInterval(this.cleanupTimer);
+    this.reportTimer = null;
+    this.cleanupTimer = null;
+    this.started = false;
   }
 
   // ------------------------------------------------
@@ -183,40 +183,40 @@ export class CapacityManager {
    * عشان الـ CapacityManager يعرف الـ maxRps للسيرفر ده
    */
   registerServer(data: PolicyResolveData): void {
-    const serverId = data.server.id
-    const existing = this.servers.get(serverId)
-    const setupMode: ServerSetupMode = data.server.setupMode ?? 'ORIGIN'
+    const serverId = data.server.id;
+    const existing = this.servers.get(serverId);
+    const setupMode: ServerSetupMode = data.server.setupMode ?? "ORIGIN";
 
     // maxRps من أفضل مصدر متاح
     const maxRps =
       data.effectiveMaxServerRps ??
       data.server.maxRequestsPerSecond ??
       data.policy.maxServerRps ??
-      DEFAULT_SAFE_RPS
+      DEFAULT_SAFE_RPS;
 
-    const warnPercent = data.policy.capacityWarnPercent ?? WARN_PERCENT_DEFAULT
+    const warnPercent = data.policy.capacityWarnPercent ?? WARN_PERCENT_DEFAULT;
 
     // تحديد المصدر
-    let source: CapacitySource = 'default'
+    let source: CapacitySource = "default";
     if (data.effectiveMaxServerRps) {
       source = data.policy.maxServerRps
-        ? 'policy'
-        : setupMode === 'GUARD'
-          ? 'agent'
-          : 'probe'
+        ? "policy"
+        : setupMode === "GUARD"
+          ? "agent"
+          : "probe";
     } else if (data.server.maxRequestsPerSecond || data.policy.maxServerRps) {
-      source = 'policy'
+      source = "policy";
     }
 
     this.servers.set(serverId, {
       serverId,
-      orgId:        data.organizationId,
+      orgId: data.organizationId,
       setupMode,
       maxRps,
       warnPercent,
       source,
       lastReportAt: existing?.lastReportAt ?? 0,
-    })
+    });
   }
 
   /**
@@ -227,9 +227,9 @@ export class CapacityManager {
     maxRps: number,
     source: CapacitySource,
   ): void {
-    const existing = this.servers.get(serverId)
-    if (!existing) return
-    this.servers.set(serverId, { ...existing, maxRps, source })
+    const existing = this.servers.get(serverId);
+    if (!existing) return;
+    this.servers.set(serverId, { ...existing, maxRps, source });
   }
 
   // ------------------------------------------------
@@ -242,18 +242,20 @@ export class CapacityManager {
    * fail-open: لو Redis وقع مابيعملش حاجة
    */
   recordRequest(serverId: string, _orgId?: string): void {
-    const key = redisCounterKey(serverId)
-    const r   = getRedis()
+    const key = redisCounterKey(serverId);
+    const r = getRedis();
 
     // fire-and-forget: مش بنستنى الـ response
     r.incr(key)
       .then((n) => {
         if (n === 1) {
           // أول request في الـ window → نضبط الـ TTL
-          return r.expire(key, COUNTER_TTL_SEC)
+          return r.expire(key, COUNTER_TTL_SEC);
         }
       })
-      .catch(() => { /* fail-open */ })
+      .catch(() => {
+        /* fail-open */
+      });
   }
 
   // ------------------------------------------------
@@ -261,51 +263,52 @@ export class CapacityManager {
   // ------------------------------------------------
 
   async getServerState(serverId: string): Promise<ServerCapacityState | null> {
-    const meta = this.servers.get(serverId)
-    if (!meta) return null
+    const meta = this.servers.get(serverId);
+    if (!meta) return null;
 
     const [currentRps, agent] = await Promise.all([
       this._readCurrentRps(serverId),
       this._readAgentMetrics(serverId),
-    ])
+    ]);
 
     // السعة من meta فقط (effectiveMaxServerRps → server → policy → default)
     // agentRps حمل حالي مقاس من الـ Agent — مش سعة قصوى، فما نستخدمهوش كـ maxRps
-    const { maxRps, source } = meta
+    const { maxRps, source } = meta;
 
-    const loadPercent = maxRps > 0
-      ? Math.min(100, Math.round((currentRps / maxRps) * 100))
-      : 0
+    const loadPercent =
+      maxRps > 0 ? Math.min(100, Math.round((currentRps / maxRps) * 100)) : 0;
 
-    const loadHint    = toLoadHint(loadPercent)
-    const queueNeeded = loadPercent >= meta.warnPercent
+    const loadHint = toLoadHint(loadPercent);
+    const queueNeeded = loadPercent >= meta.warnPercent;
 
     return {
       serverId,
-      orgId:        meta.orgId,
-      setupMode:    meta.setupMode,
+      orgId: meta.orgId,
+      setupMode: meta.setupMode,
       maxRps,
-      safeRps:      safeRps(maxRps),
-      warnPercent:  meta.warnPercent,
+      safeRps: safeRps(maxRps),
+      warnPercent: meta.warnPercent,
       currentRps,
       loadPercent,
       loadHint,
       source,
       queueNeeded,
       agent,
-      updatedAt:    Date.now(),
-    }
+      updatedAt: Date.now(),
+    };
   }
 
   /**
    * نسخة sync تقريبية (بدون Redis) — للاستخدام في hot path لو مش عايز await
    * الدقة: 70-80% (بناءً على آخر قيمة معروفة)
    */
-  getServerStateSync(serverId: string): Pick<ServerCapacityState, 'loadHint' | 'queueNeeded'> | null {
-    const meta = this.servers.get(serverId)
-    if (!meta) return null
+  getServerStateSync(
+    serverId: string,
+  ): Pick<ServerCapacityState, "loadHint" | "queueNeeded"> | null {
+    const meta = this.servers.get(serverId);
+    if (!meta) return null;
     // في غياب Redis read → افترض load منخفض (fail-open)
-    return { loadHint: 'low', queueNeeded: false }
+    return { loadHint: "low", queueNeeded: false };
   }
 
   // ------------------------------------------------
@@ -319,28 +322,28 @@ export class CapacityManager {
   async receiveAgentMetrics(
     serverId: string,
     orgId: string,
-    metrics: Omit<AgentMetrics, 'reportedAt'>,
+    metrics: Omit<AgentMetrics, "reportedAt">,
   ): Promise<void> {
-    const r   = getRedis()
-    const key = redisAgentKey(serverId)
+    const r = getRedis();
+    const key = redisAgentKey(serverId);
 
-    const data: AgentMetrics = { ...metrics, reportedAt: Date.now() }
+    const data: AgentMetrics = { ...metrics, reportedAt: Date.now() };
 
     // نحفظ كـ JSON في Redis بـ TTL = 90 ثانية
     // لو الـ Agent وقع، الـ Gateway يرجع لـ probe/policy بعد 90 ثانية
-    await r.set(key, JSON.stringify(data), 'EX', AGENT_TTL_SEC)
+    await r.set(key, JSON.stringify(data), "EX", AGENT_TTL_SEC);
 
     // تأكد إن السيرفر مسجّل — السعة الحقيقية تيجي من registerServer (السياسة/الـ Backend)
     if (!this.servers.has(serverId)) {
       this.servers.set(serverId, {
         serverId,
         orgId,
-        setupMode:    'GUARD',
-        maxRps:       DEFAULT_SAFE_RPS,
-        warnPercent:  WARN_PERCENT_DEFAULT,
-        source:       'default',
+        setupMode: "GUARD",
+        maxRps: DEFAULT_SAFE_RPS,
+        warnPercent: WARN_PERCENT_DEFAULT,
+        source: "default",
         lastReportAt: 0,
-      })
+      });
     }
   }
 
@@ -353,16 +356,16 @@ export class CapacityManager {
    * بيتعرف من path_sensitivity اللي عنده الـ AI
    */
   isSensitivePath(path: string): boolean {
-    const p = path.toLowerCase().split('?')[0] ?? ''
+    const p = path.toLowerCase().split("?")[0] ?? "";
     return (
-      p.includes('/checkout') ||
-      p.includes('/payment') ||
-      p.includes('/login') ||
-      p.includes('/signin') ||
-      p.includes('/api/auth') ||
-      p.includes('/billing') ||
-      p.includes('/subscribe')
-    )
+      p.includes("/checkout") ||
+      p.includes("/payment") ||
+      p.includes("/login") ||
+      p.includes("/signin") ||
+      p.includes("/api/auth") ||
+      p.includes("/billing") ||
+      p.includes("/subscribe")
+    );
   }
 
   /**
@@ -371,9 +374,9 @@ export class CapacityManager {
    */
   getPriority(path: string, hasClearance: boolean): number {
     if (this.isSensitivePath(path)) {
-      return hasClearance ? 9 : 7   // زائر معروف على مسار حساس → أعلى أولوية
+      return hasClearance ? 9 : 7; // زائر معروف على مسار حساس → أعلى أولوية
     }
-    return hasClearance ? 3 : 1     // زائر عادي
+    return hasClearance ? 3 : 1; // زائر عادي
   }
 
   // ------------------------------------------------
@@ -386,25 +389,25 @@ export class CapacityManager {
    * (هتستخدمه لما تعمل WireGuard + multi-server)
    */
   async pickLeastLoadedServer(serverIds: string[]): Promise<string | null> {
-    if (serverIds.length === 0) return null
-    if (serverIds.length === 1) return serverIds[0]!
+    if (serverIds.length === 0) return null;
+    if (serverIds.length === 1) return serverIds[0]!;
 
     const states = await Promise.all(
-      serverIds.map((id) => this.getServerState(id))
-    )
+      serverIds.map((id) => this.getServerState(id)),
+    );
 
-    let best: string | null = null
-    let bestLoad = Infinity
+    let best: string | null = null;
+    let bestLoad = Infinity;
 
     for (const state of states) {
-      if (!state) continue
+      if (!state) continue;
       if (state.loadPercent < bestLoad) {
-        bestLoad = state.loadPercent
-        best     = state.serverId
+        bestLoad = state.loadPercent;
+        best = state.serverId;
       }
     }
 
-    return best ?? serverIds[0]!
+    return best ?? serverIds[0]!;
   }
 
   // ------------------------------------------------
@@ -412,35 +415,39 @@ export class CapacityManager {
   // ------------------------------------------------
 
   async reportServer(serverId: string): Promise<void> {
-    const state = await this.getServerState(serverId)
-    if (!state) return
+    const state = await this.getServerState(serverId);
+    if (!state) return;
 
-    const meta = this.servers.get(serverId)
-    if (!meta) return
+    const meta = this.servers.get(serverId);
+    if (!meta) return;
 
     const payload: ServerHealthPayload =
-      meta.setupMode === 'GUARD'
+      meta.setupMode === "GUARD"
         ? {
             currentLoadPercent: state.loadPercent,
           }
         : {
-            currentLoadPercent:    state.loadPercent,
-            maxRequestsPerSecond:  state.maxRps,
+            currentLoadPercent: state.loadPercent,
+            maxRequestsPerSecond: state.maxRps,
             safeRequestsPerSecond: state.safeRps,
-          }
+          };
 
     // لو عندنا Agent metrics، أضفها
     if (state.agent) {
-      ;(payload as Record<string, unknown>)['agentCpuPercent']  = state.agent.cpuPercent
-      ;(payload as Record<string, unknown>)['agentRamPercent']  = state.agent.ramPercent
-      ;(payload as Record<string, unknown>)['agentConnections'] = state.agent.connections
-      ;(payload as Record<string, unknown>)['agentLatencyMs']   = state.agent.latencyMs
-      ;(payload as Record<string, unknown>)['tunnelUp']         = state.agent.tunnelUp
+      (payload as Record<string, unknown>)["agentCpuPercent"] =
+        state.agent.cpuPercent;
+      (payload as Record<string, unknown>)["agentRamPercent"] =
+        state.agent.ramPercent;
+      (payload as Record<string, unknown>)["agentConnections"] =
+        state.agent.connections;
+      (payload as Record<string, unknown>)["agentLatencyMs"] =
+        state.agent.latencyMs;
+      (payload as Record<string, unknown>)["tunnelUp"] = state.agent.tunnelUp;
     }
 
     try {
-      await reportServerHealth(serverId, payload)
-      meta.lastReportAt = Date.now()
+      await reportServerHealth(serverId, payload);
+      meta.lastReportAt = Date.now();
     } catch {
       // fail-open: مش مشكلة لو الـ backend مش متاح
     }
@@ -452,50 +459,52 @@ export class CapacityManager {
 
   private async _readCurrentRps(serverId: string): Promise<number> {
     try {
-      const r   = getRedis()
-      const key = redisCounterKey(serverId)
-      const val = await r.get(key)
-      if (!val) return 0
-      const count = parseInt(val, 10)
-      if (!Number.isFinite(count) || count < 0) return 0
+      const r = getRedis();
+      const key = redisCounterKey(serverId);
+      const val = await r.get(key);
+      if (!val) return 0;
+      const count = parseInt(val, 10);
+      if (!Number.isFinite(count) || count < 0) return 0;
       // الـ window هو WINDOW_SEC ثانية
-      return Math.round(count / WINDOW_SEC)
+      return Math.round(count / WINDOW_SEC);
     } catch {
-      return 0
+      return 0;
     }
   }
 
-  private async _readAgentMetrics(serverId: string): Promise<AgentMetrics | null> {
+  private async _readAgentMetrics(
+    serverId: string,
+  ): Promise<AgentMetrics | null> {
     try {
-      const r   = getRedis()
-      const key = redisAgentKey(serverId)
-      const raw = await r.get(key)
-      if (!raw) return null
-      const parsed = JSON.parse(raw) as AgentMetrics
+      const r = getRedis();
+      const key = redisAgentKey(serverId);
+      const raw = await r.get(key);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as AgentMetrics;
       // لو الـ Agent بعت منذ أكتر من AGENT_TTL_SEC → اعتبره منقطع
-      if (Date.now() - parsed.reportedAt > AGENT_TTL_SEC * 1000) return null
-      return parsed
+      if (Date.now() - parsed.reportedAt > AGENT_TTL_SEC * 1000) return null;
+      return parsed;
     } catch {
-      return null
+      return null;
     }
   }
 
   private async _reportAll(): Promise<void> {
-    const ids = Array.from(this.servers.keys())
+    const ids = Array.from(this.servers.keys());
     // بالتوازي (بـ limit عشان مانضغطش الـ backend)
-    const BATCH = 10
+    const BATCH = 10;
     for (let i = 0; i < ids.length; i += BATCH) {
       await Promise.allSettled(
-        ids.slice(i, i + BATCH).map((id) => this.reportServer(id))
-      )
+        ids.slice(i, i + BATCH).map((id) => this.reportServer(id)),
+      );
     }
   }
 
   private _cleanup(): void {
-    const cutoff = Date.now() - CLEANUP_INTERVAL_MS * 2
+    const cutoff = Date.now() - CLEANUP_INTERVAL_MS * 2;
     for (const [id, meta] of this.servers.entries()) {
       if (meta.lastReportAt > 0 && meta.lastReportAt < cutoff) {
-        this.servers.delete(id)
+        this.servers.delete(id);
       }
     }
   }
@@ -505,19 +514,19 @@ export class CapacityManager {
 // Singleton
 // ======================================================
 
-let _instance: CapacityManager | null = null
+let _instance: CapacityManager | null = null;
 
 export function getCapacityManager(): CapacityManager {
   if (!_instance) {
-    _instance = new CapacityManager()
-    _instance.start()
+    _instance = new CapacityManager();
+    _instance.start();
   }
-  return _instance
+  return _instance;
 }
 
 export function closeCapacityManager(): void {
-  _instance?.stop()
-  _instance = null
+  _instance?.stop();
+  _instance = null;
 }
 
 // ======================================================
@@ -528,4 +537,4 @@ export default {
   CapacityManager,
   getCapacityManager,
   closeCapacityManager,
-}
+};

@@ -16,11 +16,11 @@
  * ==================================================================
  */
 (function (win, doc) {
-  'use strict';
+  "use strict";
 
   // Step 37 protocol constants (must match gateway/src/behavior/contract.ts)
-  var COOKIE_NAME = '__zp_tid';
-  var HEADER_NAME = 'x-zp-tracking-id';
+  var COOKIE_NAME = "__zp_tid";
+  var HEADER_NAME = "x-zp-tracking-id";
   var PROTOCOL_VERSION = 1;
   var MAX_PAYLOAD_BYTES = 65536;
   var MAX_EVENTS_PER_BATCH = 100;
@@ -71,9 +71,9 @@
   };
 
   var INIT_SYM =
-    typeof Symbol === 'function' && Symbol.for
-      ? Symbol.for('zp.behavior.tracker.active')
-      : '__zpBehaviorActive';
+    typeof Symbol === "function" && Symbol.for
+      ? Symbol.for("zp.behavior.tracker.active")
+      : "__zpBehaviorActive";
 
   if (!win || !doc) return;
 
@@ -89,13 +89,13 @@
     try {
       return new Date(ts || safeNow()).toISOString();
     } catch (_) {
-      return '1970-01-01T00:00:00.000Z';
+      return "1970-01-01T00:00:00.000Z";
     }
   }
 
   function utf8ByteLength(str) {
     try {
-      if (typeof TextEncoder === 'function') {
+      if (typeof TextEncoder === "function") {
         return new TextEncoder().encode(str).length;
       }
     } catch (_) {
@@ -115,10 +115,11 @@
   }
 
   function randomId(len) {
-    var chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-';
-    var out = '';
+    var chars =
+      "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-";
+    var out = "";
     try {
-      if (win.crypto && typeof win.crypto.getRandomValues === 'function') {
+      if (win.crypto && typeof win.crypto.getRandomValues === "function") {
         var arr = new Uint8Array(len);
         win.crypto.getRandomValues(arr);
         for (var i = 0; i < len; i++) {
@@ -138,7 +139,7 @@
   function safeStorageGet(storageName, key) {
     try {
       var st = win[storageName];
-      if (!st || typeof st.getItem !== 'function') return null;
+      if (!st || typeof st.getItem !== "function") return null;
       return st.getItem(key);
     } catch (_) {
       return null;
@@ -148,7 +149,7 @@
   function safeStorageSet(storageName, key, value) {
     try {
       var st = win[storageName];
-      if (!st || typeof st.setItem !== 'function') return false;
+      if (!st || typeof st.setItem !== "function") return false;
       st.setItem(key, value);
       return true;
     } catch (_) {
@@ -159,7 +160,7 @@
   function safeStorageRemove(storageName, key) {
     try {
       var st = win[storageName];
-      if (!st || typeof st.removeItem !== 'function') return false;
+      if (!st || typeof st.removeItem !== "function") return false;
       st.removeItem(key);
       return true;
     } catch (_) {
@@ -169,28 +170,30 @@
 
   function sanitizePath(raw) {
     try {
-      var p = typeof raw === 'string' ? raw : '/';
-      var qIdx = p.indexOf('?');
+      var p = typeof raw === "string" ? raw : "/";
+      var qIdx = p.indexOf("?");
       if (qIdx !== -1) p = p.slice(0, qIdx);
-      var hIdx = p.indexOf('#');
+      var hIdx = p.indexOf("#");
       if (hIdx !== -1) p = p.slice(0, hIdx);
-      p = p.replace(/[\u0000-\u001f\u007f\s]+/g, '');
-      if (!p || p.charAt(0) !== '/') p = '/' + p;
-      p = p.replace(/\/{2,}/g, '/');
+      p = p.replace(/[\u0000-\u001f\u007f\s]+/g, "");
+      if (!p || p.charAt(0) !== "/") p = "/" + p;
+      p = p.replace(/\/{2,}/g, "/");
       if (p.length > MAX_PATH_LENGTH) {
         p = p.slice(0, MAX_PATH_LENGTH);
       }
-      return p || '/';
+      return p || "/";
     } catch (_) {
-      return '/';
+      return "/";
     }
   }
 
   function currentPath() {
     try {
-      return sanitizePath(win.location && win.location.pathname ? win.location.pathname : '/');
+      return sanitizePath(
+        win.location && win.location.pathname ? win.location.pathname : "/",
+      );
     } catch (_) {
-      return '/';
+      return "/";
     }
   }
 
@@ -198,13 +201,13 @@
     if (!excludedPaths || !excludedPaths.length) return false;
     for (var i = 0; i < excludedPaths.length; i++) {
       var ex = excludedPaths[i];
-      if (typeof ex !== 'string' || !ex) continue;
-      if (ex === '/') {
-        if (path === '/') return true;
+      if (typeof ex !== "string" || !ex) continue;
+      if (ex === "/") {
+        if (path === "/") return true;
         continue;
       }
-      var norm = ex.charAt(ex.length - 1) === '/' ? ex.slice(0, -1) : ex;
-      if (path === norm || path.indexOf(norm + '/') === 0) {
+      var norm = ex.charAt(ex.length - 1) === "/" ? ex.slice(0, -1) : ex;
+      if (path === norm || path.indexOf(norm + "/") === 0) {
         return true;
       }
     }
@@ -218,9 +221,9 @@
   function isOptedOutByBrowser() {
     try {
       var nav = win.navigator || {};
-      if (nav.doNotTrack === '1' || nav.doNotTrack === 'yes') return true;
-      if (win.doNotTrack === '1') return true;
-      if (nav.msDoNotTrack === '1') return true;
+      if (nav.doNotTrack === "1" || nav.doNotTrack === "yes") return true;
+      if (win.doNotTrack === "1") return true;
+      if (nav.msDoNotTrack === "1") return true;
       if (nav.globalPrivacyControl === true) return true;
     } catch (_) {
       return true;
@@ -250,14 +253,13 @@
     } catch (_) {
       return null;
     }
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
 
-    var enabled =
-      raw.enabled === true || raw.enableBehaviorTracking === true;
+    var enabled = raw.enabled === true || raw.enableBehaviorTracking === true;
     if (!enabled) return null;
 
     var trackingId =
-      typeof raw.trackingId === 'string' ? raw.trackingId.trim() : '';
+      typeof raw.trackingId === "string" ? raw.trackingId.trim() : "";
     if (
       !trackingId ||
       trackingId.length > MAX_TRACKING_ID_LENGTH ||
@@ -267,11 +269,11 @@
     }
 
     var rawRate =
-      typeof raw.sampleRate === 'number'
+      typeof raw.sampleRate === "number"
         ? raw.sampleRate
         : raw.behaviorSampleRate;
     var sampleRate =
-      typeof rawRate === 'number' &&
+      typeof rawRate === "number" &&
       isFinite(rawRate) &&
       rawRate >= 0 &&
       rawRate <= 100
@@ -286,7 +288,7 @@
     var excludedPaths = [];
     for (var i = 0; i < rawExcluded.length && excludedPaths.length < 100; i++) {
       var entry = rawExcluded[i];
-      if (typeof entry !== 'string') continue;
+      if (typeof entry !== "string") continue;
       var trimmed = entry.trim();
       if (
         trimmed.length > 0 &&
@@ -302,11 +304,19 @@
     var requireConsent =
       raw.requireConsent === true || raw.behaviorRequireConsent === true;
     var useBeacon =
-      typeof raw.useBeacon === 'boolean'
+      typeof raw.useBeacon === "boolean"
         ? raw.useBeacon
-        : typeof raw.behaviorUseBeacon === 'boolean'
+        : typeof raw.behaviorUseBeacon === "boolean"
           ? raw.behaviorUseBeacon
           : true;
+
+    // Gateway-injected same-origin ingestion path. Only an absolute path is
+    // accepted, so the tracker can never be redirected off-origin.
+    var submissionEndpoint =
+      typeof raw.submissionEndpoint === "string" ? raw.submissionEndpoint : "";
+    if (!/^\/[^?#\s]*$/.test(submissionEndpoint)) {
+      submissionEndpoint = "";
+    }
 
     return {
       raw: raw,
@@ -316,6 +326,7 @@
       collectMouse: collectMouse,
       requireConsent: requireConsent,
       useBeacon: useBeacon,
+      submissionEndpoint: submissionEndpoint,
     };
   }
 
@@ -326,11 +337,11 @@
   function readBehaviorCookie() {
     try {
       var rawCookie = doc.cookie;
-      if (!rawCookie || typeof rawCookie !== 'string') return null;
-      var parts = rawCookie.split(';');
-      var target = COOKIE_NAME + '=';
+      if (!rawCookie || typeof rawCookie !== "string") return null;
+      var parts = rawCookie.split(";");
+      var target = COOKIE_NAME + "=";
       for (var i = 0; i < parts.length; i++) {
-        var part = parts[i].replace(/^\s+/, '');
+        var part = parts[i].replace(/^\s+/, "");
         if (part.indexOf(target) === 0) {
           return part.slice(target.length);
         }
@@ -343,7 +354,7 @@
 
   function isHttpsOrigin() {
     try {
-      return !!(win.location && win.location.protocol === 'https:');
+      return !!(win.location && win.location.protocol === "https:");
     } catch (_) {
       return false;
     }
@@ -351,9 +362,9 @@
 
   function deleteBehaviorCookie() {
     try {
-      var attrs = '; Path=/; Max-Age=0; SameSite=Lax';
-      if (isHttpsOrigin()) attrs += '; Secure';
-      doc.cookie = COOKIE_NAME + '=' + attrs;
+      var attrs = "; Path=/; Max-Age=0; SameSite=Lax";
+      if (isHttpsOrigin()) attrs += "; Secure";
+      doc.cookie = COOKIE_NAME + "=" + attrs;
     } catch (_) {
       // ignore
     }
@@ -361,13 +372,12 @@
 
   function writeBehaviorCookie(encodedValue) {
     try {
-      var kvPair = COOKIE_NAME + '=' + encodedValue;
+      var kvPair = COOKIE_NAME + "=" + encodedValue;
       if (utf8ByteLength(kvPair) > MAX_COOKIE_KV_BYTES) {
         return false;
       }
-      var attrs =
-        '; Path=/; Max-Age=' + COOKIE_MAX_AGE_SEC + '; SameSite=Lax';
-      if (isHttpsOrigin()) attrs += '; Secure';
+      var attrs = "; Path=/; Max-Age=" + COOKIE_MAX_AGE_SEC + "; SameSite=Lax";
+      if (isHttpsOrigin()) attrs += "; Secure";
       doc.cookie = kvPair + attrs;
       return true;
     } catch (_) {
@@ -380,23 +390,23 @@
   // ------------------------------------------------------------------
 
   function bytesToBase64Url(bytes) {
-    var binary = '';
+    var binary = "";
     for (var i = 0; i < bytes.length; i++) {
       binary += String.fromCharCode(bytes[i]);
     }
     return win
       .btoa(binary)
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=+$/, '');
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
   }
 
   function compressGzipBase64Url(jsonStr) {
     try {
       if (
-        typeof CompressionStream !== 'function' ||
-        typeof TextEncoder !== 'function' ||
-        typeof win.btoa !== 'function'
+        typeof CompressionStream !== "function" ||
+        typeof TextEncoder !== "function" ||
+        typeof win.btoa !== "function"
       ) {
         return Promise.resolve(null);
       }
@@ -406,7 +416,7 @@
         return Promise.resolve(null);
       }
 
-      var cs = new CompressionStream('gzip');
+      var cs = new CompressionStream("gzip");
       var writer = cs.writable.getWriter();
       var writePromise = writer.write(inputBytes).then(function () {
         return writer.close();
@@ -461,9 +471,9 @@
 
   if (!hasRequiredConsent(cfg.raw, cfg.requireConsent)) return;
 
-  var trackingKeyPrefix = '__zp_' + cfg.trackingId;
-  var stopStorageKey = trackingKeyPrefix + '_stopped';
-  if (safeStorageGet('sessionStorage', stopStorageKey) === '1') {
+  var trackingKeyPrefix = "__zp_" + cfg.trackingId;
+  var stopStorageKey = trackingKeyPrefix + "_stopped";
+  if (safeStorageGet("sessionStorage", stopStorageKey) === "1") {
     return;
   }
 
@@ -471,19 +481,19 @@
   // Sampling Decision (Once Per Visitor, Isolated by trackingId)
   // ------------------------------------------------------------------
 
-  var sampleStorageKey = trackingKeyPrefix + '_sample';
+  var sampleStorageKey = trackingKeyPrefix + "_sample";
   var isSampled = false;
-  var storedSampleRaw = safeStorageGet('localStorage', sampleStorageKey);
+  var storedSampleRaw = safeStorageGet("localStorage", sampleStorageKey);
 
   if (storedSampleRaw !== null) {
     try {
       var parsedSample = JSON.parse(storedSampleRaw);
-      if (parsedSample && typeof parsedSample.sampled === 'boolean') {
+      if (parsedSample && typeof parsedSample.sampled === "boolean") {
         isSampled = parsedSample.sampled;
       } else {
         isSampled = Math.random() * 100 < cfg.sampleRate;
         safeStorageSet(
-          'localStorage',
+          "localStorage",
           sampleStorageKey,
           JSON.stringify({ sampled: isSampled }),
         );
@@ -491,7 +501,7 @@
     } catch (_) {
       isSampled = Math.random() * 100 < cfg.sampleRate;
       safeStorageSet(
-        'localStorage',
+        "localStorage",
         sampleStorageKey,
         JSON.stringify({ sampled: isSampled }),
       );
@@ -499,7 +509,7 @@
   } else {
     isSampled = cfg.sampleRate > 0 && Math.random() * 100 < cfg.sampleRate;
     safeStorageSet(
-      'localStorage',
+      "localStorage",
       sampleStorageKey,
       JSON.stringify({ sampled: isSampled }),
     );
@@ -520,20 +530,20 @@
   // Session & Sequence State
   // ------------------------------------------------------------------
 
-  var sessionStorageKey = trackingKeyPrefix + '_session';
-  var sessionId = safeStorageGet('sessionStorage', sessionStorageKey);
+  var sessionStorageKey = trackingKeyPrefix + "_session";
+  var sessionId = safeStorageGet("sessionStorage", sessionStorageKey);
   if (
     !sessionId ||
-    typeof sessionId !== 'string' ||
+    typeof sessionId !== "string" ||
     sessionId.length > MAX_SESSION_ID_LENGTH
   ) {
     sessionId = randomId(24);
-    safeStorageSet('sessionStorage', sessionStorageKey, sessionId);
+    safeStorageSet("sessionStorage", sessionStorageKey, sessionId);
   }
 
-  var seqStorageKey = trackingKeyPrefix + '_seq';
+  var seqStorageKey = trackingKeyPrefix + "_seq";
   function nextBatchSeq() {
-    var rawSeq = safeStorageGet('localStorage', seqStorageKey);
+    var rawSeq = safeStorageGet("localStorage", seqStorageKey);
     var current = 0;
     if (rawSeq !== null && /^\d+$/.test(rawSeq)) {
       var parsed = Number(rawSeq);
@@ -542,7 +552,7 @@
       }
     }
     var next = current + 1;
-    safeStorageSet('localStorage', seqStorageKey, String(next));
+    safeStorageSet("localStorage", seqStorageKey, String(next));
     return next;
   }
 
@@ -566,7 +576,7 @@
   var activePath = currentPath();
   var activeExcluded = isPathExcluded(activePath, cfg.excludedPaths);
   var eventBuffer = [];
-  var inputModality = 'unknown';
+  var inputModality = "unknown";
   var lastTouchAt = 0;
   var lastMouseSampleAt = 0;
   var mouseSamplesThisPage = 0;
@@ -576,8 +586,7 @@
   var flushTimer = null;
   var longPauseEmittedForSpell = false;
   var visibleAccumulatedMs = 0;
-  var visibleStartedAt =
-    doc.visibilityState === 'hidden' ? 0 : safeNow();
+  var visibleStartedAt = doc.visibilityState === "hidden" ? 0 : safeNow();
   var flushInFlight = false;
 
   // Rage-click in-memory reference (no selector, no DOM persistence)
@@ -591,17 +600,17 @@
   // ------------------------------------------------------------------
 
   function isValidEvent(ev) {
-    if (!ev || typeof ev !== 'object') return false;
+    if (!ev || typeof ev !== "object") return false;
     if (
-      ev.type !== 'page_view' &&
-      ev.type !== 'transition' &&
-      ev.type !== 'click' &&
-      ev.type !== 'scroll' &&
-      ev.type !== 'session_heartbeat'
+      ev.type !== "page_view" &&
+      ev.type !== "transition" &&
+      ev.type !== "click" &&
+      ev.type !== "scroll" &&
+      ev.type !== "session_heartbeat"
     ) {
       return false;
     }
-    if (!ev.data || typeof ev.data.path !== 'string' || !ev.data.path) {
+    if (!ev.data || typeof ev.data.path !== "string" || !ev.data.path) {
       return false;
     }
     return true;
@@ -612,7 +621,7 @@
       var dropIdx = -1;
       for (var i = 0; i < eventBuffer.length; i++) {
         var t = eventBuffer[i].type;
-        if (t === 'scroll' || t === 'session_heartbeat') {
+        if (t === "scroll" || t === "session_heartbeat") {
           dropIdx = i;
           break;
         }
@@ -624,7 +633,7 @@
 
   function pushEvent(type, data) {
     if (stopped || isOptedOutByBrowser()) return;
-    if (!data || typeof data.path !== 'string') return;
+    if (!data || typeof data.path !== "string") return;
     if (isPathExcluded(data.path, cfg.excludedPaths)) return;
 
     var ev = {
@@ -644,7 +653,7 @@
 
   function getCurrentVisibleDwellMs() {
     var total = visibleAccumulatedMs;
-    if (visibleStartedAt > 0 && doc.visibilityState !== 'hidden') {
+    if (visibleStartedAt > 0 && doc.visibilityState !== "hidden") {
       var delta = safeNow() - visibleStartedAt;
       if (delta > 0) total += delta;
     }
@@ -659,7 +668,7 @@
     maxScrollDepth = 0;
     mouseSamplesThisPage = 0;
     visibleAccumulatedMs = 0;
-    visibleStartedAt = doc.visibilityState === 'hidden' ? 0 : safeNow();
+    visibleStartedAt = doc.visibilityState === "hidden" ? 0 : safeNow();
     lastClickTargetRef = null;
     lastClickTimes = [];
     if (scrollTimer !== null) {
@@ -669,7 +678,7 @@
   }
 
   function scheduleInactivityTimer() {
-    if (stopped || activeExcluded || doc.visibilityState === 'hidden') return;
+    if (stopped || activeExcluded || doc.visibilityState === "hidden") return;
     if (inactivityTimer !== null) {
       win.clearTimeout(inactivityTimer);
       inactivityTimer = null;
@@ -679,13 +688,13 @@
       if (
         stopped ||
         activeExcluded ||
-        doc.visibilityState === 'hidden' ||
+        doc.visibilityState === "hidden" ||
         longPauseEmittedForSpell
       ) {
         return;
       }
       longPauseEmittedForSpell = true;
-      pushEvent('session_heartbeat', {
+      pushEvent("session_heartbeat", {
         path: activePath,
         longPause: true,
       });
@@ -707,33 +716,33 @@
       var node = target;
       var depth = 0;
       while (node && depth < 4) {
-        if (node.nodeType === 1 && typeof node.tagName === 'string') {
+        if (node.nodeType === 1 && typeof node.tagName === "string") {
           var tag = node.tagName.toLowerCase();
           var roleAttr =
-            typeof node.getAttribute === 'function'
-              ? node.getAttribute('role')
+            typeof node.getAttribute === "function"
+              ? node.getAttribute("role")
               : null;
           var role =
-            typeof roleAttr === 'string' && ALLOWED_ROLES[roleAttr]
+            typeof roleAttr === "string" && ALLOWED_ROLES[roleAttr]
               ? roleAttr
               : null;
 
-          if (tag === 'input') {
+          if (tag === "input") {
             var inputType =
-              typeof node.getAttribute === 'function'
-                ? (node.getAttribute('type') || '').toLowerCase()
-                : '';
+              typeof node.getAttribute === "function"
+                ? (node.getAttribute("type") || "").toLowerCase()
+                : "";
             if (ALLOWED_INPUT_TYPES[inputType]) {
-              return { node: node, label: 'input:' + inputType };
+              return { node: node, label: "input:" + inputType };
             }
           } else if (ALLOWED_TAGS[tag]) {
-            var lbl = role ? tag + '[role=' + role + ']' : tag;
+            var lbl = role ? tag + "[role=" + role + "]" : tag;
             if (lbl.length > MAX_ELEMENT_LABEL_LENGTH) {
               lbl = lbl.slice(0, MAX_ELEMENT_LABEL_LENGTH);
             }
             return { node: node, label: lbl };
           } else if (role) {
-            var roleLabel = tag + '[role=' + role + ']';
+            var roleLabel = tag + "[role=" + role + "]";
             if (roleLabel.length > MAX_ELEMENT_LABEL_LENGTH) {
               roleLabel = roleLabel.slice(0, MAX_ELEMENT_LABEL_LENGTH);
             }
@@ -757,13 +766,38 @@
     var copy = sourceEvents.slice();
     // Drop lowest-priority events first
     for (var i = 0; i < copy.length; i++) {
-      if (copy[i].type === 'scroll' || copy[i].type === 'session_heartbeat') {
+      if (copy[i].type === "scroll" || copy[i].type === "session_heartbeat") {
         copy.splice(i, 1);
         return copy;
       }
     }
     copy.shift();
     return copy;
+  }
+
+  // ------------------------------------------------------------------
+  // Explicit batch submission (complements the cookie transport)
+  // ------------------------------------------------------------------
+  // The cookie can only ever carry ONE batch at a time: a later flush
+  // overwrites it, and a batch written on page exit is lost when no further
+  // same-origin request is made. Every batch therefore also goes to the
+  // Gateway's existing ingestion endpoint, which the Gateway already injects
+  // into this config as `submissionEndpoint`.
+  //
+  // A string body makes sendBeacon use `text/plain;charset=UTF-8`, which
+  // avoids a CORS preflight and matches the Gateway's content-type gate.
+  // The batch keeps the SAME `seq`, and the Gateway's dedup key is derived
+  // from (serverId, visitorId, seq), so a batch that reaches the Gateway by
+  // both transports is aggregated exactly once.
+  function submitBatch(encoded) {
+    if (!cfg.useBeacon || !cfg.submissionEndpoint) return false;
+    try {
+      var nav = win.navigator;
+      if (!nav || typeof nav.sendBeacon !== "function") return false;
+      return nav.sendBeacon(cfg.submissionEndpoint, encoded) === true;
+    } catch (_) {
+      return false;
+    }
   }
 
   function flushBatch() {
@@ -813,8 +847,18 @@
         }
 
         if (
-          utf8ByteLength(COOKIE_NAME + '=' + encoded) <= MAX_COOKIE_KV_BYTES
+          utf8ByteLength(COOKIE_NAME + "=" + encoded) <= MAX_COOKIE_KV_BYTES
         ) {
+          // Prefer explicit submission. It delivers this batch independently,
+          // so it cannot be overwritten by a later flush and cannot be lost
+          // when the visitor leaves without another same-origin request.
+          // The cookie remains the fallback for browsers without sendBeacon
+          // and for an explicitly disabled beacon policy.
+          if (submitBatch(encoded)) {
+            flushInFlight = false;
+            return true;
+          }
+
           var wrote = writeBehaviorCookie(encoded);
           flushInFlight = false;
           return wrote;
@@ -848,7 +892,7 @@
 
   function addSafeListener(target, type, handler, opts) {
     try {
-      if (!target || typeof target.addEventListener !== 'function') return;
+      if (!target || typeof target.addEventListener !== "function") return;
       target.addEventListener(type, handler, opts);
       cleanupFns.push(function () {
         try {
@@ -865,15 +909,15 @@
   // 1) Input modality & sampled mouse / touch / keyboard metadata
   addSafeListener(
     doc,
-    'pointerdown',
+    "pointerdown",
     function (e) {
       try {
         if (!e || stopped) return;
-        if (e.pointerType === 'touch' || e.pointerType === 'pen') {
-          inputModality = 'touch';
+        if (e.pointerType === "touch" || e.pointerType === "pen") {
+          inputModality = "touch";
           lastTouchAt = safeNow();
-        } else if (e.pointerType === 'mouse') {
-          inputModality = 'mouse';
+        } else if (e.pointerType === "mouse") {
+          inputModality = "mouse";
         }
         notePermittedActivity();
       } catch (_) {
@@ -885,11 +929,11 @@
 
   addSafeListener(
     doc,
-    'touchstart',
+    "touchstart",
     function () {
       try {
         if (stopped) return;
-        inputModality = 'touch';
+        inputModality = "touch";
         lastTouchAt = safeNow();
         notePermittedActivity();
       } catch (_) {
@@ -901,13 +945,13 @@
 
   addSafeListener(
     doc,
-    'mousemove',
+    "mousemove",
     function () {
       try {
         if (stopped || activeExcluded) return;
         var now = safeNow();
         if (now - lastTouchAt < TOUCH_GHOST_MS) return;
-        inputModality = 'mouse';
+        inputModality = "mouse";
         notePermittedActivity();
 
         if (!cfg.collectMouse) return;
@@ -924,13 +968,13 @@
 
   addSafeListener(
     doc,
-    'keydown',
+    "keydown",
     function (e) {
       try {
         if (stopped) return;
         if (e && e.isComposing) return;
         // Metadata-only: never access e.key, e.code, or target.value
-        inputModality = 'keyboard';
+        inputModality = "keyboard";
         notePermittedActivity();
       } catch (_) {
         // ignore
@@ -942,7 +986,7 @@
   // 2) Generic click & rage-click detection
   addSafeListener(
     doc,
-    'click',
+    "click",
     function (e) {
       try {
         if (stopped || activeExcluded || !e) return;
@@ -973,7 +1017,7 @@
         };
         if (isRage) clickData.rageClick = true;
 
-        pushEvent('click', clickData);
+        pushEvent("click", clickData);
       } catch (_) {
         // ignore
       }
@@ -993,9 +1037,9 @@
       );
       var innerHeight = win.innerHeight || root.clientHeight || 0;
       var scrollY =
-        typeof win.scrollY === 'number'
+        typeof win.scrollY === "number"
           ? win.scrollY
-          : typeof win.pageYOffset === 'number'
+          : typeof win.pageYOffset === "number"
             ? win.pageYOffset
             : root.scrollTop || 0;
 
@@ -1006,7 +1050,7 @@
 
       if (pct > maxScrollDepth) {
         maxScrollDepth = pct;
-        pushEvent('scroll', {
+        pushEvent("scroll", {
           path: activePath,
           scrollDepth: maxScrollDepth,
         });
@@ -1018,7 +1062,7 @@
 
   addSafeListener(
     win,
-    'scroll',
+    "scroll",
     function () {
       try {
         if (stopped || activeExcluded) return;
@@ -1047,7 +1091,7 @@
       var dwellMs = getCurrentVisibleDwellMs();
 
       if (!prevExcluded && dwellMs > 0) {
-        pushEvent('session_heartbeat', {
+        pushEvent("session_heartbeat", {
           path: prevPath,
           dwellMs: dwellMs,
           isExit: true,
@@ -1058,12 +1102,12 @@
 
       if (!activeExcluded) {
         if (!prevExcluded) {
-          pushEvent('transition', {
+          pushEvent("transition", {
             path: nextPath,
             referrerPath: prevPath,
           });
         }
-        pushEvent('page_view', {
+        pushEvent("page_view", {
           path: nextPath,
         });
         scheduleInactivityTimer();
@@ -1074,7 +1118,7 @@
   }
 
   try {
-    if (win.history && typeof win.history.pushState === 'function') {
+    if (win.history && typeof win.history.pushState === "function") {
       var origPushState = win.history.pushState;
       win.history.pushState = function () {
         var ret = origPushState.apply(this, arguments);
@@ -1094,7 +1138,7 @@
       });
     }
 
-    if (win.history && typeof win.history.replaceState === 'function') {
+    if (win.history && typeof win.history.replaceState === "function") {
       var origReplaceState = win.history.replaceState;
       win.history.replaceState = function () {
         var ret = origReplaceState.apply(this, arguments);
@@ -1117,15 +1161,15 @@
     // ignore
   }
 
-  addSafeListener(win, 'popstate', handlePathChange, false);
+  addSafeListener(win, "popstate", handlePathChange, false);
 
   addSafeListener(
     doc,
-    'visibilitychange',
+    "visibilitychange",
     function () {
       try {
         if (stopped) return;
-        if (doc.visibilityState === 'hidden') {
+        if (doc.visibilityState === "hidden") {
           if (visibleStartedAt > 0) {
             visibleAccumulatedMs += Math.max(0, safeNow() - visibleStartedAt);
             visibleStartedAt = 0;
@@ -1136,7 +1180,7 @@
           }
           var dwell = getCurrentVisibleDwellMs();
           if (!activeExcluded && dwell > 0) {
-            pushEvent('session_heartbeat', {
+            pushEvent("session_heartbeat", {
               path: activePath,
               dwellMs: dwell,
             });
@@ -1155,13 +1199,13 @@
 
   addSafeListener(
     win,
-    'pagehide',
+    "pagehide",
     function () {
       try {
         if (stopped) return;
         var dwell = getCurrentVisibleDwellMs();
         if (!activeExcluded && dwell > 0) {
-          pushEvent('session_heartbeat', {
+          pushEvent("session_heartbeat", {
             path: activePath,
             dwellMs: dwell,
             isExit: true,
@@ -1183,7 +1227,7 @@
     try {
       if (!win.location || !win.location.origin) return false;
       var parsed = new URL(String(rawUrl), win.location.href);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
         return false;
       }
       return parsed.origin === win.location.origin;
@@ -1193,12 +1237,12 @@
   }
 
   var FETCH_SYM =
-    typeof Symbol === 'function' && Symbol.for
-      ? Symbol.for('zp.behavior.fetch.wrapped')
-      : '__zpFetchWrapped';
+    typeof Symbol === "function" && Symbol.for
+      ? Symbol.for("zp.behavior.fetch.wrapped")
+      : "__zpFetchWrapped";
 
   try {
-    if (typeof win.fetch === 'function' && !win.fetch[FETCH_SYM]) {
+    if (typeof win.fetch === "function" && !win.fetch[FETCH_SYM]) {
       var origFetch = win.fetch;
       var wrappedFetch = function (input, init) {
         if (stopped || isOptedOutByBrowser()) {
@@ -1206,9 +1250,9 @@
         }
         try {
           var targetUrl =
-            typeof input === 'string'
+            typeof input === "string"
               ? input
-              : input && typeof input.url === 'string'
+              : input && typeof input.url === "string"
                 ? input.url
                 : String(input);
 
@@ -1218,7 +1262,7 @@
 
           var mergedHeaders = new Headers(
             (init && init.headers) ||
-              (input && typeof input === 'object' && input.headers
+              (input && typeof input === "object" && input.headers
                 ? input.headers
                 : undefined),
           );
@@ -1226,7 +1270,12 @@
             mergedHeaders.set(HEADER_NAME, cfg.trackingId);
           }
 
-          if (input && typeof input === 'object' && typeof Request === 'function' && input instanceof Request) {
+          if (
+            input &&
+            typeof input === "object" &&
+            typeof Request === "function" &&
+            input instanceof Request
+          ) {
             var reqInit = init ? Object.assign({}, init) : {};
             reqInit.headers = mergedHeaders;
             var nextReq = new Request(input, reqInit);
@@ -1264,20 +1313,20 @@
   }
 
   var XHR_SYM =
-    typeof Symbol === 'function' && Symbol.for
-      ? Symbol.for('zp.behavior.xhr.wrapped')
-      : '__zpXhrWrapped';
+    typeof Symbol === "function" && Symbol.for
+      ? Symbol.for("zp.behavior.xhr.wrapped")
+      : "__zpXhrWrapped";
 
   try {
     if (
-      typeof win.XMLHttpRequest === 'function' &&
+      typeof win.XMLHttpRequest === "function" &&
       win.XMLHttpRequest.prototype &&
       !win.XMLHttpRequest.prototype[XHR_SYM]
     ) {
       var xhrProto = win.XMLHttpRequest.prototype;
       var origOpen = xhrProto.open;
       var origSend = xhrProto.send;
-      var xhrUrls = typeof WeakMap === 'function' ? new WeakMap() : null;
+      var xhrUrls = typeof WeakMap === "function" ? new WeakMap() : null;
 
       xhrProto.open = function (_method, url) {
         try {
@@ -1332,10 +1381,10 @@
   function stopAllTracking() {
     if (stopped) return;
     stopped = true;
-    safeStorageSet('sessionStorage', stopStorageKey, '1');
-    safeStorageRemove('localStorage', sampleStorageKey);
-    safeStorageRemove('localStorage', seqStorageKey);
-    safeStorageRemove('sessionStorage', sessionStorageKey);
+    safeStorageSet("sessionStorage", stopStorageKey, "1");
+    safeStorageRemove("localStorage", sampleStorageKey);
+    safeStorageRemove("localStorage", seqStorageKey);
+    safeStorageRemove("sessionStorage", sessionStorageKey);
     deleteBehaviorCookie();
 
     eventBuffer.length = 0;
@@ -1376,7 +1425,7 @@
   // ------------------------------------------------------------------
 
   if (!activeExcluded) {
-    pushEvent('page_view', {
+    pushEvent("page_view", {
       path: activePath,
       isEntry: true,
     });
@@ -1386,4 +1435,7 @@
   flushTimer = win.setInterval(function () {
     void flushBatch();
   }, FLUSH_INTERVAL_MS);
-})(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);
+})(
+  typeof window !== "undefined" ? window : null,
+  typeof document !== "undefined" ? document : null,
+);

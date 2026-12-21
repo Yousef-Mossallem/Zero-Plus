@@ -31,30 +31,27 @@ import {
   resolveBehaviorSettings,
   type ResolvedBehaviorSettings,
   type BehaviorSettings,
-} from './settings.js';
+} from "./settings.js";
 import {
   decodeBehaviorPayload,
   decodeBehaviorFromCookie,
   type DecoderResult,
-} from './decoder.js';
-import {
-  sanitizeBehaviorBatch,
-  type SanitizationResult,
-} from './sanitizer.js';
+} from "./decoder.js";
+import { sanitizeBehaviorBatch, type SanitizationResult } from "./sanitizer.js";
 import {
   resolveTimelineVisitorId,
   recordPageRequest,
   readRecentTimestamps,
   calculateIntervals,
   type TimelineSnapshot,
-} from './timeline.js';
+} from "./timeline.js";
 import {
   extractBehaviorFeatures,
   calculateBehaviorSignals,
   type BehaviorFeatures,
   type BehaviorSignalResult,
   type BehaviorSimilarityAssessment,
-} from './signals.js';
+} from "./signals.js";
 import {
   assessBehaviorSimilarity,
   commitBehaviorSimilarityProfile,
@@ -62,16 +59,14 @@ import {
   type BehaviorSimilarityResult,
   type BehaviorSimilarityAssessInput,
   type BehaviorSimilarityCommitResult,
-} from './similarity.js';
+} from "./similarity.js";
 import {
   aggregateBehaviorBatch,
   type BehaviorAggregationResult,
   type BehaviorAggregationStoreOptions,
-} from './aggregator.js';
-import type {
-  BehaviorClientBatchPayload,
-} from './contract.js';
-import type { DecisionAction } from '../types/index.js';
+} from "./aggregator.js";
+import type { BehaviorClientBatchPayload } from "./contract.js";
+import type { DecisionAction } from "../types/index.js";
 
 // ======================================================
 // 1. Constants
@@ -95,7 +90,10 @@ export interface BehaviorPipelineInput {
   /** Raw cookie header string for cookie-based decoding. */
   readonly cookieHeader?: string | null;
   /** Request headers for timeline page-navigation detection. */
-  readonly requestHeaders?: Record<string, string | string[] | undefined> | null;
+  readonly requestHeaders?: Record<
+    string,
+    string | string[] | undefined
+  > | null;
   /** Request method for timeline page-navigation detection. */
   readonly requestMethod?: string;
   /** Request path for timeline page-navigation detection. */
@@ -119,23 +117,23 @@ export interface BehaviorPipelineInput {
 // ======================================================
 
 export interface PipelineOutcomeDisabled {
-  readonly outcome: 'disabled';
+  readonly outcome: "disabled";
   readonly reason: string;
 }
 
 export interface PipelineOutcomeMissing {
-  readonly outcome: 'missing';
+  readonly outcome: "missing";
   readonly reason: string;
 }
 
 export interface PipelineOutcomeRejected {
-  readonly outcome: 'rejected';
+  readonly outcome: "rejected";
   readonly reason: string;
   readonly decoderReason?: string;
 }
 
 export interface PipelineOutcomeTimedOut {
-  readonly outcome: 'timed_out';
+  readonly outcome: "timed_out";
   readonly elapsedMs: number;
   readonly completedStages: readonly string[];
   readonly partialFeatures?: BehaviorFeatures;
@@ -147,7 +145,7 @@ export interface PipelineOutcomeTimedOut {
 }
 
 export interface PipelineOutcomeValid {
-  readonly outcome: 'valid';
+  readonly outcome: "valid";
   readonly elapsedMs: number;
   readonly completedStages: readonly string[];
   readonly features: BehaviorFeatures;
@@ -217,7 +215,7 @@ export interface PipelineAnalyticsSubmitResult {
 function resolveSettings(
   input: BehaviorSettings | ResolvedBehaviorSettings,
 ): ResolvedBehaviorSettings {
-  if ('enabled' in input && 'usedFallback' in input) {
+  if ("enabled" in input && "usedFallback" in input) {
     return input as ResolvedBehaviorSettings;
   }
   return resolveBehaviorSettings(input as Record<string, unknown>);
@@ -258,12 +256,12 @@ export async function runBehaviorPipeline(
   try {
     // ---- Stage 1: Settings resolution ----
     const resolved = resolveSettings(input.settings);
-    completedStages.push('settings');
+    completedStages.push("settings");
 
     if (!resolved.enabled) {
       return {
-        outcome: 'disabled',
-        reason: 'Behavior tracking is not enabled for this server.',
+        outcome: "disabled",
+        reason: "Behavior tracking is not enabled for this server.",
       };
     }
 
@@ -277,28 +275,28 @@ export async function runBehaviorPipeline(
       const decodeNow = input.now ?? Date.now();
       const options = { now: decodeNow };
 
-      if (input.rawPayload && typeof input.rawPayload === 'string') {
+      if (input.rawPayload && typeof input.rawPayload === "string") {
         decoderResult = decodeBehaviorPayload(input.rawPayload, options);
-      } else if (input.cookieHeader && typeof input.cookieHeader === 'string') {
+      } else if (input.cookieHeader && typeof input.cookieHeader === "string") {
         decoderResult = decodeBehaviorFromCookie(input.cookieHeader, options);
       } else {
-        decoderResult = { outcome: 'absent' };
+        decoderResult = { outcome: "absent" };
       }
     } catch {
-      decoderResult = { outcome: 'rejected', reason: 'INVALID_SHAPE' };
+      decoderResult = { outcome: "rejected", reason: "INVALID_SHAPE" };
     }
-    completedStages.push('decoder');
+    completedStages.push("decoder");
 
-    if (decoderResult.outcome === 'absent') {
+    if (decoderResult.outcome === "absent") {
       return {
-        outcome: 'missing',
-        reason: 'No behavior payload was present in the request.',
+        outcome: "missing",
+        reason: "No behavior payload was present in the request.",
       };
     }
 
-    if (decoderResult.outcome === 'rejected') {
+    if (decoderResult.outcome === "rejected") {
       return {
-        outcome: 'rejected',
+        outcome: "rejected",
         reason: `Decoder rejected the behavior payload: ${decoderResult.reason}`,
         decoderReason: decoderResult.reason,
       };
@@ -317,18 +315,18 @@ export async function runBehaviorPipeline(
       );
     } catch {
       return {
-        outcome: 'rejected',
-        reason: 'Sanitization stage failed.',
+        outcome: "rejected",
+        reason: "Sanitization stage failed.",
       };
     }
-    completedStages.push('sanitizer');
+    completedStages.push("sanitizer");
 
     const sanitizedBatch = sanitizationResult.batch;
 
     if (sanitizedBatch.events.length === 0) {
       return {
-        outcome: 'missing',
-        reason: 'All events were removed during sanitization.',
+        outcome: "missing",
+        reason: "All events were removed during sanitization.",
       };
     }
 
@@ -384,10 +382,14 @@ export async function runBehaviorPipeline(
         ip: input.trustedIp,
         userAgent: input.userAgent,
       });
-      timeline = { available: false, timestamps: [], windowMs: BEHAVIOR_PIPELINE_TIMELINE_WINDOW_MS };
+      timeline = {
+        available: false,
+        timestamps: [],
+        windowMs: BEHAVIOR_PIPELINE_TIMELINE_WINDOW_MS,
+      };
       intervals = [];
     }
-    completedStages.push('timeline');
+    completedStages.push("timeline");
 
     // ---- Stage 5: Feature extraction ----
     if (isExpired(startMs)) {
@@ -418,7 +420,7 @@ export async function runBehaviorPipeline(
         visitorId,
       );
     }
-    completedStages.push('features');
+    completedStages.push("features");
 
     // ---- Stage 6: Similarity assessment ----
     if (isExpired(startMs)) {
@@ -448,14 +450,14 @@ export async function runBehaviorPipeline(
       similarity = await assessBehaviorSimilarity(assessInput);
     } catch {
       similarity = {
-        status: 'unavailable',
+        status: "unavailable",
         exactMatch: false,
         samplePointCount: 0,
         pageCount: 0,
         dimensionCount: 0,
-        outcome: 'error',
-        errorReason: 'redis_unavailable',
-        profileState: 'unknown',
+        outcome: "error",
+        errorReason: "redis_unavailable",
+        profileState: "unknown",
         committedVisits: 0,
         fingerprint: null,
         distance: null,
@@ -463,16 +465,16 @@ export async function runBehaviorPipeline(
         radicalChange: false,
         churn: {
           available: false,
-          unavailableReason: 'redis_unavailable',
+          unavailableReason: "redis_unavailable",
           newVisitorCount: 0,
           windowMs: 0,
           suspicious: false,
-          strength: 'none',
+          strength: "none",
         },
-        reason: 'Similarity assessment failed.',
+        reason: "Similarity assessment failed.",
       };
     }
-    completedStages.push('similarity');
+    completedStages.push("similarity");
 
     // ---- Stage 7: Signal calculation ----
     if (isExpired(startMs)) {
@@ -515,13 +517,13 @@ export async function runBehaviorPipeline(
         visitorId,
       );
     }
-    completedStages.push('signals');
+    completedStages.push("signals");
 
     // ---- Build valid outcome ----
     const elapsedMs = nowMs() - startMs;
 
     return {
-      outcome: 'valid',
+      outcome: "valid",
       elapsedMs,
       completedStages,
       features,
@@ -539,8 +541,8 @@ export async function runBehaviorPipeline(
   } catch {
     // Catch-all: the pipeline must never break the request lifecycle.
     return {
-      outcome: 'disabled',
-      reason: 'Pipeline encountered an unexpected error and was aborted.',
+      outcome: "disabled",
+      reason: "Pipeline encountered an unexpected error and was aborted.",
     };
   }
 }
@@ -560,7 +562,7 @@ function buildTimedOut(
   visitorId?: string,
 ): PipelineOutcomeTimedOut {
   return {
-    outcome: 'timed_out',
+    outcome: "timed_out",
     elapsedMs: nowMs() - startMs,
     completedStages: [...completedStages],
     partialFeatures,
@@ -587,7 +589,7 @@ export async function commitPipelineSimilarity(
   input: PipelineSimilarityCommitInput,
 ): Promise<PipelineSimilarityCommitResult> {
   try {
-    if (input.pipelineOutcome.outcome !== 'valid') {
+    if (input.pipelineOutcome.outcome !== "valid") {
       return {
         attempted: false,
         eligible: false,
@@ -625,7 +627,7 @@ export async function commitPipelineSimilarity(
     return {
       attempted: false,
       eligible: false,
-      reason: 'Similarity commit encountered an unexpected error.',
+      reason: "Similarity commit encountered an unexpected error.",
     };
   }
 }
@@ -640,7 +642,7 @@ export async function commitPipelineSimilarityWithContext(
   options?: { now?: number },
 ): Promise<PipelineSimilarityCommitResult> {
   try {
-    if (pipelineOutcome.outcome !== 'valid') {
+    if (pipelineOutcome.outcome !== "valid") {
       return {
         attempted: false,
         eligible: false,
@@ -678,7 +680,7 @@ export async function commitPipelineSimilarityWithContext(
     return {
       attempted: false,
       eligible: false,
-      reason: 'Similarity commit encountered an unexpected error.',
+      reason: "Similarity commit encountered an unexpected error.",
     };
   }
 }
@@ -698,7 +700,7 @@ export async function submitPipelineAnalytics(
   input: PipelineAnalyticsSubmitInput,
 ): Promise<PipelineAnalyticsSubmitResult> {
   try {
-    if (input.pipelineOutcome.outcome !== 'valid') {
+    if (input.pipelineOutcome.outcome !== "valid") {
       return {
         attempted: false,
         eligible: false,
@@ -706,7 +708,7 @@ export async function submitPipelineAnalytics(
       };
     }
 
-    if (input.decision !== 'ALLOW') {
+    if (input.decision !== "ALLOW") {
       return {
         attempted: false,
         eligible: false,
@@ -721,7 +723,7 @@ export async function submitPipelineAnalytics(
       return {
         attempted: false,
         eligible: false,
-        reason: 'No behavior suspicion score is available.',
+        reason: "No behavior suspicion score is available.",
       };
     }
 
@@ -753,7 +755,7 @@ export async function submitPipelineAnalytics(
     return {
       attempted: false,
       eligible: false,
-      reason: 'Analytics submission encountered an unexpected error.',
+      reason: "Analytics submission encountered an unexpected error.",
     };
   }
 }
@@ -764,11 +766,11 @@ export async function submitPipelineAnalytics(
  */
 export async function submitPipelineAnalyticsWithContext(
   pipelineInput: BehaviorPipelineInput,
-  analyticsInput: Omit<PipelineAnalyticsSubmitInput, 'pipelineOutcome'>,
+  analyticsInput: Omit<PipelineAnalyticsSubmitInput, "pipelineOutcome">,
   pipelineOutcome: BehaviorPipelineOutcome,
 ): Promise<PipelineAnalyticsSubmitResult> {
   try {
-    if (pipelineOutcome.outcome !== 'valid') {
+    if (pipelineOutcome.outcome !== "valid") {
       return {
         attempted: false,
         eligible: false,
@@ -776,7 +778,7 @@ export async function submitPipelineAnalyticsWithContext(
       };
     }
 
-    if (analyticsInput.decision !== 'ALLOW') {
+    if (analyticsInput.decision !== "ALLOW") {
       return {
         attempted: false,
         eligible: false,
@@ -784,11 +786,14 @@ export async function submitPipelineAnalyticsWithContext(
       };
     }
 
-    if (analyticsInput.behaviorScore === null || !Number.isFinite(analyticsInput.behaviorScore)) {
+    if (
+      analyticsInput.behaviorScore === null ||
+      !Number.isFinite(analyticsInput.behaviorScore)
+    ) {
       return {
         attempted: false,
         eligible: false,
-        reason: 'No behavior suspicion score is available.',
+        reason: "No behavior suspicion score is available.",
       };
     }
 
@@ -821,7 +826,7 @@ export async function submitPipelineAnalyticsWithContext(
     return {
       attempted: false,
       eligible: false,
-      reason: 'Analytics submission encountered an unexpected error.',
+      reason: "Analytics submission encountered an unexpected error.",
     };
   }
 }

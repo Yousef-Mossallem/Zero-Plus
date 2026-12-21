@@ -3,8 +3,8 @@
 // Zero Plus - Organizations Service
 // ==================================================================
 
-import type { FastifyInstance } from 'fastify'
-import type { UpdateOrganizationInput } from './organizations.schema.js'
+import type { FastifyInstance } from "fastify";
+import type { UpdateOrganizationInput } from "./organizations.schema.js";
 
 export class OrganizationsService {
   constructor(private fastify: FastifyInstance) {}
@@ -23,19 +23,22 @@ export class OrganizationsService {
           },
         },
       },
-    })
+    });
 
     if (!organization) {
-      throw new Error('الشركة غير موجودة')
+      throw new Error("الشركة غير موجودة");
     }
 
-    return organization
+    return organization;
   }
 
   // ================================================================
   // تعديل اسم الشركة أو الـ slug
   // ================================================================
-  async updateOrganization(organizationId: string, input: UpdateOrganizationInput) {
+  async updateOrganization(
+    organizationId: string,
+    input: UpdateOrganizationInput,
+  ) {
     // لو بيبعت slug، نتأكد إنه مش مستخدم من شركة تانية
     if (input.slug) {
       const existing = await this.fastify.prisma.organization.findFirst({
@@ -43,10 +46,10 @@ export class OrganizationsService {
           slug: input.slug,
           NOT: { id: organizationId },
         },
-      })
+      });
 
       if (existing) {
-        throw new Error('الـ slug مستخدم بالفعل')
+        throw new Error("الـ slug مستخدم بالفعل");
       }
     }
 
@@ -56,6 +59,6 @@ export class OrganizationsService {
         ...(input.name && { name: input.name }),
         ...(input.slug && { slug: input.slug }),
       },
-    })
+    });
   }
 }

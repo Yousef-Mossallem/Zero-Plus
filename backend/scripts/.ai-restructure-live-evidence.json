@@ -1,0 +1,785 @@
+{
+  "startedAt": "2026-12-19T14:24:24.774Z",
+  "env": {
+    "geminiModelFromEnv": "gemini-3.6-flash",
+    "harnessEnvOverrides": {
+      "REPORT_GENERATION_TIMEOUT_MS": "600000"
+    },
+    "aiBudgetEnv": {
+      "defaultBudget": null,
+      "inputPrice": null,
+      "outputPrice": null
+    }
+  },
+  "created": {
+    "organizationId": "audit-ai-org-1797690264774",
+    "userId": "audit-ai-user-1797690264774",
+    "serverId": "audit-ai-srv-1797690264774",
+    "policyId": "audit-ai-policy-1797690264774",
+    "userEmail": "audit-ai-owner-1797690264774@ai-audit.zero-plus.test"
+  },
+  "checks": [
+    {
+      "section": "model",
+      "name": "GEMINI_MODEL from .env is used unchanged",
+      "pass": true,
+      "detail": "{\"envModel\":\"gemini-3.6-flash\",\"resolvedModel\":\"gemini-3.6-flash\"}"
+    },
+    {
+      "section": "model",
+      "name": "configured model is available on the provider",
+      "pass": true,
+      "detail": "{\"httpStatus\":200,\"name\":\"models/gemini-3.6-flash\",\"error\":null}"
+    },
+    {
+      "section": "model",
+      "name": "provider returns a structured error for a nonexistent model",
+      "pass": true,
+      "detail": "{\"httpStatus\":404,\"errorStatus\":\"NOT_FOUND\"}"
+    },
+    {
+      "section": "assistant",
+      "name": "Arabic message streams over real SSE (start/delta/complete)",
+      "pass": true,
+      "detail": "{\"status\":200,\"events\":19}"
+    },
+    {
+      "section": "assistant",
+      "name": "SSE headers match the contract",
+      "pass": true,
+      "detail": "{\"status\":200,\"contentType\":\"text/event-stream; charset=utf-8\",\"cacheControl\":\"no-cache, no-transform\",\"connection\":\"keep-alive\",\"xAccelBuffering\":\"no\"}"
+    },
+    {
+      "section": "assistant",
+      "name": "SSE delivers incremental chunks before completion",
+      "pass": true,
+      "detail": "{\"chunkCount\":17,\"firstDeltaAtMs\":90716,\"completeAtMs\":94393}"
+    },
+    {
+      "section": "assistant",
+      "name": "Arabic answer is in Arabic",
+      "pass": true,
+      "detail": "تتمثل حماية **Zero Plus** في مواجهة الآثار المترتبة على هجمات التصيد الإلكتروني (Phishing) في حماية تطبيقك من استغلال ال…"
+    },
+    {
+      "section": "assistant",
+      "name": "real usage metadata is available on message_complete",
+      "pass": true,
+      "detail": "{\"promptTokens\":33780,\"candidatesTokens\":435,\"totalTokens\":35826,\"cachedContentTokens\":null,\"thoughtsTokens\":1611,\"usageAvailable\":true,\"model\":\"gemini-3.6-flash\",\"durationMs\":85258,\"finishReason\":\"STOP\",\"providerStatus\":\"SUCCEEDED\"}"
+    },
+    {
+      "section": "assistant",
+      "name": "English page-aware dashboard question returns a streamed answer",
+      "pass": true,
+      "detail": "{\"status\":200,\"deltaCount\":25}"
+    },
+    {
+      "section": "assistant",
+      "name": "English answer is in English",
+      "pass": true,
+      "detail": "Based on your organization's data, the **Dashboard** provides a high-level security and operational overview across thre…"
+    },
+    {
+      "section": "assistant",
+      "name": "follow-up message reuses the same conversation and streams a reply",
+      "pass": true,
+      "detail": "{\"conversationId\":\"7746573b-89a8-4d56-9715-634e54870094\"}"
+    },
+    {
+      "section": "assistant",
+      "name": "conversation detail persists both turns (4 messages) with usage",
+      "pass": true,
+      "detail": "{\"messageCount\":4}"
+    },
+    {
+      "section": "assistant",
+      "name": "GET /assistant/conversations lists the test conversations",
+      "pass": true,
+      "detail": "{\"count\":2}"
+    },
+    {
+      "section": "assistant",
+      "name": "provider failure emits an SSE error event with a safe code",
+      "pass": true,
+      "detail": "{\"code\":\"PROVIDER_BAD_REQUEST\",\"message\":\"تعذر إرسال الطلب إلى مزوّد الذكاء الاصطناعي.\"}"
+    },
+    {
+      "section": "assistant",
+      "name": "provider failure records FAILED usage and releases the reservation",
+      "pass": true,
+      "detail": "{\"failedRecordId\":\"bee5b5db-9e67-45ee-910c-72b455365d46\",\"ledgerBefore\":\"0.1609965\",\"ledgerAfter\":\"0.1609965\"}"
+    },
+    {
+      "section": "reports",
+      "name": "first manual report of the month is free and saved READY",
+      "pass": true,
+      "detail": "{\"status\":\"READY\",\"source\":\"MANUAL\",\"contentLength\":6209}"
+    },
+    {
+      "section": "reports",
+      "name": "free manual report records provider cost with zero customer charge and no USD debit",
+      "pass": true,
+      "detail": "{\"providerCostUsd\":\"0.069627\",\"customerChargeUsd\":\"0\",\"freeManualReportsUsed\":1}"
+    },
+    {
+      "section": "weekly",
+      "name": "weekly report is generated for the previous complete Mon–Sun UTC week",
+      "pass": false,
+      "detail": "{\"outcome\":\"FAILED\",\"status\":\"FAILED\",\"source\":\"WEEKLY_AUTOMATIC\"}"
+    },
+    {
+      "section": "weekly",
+      "name": "weekly report is customer-free, excluded from manual quota, and records internal provider cost",
+      "pass": false,
+      "detail": "{\"providerCostUsd\":null,\"freeManualReportsUsed\":1}"
+    },
+    {
+      "section": "weekly",
+      "name": "repeat weekly run is skipped (idempotent) and creates no duplicate row or usage record",
+      "pass": false,
+      "detail": "{\"repeatReason\":null,\"reportRows\":1,\"recordCountBefore\":1,\"recordCountAfter\":2}"
+    },
+    {
+      "section": "reports",
+      "name": "5th manual report (controlled fixture) is billable and generated in Arabic",
+      "pass": true,
+      "detail": "{\"status\":\"READY\",\"classification\":\"BILLABLE_MANUAL\",\"contentLength\":4969}"
+    },
+    {
+      "section": "reports",
+      "name": "paid manual report charges the shared allowance by the actual provider cost",
+      "pass": true,
+      "detail": "{\"providerCostUsd\":\"0.071622\",\"customerChargeUsd\":\"0.071622\",\"ledgerDeltaUsd\":\"0.071622\"}"
+    },
+    {
+      "section": "budget",
+      "name": "ledger usedUsd equals the sum of billable customer charges (assistant + paid manual only)",
+      "pass": false,
+      "detail": "{\"usedUsd\":\"0.2326185\",\"billableChargeSum\":\"0.2326185\",\"billableSettledCount\":4,\"billableFailedCount\":1,\"freeCount\":3}"
+    },
+    {
+      "section": "budget",
+      "name": "free operations (free manual, weekly) record real provider cost without touching the USD allowance",
+      "pass": false,
+      "detail": "{\"freeProviderCostSum\":\"0.069627\",\"freeOperations\":[\"MANUAL_REPORT\",\"WEEKLY_REPORT\",\"WEEKLY_REPORT\"]}"
+    },
+    {
+      "section": "budget",
+      "name": "recorded provider costs match the documented pricing formula",
+      "pass": true,
+      "detail": "[{\"id\":\"9f2f47b2-d042-4adc-b7c5-74863be72288\",\"operation\":\"ASSISTANT_CHAT\",\"computedTotal\":\"0.0539325\",\"recordedProviderCost\":\"0.0539325\",\"matches\":true},{\"id\":\"e0dc1cbf-9181-422b-a394-799d5eb03c47\",\"operation\":\"ASSISTANT_CHAT\",\"computedTotal\":\"0.055407\",\"recordedProviderCost\":\"0.055407\",\"matches\":true},{\"id\":\"25f6d0f3-7d88-47a3-8b3e-58822684c270\",\"operation\":\"ASSISTANT_CHAT\",\"computedTotal\":\"0.051657\",\"recordedProviderCost\":\"0.051657\",\"matches\":true},{\"id\":\"43be59d9-1917-4f5e-8d15-bc1acfd051d5\",\"operation\":\"MANUAL_REPORT\",\"computedTotal\":\"0.071622\",\"recordedProviderCost\":\"0.071622\",\"matches\":true}]"
+    },
+    {
+      "section": "budget",
+      "name": "policy additional budget increases the effective allowance (1.00 + 0.50 = 1.50)",
+      "pass": true,
+      "detail": "{\"effectiveBudgetUsd\":\"1.5\",\"remainingUsd\":\"1.2673815\"}"
+    },
+    {
+      "section": "budget",
+      "name": "all usage records belong to the current UTC month; settled records carry the model name",
+      "pass": true,
+      "detail": "{\"period\":\"2026-12\",\"model\":\"gemini-3.6-flash\",\"records\":[{\"status\":\"SETTLED\",\"model\":\"gemini-3.6-flash\",\"period\":\"2026-12\"},{\"status\":\"SETTLED\",\"model\":\"gemini-3.6-flash\",\"period\":\"2026-12\"},{\"status\":\"SETTLED\",\"model\":\"gemini-3.6-flash\",\"period\":\"2026-12\"},{\"status\":\"FAILED\",\"model\":null,\"period\":\"2026-12\"},{\"status\":\"SETTLED\",\"model\":\"gemini-3.6-flash\",\"period\":\"2026-12\"},{\"status\":\"FAILED\",\"model\":null,\"period\":\"2026-12\"},{\"status\":\"FAILED\",\"model\":null,\"period\":\"2026-12\"},{\"status\":\"SETTLED\",\"model\":\"gemini-3.6-flash\",\"period\":\"2026-12\"}]}"
+    },
+    {
+      "section": "cleanup",
+      "name": "test-owned records removed and baseline data preserved",
+      "pass": true,
+      "detail": "{\"testOrgRows\":{\"organization\":0,\"users\":0,\"servers\":0,\"reports\":0,\"events\":0,\"policies\":0,\"aiUsageRecords\":0,\"aiMonthlyUsage\":0,\"assistantConversations\":0,\"assistantDailyUsage\":0},\"baseline\":{\"organizations\":3,\"users\":3,\"servers\":4,\"reports\":12,\"events\":46,\"policies\":3,\"aiMonthlyUsage\":0,\"aiUsageRecords\":0},\"after\":{\"organizations\":3,\"users\":3,\"servers\":4,\"reports\":12,\"events\":46,\"policies\":3,\"aiMonthlyUsage\":0,\"aiUsageRecords\":0}}"
+    }
+  ],
+  "baseline": {
+    "organizations": 3,
+    "users": 3,
+    "servers": 4,
+    "reports": 12,
+    "events": 46,
+    "policies": 3,
+    "aiMonthlyUsage": 0,
+    "aiUsageRecords": 0
+  },
+  "modelCheck": {
+    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash",
+    "httpStatus": 200,
+    "name": "models/gemini-3.6-flash",
+    "displayName": "Gemini 3.6 Flash",
+    "supportedGenerationMethods": [
+      "generateContent",
+      "countTokens",
+      "createCachedContent",
+      "batchGenerateContent"
+    ],
+    "error": null
+  },
+  "providerErrorProbe": {
+    "model": "zero-plus-missing-model-1797690264774",
+    "httpStatus": 404,
+    "error": {
+      "code": 404,
+      "status": "NOT_FOUND",
+      "message": "Model is not found: models/zero-plus-missing-model-1797690264774 for api version v1beta"
+    }
+  },
+  "now": "2026-12-19T14:24:28.925Z",
+  "period": "2026-12",
+  "weeklyPeriod": {
+    "periodKey": "2026-12-07",
+    "periodStart": "2026-12-07T00:00:00.000Z",
+    "periodEnd": "2026-12-13T23:59:59.999Z"
+  },
+  "baseUrl": "http://127.0.0.1:54950",
+  "assistant": {
+    "arabic": {
+      "headers": {
+        "status": 200,
+        "contentType": "text/event-stream; charset=utf-8",
+        "cacheControl": "no-cache, no-transform",
+        "connection": "keep-alive",
+        "xAccelBuffering": "no"
+      },
+      "eventNames": [
+        "message_start",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_complete"
+      ],
+      "deltaCount": 17,
+      "chunkCount": 17,
+      "firstChunkAtMs": 7235,
+      "firstDeltaAtMs": 90716,
+      "completeAtMs": 94393,
+      "totalMs": 94393,
+      "conversationId": "7746573b-89a8-4d56-9715-634e54870094",
+      "model": null,
+      "usage": {
+        "promptTokens": 33780,
+        "candidatesTokens": 435,
+        "totalTokens": 35826,
+        "cachedContentTokens": null,
+        "thoughtsTokens": 1611,
+        "usageAvailable": true,
+        "model": "gemini-3.6-flash",
+        "durationMs": 85258,
+        "finishReason": "STOP",
+        "providerStatus": "SUCCEEDED"
+      },
+      "textPreview": "تتمثل حماية **Zero Plus** في مواجهة الآثار المترتبة على هجمات التصيد الإلكتروني (Phishing) في حماية تطبيقك من استغلال البيانات المسروقة والأنشطة الآلية، وتتم عبر بوابة Gateway كالتالي:\n\n### 1. كيف تساهم منصة Zero Plus في الحماية؟\n\n* **منع محاولات تجربة البيانات الآلية (Credential Stuffing):** \n  إذا…",
+      "errorBody": null
+    },
+    "englishPageAware": {
+      "headers": {
+        "status": 200,
+        "contentType": "text/event-stream; charset=utf-8",
+        "cacheControl": "no-cache, no-transform",
+        "connection": "keep-alive",
+        "xAccelBuffering": "no"
+      },
+      "eventNames": [
+        "message_start",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_complete"
+      ],
+      "deltaCount": 25,
+      "chunkCount": 27,
+      "firstDeltaAtMs": 17500,
+      "completeAtMs": 22679,
+      "conversationId": "e4ba9fb5-856e-4ea3-a9d4-7a1c79593af8",
+      "usage": {
+        "promptTokens": 33778,
+        "candidatesTokens": 632,
+        "totalTokens": 35368,
+        "cachedContentTokens": null,
+        "thoughtsTokens": 958,
+        "usageAvailable": true,
+        "model": "gemini-3.6-flash",
+        "durationMs": 14055,
+        "finishReason": "STOP",
+        "providerStatus": "SUCCEEDED"
+      },
+      "textPreview": "Based on your organization's data, the **Dashboard** provides a high-level security and operational overview across three main areas:\n\n1. **Protected Servers**: Shows server health statuses (`PENDING`, `ONLINE`, `DEGRADED`, `OFFLINE`, `MAINTENANCE`), setup modes (`ORIGIN` vs `GUARD`), and enforcemen…",
+      "errorBody": null
+    },
+    "continuity": {
+      "conversationId": "7746573b-89a8-4d56-9715-634e54870094",
+      "headers": {
+        "status": 200,
+        "contentType": "text/event-stream; charset=utf-8",
+        "cacheControl": "no-cache, no-transform",
+        "connection": "keep-alive",
+        "xAccelBuffering": "no"
+      },
+      "eventNames": [
+        "message_start",
+        "message_delta",
+        "message_delta",
+        "message_delta",
+        "message_complete"
+      ],
+      "deltaCount": 3,
+      "chunkCount": 5,
+      "firstDeltaAtMs": 14970,
+      "completeAtMs": 15995,
+      "textPreview": "أول سؤال سألتني إياه في هذه المحادثة هو:\n\n> \"اشرح لي باختصار كيف يحمي Zero Plus الموقع من هجمات التصيد الإلكتروني؟\"",
+      "conversationDetail": {
+        "success": true,
+        "messageCount": 4,
+        "roles": [
+          "USER",
+          "ASSISTANT",
+          "USER",
+          "ASSISTANT"
+        ],
+        "usagePresent": [
+          false,
+          true,
+          false,
+          true
+        ]
+      }
+    },
+    "conversationList": {
+      "status": 200,
+      "count": 2,
+      "pagination": {
+        "total": 2,
+        "page": 1,
+        "limit": 20,
+        "totalPages": 1,
+        "hasNextPage": false,
+        "hasPreviousPage": false
+      }
+    },
+    "providerError": {
+      "httpStatus": 200,
+      "events": [
+        "message_start",
+        "error"
+      ],
+      "errorEvent": {
+        "code": "PROVIDER_BAD_REQUEST",
+        "message": "تعذر إرسال الطلب إلى مزوّد الذكاء الاصطناعي."
+      },
+      "failedRecord": {
+        "id": "bee5b5db-9e67-45ee-910c-72b455365d46",
+        "operation": "ASSISTANT_CHAT",
+        "status": "FAILED",
+        "errorCode": "PROVIDER_BAD_REQUEST",
+        "costUnknown": true,
+        "providerCostUsd": null,
+        "customerChargeUsd": "0",
+        "reservedUsd": "0.1234545"
+      },
+      "ledgerBefore": "0.1609965",
+      "ledgerAfter": "0.1609965"
+    }
+  },
+  "reports": {
+    "freeManual": {
+      "createStatus": 201,
+      "createData": {
+        "id": "b57652e5-2131-43b8-8ccd-b93e1693f1ec",
+        "title": "تقرير دوري (2026-12-19 → 2026-12-19)",
+        "type": "PERIODIC",
+        "status": "PENDING",
+        "source": "MANUAL",
+        "periodStart": "2026-12-19T01:27:00.854Z",
+        "periodEnd": "2026-12-19T14:27:00.854Z",
+        "serverId": null,
+        "createdAt": "2026-12-19T14:27:02.757Z"
+      },
+      "reportId": "b57652e5-2131-43b8-8ccd-b93e1693f1ec",
+      "finalStatus": "READY",
+      "source": "MANUAL",
+      "title": "تقرير دوري (2026-12-19 → 2026-12-19)",
+      "contentLength": 6209,
+      "contentPreview": "# Executive Summary\n\nThis periodic security report covers the organization **AI Restructure Audit 1797690264774** for the period from 2026-12-19T01:27:00.854Z to 2026-12-19T14:27:00.854Z (UTC). During this timeframe, a total of 1 security event was recorded. The recorded event resulted in a `CHALLEN…",
+      "metadataBilling": {
+        "period": "2026-12",
+        "classification": "FREE_MANUAL",
+        "customerBillable": false
+      },
+      "metadataSource": "MANUAL",
+      "metadataErrorDetails": null,
+      "metadataGrounding": {
+        "checked": true,
+        "violations": 0,
+        "checkedNumbers": 82
+      },
+      "errorMessage": null,
+      "usageRecord": {
+        "id": "1dd3edb4-677b-4428-8987-cc11eaeb264a",
+        "operation": "MANUAL_REPORT",
+        "status": "SETTLED",
+        "customerBillable": false,
+        "providerCostUsd": "0.069627",
+        "customerChargeUsd": "0",
+        "promptTokens": 36508,
+        "candidatesTokens": 1982,
+        "totalTokens": 39570,
+        "model": "gemini-3.6-flash"
+      },
+      "ledgerBeforeUsedUsd": "0.1609965",
+      "ledgerAfterUsedUsd": "0.1609965",
+      "ledgerFreeManualReportsUsed": 1
+    },
+    "weekly": {
+      "run": {
+        "processed": 1,
+        "generated": 0,
+        "failed": 1,
+        "skipped": 0,
+        "result": {
+          "organizationId": "audit-ai-org-1797690264774",
+          "periodKey": "2026-12-07",
+          "outcome": "FAILED",
+          "reportId": "742aaa9a-a335-4016-8e24-c990c02e9ad9",
+          "status": "FAILED",
+          "errorCode": "RATE_LIMITED"
+        }
+      },
+      "report": {
+        "id": "742aaa9a-a335-4016-8e24-c990c02e9ad9",
+        "status": "FAILED",
+        "source": "WEEKLY_AUTOMATIC",
+        "type": "PERIODIC",
+        "reportingPeriodKey": "2026-12-07",
+        "title": "Weekly Security Report (2026-12-07 → 2026-12-13)",
+        "contentLength": 0,
+        "contentPreview": "",
+        "metadataBilling": {
+          "period": "2026-12",
+          "classification": "WEEKLY_FREE",
+          "customerBillable": false,
+          "customerChargeUsd": 0
+        },
+        "metadataSource": "WEEKLY_AUTOMATIC",
+        "metadataWeekly": {
+          "attempt": 1,
+          "periodKey": "2026-12-07"
+        },
+        "errorMessage": "تم تجاوز حد طلبات Gemini. حاول بعد قليل."
+      },
+      "usageRecord": {
+        "id": "6560951e-9c34-4bb6-b183-6bbec177679f",
+        "operation": "WEEKLY_REPORT",
+        "status": "FAILED",
+        "customerBillable": false,
+        "providerCostUsd": null,
+        "customerChargeUsd": "0",
+        "promptTokens": null,
+        "candidatesTokens": null,
+        "totalTokens": null,
+        "model": null
+      },
+      "ledgerBeforeUsedUsd": "0.1609965",
+      "ledgerAfterUsedUsd": "0.1609965",
+      "ledgerFreeManualReportsUsed": 1,
+      "repeatRun": {
+        "generated": 0,
+        "skipped": 0,
+        "result": {
+          "organizationId": "audit-ai-org-1797690264774",
+          "periodKey": "2026-12-07",
+          "outcome": "FAILED",
+          "reportId": "742aaa9a-a335-4016-8e24-c990c02e9ad9",
+          "status": "FAILED",
+          "errorCode": "RATE_LIMITED"
+        },
+        "reportRowsForPeriod": 1,
+        "recordCountBefore": 1,
+        "recordCountAfter": 2
+      }
+    },
+    "paidManual": {
+      "createStatus": 201,
+      "createData": {
+        "id": "3bd5d59b-e2b2-42a9-937b-60269964ab5e",
+        "title": "تقرير أمني مدفوع - تدقيق الميزانية",
+        "type": "PERIODIC",
+        "status": "PENDING",
+        "source": "MANUAL",
+        "periodStart": "2026-12-19T01:27:00.854Z",
+        "periodEnd": "2026-12-19T14:27:00.854Z",
+        "serverId": null,
+        "createdAt": "2026-12-19T14:27:53.475Z"
+      },
+      "reportId": "3bd5d59b-e2b2-42a9-937b-60269964ab5e",
+      "finalStatus": "READY",
+      "source": "MANUAL",
+      "title": "تقرير أمني مدفوع - تدقيق الميزانية",
+      "contentLength": 4969,
+      "contentPreview": "# تقرير أمني دوري - AI Restructure Audit 1797690264774\n\n## 1. الملخص التنفيذي\nيغطي هذا التقرير الدوري الفترة من `2026-12-19T01:27:00.854Z` إلى `2026-12-19T14:27:00.854Z` (بتوقيت UTC) لمؤسسة \"AI Restructure Audit 1797690264774\". كشفت البيانات المرصودة عن تسجيل حدث أمني واحد فقط بقرار `CHALLENGE` استه…",
+      "containsArabic": true,
+      "metadataBilling": {
+        "period": "2026-12",
+        "classification": "BILLABLE_MANUAL",
+        "customerBillable": true
+      },
+      "metadataErrorDetails": null,
+      "metadataGrounding": {
+        "checked": true,
+        "violations": 0,
+        "checkedNumbers": 81
+      },
+      "errorMessage": null,
+      "usageRecord": {
+        "id": "43be59d9-1917-4f5e-8d15-bc1acfd051d5",
+        "operation": "MANUAL_REPORT",
+        "status": "SETTLED",
+        "customerBillable": true,
+        "providerCostUsd": "0.071622",
+        "customerChargeUsd": "0.071622",
+        "promptTokens": 37063,
+        "candidatesTokens": 2137,
+        "totalTokens": 42573,
+        "model": "gemini-3.6-flash"
+      },
+      "ledgerBeforeUsedUsd": "0.1609965",
+      "ledgerAfterUsedUsd": "0.2326185",
+      "ledgerDeltaUsd": "0.071622",
+      "ledgerFreeManualReportsUsed": 4
+    }
+  },
+  "budget": {
+    "period": "2026-12",
+    "policyAdditionalMonthlyBudgetUsd": "0.5",
+    "defaultMonthlyBudgetUsd": "1.00",
+    "effectiveBudgetUsd": "1.5",
+    "finalLedgerUsedUsd": "0.2326185",
+    "finalLedgerFreeManualReportsUsed": 4,
+    "remainingUsd": "1.2673815",
+    "records": [
+      {
+        "id": "9f2f47b2-d042-4adc-b7c5-74863be72288",
+        "operation": "ASSISTANT_CHAT",
+        "status": "SETTLED",
+        "customerBillable": true,
+        "sourceRecordId": "2b7677ac-84c1-4342-b0d0-ba6a6fb79545",
+        "promptTokens": 33780,
+        "candidatesTokens": 435,
+        "totalTokens": 35826,
+        "cachedContentTokens": null,
+        "thoughtsTokens": 1611,
+        "providerCostUsd": "0.0539325",
+        "customerChargeUsd": "0.0539325",
+        "errorCode": null,
+        "period": "2026-12"
+      },
+      {
+        "id": "e0dc1cbf-9181-422b-a394-799d5eb03c47",
+        "operation": "ASSISTANT_CHAT",
+        "status": "SETTLED",
+        "customerBillable": true,
+        "sourceRecordId": "b0c2a97a-1a68-404d-88c3-a807084873b8",
+        "promptTokens": 33778,
+        "candidatesTokens": 632,
+        "totalTokens": 35368,
+        "cachedContentTokens": null,
+        "thoughtsTokens": 958,
+        "providerCostUsd": "0.055407",
+        "customerChargeUsd": "0.055407",
+        "errorCode": null,
+        "period": "2026-12"
+      },
+      {
+        "id": "25f6d0f3-7d88-47a3-8b3e-58822684c270",
+        "operation": "ASSISTANT_CHAT",
+        "status": "SETTLED",
+        "customerBillable": true,
+        "sourceRecordId": "cbc3ff42-09e5-4e9d-8dd9-1405284c6b9e",
+        "promptTokens": 34233,
+        "candidatesTokens": 41,
+        "totalTokens": 34609,
+        "cachedContentTokens": 31723,
+        "thoughtsTokens": 335,
+        "providerCostUsd": "0.051657",
+        "customerChargeUsd": "0.051657",
+        "errorCode": null,
+        "period": "2026-12"
+      },
+      {
+        "id": "bee5b5db-9e67-45ee-910c-72b455365d46",
+        "operation": "ASSISTANT_CHAT",
+        "status": "FAILED",
+        "customerBillable": true,
+        "sourceRecordId": null,
+        "promptTokens": null,
+        "candidatesTokens": null,
+        "totalTokens": null,
+        "cachedContentTokens": null,
+        "thoughtsTokens": null,
+        "providerCostUsd": null,
+        "customerChargeUsd": "0",
+        "errorCode": "PROVIDER_BAD_REQUEST",
+        "period": "2026-12"
+      },
+      {
+        "id": "1dd3edb4-677b-4428-8987-cc11eaeb264a",
+        "operation": "MANUAL_REPORT",
+        "status": "SETTLED",
+        "customerBillable": false,
+        "sourceRecordId": "b57652e5-2131-43b8-8ccd-b93e1693f1ec",
+        "promptTokens": 36508,
+        "candidatesTokens": 1982,
+        "totalTokens": 39570,
+        "cachedContentTokens": null,
+        "thoughtsTokens": 1080,
+        "providerCostUsd": "0.069627",
+        "customerChargeUsd": "0",
+        "errorCode": null,
+        "period": "2026-12"
+      },
+      {
+        "id": "6560951e-9c34-4bb6-b183-6bbec177679f",
+        "operation": "WEEKLY_REPORT",
+        "status": "FAILED",
+        "customerBillable": false,
+        "sourceRecordId": "742aaa9a-a335-4016-8e24-c990c02e9ad9",
+        "promptTokens": null,
+        "candidatesTokens": null,
+        "totalTokens": null,
+        "cachedContentTokens": null,
+        "thoughtsTokens": null,
+        "providerCostUsd": null,
+        "customerChargeUsd": "0",
+        "errorCode": "RATE_LIMITED",
+        "period": "2026-12"
+      },
+      {
+        "id": "c3a9e261-b6b2-47ec-8a54-47b35e46973a",
+        "operation": "WEEKLY_REPORT",
+        "status": "FAILED",
+        "customerBillable": false,
+        "sourceRecordId": "742aaa9a-a335-4016-8e24-c990c02e9ad9",
+        "promptTokens": null,
+        "candidatesTokens": null,
+        "totalTokens": null,
+        "cachedContentTokens": null,
+        "thoughtsTokens": null,
+        "providerCostUsd": null,
+        "customerChargeUsd": "0",
+        "errorCode": "RATE_LIMITED",
+        "period": "2026-12"
+      },
+      {
+        "id": "43be59d9-1917-4f5e-8d15-bc1acfd051d5",
+        "operation": "MANUAL_REPORT",
+        "status": "SETTLED",
+        "customerBillable": true,
+        "sourceRecordId": "3bd5d59b-e2b2-42a9-937b-60269964ab5e",
+        "promptTokens": 37063,
+        "candidatesTokens": 2137,
+        "totalTokens": 42573,
+        "cachedContentTokens": 33275,
+        "thoughtsTokens": 3373,
+        "providerCostUsd": "0.071622",
+        "customerChargeUsd": "0.071622",
+        "errorCode": null,
+        "period": "2026-12"
+      }
+    ],
+    "billableRecordCount": 5,
+    "billableSettledCount": 4,
+    "billableFailedCount": 1,
+    "freeRecordCount": 3,
+    "billableChargeSum": "0.2326185",
+    "freeProviderCostSum": "0.069627",
+    "costFormulaChecks": [
+      {
+        "id": "9f2f47b2-d042-4adc-b7c5-74863be72288",
+        "operation": "ASSISTANT_CHAT",
+        "computedTotal": "0.0539325",
+        "recordedProviderCost": "0.0539325",
+        "matches": true
+      },
+      {
+        "id": "e0dc1cbf-9181-422b-a394-799d5eb03c47",
+        "operation": "ASSISTANT_CHAT",
+        "computedTotal": "0.055407",
+        "recordedProviderCost": "0.055407",
+        "matches": true
+      },
+      {
+        "id": "25f6d0f3-7d88-47a3-8b3e-58822684c270",
+        "operation": "ASSISTANT_CHAT",
+        "computedTotal": "0.051657",
+        "recordedProviderCost": "0.051657",
+        "matches": true
+      },
+      {
+        "id": "43be59d9-1917-4f5e-8d15-bc1acfd051d5",
+        "operation": "MANUAL_REPORT",
+        "computedTotal": "0.071622",
+        "recordedProviderCost": "0.071622",
+        "matches": true
+      }
+    ]
+  },
+  "afterCleanup": {
+    "organizations": 3,
+    "users": 3,
+    "servers": 4,
+    "reports": 12,
+    "events": 46,
+    "policies": 3,
+    "aiMonthlyUsage": 0,
+    "aiUsageRecords": 0
+  },
+  "testOrgRowsAfterCleanup": {
+    "organization": 0,
+    "users": 0,
+    "servers": 0,
+    "reports": 0,
+    "events": 0,
+    "policies": 0,
+    "aiUsageRecords": 0,
+    "aiMonthlyUsage": 0,
+    "assistantConversations": 0,
+    "assistantDailyUsage": 0
+  },
+  "finishedAt": "2026-12-19T14:28:32.272Z",
+  "summary": {
+    "totalChecks": 28,
+    "passed": 23,
+    "failed": 5
+  }
+}

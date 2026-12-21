@@ -5,37 +5,37 @@
 // لما نضيف لغة أو ملف جديد.
 // ==================================================================
 
-import i18n, { type BackendModule } from 'i18next'
-import { initReactI18next } from 'react-i18next'
-import LanguageDetector from 'i18next-browser-languagedetector'
+import i18n, { type BackendModule } from "i18next";
+import { initReactI18next } from "react-i18next";
+import LanguageDetector from "i18next-browser-languagedetector";
 
-import { FALLBACK_LANGUAGE, SUPPORTED_CODES } from './languages'
+import { FALLBACK_LANGUAGE, SUPPORTED_CODES } from "./languages";
 
 // Vite بيجمع كل ملفات الترجمة وقت البناء، وكل ملف بيتحمل بـ import() لوحده
 const loaders = import.meta.glob<{ default: Record<string, unknown> }>(
-  '../locales/*/*.json',
-)
+  "../locales/*/*.json",
+);
 
 // أسماء الأقسام (namespaces) = أسماء الملفات الموجودة (common, auth, ...)
 const NAMESPACES = Array.from(
   new Set(
-    Object.keys(loaders).map((p) => p.split('/').pop()!.replace('.json', '')),
+    Object.keys(loaders).map((p) => p.split("/").pop()!.replace(".json", "")),
   ),
-)
+);
 
 // Backend صغير بدل مكتبة إضافية: بيقرا الملف المطلوب من الـ glob فوق
 const jsonBackend: BackendModule = {
-  type: 'backend',
+  type: "backend",
   init() {},
   read(lng, ns, callback) {
-    const load = loaders[`../locales/${lng}/${ns}.json`]
+    const load = loaders[`../locales/${lng}/${ns}.json`];
     // ملف مش موجود للغة دي → نرجع {} وi18next يكمل من الإنجليزي
-    if (!load) return callback(null, {})
+    if (!load) return callback(null, {});
     load()
       .then((m) => callback(null, m.default))
-      .catch((err) => callback(err, null))
+      .catch((err) => callback(err, null));
   },
-}
+};
 
 void i18n
   .use(jsonBackend)
@@ -47,18 +47,18 @@ void i18n
 
     // ar-EG و de-AT يتعاملوا على إنهم ar و de
     nonExplicitSupportedLngs: true,
-    load: 'languageOnly',
+    load: "languageOnly",
 
     ns: NAMESPACES,
-    defaultNS: 'common',
-    fallbackNS: 'common',
+    defaultNS: "common",
+    fallbackNS: "common",
 
     // ترتيب الاكتشاف: أول جزء في الرابط (/ar) ← المحفوظة في المتصفح ← لغة المتصفح ← الاحتياطي
     detection: {
-      order: ['path', 'localStorage', 'navigator'],
+      order: ["path", "localStorage", "navigator"],
       lookupFromPathIndex: 0,
-      lookupLocalStorage: 'zp-lang',
-      caches: ['localStorage'],
+      lookupLocalStorage: "zp-lang",
+      caches: ["localStorage"],
     },
 
     // React بيعمل escape لوحده
@@ -67,6 +67,6 @@ void i18n
 
     // وضع التصحيح وقت التطوير: أي مفتاح ناقص يظهر في الكونسول
     debug: import.meta.env.DEV,
-  })
+  });
 
-export default i18n
+export default i18n;

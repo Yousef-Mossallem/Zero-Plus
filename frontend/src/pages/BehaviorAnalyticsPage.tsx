@@ -10,8 +10,8 @@
 //   - behavior:manage  (تدوير Tracking ID)
 // ==================================================================
 
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Activity,
   Calendar,
@@ -20,8 +20,8 @@ import {
   RotateCcw,
   Search,
   Server as ServerIcon,
-} from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import {
   Badge,
@@ -35,135 +35,146 @@ import {
   Skeleton,
   TextInput,
   type Tone,
-} from '../components/ui/kit'
-import { useDebounce } from '../hooks/useDebounce'
-import { parseApiError } from '../services/apiError'
-import { listServers, type Server } from '../services/serversService'
-import { selectHasPermission, useAuthStore } from '../store/authStore'
-import { cn } from '../utils/format'
-import BehaviorClicksPanel from './behavior/BehaviorClicksPanel'
-import BehaviorFlowsPanel from './behavior/BehaviorFlowsPanel'
-import BehaviorPagesPanel from './behavior/BehaviorPagesPanel'
-import BehaviorSummaryKpis from './behavior/BehaviorSummaryKpis'
-import BehaviorTrendChart from './behavior/BehaviorTrendChart'
-import TrackingManagementPanel from './behavior/TrackingManagementPanel'
+} from "../components/ui/kit";
+import { useDebounce } from "../hooks/useDebounce";
+import { parseApiError } from "../services/apiError";
+import { listServers, type Server } from "../services/serversService";
+import { selectHasPermission, useAuthStore } from "../store/authStore";
+import { cn } from "../utils/format";
+import BehaviorClicksPanel from "./behavior/BehaviorClicksPanel";
+import BehaviorFlowsPanel from "./behavior/BehaviorFlowsPanel";
+import BehaviorPagesPanel from "./behavior/BehaviorPagesPanel";
+import BehaviorSummaryKpis from "./behavior/BehaviorSummaryKpis";
+import BehaviorTrendChart from "./behavior/BehaviorTrendChart";
+import TrackingManagementPanel from "./behavior/TrackingManagementPanel";
 import {
   defaultBehaviorFilters,
   useBehaviorData,
   utcDateOffset,
   type BehaviorFiltersState,
-} from './behavior/useBehaviorData'
+} from "./behavior/useBehaviorData";
 
-type RangePreset = '7d' | '30d' | '90d' | 'custom'
+type RangePreset = "7d" | "30d" | "90d" | "custom";
 
 const STATUS_TONE: Record<string, Tone> = {
-  ONLINE: 'emerald',
-  DEGRADED: 'amber',
-  OFFLINE: 'rose',
-  PENDING: 'slate',
-  MAINTENANCE: 'indigo',
-}
+  ONLINE: "emerald",
+  DEGRADED: "amber",
+  OFFLINE: "rose",
+  PENDING: "slate",
+  MAINTENANCE: "indigo",
+};
 
 function diffDaysUtc(start: string, end: string): number | null {
-  const s = Date.parse(`${start}T00:00:00Z`)
-  const e = Date.parse(`${end}T00:00:00Z`)
-  if (Number.isNaN(s) || Number.isNaN(e)) return null
-  return Math.round((e - s) / 86_400_000)
+  const s = Date.parse(`${start}T00:00:00Z`);
+  const e = Date.parse(`${end}T00:00:00Z`);
+  if (Number.isNaN(s) || Number.isNaN(e)) return null;
+  return Math.round((e - s) / 86_400_000);
 }
 
 export default function BehaviorAnalyticsPage() {
-  const { t } = useTranslation('behavior')
+  const { t } = useTranslation("behavior");
 
-  const canView = useAuthStore(selectHasPermission('behavior:view'))
-  const canSnippet = useAuthStore(selectHasPermission('behavior:snippet'))
-  const canManage = useAuthStore(selectHasPermission('behavior:manage'))
+  const canView = useAuthStore(selectHasPermission("behavior:view"));
+  const canSnippet = useAuthStore(selectHasPermission("behavior:snippet"));
+  const canManage = useAuthStore(selectHasPermission("behavior:manage"));
 
-  const [servers, setServers] = useState<Server[]>([])
-  const [serversLoading, setServersLoading] = useState(true)
-  const [serversError, setServersError] = useState<string | null>(null)
-  const [serverId, setServerId] = useState('')
+  const [servers, setServers] = useState<Server[]>([]);
+  const [serversLoading, setServersLoading] = useState(true);
+  const [serversError, setServersError] = useState<string | null>(null);
+  const [serverId, setServerId] = useState("");
 
-  const [preset, setPreset] = useState<RangePreset>('30d')
-  const [filters, setFilters] = useState<BehaviorFiltersState>(defaultBehaviorFilters)
-  const [pathInput, setPathInput] = useState('')
-  const debouncedPath = useDebounce(pathInput, 350)
+  const [preset, setPreset] = useState<RangePreset>("30d");
+  const [filters, setFilters] = useState<BehaviorFiltersState>(
+    defaultBehaviorFilters,
+  );
+  const [pathInput, setPathInput] = useState("");
+  const debouncedPath = useDebounce(pathInput, 350);
 
   // مزامنة path المفلتر بعد الـ debounce
   useEffect(() => {
-    setFilters((f) => (f.path === debouncedPath ? f : { ...f, path: debouncedPath }))
-  }, [debouncedPath])
+    setFilters((f) =>
+      f.path === debouncedPath ? f : { ...f, path: debouncedPath },
+    );
+  }, [debouncedPath]);
 
   useEffect(() => {
-    let active = true
-    setServersLoading(true)
-    listServers({ limit: 100, sortBy: 'domain', sortOrder: 'asc' })
+    let active = true;
+    setServersLoading(true);
+    listServers({ limit: 100, sortBy: "domain", sortOrder: "asc" })
       .then((res) => {
-        if (!active) return
-        setServers(res.data)
+        if (!active) return;
+        setServers(res.data);
         if (res.data.length > 0) {
-          setServerId((prev) => prev || res.data[0].id)
+          setServerId((prev) => prev || res.data[0].id);
         }
-        setServersError(null)
+        setServersError(null);
       })
       .catch((err) => {
-        if (active) setServersError(parseApiError(err).message)
+        if (active) setServersError(parseApiError(err).message);
       })
       .finally(() => {
-        if (active) setServersLoading(false)
-      })
+        if (active) setServersLoading(false);
+      });
     return () => {
-      active = false
-    }
-  }, [])
+      active = false;
+    };
+  }, []);
 
   const selectedServer = useMemo(
     () => servers.find((s) => s.id === serverId) ?? null,
     [servers, serverId],
-  )
+  );
 
   // التحقق من نطاق التواريخ (حتى 90 يوم فرق)
   const dateError = useMemo(() => {
-    if (!filters.startDate || !filters.endDate) return null
-    const diff = diffDaysUtc(filters.startDate, filters.endDate)
-    if (diff === null) return t('filters.invalidDate')
-    if (diff < 0) return t('filters.endBeforeStart')
-    if (diff > 90) return t('filters.max90Days')
-    return null
-  }, [filters.startDate, filters.endDate, t])
+    if (!filters.startDate || !filters.endDate) return null;
+    const diff = diffDaysUtc(filters.startDate, filters.endDate);
+    if (diff === null) return t("filters.invalidDate");
+    if (diff < 0) return t("filters.endBeforeStart");
+    if (diff > 90) return t("filters.max90Days");
+    return null;
+  }, [filters.startDate, filters.endDate, t]);
 
   const effectiveFilters = useMemo(
-    () => (dateError ? { ...filters, startDate: '', endDate: '' } : filters),
+    () => (dateError ? { ...filters, startDate: "", endDate: "" } : filters),
     [filters, dateError],
-  )
+  );
 
-  const behavior = useBehaviorData(serverId, effectiveFilters, { canView, canSnippet })
+  const behavior = useBehaviorData(serverId, effectiveFilters, {
+    canView,
+    canSnippet,
+  });
 
   const applyPreset = (next: RangePreset) => {
-    setPreset(next)
-    if (next === 'custom') return
-    const days = next === '7d' ? 6 : next === '30d' ? 29 : 89
+    setPreset(next);
+    if (next === "custom") return;
+    const days = next === "7d" ? 6 : next === "30d" ? 29 : 89;
     setFilters((f) => ({
       ...f,
       startDate: utcDateOffset(-days),
       endDate: utcDateOffset(0),
-    }))
-  }
+    }));
+  };
 
   const resetFilters = () => {
-    setPreset('30d')
-    setPathInput('')
-    setFilters(defaultBehaviorFilters())
-  }
+    setPreset("30d");
+    setPathInput("");
+    setFilters(defaultBehaviorFilters());
+  };
 
   if (!canView) {
     return (
       <PageShell>
-        <PageHeader title={t('page.title')} icon={Activity} />
+        <PageHeader title={t("page.title")} icon={Activity} />
         <Card className="p-8">
-          <EmptyState icon={Lock} title={t('page.noAccess')} description={t('page.noAccessDesc')} />
+          <EmptyState
+            icon={Lock}
+            title={t("page.noAccess")}
+            description={t("page.noAccessDesc")}
+          />
         </Card>
       </PageShell>
-    )
+    );
   }
 
   const loadingAny =
@@ -171,13 +182,13 @@ export default function BehaviorAnalyticsPage() {
     behavior.trend.loading ||
     behavior.pages.loading ||
     behavior.flows.loading ||
-    behavior.clicks.loading
+    behavior.clicks.loading;
 
   return (
     <PageShell>
       <PageHeader
-        title={t('page.title')}
-        subtitle={t('page.subtitle')}
+        title={t("page.title")}
+        subtitle={t("page.subtitle")}
         icon={Activity}
         actions={
           <>
@@ -186,7 +197,7 @@ export default function BehaviorAnalyticsPage() {
                 <span dir="ltr" className="font-mono font-semibold text-white">
                   {selectedServer.domain}
                 </span>
-                <Badge tone={STATUS_TONE[selectedServer.status] ?? 'slate'} dot>
+                <Badge tone={STATUS_TONE[selectedServer.status] ?? "slate"} dot>
                   {selectedServer.status}
                 </Badge>
               </div>
@@ -199,7 +210,7 @@ export default function BehaviorAnalyticsPage() {
                 onChange={(e) => setServerId(e.target.value)}
               >
                 {servers.length === 0 ? (
-                  <option value="">{t('page.noServersOpt')}</option>
+                  <option value="">{t("page.noServersOpt")}</option>
                 ) : (
                   servers.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -216,7 +227,7 @@ export default function BehaviorAnalyticsPage() {
               disabled={!serverId || loadingAny}
               onClick={behavior.reloadAll}
             >
-              {t('page.refresh')}
+              {t("page.refresh")}
             </Button>
           </>
         }
@@ -226,17 +237,20 @@ export default function BehaviorAnalyticsPage() {
         <Skeleton className="h-40 w-full rounded-2xl" />
       ) : serversError ? (
         <Card className="p-6">
-          <ErrorState message={serversError} onRetry={() => window.location.reload()} />
+          <ErrorState
+            message={serversError}
+            onRetry={() => window.location.reload()}
+          />
         </Card>
       ) : servers.length === 0 ? (
         <Card className="p-8">
           <EmptyState
             icon={ServerIcon}
-            title={t('page.noServersTitle')}
-            description={t('page.noServersDesc')}
+            title={t("page.noServersTitle")}
+            description={t("page.noServersDesc")}
             action={
               <Link to="/servers">
-                <Button variant="primary">{t('page.addServerCta')}</Button>
+                <Button variant="primary">{t("page.addServerCta")}</Button>
               </Link>
             }
           />
@@ -248,36 +262,47 @@ export default function BehaviorAnalyticsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex rounded-xl border border-white/10 bg-[#0D1013]/80 p-1">
-                  {(['7d', '30d', '90d', 'custom'] as RangePreset[]).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => applyPreset(p)}
-                      className={cn(
-                        'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
-                        preset === p ? 'bg-[#0E7490]/20 text-[#0E7490]' : 'text-slate-400 hover:text-white',
-                      )}
-                    >
-                      {t(`filters.presets.${p}` as never)}
-                    </button>
-                  ))}
+                  {(["7d", "30d", "90d", "custom"] as RangePreset[]).map(
+                    (p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => applyPreset(p)}
+                        className={cn(
+                          "rounded-lg px-2.5 py-1 text-xs font-semibold transition",
+                          preset === p
+                            ? "bg-[#0E7490]/20 text-[#0E7490]"
+                            : "text-slate-400 hover:text-white",
+                        )}
+                      >
+                        {t(`filters.presets.${p}` as never)}
+                      </button>
+                    ),
+                  )}
                 </div>
 
-                {preset === 'custom' && (
+                {preset === "custom" && (
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="flex items-center gap-1.5 text-xs text-slate-400">
                       <Calendar className="h-3.5 w-3.5" />
                       <input
                         type="date"
                         value={filters.startDate}
-                        onChange={(e) => setFilters((f) => ({ ...f, startDate: e.target.value }))}
+                        onChange={(e) =>
+                          setFilters((f) => ({
+                            ...f,
+                            startDate: e.target.value,
+                          }))
+                        }
                         className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-white outline-none focus:border-cyan-400/50"
                       />
                       <span>→</span>
                       <input
                         type="date"
                         value={filters.endDate}
-                        onChange={(e) => setFilters((f) => ({ ...f, endDate: e.target.value }))}
+                        onChange={(e) =>
+                          setFilters((f) => ({ ...f, endDate: e.target.value }))
+                        }
                         className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-white outline-none focus:border-cyan-400/50"
                       />
                     </div>
@@ -291,7 +316,7 @@ export default function BehaviorAnalyticsPage() {
                   <TextInput
                     dir="ltr"
                     value={pathInput}
-                    placeholder={t('filters.pathPlaceholder')}
+                    placeholder={t("filters.pathPlaceholder")}
                     onChange={(e) => setPathInput(e.target.value)}
                     className="ps-8"
                   />
@@ -300,18 +325,28 @@ export default function BehaviorAnalyticsPage() {
                 <div className="w-28">
                   <SelectInput
                     value={String(filters.limit)}
-                    onChange={(e) => setFilters((f) => ({ ...f, limit: Number(e.target.value) || 20 }))}
+                    onChange={(e) =>
+                      setFilters((f) => ({
+                        ...f,
+                        limit: Number(e.target.value) || 20,
+                      }))
+                    }
                   >
                     {[10, 20, 50, 100].map((n) => (
                       <option key={n} value={n} className="bg-[#0D1013]">
-                        {t('filters.limitOpt', { n })}
+                        {t("filters.limitOpt", { n })}
                       </option>
                     ))}
                   </SelectInput>
                 </div>
 
-                <Button size="sm" variant="ghost" icon={RotateCcw} onClick={resetFilters}>
-                  {t('filters.reset')}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon={RotateCcw}
+                  onClick={resetFilters}
+                >
+                  {t("filters.reset")}
                 </Button>
               </div>
             </div>
@@ -333,7 +368,10 @@ export default function BehaviorAnalyticsPage() {
           />
 
           {/* 2. Summary KPIs */}
-          <BehaviorSummaryKpis section={behavior.summary} onRetry={behavior.reloadAll} />
+          <BehaviorSummaryKpis
+            section={behavior.summary}
+            onRetry={behavior.reloadAll}
+          />
 
           {/* 3. Traffic Trend */}
           <BehaviorTrendChart
@@ -342,7 +380,7 @@ export default function BehaviorAnalyticsPage() {
             onToggleSortOrder={() =>
               setFilters((f) => ({
                 ...f,
-                trendSortOrder: f.trendSortOrder === 'asc' ? 'desc' : 'asc',
+                trendSortOrder: f.trendSortOrder === "asc" ? "desc" : "asc",
               }))
             }
             onRetry={behavior.reloadAll}
@@ -354,7 +392,9 @@ export default function BehaviorAnalyticsPage() {
             sortBy={filters.pagesSortBy}
             sortOrder={filters.pagesSortOrder}
             onSortBy={(v) => setFilters((f) => ({ ...f, pagesSortBy: v }))}
-            onSortOrder={(v) => setFilters((f) => ({ ...f, pagesSortOrder: v }))}
+            onSortOrder={(v) =>
+              setFilters((f) => ({ ...f, pagesSortOrder: v }))
+            }
             onRetry={behavior.reloadAll}
           />
 
@@ -365,7 +405,7 @@ export default function BehaviorAnalyticsPage() {
             onToggleSortOrder={() =>
               setFilters((f) => ({
                 ...f,
-                flowsSortOrder: f.flowsSortOrder === 'desc' ? 'asc' : 'desc',
+                flowsSortOrder: f.flowsSortOrder === "desc" ? "asc" : "desc",
               }))
             }
             onRetry={behavior.reloadAll}
@@ -377,11 +417,13 @@ export default function BehaviorAnalyticsPage() {
             sortBy={filters.clicksSortBy}
             sortOrder={filters.clicksSortOrder}
             onSortBy={(v) => setFilters((f) => ({ ...f, clicksSortBy: v }))}
-            onSortOrder={(v) => setFilters((f) => ({ ...f, clicksSortOrder: v }))}
+            onSortOrder={(v) =>
+              setFilters((f) => ({ ...f, clicksSortOrder: v }))
+            }
             onRetry={behavior.reloadAll}
           />
         </>
       )}
     </PageShell>
-  )
+  );
 }

@@ -6,9 +6,9 @@
  * ==================================================================
  */
 
-import type { AgentConfig } from '../config.js'
-import type { AgentIdentity } from '../identity.js'
-import type { Logger } from '../logger.js'
+import type { AgentConfig } from "../config.js";
+import type { AgentIdentity } from "../identity.js";
+import type { Logger } from "../logger.js";
 import {
   collect,
   snapshotHardwareFields,
@@ -17,123 +17,123 @@ import {
   snapshotTunnelFields,
   snapshotUtilizationFields,
   toNetBaselines,
-} from '../metrics/collector.js'
+} from "../metrics/collector.js";
 import {
   createTrafficSampler,
   trafficSampleToPayloadFields,
   type TrafficSample,
-} from '../traffic/sampler.js'
+} from "../traffic/sampler.js";
 import {
   originToPayloadFields,
   probeOrigin,
   type OriginProbeResult,
-} from '../health/origin.js'
+} from "../health/origin.js";
 import {
   estimateCapacity,
   type CapacityEstimate,
-} from '../capacity/estimator.js'
-import type { HeartbeatGatherResult } from './loop.js'
-import type { NetCounterBaseline } from '../metrics/types.js'
-import type { NetFallback } from '../tunnel/stats.js'
-import {
-  TunnelManager,
-  type TunnelManagerStatus,
-} from '../tunnel/manager.js'
+} from "../capacity/estimator.js";
+import type { HeartbeatGatherResult } from "./loop.js";
+import type { NetCounterBaseline } from "../metrics/types.js";
+import type { NetFallback } from "../tunnel/stats.js";
+import { TunnelManager, type TunnelManagerStatus } from "../tunnel/manager.js";
 import {
   tunnelDisabledStatus,
   tunnelStatusToPayloadFields,
   type TunnelPayloadFields,
-} from '../tunnel/types.js'
+} from "../tunnel/types.js";
 
 export type GatherContext = {
-  config: AgentConfig
-  identity: AgentIdentity
-  signal: AbortSignal
-  tick: number
-}
+  config: AgentConfig;
+  identity: AgentIdentity;
+  signal: AbortSignal;
+  tick: number;
+};
 
 export type GatherDeps = {
-  logger?: Logger
-  tunnel?: TunnelManager
-}
+  logger?: Logger;
+  tunnel?: TunnelManager;
+};
 
 /**
  * حالة بين النبضات: sampler الشبكة + آخر suggestedMaxRps
  */
 export function createHeartbeatGather(deps: GatherDeps = {}) {
-  const log = deps.logger?.withComponent?.('heartbeat.gather') ?? deps.logger
+  const log = deps.logger?.withComponent?.("heartbeat.gather") ?? deps.logger;
 
   const trafficSampler = createTrafficSampler({
     zeroOnReset: false,
-  })
+  });
 
-  let previousNetBaselines: NetCounterBaseline[] = []
-  let previousSuggestedRps: number | null = null
-  let lastOrigin: OriginProbeResult | null = null
-  let lastCapacity: CapacityEstimate | null = null
-  let lastTraffic: TrafficSample | null = null
-  let lastTunnel: TunnelManagerStatus | null = null
+  let previousNetBaselines: NetCounterBaseline[] = [];
+  let previousSuggestedRps: number | null = null;
+  let lastOrigin: OriginProbeResult | null = null;
+  let lastCapacity: CapacityEstimate | null = null;
+  let lastTraffic: TrafficSample | null = null;
+  let lastTunnel: TunnelManagerStatus | null = null;
 
   async function gather(ctx: GatherContext): Promise<HeartbeatGatherResult> {
-    const { config, identity, signal, tick } = ctx
+    const { config, identity, signal, tick } = ctx;
 
     // 1) مقاييس الجهاز
     const snap = await collect({
       net: {
         previous: previousNetBaselines,
-        tunnelInterface: config.wgInterface || 'wg0',
+        tunnelInterface: config.wgInterface || "wg0",
       },
-    })
+    });
 
     if (signal.aborted) {
-      throw Object.assign(new Error('aborted'), { name: 'AbortError' })
+      throw Object.assign(new Error("aborted"), { name: "AbortError" });
     }
 
     if (snap.warnings.length > 0 && log) {
-      log.debug('metrics warnings', {
+      log.debug("metrics warnings", {
         tick,
         warnings: snap.warnings.slice(0, 8),
         count: snap.warnings.length,
-      })
+      });
     }
-    log?.debug?.(snapshotSummary(snap), { tick })
+    log?.debug?.(snapshotSummary(snap), { tick });
 
     // 2) معدل الشبكة من عدادات raw
-    const netReading = snapshotNetForSampler(snap)
+    const netReading = snapshotNetForSampler(snap);
     let trafficFields: {
-      netTxBytesPs: number | null
-      netRxBytesPs: number | null
-      netInterface: string | null
+      netTxBytesPs: number | null;
+      netRxBytesPs: number | null;
+      netInterface: string | null;
     } = {
       netTxBytesPs: null,
       netRxBytesPs: null,
       netInterface: null,
-    }
+    };
 
     if (netReading) {
-      const sample = trafficSampler.push(netReading)
-      lastTraffic = sample
-      trafficFields = trafficSampleToPayloadFields(sample)
-      if (sample.invalid && sample.invalidReason !== 'missing_previous') {
-        log?.debug?.('traffic sample invalid', {
+      const sample = trafficSampler.push(netReading);
+      lastTraffic = sample;
+      trafficFields = trafficSampleToPayloadFields(sample);
+      if (sample.invalid && sample.invalidReason !== "missing_previous") {
+        log?.debug?.("traffic sample invalid", {
           reason: sample.invalidReason,
           iface: sample.netInterface,
-        })
+        });
       }
     }
 
     // خط أساس للنبضة الجاية (counterReset في net.ts)
-    previousNetBaselines = toNetBaselines(snap)
+    previousNetBaselines = toNetBaselines(snap);
 
     // 3) فحص الأصل إن مضبوط
-    let originResult: OriginProbeResult | null = null
+    let originResult: OriginProbeResult | null = null;
     if (config.originHealthUrl) {
-      originResult = await probeOrigin(config, { signal, logger: log as Logger })
-      lastOrigin = originResult
+      originResult = await probeOrigin(config, {
+        signal,
+        logger: log as Logger,
+      });
+      lastOrigin = originResult;
     }
 
     if (signal.aborted) {
-      throw Object.assign(new Error('aborted'), { name: 'AbortError' })
+      throw Object.assign(new Error("aborted"), { name: "AbortError" });
     }
 
     // 4) تقدير السعة
@@ -149,18 +149,18 @@ export function createHeartbeatGather(deps: GatherDeps = {}) {
           }
         : null,
       previousSuggestedRps,
-    })
-    previousSuggestedRps = capacity.suggestedMaxRps
-    lastCapacity = capacity
+    });
+    previousSuggestedRps = capacity.suggestedMaxRps;
+    lastCapacity = capacity;
 
     // 5) حالة النفق عبر TunnelManager (مع net_counters كاحتياط)
-    const tunnelBytes = snapshotTunnelFields(snap)
-    const tunnelIface = config.wgInterface || 'wg0'
+    const tunnelBytes = snapshotTunnelFields(snap);
+    const tunnelIface = config.wgInterface || "wg0";
     const tunnelUpHint =
       snap.net?.tunnel != null
-        ? snap.net.tunnel.operState === 'up' ||
+        ? snap.net.tunnel.operState === "up" ||
           (snap.net.tunnel.rxBytes != null && snap.net.tunnel.rxBytes > 0)
-        : false
+        : false;
 
     const netFallback: NetFallback | undefined =
       snap.net?.tunnel != null ||
@@ -173,27 +173,29 @@ export function createHeartbeatGather(deps: GatherDeps = {}) {
             operUp: snap.net?.tunnel != null ? tunnelUpHint : null,
             peerIp: config.tunnelPeerIp ?? null,
           }
-        : undefined
+        : undefined;
 
-    let tunnelFields: TunnelPayloadFields
+    let tunnelFields: TunnelPayloadFields;
     if (deps.tunnel) {
       try {
-        const tunnelStatus = await deps.tunnel.status({ fallback: netFallback })
-        lastTunnel = tunnelStatus
-        tunnelFields = tunnelStatusToPayloadFields(tunnelStatus)
+        const tunnelStatus = await deps.tunnel.status({
+          fallback: netFallback,
+        });
+        lastTunnel = tunnelStatus;
+        tunnelFields = tunnelStatusToPayloadFields(tunnelStatus);
         if (tunnelStatus.lastError) {
-          log?.debug?.('tunnel status degraded/error', {
+          log?.debug?.("tunnel status degraded/error", {
             tick,
             state: tunnelStatus.state,
             code: tunnelStatus.lastError.code,
             detail: tunnelStatus.detail,
-          })
+          });
         }
       } catch (err) {
-        log?.warn?.('tunnel.status failed unexpectedly', {
+        log?.warn?.("tunnel.status failed unexpectedly", {
           tick,
           message: err instanceof Error ? err.message : String(err),
-        })
+        });
         tunnelFields = {
           tunnelUp: false,
           tunnelRxBytes: tunnelBytes.tunnelRxBytes,
@@ -201,10 +203,10 @@ export function createHeartbeatGather(deps: GatherDeps = {}) {
           tunnelInterface: config.tunnelEnabled ? tunnelIface : null,
           lastHandshakeAgeSec: null,
           tunnelPeerIp: config.tunnelPeerIp ?? null,
-        }
+        };
       }
     } else if (!config.tunnelEnabled) {
-      tunnelFields = tunnelStatusToPayloadFields(tunnelDisabledStatus(null))
+      tunnelFields = tunnelStatusToPayloadFields(tunnelDisabledStatus(null));
     } else {
       tunnelFields = {
         tunnelUp: tunnelUpHint,
@@ -213,18 +215,18 @@ export function createHeartbeatGather(deps: GatherDeps = {}) {
         tunnelInterface: tunnelIface,
         lastHandshakeAgeSec: null,
         tunnelPeerIp: config.tunnelPeerIp ?? null,
-      }
+      };
     }
 
     if (signal.aborted) {
-      throw Object.assign(new Error('aborted'), { name: 'AbortError' })
+      throw Object.assign(new Error("aborted"), { name: "AbortError" });
     }
 
-    const hardware = snapshotHardwareFields(snap)
-    const utilization = snapshotUtilizationFields(snap)
+    const hardware = snapshotHardwareFields(snap);
+    const utilization = snapshotUtilizationFields(snap);
     const originFields = originResult
       ? originToPayloadFields(originResult)
-      : undefined
+      : undefined;
 
     return {
       hardware,
@@ -250,17 +252,17 @@ export function createHeartbeatGather(deps: GatherDeps = {}) {
         capacityConstraint: capacity.bindingConstraint,
         trafficInvalid: lastTraffic?.invalid ?? null,
       },
-    }
+    };
   }
 
   function reset(): void {
-    trafficSampler.reset()
-    previousNetBaselines = []
-    previousSuggestedRps = null
-    lastOrigin = null
-    lastCapacity = null
-    lastTraffic = null
-    lastTunnel = null
+    trafficSampler.reset();
+    previousNetBaselines = [];
+    previousSuggestedRps = null;
+    lastOrigin = null;
+    lastCapacity = null;
+    lastTraffic = null;
+    lastTunnel = null;
   }
 
   function debugState() {
@@ -271,10 +273,10 @@ export function createHeartbeatGather(deps: GatherDeps = {}) {
       lastTraffic,
       lastTunnel,
       trafficSampler: trafficSampler.snapshot(),
-    }
+    };
   }
 
-  return { gather, reset, debugState }
+  return { gather, reset, debugState };
 }
 
-export type HeartbeatGather = ReturnType<typeof createHeartbeatGather>
+export type HeartbeatGather = ReturnType<typeof createHeartbeatGather>;

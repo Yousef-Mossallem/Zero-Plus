@@ -5,8 +5,8 @@
 // مع جدول محتويات تفاعلي (TOC) وبطاقة تواصل قانوني وشارة Paddle MoR.
 // ==================================================================
 
-import { useSearchParams } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
+import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   ShieldCheck,
   FileText,
@@ -18,54 +18,56 @@ import {
   Clock,
   BookOpen,
   ArrowUp,
-} from 'lucide-react'
+} from "lucide-react";
 
-import LandingLayout from './LandingLayout'
-import { GradientText, PageHero, cardClass } from './LandingShared'
-import { ComplianceSeal3D } from './Floating3DShapes'
+import LandingLayout from "./LandingLayout";
+import { GradientText, PageHero, cardClass } from "./LandingShared";
+import { ComplianceSeal3D } from "./Floating3DShapes";
 
 interface PolicySection {
-  heading: string
-  body?: string
-  points?: string[]
+  heading: string;
+  body?: string;
+  points?: string[];
 }
 
 const POLICIES = [
-  { id: 'privacy', icon: ShieldCheck },
-  { id: 'terms', icon: FileText },
-  { id: 'refund', icon: RotateCcw },
-] as const
+  { id: "privacy", icon: ShieldCheck },
+  { id: "terms", icon: FileText },
+  { id: "refund", icon: RotateCcw },
+] as const;
 
 export default function SitePoliciesPage() {
-  const { t } = useTranslation('legal')
+  const { t } = useTranslation("legal");
 
   // مفاتيح ديناميكية + returnObjects: بنستخدم نسخة غير مقيّدة بالأنواع هنا فقط
-  const tr = t as unknown as (key: string, opts?: object) => unknown
+  const tr = t as unknown as (key: string, opts?: object) => unknown;
 
-  const [params, setParams] = useSearchParams()
-  const tabParam = params.get('tab')
-  const active = POLICIES.find((p) => p.id === tabParam) ?? POLICIES[0]
-  const ActiveIcon = active.icon
+  const [params, setParams] = useSearchParams();
+  const tabParam = params.get("tab");
+  const active = POLICIES.find((p) => p.id === tabParam) ?? POLICIES[0];
+  const ActiveIcon = active.icon;
 
-  const intro = tr(`${active.id}.intro`) as string
-  const sections = (tr(`${active.id}.sections`, { returnObjects: true }) ?? []) as PolicySection[]
+  const intro = tr(`${active.id}.intro`) as string;
+  const sections = (tr(`${active.id}.sections`, { returnObjects: true }) ??
+    []) as PolicySection[];
 
   const scrollToSection = (idx: number) => {
-    const el = document.getElementById(`policy-section-${idx}`)
+    const el = document.getElementById(`policy-section-${idx}`);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  }
+  };
 
   return (
     <LandingLayout>
       <PageHero
         title={
           <>
-            {t('hero.titleLine')} <GradientText>{t('hero.titleHighlight')}</GradientText>
+            {t("hero.titleLine")}{" "}
+            <GradientText>{t("hero.titleHighlight")}</GradientText>
           </>
         }
-        description={t('hero.description')}
+        description={t("hero.description")}
       />
 
       <div className="mx-auto -mt-4 mb-4 flex justify-center">
@@ -78,7 +80,7 @@ export default function SitePoliciesPage() {
           <div className="flex items-center gap-3">
             <CreditCard className="h-4 w-4 shrink-0 text-signal-300" />
             <span className="text-sm font-medium text-white">
-              {t('paddleBadge')}
+              {t("paddleBadge")}
             </span>
           </div>
           <a
@@ -99,7 +101,7 @@ export default function SitePoliciesPage() {
           className="mb-8 grid grid-cols-1 gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-2 backdrop-blur-xl sm:grid-cols-3"
         >
           {POLICIES.map(({ id, icon: Icon }) => {
-            const isActive = id === active.id
+            const isActive = id === active.id;
             return (
               <button
                 key={id}
@@ -109,14 +111,16 @@ export default function SitePoliciesPage() {
                 onClick={() => setParams({ tab: id }, { replace: true })}
                 className={`flex items-center justify-center gap-2.5 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-200 ${
                   isActive
-                    ? 'bg-linear-to-r from-signal-500/[0.1] to-transparent text-signal-300 shadow-[inset_0_0_0_1px_rgba(14,116,144,0.35)]'
-                    : 'text-slate-400 hover:bg-white/[0.04] hover:text-white'
+                    ? "bg-linear-to-r from-signal-500/[0.1] to-transparent text-signal-300 shadow-[inset_0_0_0_1px_rgba(14,116,144,0.35)]"
+                    : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
                 }`}
               >
-                <Icon className={`h-4 w-4 ${isActive ? 'text-signal-300' : 'text-slate-500'}`} />
+                <Icon
+                  className={`h-4 w-4 ${isActive ? "text-signal-300" : "text-slate-500"}`}
+                />
                 <span>{tr(`${id}.label`) as string}</span>
               </button>
-            )
+            );
           })}
         </div>
 
@@ -127,7 +131,7 @@ export default function SitePoliciesPage() {
             <div className={`${cardClass} p-5`}>
               <div className="mb-3.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
                 <BookOpen className="h-3.5 w-3.5 text-signal-600" />
-                <span>{t('ui.tocTitle')}</span>
+                <span>{t("ui.tocTitle")}</span>
               </div>
               <nav className="space-y-1">
                 {sections.map((section, idx) => (
@@ -147,14 +151,16 @@ export default function SitePoliciesPage() {
             <div className={`${cardClass} p-5`}>
               <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-white">
                 <Mail className="h-4 w-4 text-signal-600" />
-                <span>{t('ui.contactTitle')}</span>
+                <span>{t("ui.contactTitle")}</span>
               </div>
               <p className="mb-4 text-xs leading-relaxed text-slate-400">
-                {t('ui.contactDesc')}
+                {t("ui.contactDesc")}
               </p>
               <div className="space-y-2.5 text-xs">
                 <div className="rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2">
-                  <div className="text-[11px] text-slate-500">{t('ui.privacyLabel')}</div>
+                  <div className="text-[11px] text-slate-500">
+                    {t("ui.privacyLabel")}
+                  </div>
                   <a
                     href="mailto:privacy@zeroplus.io"
                     dir="ltr"
@@ -164,7 +170,9 @@ export default function SitePoliciesPage() {
                   </a>
                 </div>
                 <div className="rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2">
-                  <div className="text-[11px] text-slate-500">{t('ui.supportLabel')}</div>
+                  <div className="text-[11px] text-slate-500">
+                    {t("ui.supportLabel")}
+                  </div>
                   <a
                     href="mailto:support@zeroplus.io"
                     dir="ltr"
@@ -174,7 +182,9 @@ export default function SitePoliciesPage() {
                   </a>
                 </div>
                 <div className="rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2">
-                  <div className="text-[11px] text-slate-500">{t('ui.billingLabel')}</div>
+                  <div className="text-[11px] text-slate-500">
+                    {t("ui.billingLabel")}
+                  </div>
                   <a
                     href="https://paddle.net"
                     target="_blank"
@@ -191,7 +201,10 @@ export default function SitePoliciesPage() {
           </aside>
 
           {/* Main Policy Document */}
-          <article className={`${cardClass} relative overflow-hidden p-6 sm:p-10`} role="tabpanel">
+          <article
+            className={`${cardClass} relative overflow-hidden p-6 sm:p-10`}
+            role="tabpanel"
+          >
             {/* Top Gradient Accent */}
             <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-signal-500" />
 
@@ -205,7 +218,7 @@ export default function SitePoliciesPage() {
                   </h2>
                   <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
                     <Clock className="h-3.5 w-3.5" />
-                    <span>{t('updated')}</span>
+                    <span>{t("updated")}</span>
                   </div>
                 </div>
               </div>
@@ -226,7 +239,7 @@ export default function SitePoliciesPage() {
                 >
                   <div className="mb-3 flex items-baseline gap-3">
                     <span className="font-mono text-[11px] tabular-nums text-signal-300/75">
-                      {String(idx + 1).padStart(2, '0')}
+                      {String(idx + 1).padStart(2, "0")}
                     </span>
                     <h3 className="text-base font-semibold text-white sm:text-lg">
                       {section.heading}
@@ -240,7 +253,7 @@ export default function SitePoliciesPage() {
                   )}
 
                   {section.points && (
-                    <ul className={`space-y-2.5 ${section.body ? 'mt-4' : ''}`}>
+                    <ul className={`space-y-2.5 ${section.body ? "mt-4" : ""}`}>
                       {section.points.map((point) => (
                         <li
                           key={point}
@@ -260,7 +273,7 @@ export default function SitePoliciesPage() {
             <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-6 text-xs text-slate-500">
               <div className="flex items-center gap-2">
                 <Clock className="h-3.5 w-3.5 text-slate-500" />
-                <span>{t('updated')}</span>
+                <span>{t("updated")}</span>
               </div>
               <div className="flex items-center gap-4">
                 <a
@@ -272,7 +285,9 @@ export default function SitePoliciesPage() {
                 </a>
                 <button
                   type="button"
-                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  onClick={() =>
+                    window.scrollTo({ top: 0, behavior: "smooth" })
+                  }
                   className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-white/25 hover:text-white"
                 >
                   <ArrowUp className="h-3 w-3" />
@@ -284,5 +299,5 @@ export default function SitePoliciesPage() {
         </div>
       </section>
     </LandingLayout>
-  )
+  );
 }

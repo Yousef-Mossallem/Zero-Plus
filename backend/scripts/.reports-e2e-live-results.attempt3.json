@@ -1,0 +1,1705 @@
+{
+  "ok": false,
+  "startedAt": "2026-12-19T00:05:11.860Z",
+  "finishedAt": "2026-12-19T00:05:56.977Z",
+  "only": [
+    "A",
+    "B"
+  ],
+  "geminiConfig": {
+    "model": "gemini-3.5-flash-lite",
+    "configuredModelFromEnv": "gemini-2.5-flash-lite",
+    "modelOverride": "gemini-3.5-flash-lite",
+    "modelOverrideApplied": true,
+    "apiBaseHost": "generativelanguage.googleapis.com",
+    "apiBasePath": "/v1beta",
+    "timeoutMs": 1200000,
+    "streamTimeoutMs": 1200000,
+    "maxRetries": 2,
+    "structuredMaxAttempts": 2,
+    "explicitCacheEnabled": false,
+    "fileSearchEnabled": false,
+    "apiKeyPresent": true
+  },
+  "totalChecks": 20,
+  "passed": 14,
+  "failed": 6,
+  "byTest": {
+    "A": {
+      "total": 10,
+      "passed": 9,
+      "failed": 1
+    },
+    "B": {
+      "total": 10,
+      "passed": 5,
+      "failed": 5
+    }
+  },
+  "failures": [
+    {
+      "test": "A",
+      "name": "Report A used a real outbound Gemini HTTP request (POST :generateContent, HTTP 200)",
+      "pass": false,
+      "detail": "[{\"seq\":1,\"at\":\"2026-12-19T00:05:19.118Z\",\"method\":\"POST\",\"host\":\"generativelanguage.googleapis.com\",\"pathname\":\"/v1beta/models/gemini-3.5-flash-lite:generateContent\",\"requestKind\":\"generateContent\",\"bodyBytes\":182462,\"responseStatus\":503,\"networkError\":null,\"errorBodySnippet\":\"{\\n  \\\"error\\\": {\\n    \\\"code\\\": 503,\\n    \\\"message\\\": \\\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\\\",\\n    \\\"status\\\": \\\"UNAVAILABLE\\\"\\n  }\\n}\\n\",\"hasSystemInstruction\":true,\"systemInstructionChars\":152328,\"contentsCount\":1,\"safetySettingsCount\":4,\"toolsCount\":null,\"generationConfigKeys\":[\"temperature\",\"topP\",\"topK\",\"maxOutputTokens\",\"responseMimeType\",\"responseSchema\"]},{\"seq\":2,\"at\":\"2026-12-19T00:05:22.626Z\",\"method\":\"POST\",\"host\":\"generativelanguage.googleapis.com\",\"pathname\":\"/v1beta/models/gemini-3.5-flash-lite:generateContent\",\"requestKind\":\"generateContent\",\"bodyBytes\":182462,\"responseStatus\":503,\"networkError\":null,\"errorBodySnippet\":\"{\\n  \\\"error\\\": {\\n    \\\"code\\\": 503,\\n    \\\"message\\\": \\\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\\\",\\n    \\\"status\\\": \\\"UNAVAILABLE\\\"\\n  }\\n}\\n\",\"hasSystemInstruction\":true,\"systemInstructionChars\":152328,\"contentsCount\":1,\"safetySettingsCount\":4,\"toolsCount\":null,\"generationConfigKeys\":[\"temperature\",\"topP\",\"topK\",\"maxOutputTokens\",\"responseMimeType\",\"responseSchema\"]},{\"seq\":3,\"at\":\"2026-12-19T00:05:32.599Z\",\"method\":\"POST\",\"host\":\"generativelanguage.googleapis.com\",\"pathname\":\"/v1beta/models/gemini-3.5-flash-lite:generateContent\",\"requestKind\":\"generateContent\",\"bodyBytes\":182462,\"responseStatus\":200,\"networkError\":null,\"errorBodySnippet\":null,\"hasSystemInstruction\":true,\"systemInstructionChars\":152328,\"contentsCount\":1,\"safetySettingsCount\":4,\"toolsCount\":null,\"generationConfigKeys\":[\"temperature\",\"topP\",\"topK\",\"maxOutputTokens\",\"responseMimeType\",\"responseSchema\"]}]"
+    },
+    {
+      "test": "B",
+      "name": "Report B reaches READY with a real Gemini generation",
+      "pass": false,
+      "detail": "{\"status\":\"FAILED\",\"thrown\":null,\"errorMessage\":\"محتوى التقرير يحتوي قيمًا غير موجودة في السياق\"}"
+    },
+    {
+      "test": "B",
+      "name": "Report B persisted behaviorState=DISABLED and includesBehaviorData=false",
+      "pass": false,
+      "detail": "{\"includesBehaviorData\":false}"
+    },
+    {
+      "test": "B",
+      "name": "Report B grounded (service grounding + independent re-check, 0 violations)",
+      "pass": false,
+      "detail": "{\"serviceGrounding\":{},\"recheck\":null}"
+    },
+    {
+      "test": "B",
+      "name": "Report B persisted token usage metadata (tokensUsed > 0, usage available)",
+      "pass": false,
+      "detail": "{\"tokensUsed\":null,\"usage\":{}}"
+    },
+    {
+      "test": "B",
+      "name": "Report B content and summary are meaningful Arabic within limits",
+      "pass": false,
+      "detail": "{\"contentLength\":0,\"summaryLength\":0,\"contentStats\":{\"chars\":0,\"arabicChars\":0,\"letterChars\":0,\"arabicRatio\":0,\"headings\":0,\"bullets\":0}}"
+    }
+  ],
+  "checks": [
+    {
+      "test": "A",
+      "name": "Report A reaches READY with a real Gemini generation",
+      "pass": true,
+      "detail": "{\"status\":\"READY\",\"thrown\":null,\"errorMessage\":null}"
+    },
+    {
+      "test": "A",
+      "name": "Report A used a real outbound Gemini HTTP request (POST :generateContent, HTTP 200)",
+      "pass": false,
+      "detail": "[{\"seq\":1,\"at\":\"2026-12-19T00:05:19.118Z\",\"method\":\"POST\",\"host\":\"generativelanguage.googleapis.com\",\"pathname\":\"/v1beta/models/gemini-3.5-flash-lite:generateContent\",\"requestKind\":\"generateContent\",\"bodyBytes\":182462,\"responseStatus\":503,\"networkError\":null,\"errorBodySnippet\":\"{\\n  \\\"error\\\": {\\n    \\\"code\\\": 503,\\n    \\\"message\\\": \\\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\\\",\\n    \\\"status\\\": \\\"UNAVAILABLE\\\"\\n  }\\n}\\n\",\"hasSystemInstruction\":true,\"systemInstructionChars\":152328,\"contentsCount\":1,\"safetySettingsCount\":4,\"toolsCount\":null,\"generationConfigKeys\":[\"temperature\",\"topP\",\"topK\",\"maxOutputTokens\",\"responseMimeType\",\"responseSchema\"]},{\"seq\":2,\"at\":\"2026-12-19T00:05:22.626Z\",\"method\":\"POST\",\"host\":\"generativelanguage.googleapis.com\",\"pathname\":\"/v1beta/models/gemini-3.5-flash-lite:generateContent\",\"requestKind\":\"generateContent\",\"bodyBytes\":182462,\"responseStatus\":503,\"networkError\":null,\"errorBodySnippet\":\"{\\n  \\\"error\\\": {\\n    \\\"code\\\": 503,\\n    \\\"message\\\": \\\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\\\",\\n    \\\"status\\\": \\\"UNAVAILABLE\\\"\\n  }\\n}\\n\",\"hasSystemInstruction\":true,\"systemInstructionChars\":152328,\"contentsCount\":1,\"safetySettingsCount\":4,\"toolsCount\":null,\"generationConfigKeys\":[\"temperature\",\"topP\",\"topK\",\"maxOutputTokens\",\"responseMimeType\",\"responseSchema\"]},{\"seq\":3,\"at\":\"2026-12-19T00:05:32.599Z\",\"method\":\"POST\",\"host\":\"generativelanguage.googleapis.com\",\"pathname\":\"/v1beta/models/gemini-3.5-flash-lite:generateContent\",\"requestKind\":\"generateContent\",\"bodyBytes\":182462,\"responseStatus\":200,\"networkError\":null,\"errorBodySnippet\":null,\"hasSystemInstruction\":true,\"systemInstructionChars\":152328,\"contentsCount\":1,\"safetySettingsCount\":4,\"toolsCount\":null,\"generationConfigKeys\":[\"temperature\",\"topP\",\"topK\",\"maxOutputTokens\",\"responseMimeType\",\"responseSchema\"]}]"
+    },
+    {
+      "test": "A",
+      "name": "Report A model matches configured GEMINI_MODEL",
+      "pass": true,
+      "detail": "{\"modelUsed\":\"gemini-3.5-flash-lite\",\"configured\":\"gemini-3.5-flash-lite\"}"
+    },
+    {
+      "test": "A",
+      "name": "Report A persisted token usage metadata (tokensUsed > 0, usage available, totals consistent)",
+      "pass": true,
+      "detail": "{\"tokensUsed\":42089,\"usage\":{\"available\":true,\"totalTokens\":42089,\"promptTokens\":39458,\"thoughtsTokens\":null,\"cachedTokensUsed\":null,\"candidatesTokens\":2631,\"cachedContentTokens\":null,\"toolUsePromptTokens\":null}}"
+    },
+    {
+      "test": "A",
+      "name": "Report A grounded (service grounding check + independent re-check, 0 violations)",
+      "pass": true,
+      "detail": "{\"serviceGrounding\":{\"checked\":true,\"violations\":0,\"checkedNumbers\":125},\"recheck\":{\"ok\":true,\"checkedNumbers\":125,\"violations\":[],\"violationCount\":0,\"numericAudit\":{\"totalTokens\":44,\"matchedTokens\":44,\"trivialTokens\":[],\"unmatched\":[]}}}"
+    },
+    {
+      "test": "A",
+      "name": "Report A includes behavior data (state AVAILABLE, includesBehaviorData=true)",
+      "pass": true,
+      "detail": "{\"behaviorState\":\"AVAILABLE\",\"includesBehaviorData\":true}"
+    },
+    {
+      "test": "A",
+      "name": "Report A content and summary are meaningful Arabic within limits",
+      "pass": true,
+      "detail": "{\"contentLength\":6395,\"summaryLength\":176,\"contentStats\":{\"chars\":6395,\"arabicChars\":2492,\"letterChars\":4389,\"arabicRatio\":0.568,\"headings\":13,\"bullets\":66},\"summaryStats\":{\"chars\":176,\"arabicChars\":124,\"letterChars\":121,\"arabicRatio\":1.025,\"headings\":0,\"bullets\":0}}"
+    },
+    {
+      "test": "A",
+      "name": "Report A contains behavior insights backed by available behavior metrics",
+      "pass": true,
+      "detail": "{\"mentionsBehaviorWord\":true,\"mentionsVisits475\":true,\"mentionsPageViews1425\":true,\"mentionsHomePath\":true,\"mentionsPricingPath\":true,\"mentionsProductsPath\":true,\"mentionsCheckoutPath\":true,\"mentionsBounce\":true,\"mentionsReturning\":true,\"mentionsClicks\":false}"
+    },
+    {
+      "test": "A",
+      "name": "Report A contains recommendations referencing policy context",
+      "pass": true,
+      "detail": "{\"mentionsRecommendations\":true,\"mentionsPolicyWord\":true,\"policyValuesInContent\":[30,55,75,120,300,80,5,60]}"
+    },
+    {
+      "test": "A",
+      "name": "Report A request contained no fabricated numbers beyond context (independent numeric audit)",
+      "pass": true,
+      "detail": "{\"totalTokens\":44,\"matchedTokens\":44,\"trivialTokens\":[],\"unmatched\":[]}"
+    },
+    {
+      "test": "B",
+      "name": "Report B reaches READY with a real Gemini generation",
+      "pass": false,
+      "detail": "{\"status\":\"FAILED\",\"thrown\":null,\"errorMessage\":\"محتوى التقرير يحتوي قيمًا غير موجودة في السياق\"}"
+    },
+    {
+      "test": "B",
+      "name": "Report B used a real outbound Gemini HTTP request (POST :generateContent, HTTP 200)",
+      "pass": true,
+      "detail": "[{\"seq\":4,\"at\":\"2026-12-19T00:05:48.430Z\",\"method\":\"POST\",\"host\":\"generativelanguage.googleapis.com\",\"pathname\":\"/v1beta/models/gemini-3.5-flash-lite:generateContent\",\"requestKind\":\"generateContent\",\"bodyBytes\":177432,\"responseStatus\":200,\"networkError\":null,\"errorBodySnippet\":null,\"hasSystemInstruction\":true,\"systemInstructionChars\":152328,\"contentsCount\":1,\"safetySettingsCount\":4,\"toolsCount\":null,\"generationConfigKeys\":[\"temperature\",\"topP\",\"topK\",\"maxOutputTokens\",\"responseMimeType\",\"responseSchema\"]}]"
+    },
+    {
+      "test": "B",
+      "name": "Outbound context to Gemini for Org B has behavior.state=DISABLED and metrics=null",
+      "pass": true,
+      "detail": "{\"state\":\"DISABLED\",\"requested\":true,\"trackingEnabled\":false,\"permissionGranted\":true,\"minimumVisitsRequired\":20,\"reason\":\"Behavior tracking is disabled by organization policy.\",\"metrics\":null}"
+    },
+    {
+      "test": "B",
+      "name": "No behavior metric keys serialized in the outbound context object",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "test": "B",
+      "name": "Outbound HTTP body dynamic context (parsed) has DISABLED/null metrics and zero behavior metric keys",
+      "pass": true,
+      "detail": "{\"found\":true,\"fetchSeq\":4,\"markerFound\":true,\"dynamicChars\":7020,\"parsedOk\":true,\"parsedBehaviorState\":\"DISABLED\",\"parsedBehaviorMetrics\":null,\"parsedBehaviorTrackingEnabled\":false,\"rawMetricKeyHits\":[],\"rawContainsBehaviorDisabled\":true,\"rawContainsOrgAName\":false,\"rawContainsOrgBName\":true}"
+    },
+    {
+      "test": "B",
+      "name": "Report B persisted behaviorState=DISABLED and includesBehaviorData=false",
+      "pass": false,
+      "detail": "{\"includesBehaviorData\":false}"
+    },
+    {
+      "test": "B",
+      "name": "Report B text contains no Org B behavior numbers/paths/labels",
+      "pass": true,
+      "detail": "{\"contains530\":false,\"contains1590\":false,\"containsCheckoutPath\":false,\"containsBehaviorClickLabels\":false,\"mentionsBehaviorUnavailable\":false}"
+    },
+    {
+      "test": "B",
+      "name": "Report B grounded (service grounding + independent re-check, 0 violations)",
+      "pass": false,
+      "detail": "{\"serviceGrounding\":{},\"recheck\":null}"
+    },
+    {
+      "test": "B",
+      "name": "Report B persisted token usage metadata (tokensUsed > 0, usage available)",
+      "pass": false,
+      "detail": "{\"tokensUsed\":null,\"usage\":{}}"
+    },
+    {
+      "test": "B",
+      "name": "Report B content and summary are meaningful Arabic within limits",
+      "pass": false,
+      "detail": "{\"contentLength\":0,\"summaryLength\":0,\"contentStats\":{\"chars\":0,\"arabicChars\":0,\"letterChars\":0,\"arabicRatio\":0,\"headings\":0,\"bullets\":0}}"
+    }
+  ],
+  "results": {
+    "A": {
+      "executed": true,
+      "createdId": "2c860004-cf6f-4d27-8045-6e05e8a7e392",
+      "wallMs": 26775,
+      "report": {
+        "id": "2c860004-cf6f-4d27-8045-6e05e8a7e392",
+        "organizationId": "e2e-org-a",
+        "title": "تقرير دوري (2026-12-04 → 2026-12-17)",
+        "type": "PERIODIC",
+        "status": "READY",
+        "language": "ar",
+        "periodStart": "2026-12-04T00:00:00.000Z",
+        "periodEnd": "2026-12-17T23:59:59.000Z",
+        "eventCount": 25,
+        "blockedCount": 7,
+        "tokensUsed": 42089,
+        "modelUsed": "gemini-3.5-flash-lite",
+        "promptVersion": "zero-plus.report.periodic@1.0.0",
+        "knowledgeBaseVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24",
+        "includesBehaviorData": true,
+        "errorMessage": null,
+        "content": "# تقرير دوري (2026-12-04 → 2026-12-17)\n\n## 1. الملخص التنفيذي\nيغطي هذا التقرير الأمني الدوري أداء مؤسسة \"Zero Plus E2E — Behavior Enabled\" للفترة الممتدة من 2026-12-04T00:00:00.000Z إلى 2026-12-17T23:59:59.000Z بتوقيت UTC. تُظهر البيانات المسجلة إجمالي 25 حدثًا أمنيًا بمتوسط درجة خطورة 55 وبلغت القيمة القصوى للخطورة 97. تم رصد تفعيل ميزات تتبع السلوك واستقرار نماذج الذكاء الاصطناعي.\n\n## 2. النتائج الرئيسية\n- إجمالي الأحداث الأمنية في الفترة الحالية بلغ 25 حدثًا مقارنة بـ 8 أحداث في الفترة السابقة (2026-11-20T00:00:01.000Z إلى 2026-12-04T00:00:00.000Z)، بزيادة قدرها 17 حدثًا وبنسبة تغيير بلغت 212.5%.\n- تم رصد 4 أحداث تضمنت علامة كشف الاندفاع (`surgeDetectedEvents = 4`).\n- سجلت قرارات البوابة توزيعاً شمل: 5 `ALLOW`، 4 `MONITOR`، 4 `RATE_LIMIT`، 5 `CHALLENGE`، و7 `BLOCK`.\n\n## 3. إحصاءات الفترة\nمقارنة بالأحداث الأمنية حسب القرارات مع الفترة السابقة:\n- `ALLOW`: 5 (السابقة: 3، التغيير المطلق: 2، نسبة التغيير: 66.67%)\n- `MONITOR`: 4 (السابقة: 1، التغيير المطلق: 3، نسبة التغيير: 300%)\n- `RATE_LIMIT`: 4 (السابقة: 1، التغيير المطلق: 3، نسبة التغيير: 300%)\n- `CHALLENGE`: 5 (السابقة: 1، التغيير المطلق: 4، نسبة التغيير: 400%)\n- `BLOCK`: 7 (السابقة: 2، التغيير المطلق: 5، نسبة التغيير: 250%)\n\n## 4. أبرز التهديدات والأنماط\n- المسارات الأكثر استهدافاً (`topRoutes`): `/login` (6)، `/api/checkout` (5)، `/admin` (2)، `/home` (2)، `/pricing` (2)، `/search` (2)، `/wp-login.php` (2)، `/` (1)، `/api/orders` (1)، `/api/products` (1).\n- الدول الأكثر نشاطاً (`topCountries`): مصر `EG` (8)، الولايات المتحدة `US` (7)، ألمانيا `DE` (4)، السعودية `SA` (4)، هولندا `NL` (2).\n- الشبكات الأكثر نشاطاً (`topNetworks`): Example Mobile بـ 8، تليها Example VPN وExample Telecom وExample Cloud بـ 4 أحداث لكل منها.\n- مراحل الكشف (`threatSignals.byDetectionStage`): `AI_ANOMALY` (6)، `POLICY` (5)، `HARD_LIMIT` (4)، `PASS_TOKEN` (3)، `JS_CHALLENGE` (3)، `IP_LOOKUP` (2)، `HISTORY_MATCH` (2).\n- أنواع عناوين IP (`threatSignals.byIpType`): `MOBILE` (8)، `DATACENTER` (7)، `RESIDENTIAL` (4)، `VPN_PROXY` (4)، `TOR` (2).\n- الأسباب الرئيسية المسجلة (`topReasons`) شملت أنماط محاولة تخمين كلمة المرور للوحة الإدارة، وتجاوز حدود معدل طلبات الشفع والتحقق من الحسابات.\n- ملاحظة: قيمة `threatCategory` غير محفوظة في الحدث الأمني، حيث يوفر النظام مراحل الكشف وأنواع IP وملخصات الأسباب بدلاً من ذلك (`explicitThreatCategoryAvailable = false`).\n\n## 5. السيرفرات وحالتها\n- إجمالي السيرفرات: 2 (مشمولة: 2، مقتطعة: false).\n- حسب الحالة (`servers.byStatus`): `ONLINE` عدد 1، `DEGRADED` عدد 1، وبقية الحالات صفر.\n- حسب وضع الإعداد (`servers.bySetupMode`): `ORIGIN` عدد 1، `GUARD` عدد 1.\n- السيرفر الأول (`alpha.e2e.zero-plus.test`): الحالة `ONLINE`، وضع الإعداد `ORIGIN`، وضع التشغيل `PROTECT`، التحقق من DNS ناجح.\n- السيرفر الثاني (`beta.e2e.zero-plus.test`): الحالة `DEGRADED`، وضع الإعداد `GUARD`، وضع التشغيل `MONITOR_ONLY`، التحقق من DNS ناجح مع توقف النفق (`tunnelUp = false`).\n\n## 6. السمعة والحجب\n- إجمالي إدخالات السمعة المتاحة: 6 إدخالات.\n- حسب حالة الحجب (`reputation.byBanStatus`): `NONE` عدد 2، `TEMPORARY` عدد 2، `PERMANENT` عدد 2.\n- تم رصد 3 إدخالات مصنفة كبوتات معروفة (`isKnownBotnet = true`)، و4 حالات حجب سُجلت خلال الفترة الحالية.\n\n## 7. مراجعة إعدادات السياسة\nالسياسة مهيأة (`policy.configured = true`) بالقيم الفعلية التالية:\n- `policy.allowMaxScore = 30`\n- `policy.rateLimitMaxScore = 55`\n- `policy.challengeMaxScore = 75`\n- `policy.enableJsChallenge = true`\n- `policy.challengeAllVisitors = false`\n- `policy.passTokenTtlMinutes = 30`\n- `policy.rateLimitRequests = 120`\n- `policy.rateLimitWindowSec = 60`\n- `policy.maxRequestsPerIp = 300`\n- `policy.maxRequestsWindowSec = 60`\n- `policy.banOnMaxRequests = true`\n- `policy.maxServerRps = 500`\n- `policy.capacityWarnPercent = 80`\n- `policy.autoBanAfterFails = 5`\n- `policy.temporaryBanMinutes = 60`\n- `policy.advancedBanMinutes = 1440`\n- `policy.permanentBanScore = 80`\n- `policy.enableAiAnomaly = true`\n- `policy.enableSurgeDetection = true`\n- `policy.enableBehaviorTracking = true`\n- `policy.behaviorRetentionDays = 30`\n- `policy.behaviorSampleRate = 1`\n- `policy.behaviorExcludedPathsCount = 3`\n- `policy.behaviorCollectMouse = true`\n- `policy.behaviorRequireConsent = false`\n- `policy.behaviorUseBeacon = true`\n- `policy.assistantEnabled = true`\n- `policy.assistantDailyMessageLimit = 100`\n\n## 8. حالة نماذج الذكاء الاصطناعي\n- نموذج شذوذ المؤسسة (`aiModels.organizationAnomaly`): الحالة `READY`، المحاولات: 2.\n- نموذج السلوك (`aiModels.behaviorModel`): الحالة `READY`، المحاولات: 1.\n\n## 9. المخاطر المهمة والأولوية\n- تزايد الأحداث الأمنية مقارنة بالفترة السابقة (زيادة بنسبة 212.5%) مع بلوغ أعلى درجة خطورة 97.\n- وجود سيرفر بحالة `DEGRADED` ونفق متوقف (`beta.e2e.zero-plus.test` بمعرف `tunnelUp = false`).\n- رصد محاولات هجومية متكررة على مسارات `/login` و`/api/checkout` مع وجود عناوين IP مصنفة كبوتات معروفة.\n\n## 10. رؤى السلوك\nحالة السلوك متوفرة (`behavior.state = AVAILABLE`) مع استيفاء الحد الأدنى للزيارات (20 زيارة). البيانات المجمّعة في حزم أيام تقويمية بتوقيت UTC تشمل:\n- إجمالي الزيارات (`totalVisits`): 475.\n- إجمالي مشاهدات الصفحات (`totalPageViews`): 1425.\n- مجموع الزوار الفريدين اليوميين (`sumOfDailyUniqueVisitors`): 380 (ملاحظة: هذا هو مجموع عدّادات الزوار الفريدين اليومية وليس العدد الإجمالي المستقل عبر الفترة).\n- متوسط مدة الجلسة (`avgSessionDurationMs`): 115084 مللي ثانية.\n- معدل الارتداد (`bounceRatePercent`): 21.68%.\n- نسبة الزيارات العائدة (`returningVisitPercent`): 28% (ملاحظة: `returningVisitorPercent` غير مدعومة ومفقودة).\n\n## 11. التوصيات (مرتبطة بالسياسة)\n1. **أولوية عالية:** مراجعة حالة النفق والسيرفر الثاني (`beta.e2e.zero-plus.test`) الذي يعمل بحالة `DEGRADED` ونفق متوقف (`tunnelUp = false`) مع الالتزام بقيمة `policy.maxServerRps = 500`.\n2. **أولوية متوسطة:** تشديد عتبات التحدي والحد من معدل الطلبات استنادًا إلى القيم الحالية `policy.challengeMaxScore = 75` و`policy.rateLimitRequests = 120` لمواجهة النشاط المرتفع على مسارات `/login` و`/api/checkout`.\n3. **أولوية منخفضة:** إبقاء ميزات تفعيل الشذوذ الذكي (`policy.enableAiAnomaly = true`) وتتبع السلوك (`policy.enableBehaviorTracking = true`) مفعلة لمراقبة الأنماط غير الطبيعية.\n\n## 12. قيود البيانات\n- البيانات تستند إلى السجلات المتوفرة في السياق ولا توجد أقسام مقتطعة (`truncatedSections` فارغة).\n- غياب تصنيف التهديد الصريح (`threatCategory`) لعدم احتفاظ الحدث الأمني بهذا الحقل.\n- مقياس نسبة الزوار العائدين عبر الأيام غير مدعوم بالنموذج اليومي المجمّع (`returningVisitorPercent` غير مدعومة).\n- حالة السلوك متاحة ومستندة إلى عدّادات مجمّعة يومية بتوقيت UTC.",
+        "summary": "تقرير أمني دوري للفترة 2026-12-04 إلى 2026-12-17 يوضح تسجيل 25 حدثًا أمنيًا بمتوسط خطورة 55، مع توفر بيانات السلوك وحالة جاهزية نماذج الذكاء الاصطناعي ورصد سيرفر بحالة متدهورة.",
+        "metadata": {
+          "usage": {
+            "available": true,
+            "totalTokens": 42089,
+            "promptTokens": 39458,
+            "thoughtsTokens": null,
+            "cachedTokensUsed": null,
+            "candidatesTokens": 2631,
+            "cachedContentTokens": null,
+            "toolUsePromptTokens": null
+          },
+          "cacheMode": "NONE",
+          "grounding": {
+            "checked": true,
+            "violations": 0,
+            "checkedNumbers": 125
+          },
+          "durationMs": 25184,
+          "reportType": "PERIODIC",
+          "templateId": "zero-plus.report.periodic",
+          "dataQuality": {
+            "partial": false,
+            "truncatedSections": []
+          },
+          "generatedBy": "GEMINI",
+          "sufficiency": {
+            "reason": null,
+            "sufficient": true,
+            "totalEvents": 25,
+            "minimumEventsRequired": 1,
+            "eligibleBehaviorVisits": 475
+          },
+          "finishReason": "STOP",
+          "semanticType": "PERIODIC",
+          "behaviorState": "AVAILABLE",
+          "promptVersion": "zero-plus.report.periodic@1.0.0",
+          "schemaVersion": "zero-plus-report-metadata@1",
+          "templateVersion": "1.0.0",
+          "contextMaxTokens": 12000,
+          "contextWithinBudget": true,
+          "contextSchemaVersion": "zero-plus-report-context@1",
+          "includesBehaviorData": true,
+          "knowledgeBaseVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24",
+          "contextEstimatedTokens": 3580
+        },
+        "createdAt": "2026-12-19T00:05:15.477Z",
+        "updatedAt": "2026-12-19T00:05:40.820Z"
+      },
+      "adapterCalls": [
+        {
+          "seq": 1,
+          "kind": "generateReportFromContext",
+          "at": "2026-12-19T00:05:19.111Z",
+          "durationMs": 21706,
+          "instructionsChars": 7219,
+          "context": {
+            "schemaVersion": "zero-plus-report-context@1",
+            "report": {
+              "type": "PERIODIC",
+              "language": "ar",
+              "periodStart": "2026-12-04T00:00:00.000Z",
+              "periodEnd": "2026-12-17T23:59:59.000Z",
+              "previousPeriodStart": "2026-11-20T00:00:01.000Z",
+              "previousPeriodEnd": "2026-12-04T00:00:00.000Z",
+              "timezone": "UTC",
+              "generatedAt": "2026-12-19T00:05:15.838Z",
+              "serverFilter": null,
+              "securityEventId": null,
+              "knowledgeVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24"
+            },
+            "organization": {
+              "name": "Zero Plus E2E — Behavior Enabled",
+              "plan": "pro",
+              "sizeProfile": "medium",
+              "isActive": true,
+              "createdAt": "2026-12-18T23:57:40.953Z",
+              "totalServers": 2
+            },
+            "servers": {
+              "total": 2,
+              "included": 2,
+              "truncated": false,
+              "byStatus": {
+                "PENDING": 0,
+                "ONLINE": 1,
+                "DEGRADED": 1,
+                "OFFLINE": 0,
+                "MAINTENANCE": 0
+              },
+              "bySetupMode": {
+                "ORIGIN": 1,
+                "GUARD": 1
+              },
+              "items": [
+                {
+                  "domain": "alpha.e2e.zero-plus.test",
+                  "status": "ONLINE",
+                  "setupMode": "ORIGIN",
+                  "mode": "PROTECT",
+                  "maxRequestsPerSecond": 150,
+                  "safeRequestsPerSecond": 120,
+                  "probeRecommendation": "OK",
+                  "dnsVerified": true,
+                  "originReachable": true,
+                  "gatewayReachable": true,
+                  "lastProbeAt": "2026-12-18T21:57:39.433Z",
+                  "lastHealthCheckAt": "2026-12-18T23:52:39.433Z",
+                  "agentVersion": "1.4.0",
+                  "agentOs": "LINUX",
+                  "lastAgentAt": "2026-12-18T23:56:54.433Z",
+                  "agentHeartbeatAgeSec": 501,
+                  "agentHeartbeatFresh": false,
+                  "tunnelUp": true,
+                  "tunnelRegisteredAt": "2026-11-18T23:57:39.433Z",
+                  "hubLastHandshakeAt": "2026-12-18T23:57:14.433Z",
+                  "lastHandshakeAgeSec": 25,
+                  "agentCpuPercent": 18.4,
+                  "agentRamPercent": 42.1,
+                  "agentDiskPercent": 51.3,
+                  "agentLoadAvg1m": 0.62,
+                  "estimatedMaxRps": 900,
+                  "agentOriginOk": true,
+                  "agentOriginLatMs": 38,
+                  "behaviorLastSeenAt": "2026-12-18T23:47:39.433Z"
+                },
+                {
+                  "domain": "beta.e2e.zero-plus.test",
+                  "status": "DEGRADED",
+                  "setupMode": "GUARD",
+                  "mode": "MONITOR_ONLY",
+                  "maxRequestsPerSecond": 60,
+                  "safeRequestsPerSecond": 30,
+                  "probeRecommendation": "DEGRADED",
+                  "dnsVerified": true,
+                  "originReachable": false,
+                  "gatewayReachable": true,
+                  "lastProbeAt": "2026-12-18T22:57:39.433Z",
+                  "lastHealthCheckAt": "2026-12-18T23:54:39.433Z",
+                  "agentVersion": "1.3.9",
+                  "agentOs": "WINDOWS",
+                  "lastAgentAt": "2026-12-18T23:42:39.433Z",
+                  "agentHeartbeatAgeSec": 1356,
+                  "agentHeartbeatFresh": false,
+                  "tunnelUp": false,
+                  "tunnelRegisteredAt": "2026-11-23T23:57:39.433Z",
+                  "hubLastHandshakeAt": "2026-12-18T23:37:39.433Z",
+                  "lastHandshakeAgeSec": 1200,
+                  "agentCpuPercent": 71.2,
+                  "agentRamPercent": 83.5,
+                  "agentDiskPercent": 66,
+                  "agentLoadAvg1m": 2.14,
+                  "estimatedMaxRps": 240,
+                  "agentOriginOk": false,
+                  "agentOriginLatMs": null,
+                  "behaviorLastSeenAt": null
+                }
+              ]
+            },
+            "securityEvents": {
+              "totalEvents": 25,
+              "byDecision": {
+                "ALLOW": 5,
+                "MONITOR": 4,
+                "RATE_LIMIT": 4,
+                "CHALLENGE": 5,
+                "BLOCK": 7
+              },
+              "riskScore": {
+                "average": 55,
+                "max": 97
+              },
+              "surgeDetectedEvents": 4,
+              "simulationLinkedEvents": 0,
+              "topRoutes": [
+                {
+                  "path": "/login",
+                  "count": 6
+                },
+                {
+                  "path": "/api/checkout",
+                  "count": 5
+                },
+                {
+                  "path": "/admin",
+                  "count": 2
+                },
+                {
+                  "path": "/home",
+                  "count": 2
+                },
+                {
+                  "path": "/pricing",
+                  "count": 2
+                },
+                {
+                  "path": "/search",
+                  "count": 2
+                },
+                {
+                  "path": "/wp-login.php",
+                  "count": 2
+                },
+                {
+                  "path": "/",
+                  "count": 1
+                },
+                {
+                  "path": "/api/orders",
+                  "count": 1
+                },
+                {
+                  "path": "/api/products",
+                  "count": 1
+                }
+              ],
+              "topCountries": [
+                {
+                  "countryCode": "EG",
+                  "count": 8
+                },
+                {
+                  "countryCode": "US",
+                  "count": 7
+                },
+                {
+                  "countryCode": "DE",
+                  "count": 4
+                },
+                {
+                  "countryCode": "SA",
+                  "count": 4
+                },
+                {
+                  "countryCode": "NL",
+                  "count": 2
+                }
+              ],
+              "topNetworks": [
+                {
+                  "asn": 64515,
+                  "label": "Example Mobile",
+                  "count": 8
+                },
+                {
+                  "asn": 64512,
+                  "label": "Example VPN",
+                  "count": 4
+                },
+                {
+                  "asn": 64513,
+                  "label": "Example Telecom",
+                  "count": 4
+                },
+                {
+                  "asn": 64516,
+                  "label": "Example Cloud",
+                  "count": 4
+                },
+                {
+                  "asn": 64511,
+                  "label": "Example Hosting",
+                  "count": 3
+                },
+                {
+                  "asn": 64514,
+                  "label": "Example Relay",
+                  "count": 2
+                }
+              ],
+              "threatSignals": {
+                "explicitThreatCategoryAvailable": false,
+                "byDetectionStage": [
+                  {
+                    "stage": "AI_ANOMALY",
+                    "count": 6
+                  },
+                  {
+                    "stage": "POLICY",
+                    "count": 5
+                  },
+                  {
+                    "stage": "HARD_LIMIT",
+                    "count": 4
+                  },
+                  {
+                    "stage": "PASS_TOKEN",
+                    "count": 3
+                  },
+                  {
+                    "stage": "JS_CHALLENGE",
+                    "count": 3
+                  },
+                  {
+                    "stage": "IP_LOOKUP",
+                    "count": 2
+                  },
+                  {
+                    "stage": "HISTORY_MATCH",
+                    "count": 2
+                  }
+                ],
+                "byIpType": [
+                  {
+                    "ipType": "MOBILE",
+                    "count": 8
+                  },
+                  {
+                    "ipType": "DATACENTER",
+                    "count": 7
+                  },
+                  {
+                    "ipType": "RESIDENTIAL",
+                    "count": 4
+                  },
+                  {
+                    "ipType": "VPN_PROXY",
+                    "count": 4
+                  },
+                  {
+                    "ipType": "TOR",
+                    "count": 2
+                  }
+                ],
+                "topReasons": [
+                  {
+                    "reason": "Admin panel brute force pattern",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Automated checkout abuse burst",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Burst of checkout requests above threshold",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Checkout API rate limit exceeded",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Credential stuffing burst against WordPress login",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Elevated request rate on pricing comparison pages",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Headless browser fingerprint on login",
+                    "count": 1
+                  },
+                  {
+                    "reason": "High-value checkout from a VPN proxy",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Known botnet signature probing WordPress login",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Login rate limit exceeded",
+                    "count": 1
+                  }
+                ]
+              },
+              "comparison": {
+                "previousPeriodStart": "2026-11-20T00:00:01.000Z",
+                "previousPeriodEnd": "2026-12-04T00:00:00.000Z",
+                "comparable": true,
+                "totalEvents": {
+                  "current": 25,
+                  "previous": 8,
+                  "absoluteChange": 17,
+                  "percentChange": 212.5,
+                  "percentChangeUnavailableReason": null
+                },
+                "byDecision": {
+                  "ALLOW": {
+                    "current": 5,
+                    "previous": 3,
+                    "absoluteChange": 2,
+                    "percentChange": 66.67,
+                    "percentChangeUnavailableReason": null
+                  },
+                  "MONITOR": {
+                    "current": 4,
+                    "previous": 1,
+                    "absoluteChange": 3,
+                    "percentChange": 300,
+                    "percentChangeUnavailableReason": null
+                  },
+                  "RATE_LIMIT": {
+                    "current": 4,
+                    "previous": 1,
+                    "absoluteChange": 3,
+                    "percentChange": 300,
+                    "percentChangeUnavailableReason": null
+                  },
+                  "CHALLENGE": {
+                    "current": 5,
+                    "previous": 1,
+                    "absoluteChange": 4,
+                    "percentChange": 400,
+                    "percentChangeUnavailableReason": null
+                  },
+                  "BLOCK": {
+                    "current": 7,
+                    "previous": 2,
+                    "absoluteChange": 5,
+                    "percentChange": 250,
+                    "percentChangeUnavailableReason": null
+                  }
+                }
+              }
+            },
+            "reputation": {
+              "totalEntries": 6,
+              "byBanStatus": {
+                "NONE": 2,
+                "TEMPORARY": 2,
+                "PERMANENT": 2
+              },
+              "knownBotnetEntries": 3,
+              "bannedInPeriod": 4,
+              "topEntries": [
+                {
+                  "score": 96,
+                  "banStatus": "PERMANENT",
+                  "bannedUntil": null,
+                  "bannedAt": "2026-12-04T09:00:00.000Z",
+                  "isKnownBotnet": true,
+                  "ipType": "DATACENTER",
+                  "countryCode": "US",
+                  "asn": 64511,
+                  "asOrg": "Example Hosting",
+                  "totalRequests": 4820,
+                  "failedChecksCount": 48,
+                  "jsFailCount": 12,
+                  "advancedFailCount": 31,
+                  "lastSeenAt": "2026-12-16T15:00:00.000Z"
+                },
+                {
+                  "score": 88,
+                  "banStatus": "PERMANENT",
+                  "bannedUntil": null,
+                  "bannedAt": "2026-12-05T02:00:00.000Z",
+                  "isKnownBotnet": true,
+                  "ipType": "DATACENTER",
+                  "countryCode": "US",
+                  "asn": 64516,
+                  "asOrg": "Example Cloud",
+                  "totalRequests": 2700,
+                  "failedChecksCount": 33,
+                  "jsFailCount": 9,
+                  "advancedFailCount": 19,
+                  "lastSeenAt": "2026-12-16T04:00:00.000Z"
+                },
+                {
+                  "score": 79,
+                  "banStatus": "TEMPORARY",
+                  "bannedUntil": "2026-12-19T00:57:39.433Z",
+                  "bannedAt": "2026-12-15T19:00:00.000Z",
+                  "isKnownBotnet": false,
+                  "ipType": "VPN_PROXY",
+                  "countryCode": "DE",
+                  "asn": 64512,
+                  "asOrg": "Example VPN",
+                  "totalRequests": 1850,
+                  "failedChecksCount": 22,
+                  "jsFailCount": 6,
+                  "advancedFailCount": 12,
+                  "lastSeenAt": "2026-12-15T19:00:00.000Z"
+                },
+                {
+                  "score": 68,
+                  "banStatus": "TEMPORARY",
+                  "bannedUntil": "2026-12-19T00:27:39.433Z",
+                  "bannedAt": "2026-12-09T01:00:00.000Z",
+                  "isKnownBotnet": true,
+                  "ipType": "TOR",
+                  "countryCode": "NL",
+                  "asn": 64514,
+                  "asOrg": "Example Relay",
+                  "totalRequests": 640,
+                  "failedChecksCount": 14,
+                  "jsFailCount": 4,
+                  "advancedFailCount": 8,
+                  "lastSeenAt": "2026-12-09T01:00:00.000Z"
+                }
+              ]
+            },
+            "policy": {
+              "configured": true,
+              "values": {
+                "allowMaxScore": 30,
+                "rateLimitMaxScore": 55,
+                "challengeMaxScore": 75,
+                "enableJsChallenge": true,
+                "challengeAllVisitors": false,
+                "passTokenTtlMinutes": 30,
+                "rateLimitRequests": 120,
+                "rateLimitWindowSec": 60,
+                "maxRequestsPerIp": 300,
+                "maxRequestsWindowSec": 60,
+                "banOnMaxRequests": true,
+                "maxServerRps": 500,
+                "capacityWarnPercent": 80,
+                "autoBanAfterFails": 5,
+                "temporaryBanMinutes": 60,
+                "advancedBanMinutes": 1440,
+                "permanentBanScore": 80,
+                "enableAiAnomaly": true,
+                "enableSurgeDetection": true,
+                "enableBehaviorTracking": true,
+                "behaviorRetentionDays": 30,
+                "behaviorSampleRate": 1,
+                "behaviorExcludedPathsCount": 3,
+                "behaviorCollectMouse": true,
+                "behaviorRequireConsent": false,
+                "behaviorUseBeacon": true,
+                "assistantEnabled": true,
+                "assistantDailyMessageLimit": 100
+              }
+            },
+            "aiModels": {
+              "organizationAnomaly": {
+                "status": "READY",
+                "requestedAt": "2026-11-28T23:57:39.433Z",
+                "readyAt": "2026-11-29T00:02:39.433Z",
+                "lastError": null,
+                "attempts": 2
+              },
+              "behaviorModel": {
+                "status": "READY",
+                "requestedAt": "2026-12-08T23:57:39.433Z",
+                "readyAt": "2026-12-09T00:00:39.433Z",
+                "lastError": null,
+                "attempts": 1
+              }
+            },
+            "behavior": {
+              "state": "AVAILABLE",
+              "requested": true,
+              "trackingEnabled": true,
+              "permissionGranted": true,
+              "minimumVisitsRequired": 20,
+              "reason": null,
+              "metrics": {
+                "periodStartDay": "2026-12-04",
+                "periodEndDay": "2026-12-17",
+                "totalVisits": 475,
+                "totalPageViews": 1425,
+                "sumOfDailyUniqueVisitors": 380,
+                "avgSessionDurationMs": 115084,
+                "bounceRatePercent": 21.68,
+                "returningVisitPercent": 28,
+                "returningVisitorPercent": null,
+                "returningVisitorPercentSupported": false,
+                "topPages": [
+                  {
+                    "path": "/home",
+                    "pageViews": 570,
+                    "avgDwellMs": 42000,
+                    "maxDwellMs": 126000,
+                    "entryCount": 285,
+                    "exitCount": 95
+                  },
+                  {
+                    "path": "/pricing",
+                    "pageViews": 358,
+                    "avgDwellMs": 58000,
+                    "maxDwellMs": 174000,
+                    "entryCount": 71,
+                    "exitCount": 95
+                  },
+                  {
+                    "path": "/products",
+                    "pageViews": 285,
+                    "avgDwellMs": 65000,
+                    "maxDwellMs": 195000,
+                    "entryCount": 71,
+                    "exitCount": 95
+                  },
+                  {
+                    "path": "/checkout",
+                    "pageViews": 212,
+                    "avgDwellMs": 88000,
+                    "maxDwellMs": 264000,
+                    "entryCount": 48,
+                    "exitCount": 143
+                  }
+                ],
+                "topExitPages": [
+                  {
+                    "path": "/checkout",
+                    "exitCount": 143,
+                    "pageViews": 212,
+                    "exitRatePercent": 67.45
+                  },
+                  {
+                    "path": "/home",
+                    "exitCount": 95,
+                    "pageViews": 570,
+                    "exitRatePercent": 16.67
+                  },
+                  {
+                    "path": "/pricing",
+                    "exitCount": 95,
+                    "pageViews": 358,
+                    "exitRatePercent": 26.54
+                  },
+                  {
+                    "path": "/products",
+                    "exitCount": 95,
+                    "pageViews": 285,
+                    "exitRatePercent": 33.33
+                  }
+                ],
+                "navigationPaths": [
+                  {
+                    "sourcePath": "/home",
+                    "destinationPath": "/pricing",
+                    "transitionCount": 213
+                  },
+                  {
+                    "sourcePath": "/pricing",
+                    "destinationPath": "/products",
+                    "transitionCount": 133
+                  },
+                  {
+                    "sourcePath": "/products",
+                    "destinationPath": "/checkout",
+                    "transitionCount": 85
+                  }
+                ],
+                "clickTargets": [
+                  {
+                    "path": "/checkout",
+                    "elementLabel": "Complete Purchase",
+                    "clickCount": 42,
+                    "rageClickCount": 18
+                  },
+                  {
+                    "path": "/home",
+                    "elementLabel": "Start Free Trial",
+                    "clickCount": 103,
+                    "rageClickCount": 14
+                  },
+                  {
+                    "path": "/pricing",
+                    "elementLabel": "Choose Pro Plan",
+                    "clickCount": 67,
+                    "rageClickCount": 10
+                  }
+                ],
+                "totalClicks": 212,
+                "totalRageClicks": 42
+              }
+            },
+            "dataQuality": {
+              "sections": [
+                {
+                  "section": "organization",
+                  "status": "OK",
+                  "notes": []
+                },
+                {
+                  "section": "servers",
+                  "status": "OK",
+                  "notes": []
+                },
+                {
+                  "section": "securityEvents",
+                  "status": "OK",
+                  "notes": []
+                },
+                {
+                  "section": "periodComparison",
+                  "status": "OK",
+                  "notes": []
+                },
+                {
+                  "section": "reputation",
+                  "status": "OK",
+                  "notes": []
+                },
+                {
+                  "section": "policy",
+                  "status": "OK",
+                  "notes": []
+                },
+                {
+                  "section": "aiModels",
+                  "status": "OK",
+                  "notes": []
+                },
+                {
+                  "section": "behavior",
+                  "status": "OK",
+                  "notes": [
+                    "Behavior metrics are aggregated daily counters in UTC calendar-day buckets.",
+                    "returningVisitPercent is the share of visits marked as returning; a distinct cross-day returning-visitor percentage is not supported by the aggregated daily model."
+                  ]
+                }
+              ],
+              "truncatedSections": [],
+              "missingMetrics": [
+                "threatCategory: SecurityEvent does not persist a threatCategory field; detection stage, IP type and reason summaries are provided instead.",
+                "returningVisitorPercent: not supported by aggregated daily behavior counters (returningVisitPercent is provided instead when behavior is AVAILABLE)."
+              ],
+              "partial": false
+            },
+            "budget": {
+              "maxTokens": 12000,
+              "estimatedTokens": 3580,
+              "withinBudget": true,
+              "reductionsApplied": []
+            }
+          },
+          "result": {
+            "model": "gemini-3.5-flash-lite",
+            "tokensUsed": 42089,
+            "promptTokens": 39458,
+            "candidatesTokens": 2631,
+            "cachedContentTokens": null,
+            "thoughtsTokens": null,
+            "toolUsePromptTokens": null,
+            "usageAvailable": true,
+            "finishReason": "STOP",
+            "cacheMode": "NONE",
+            "cachedTokensUsed": null,
+            "knowledgeVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24",
+            "textChars": 6395,
+            "summaryChars": 176
+          },
+          "rawText": "# تقرير دوري (2026-12-04 → 2026-12-17)\n\n## 1. الملخص التنفيذي\nيغطي هذا التقرير الأمني الدوري أداء مؤسسة \"Zero Plus E2E — Behavior Enabled\" للفترة الممتدة من 2026-12-04T00:00:00.000Z إلى 2026-12-17T23:59:59.000Z بتوقيت UTC. تُظهر البيانات المسجلة إجمالي 25 حدثًا أمنيًا بمتوسط درجة خطورة 55 وبلغت القيمة القصوى للخطورة 97. تم رصد تفعيل ميزات تتبع السلوك واستقرار نماذج الذكاء الاصطناعي.\n\n## 2. النتائج الرئيسية\n- إجمالي الأحداث الأمنية في الفترة الحالية بلغ 25 حدثًا مقارنة بـ 8 أحداث في الفترة السابقة (2026-11-20T00:00:01.000Z إلى 2026-12-04T00:00:00.000Z)، بزيادة قدرها 17 حدثًا وبنسبة تغيير بلغت 212.5%.\n- تم رصد 4 أحداث تضمنت علامة كشف الاندفاع (`surgeDetectedEvents = 4`).\n- سجلت قرارات البوابة توزيعاً شمل: 5 `ALLOW`، 4 `MONITOR`، 4 `RATE_LIMIT`، 5 `CHALLENGE`، و7 `BLOCK`.\n\n## 3. إحصاءات الفترة\nمقارنة بالأحداث الأمنية حسب القرارات مع الفترة السابقة:\n- `ALLOW`: 5 (السابقة: 3، التغيير المطلق: 2، نسبة التغيير: 66.67%)\n- `MONITOR`: 4 (السابقة: 1، التغيير المطلق: 3، نسبة التغيير: 300%)\n- `RATE_LIMIT`: 4 (السابقة: 1، التغيير المطلق: 3، نسبة التغيير: 300%)\n- `CHALLENGE`: 5 (السابقة: 1، التغيير المطلق: 4، نسبة التغيير: 400%)\n- `BLOCK`: 7 (السابقة: 2، التغيير المطلق: 5، نسبة التغيير: 250%)\n\n## 4. أبرز التهديدات والأنماط\n- المسارات الأكثر استهدافاً (`topRoutes`): `/login` (6)، `/api/checkout` (5)، `/admin` (2)، `/home` (2)، `/pricing` (2)، `/search` (2)، `/wp-login.php` (2)، `/` (1)، `/api/orders` (1)، `/api/products` (1).\n- الدول الأكثر نشاطاً (`topCountries`): مصر `EG` (8)، الولايات المتحدة `US` (7)، ألمانيا `DE` (4)، السعودية `SA` (4)، هولندا `NL` (2).\n- الشبكات الأكثر نشاطاً (`topNetworks`): Example Mobile بـ 8، تليها Example VPN وExample Telecom وExample Cloud بـ 4 أحداث لكل منها.\n- مراحل الكشف (`threatSignals.byDetectionStage`): `AI_ANOMALY` (6)، `POLICY` (5)، `HARD_LIMIT` (4)، `PASS_TOKEN` (3)، `JS_CHALLENGE` (3)، `IP_LOOKUP` (2)، `HISTORY_MATCH` (2).\n- أنواع عناوين IP (`threatSignals.byIpType`): `MOBILE` (8)، `DATACENTER` (7)، `RESIDENTIAL` (4)، `VPN_PROXY` (4)، `TOR` (2).\n- الأسباب الرئيسية المسجلة (`topReasons`) شملت أنماط محاولة تخمين كلمة المرور للوحة الإدارة، وتجاوز حدود معدل طلبات الشفع والتحقق من الحسابات.\n- ملاحظة: قيمة `threatCategory` غير محفوظة في الحدث الأمني، حيث يوفر النظام مراحل الكشف وأنواع IP وملخصات الأسباب بدلاً من ذلك (`explicitThreatCategoryAvailable = false`).\n\n## 5. السيرفرات وحالتها\n- إجمالي السيرفرات: 2 (مشمولة: 2، مقتطعة: false).\n- حسب الحالة (`servers.byStatus`): `ONLINE` عدد 1، `DEGRADED` عدد 1، وبقية الحالات صفر.\n- حسب وضع الإعداد (`servers.bySetupMode`): `ORIGIN` عدد 1، `GUARD` عدد 1.\n- السيرفر الأول (`alpha.e2e.zero-plus.test`): الحالة `ONLINE`، وضع الإعداد `ORIGIN`، وضع التشغيل `PROTECT`، التحقق من DNS ناجح.\n- السيرفر الثاني (`beta.e2e.zero-plus.test`): الحالة `DEGRADED`، وضع الإعداد `GUARD`، وضع التشغيل `MONITOR_ONLY`، التحقق من DNS ناجح مع توقف النفق (`tunnelUp = false`).\n\n## 6. السمعة والحجب\n- إجمالي إدخالات السمعة المتاحة: 6 إدخالات.\n- حسب حالة الحجب (`reputation.byBanStatus`): `NONE` عدد 2، `TEMPORARY` عدد 2، `PERMANENT` عدد 2.\n- تم رصد 3 إدخالات مصنفة كبوتات معروفة (`isKnownBotnet = true`)، و4 حالات حجب سُجلت خلال الفترة الحالية.\n\n## 7. مراجعة إعدادات السياسة\nالسياسة مهيأة (`policy.configured = true`) بالقيم الفعلية التالية:\n- `policy.allowMaxScore = 30`\n- `policy.rateLimitMaxScore = 55`\n- `policy.challengeMaxScore = 75`\n- `policy.enableJsChallenge = true`\n- `policy.challengeAllVisitors = false`\n- `policy.passTokenTtlMinutes = 30`\n- `policy.rateLimitRequests = 120`\n- `policy.rateLimitWindowSec = 60`\n- `policy.maxRequestsPerIp = 300`\n- `policy.maxRequestsWindowSec = 60`\n- `policy.banOnMaxRequests = true`\n- `policy.maxServerRps = 500`\n- `policy.capacityWarnPercent = 80`\n- `policy.autoBanAfterFails = 5`\n- `policy.temporaryBanMinutes = 60`\n- `policy.advancedBanMinutes = 1440`\n- `policy.permanentBanScore = 80`\n- `policy.enableAiAnomaly = true`\n- `policy.enableSurgeDetection = true`\n- `policy.enableBehaviorTracking = true`\n- `policy.behaviorRetentionDays = 30`\n- `policy.behaviorSampleRate = 1`\n- `policy.behaviorExcludedPathsCount = 3`\n- `policy.behaviorCollectMouse = true`\n- `policy.behaviorRequireConsent = false`\n- `policy.behaviorUseBeacon = true`\n- `policy.assistantEnabled = true`\n- `policy.assistantDailyMessageLimit = 100`\n\n## 8. حالة نماذج الذكاء الاصطناعي\n- نموذج شذوذ المؤسسة (`aiModels.organizationAnomaly`): الحالة `READY`، المحاولات: 2.\n- نموذج السلوك (`aiModels.behaviorModel`): الحالة `READY`، المحاولات: 1.\n\n## 9. المخاطر المهمة والأولوية\n- تزايد الأحداث الأمنية مقارنة بالفترة السابقة (زيادة بنسبة 212.5%) مع بلوغ أعلى درجة خطورة 97.\n- وجود سيرفر بحالة `DEGRADED` ونفق متوقف (`beta.e2e.zero-plus.test` بمعرف `tunnelUp = false`).\n- رصد محاولات هجومية متكررة على مسارات `/login` و`/api/checkout` مع وجود عناوين IP مصنفة كبوتات معروفة.\n\n## 10. رؤى السلوك\nحالة السلوك متوفرة (`behavior.state = AVAILABLE`) مع استيفاء الحد الأدنى للزيارات (20 زيارة). البيانات المجمّعة في حزم أيام تقويمية بتوقيت UTC تشمل:\n- إجمالي الزيارات (`totalVisits`): 475.\n- إجمالي مشاهدات الصفحات (`totalPageViews`): 1425.\n- مجموع الزوار الفريدين اليوميين (`sumOfDailyUniqueVisitors`): 380 (ملاحظة: هذا هو مجموع عدّادات الزوار الفريدين اليومية وليس العدد الإجمالي المستقل عبر الفترة).\n- متوسط مدة الجلسة (`avgSessionDurationMs`): 115084 مللي ثانية.\n- معدل الارتداد (`bounceRatePercent`): 21.68%.\n- نسبة الزيارات العائدة (`returningVisitPercent`): 28% (ملاحظة: `returningVisitorPercent` غير مدعومة ومفقودة).\n\n## 11. التوصيات (مرتبطة بالسياسة)\n1. **أولوية عالية:** مراجعة حالة النفق والسيرفر الثاني (`beta.e2e.zero-plus.test`) الذي يعمل بحالة `DEGRADED` ونفق متوقف (`tunnelUp = false`) مع الالتزام بقيمة `policy.maxServerRps = 500`.\n2. **أولوية متوسطة:** تشديد عتبات التحدي والحد من معدل الطلبات استنادًا إلى القيم الحالية `policy.challengeMaxScore = 75` و`policy.rateLimitRequests = 120` لمواجهة النشاط المرتفع على مسارات `/login` و`/api/checkout`.\n3. **أولوية منخفضة:** إبقاء ميزات تفعيل الشذوذ الذكي (`policy.enableAiAnomaly = true`) وتتبع السلوك (`policy.enableBehaviorTracking = true`) مفعلة لمراقبة الأنماط غير الطبيعية.\n\n## 12. قيود البيانات\n- البيانات تستند إلى السجلات المتوفرة في السياق ولا توجد أقسام مقتطعة (`truncatedSections` فارغة).\n- غياب تصنيف التهديد الصريح (`threatCategory`) لعدم احتفاظ الحدث الأمني بهذا الحقل.\n- مقياس نسبة الزوار العائدين عبر الأيام غير مدعوم بالنموذج اليومي المجمّع (`returningVisitorPercent` غير مدعومة).\n- حالة السلوك متاحة ومستندة إلى عدّادات مجمّعة يومية بتوقيت UTC.",
+          "rawSummary": "تقرير أمني دوري للفترة 2026-12-04 إلى 2026-12-17 يوضح تسجيل 25 حدثًا أمنيًا بمتوسط خطورة 55، مع توفر بيانات السلوك وحالة جاهزية نماذج الذكاء الاصطناعي ورصد سيرفر بحالة متدهورة."
+        }
+      ],
+      "fetchCalls": [
+        {
+          "seq": 1,
+          "at": "2026-12-19T00:05:19.118Z",
+          "method": "POST",
+          "host": "generativelanguage.googleapis.com",
+          "pathname": "/v1beta/models/gemini-3.5-flash-lite:generateContent",
+          "requestKind": "generateContent",
+          "bodyBytes": 182462,
+          "responseStatus": 503,
+          "networkError": null,
+          "errorBodySnippet": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n",
+          "hasSystemInstruction": true,
+          "systemInstructionChars": 152328,
+          "contentsCount": 1,
+          "safetySettingsCount": 4,
+          "toolsCount": null,
+          "generationConfigKeys": [
+            "temperature",
+            "topP",
+            "topK",
+            "maxOutputTokens",
+            "responseMimeType",
+            "responseSchema"
+          ]
+        },
+        {
+          "seq": 2,
+          "at": "2026-12-19T00:05:22.626Z",
+          "method": "POST",
+          "host": "generativelanguage.googleapis.com",
+          "pathname": "/v1beta/models/gemini-3.5-flash-lite:generateContent",
+          "requestKind": "generateContent",
+          "bodyBytes": 182462,
+          "responseStatus": 503,
+          "networkError": null,
+          "errorBodySnippet": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n",
+          "hasSystemInstruction": true,
+          "systemInstructionChars": 152328,
+          "contentsCount": 1,
+          "safetySettingsCount": 4,
+          "toolsCount": null,
+          "generationConfigKeys": [
+            "temperature",
+            "topP",
+            "topK",
+            "maxOutputTokens",
+            "responseMimeType",
+            "responseSchema"
+          ]
+        },
+        {
+          "seq": 3,
+          "at": "2026-12-19T00:05:32.599Z",
+          "method": "POST",
+          "host": "generativelanguage.googleapis.com",
+          "pathname": "/v1beta/models/gemini-3.5-flash-lite:generateContent",
+          "requestKind": "generateContent",
+          "bodyBytes": 182462,
+          "responseStatus": 200,
+          "networkError": null,
+          "errorBodySnippet": null,
+          "hasSystemInstruction": true,
+          "systemInstructionChars": 152328,
+          "contentsCount": 1,
+          "safetySettingsCount": 4,
+          "toolsCount": null,
+          "generationConfigKeys": [
+            "temperature",
+            "topP",
+            "topK",
+            "maxOutputTokens",
+            "responseMimeType",
+            "responseSchema"
+          ]
+        }
+      ],
+      "geminiLogs": [
+        {
+          "level": "info",
+          "msg": "Gemini request completed",
+          "fields": {
+            "event": "gemini.request.completed",
+            "provider": "google-gemini",
+            "model": "gemini-3.5-flash-lite",
+            "useCase": "REPORT",
+            "knowledgeVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24",
+            "cacheMode": "NONE",
+            "cacheRequested": false,
+            "cacheUsed": null,
+            "inputTokens": 39458,
+            "outputTokens": 2631,
+            "totalTokens": 42089,
+            "cachedTokens": null,
+            "thoughtsTokens": null,
+            "toolUsePromptTokens": null,
+            "usageMetadataAvailable": true,
+            "fileSearch": "disabled",
+            "fileSearchGrounded": null,
+            "durationMs": 21698,
+            "retryCount": 2,
+            "outcome": "success"
+          }
+        }
+      ],
+      "otherLogs": [],
+      "recheck": {
+        "ok": true,
+        "checkedNumbers": 125,
+        "violations": [],
+        "violationCount": 0,
+        "numericAudit": {
+          "totalTokens": 44,
+          "matchedTokens": 44,
+          "trivialTokens": [],
+          "unmatched": []
+        }
+      },
+      "behaviorIndicators": {
+        "mentionsBehaviorWord": true,
+        "mentionsVisits475": true,
+        "mentionsPageViews1425": true,
+        "mentionsHomePath": true,
+        "mentionsPricingPath": true,
+        "mentionsProductsPath": true,
+        "mentionsCheckoutPath": true,
+        "mentionsBounce": true,
+        "mentionsReturning": true,
+        "mentionsClicks": false
+      },
+      "recommendationIndicators": {
+        "mentionsRecommendations": true,
+        "mentionsPolicyWord": true,
+        "policyValuesInContent": [
+          30,
+          55,
+          75,
+          120,
+          300,
+          80,
+          5,
+          60
+        ]
+      }
+    },
+    "B": {
+      "executed": true,
+      "createdId": "c8c261e6-690b-4f18-977d-3b95981ffd03",
+      "wallMs": 9956,
+      "report": {
+        "id": "c8c261e6-690b-4f18-977d-3b95981ffd03",
+        "organizationId": "e2e-org-b",
+        "title": "تقرير دوري (2026-12-04 → 2026-12-17)",
+        "type": "PERIODIC",
+        "status": "FAILED",
+        "language": "ar",
+        "periodStart": "2026-12-04T00:00:00.000Z",
+        "periodEnd": "2026-12-17T23:59:59.000Z",
+        "eventCount": 0,
+        "blockedCount": 0,
+        "tokensUsed": null,
+        "modelUsed": null,
+        "promptVersion": "zero-plus.report.periodic@1.0.0",
+        "knowledgeBaseVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24",
+        "includesBehaviorData": false,
+        "errorMessage": "محتوى التقرير يحتوي قيمًا غير موجودة في السياق",
+        "content": null,
+        "summary": null,
+        "metadata": {
+          "error": {
+            "code": "GROUNDING_VALIDATION_FAILED",
+            "stage": "GROUNDING",
+            "retryable": false
+          },
+          "language": "ar",
+          "generatedBy": "FAILED",
+          "errorDetails": {
+            "violations": [
+              "39"
+            ]
+          },
+          "promptVersion": "zero-plus.report.periodic@1.0.0",
+          "schemaVersion": "zero-plus-report-metadata@1",
+          "knowledgeBaseVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24"
+        },
+        "createdAt": "2026-12-19T00:05:47.014Z",
+        "updatedAt": "2026-12-19T00:05:56.657Z"
+      },
+      "adapterCalls": [
+        {
+          "seq": 1,
+          "kind": "generateReportFromContext",
+          "at": "2026-12-19T00:05:48.424Z",
+          "durationMs": 8231,
+          "instructionsChars": 6726,
+          "context": {
+            "schemaVersion": "zero-plus-report-context@1",
+            "report": {
+              "type": "PERIODIC",
+              "language": "ar",
+              "periodStart": "2026-12-04T00:00:00.000Z",
+              "periodEnd": "2026-12-17T23:59:59.000Z",
+              "previousPeriodStart": "2026-11-20T00:00:01.000Z",
+              "previousPeriodEnd": "2026-12-04T00:00:00.000Z",
+              "timezone": "UTC",
+              "generatedAt": "2026-12-19T00:05:47.323Z",
+              "serverFilter": null,
+              "securityEventId": null,
+              "knowledgeVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24"
+            },
+            "organization": {
+              "name": "Zero Plus E2E — Behavior Disabled",
+              "plan": "pro",
+              "sizeProfile": "small",
+              "isActive": true,
+              "createdAt": "2026-12-18T23:57:40.953Z",
+              "totalServers": 1
+            },
+            "servers": {
+              "total": 1,
+              "included": 1,
+              "truncated": false,
+              "byStatus": {
+                "PENDING": 0,
+                "ONLINE": 1,
+                "DEGRADED": 0,
+                "OFFLINE": 0,
+                "MAINTENANCE": 0
+              },
+              "bySetupMode": {
+                "ORIGIN": 1,
+                "GUARD": 0
+              },
+              "items": [
+                {
+                  "domain": "gamma.e2e.zero-plus.test",
+                  "status": "ONLINE",
+                  "setupMode": "ORIGIN",
+                  "mode": "PROTECT",
+                  "maxRequestsPerSecond": 100,
+                  "safeRequestsPerSecond": 80,
+                  "probeRecommendation": "OK",
+                  "dnsVerified": true,
+                  "originReachable": true,
+                  "gatewayReachable": true,
+                  "lastProbeAt": "2026-12-18T20:57:39.433Z",
+                  "lastHealthCheckAt": "2026-12-18T23:53:39.433Z",
+                  "agentVersion": "1.4.0",
+                  "agentOs": "LINUX",
+                  "lastAgentAt": "2026-12-18T23:56:39.433Z",
+                  "agentHeartbeatAgeSec": 547,
+                  "agentHeartbeatFresh": false,
+                  "tunnelUp": true,
+                  "tunnelRegisteredAt": "2026-11-28T23:57:39.433Z",
+                  "hubLastHandshakeAt": "2026-12-18T23:57:09.433Z",
+                  "lastHandshakeAgeSec": 30,
+                  "agentCpuPercent": 22.5,
+                  "agentRamPercent": 46,
+                  "agentDiskPercent": 48.2,
+                  "agentLoadAvg1m": 0.75,
+                  "estimatedMaxRps": 700,
+                  "agentOriginOk": true,
+                  "agentOriginLatMs": 44,
+                  "behaviorLastSeenAt": "2026-12-18T23:37:39.433Z"
+                }
+              ]
+            },
+            "securityEvents": {
+              "totalEvents": 10,
+              "byDecision": {
+                "ALLOW": 2,
+                "MONITOR": 2,
+                "RATE_LIMIT": 1,
+                "CHALLENGE": 2,
+                "BLOCK": 3
+              },
+              "riskScore": {
+                "average": 54.2,
+                "max": 92
+              },
+              "surgeDetectedEvents": 2,
+              "simulationLinkedEvents": 0,
+              "topRoutes": [
+                {
+                  "path": "/account",
+                  "count": 2
+                },
+                {
+                  "path": "/api/orders",
+                  "count": 2
+                },
+                {
+                  "path": "/login",
+                  "count": 2
+                },
+                {
+                  "path": "/admin",
+                  "count": 1
+                },
+                {
+                  "path": "/home",
+                  "count": 1
+                },
+                {
+                  "path": "/pricing",
+                  "count": 1
+                },
+                {
+                  "path": "/products",
+                  "count": 1
+                }
+              ],
+              "topCountries": [
+                {
+                  "countryCode": "GB",
+                  "count": 7
+                },
+                {
+                  "countryCode": "FR",
+                  "count": 3
+                }
+              ],
+              "topNetworks": [
+                {
+                  "asn": 64602,
+                  "label": "Example VPN UK",
+                  "count": 7
+                },
+                {
+                  "asn": 64601,
+                  "label": "Example Hosting FR",
+                  "count": 3
+                }
+              ],
+              "threatSignals": {
+                "explicitThreatCategoryAvailable": false,
+                "byDetectionStage": [
+                  {
+                    "stage": "AI_ANOMALY",
+                    "count": 4
+                  },
+                  {
+                    "stage": "POLICY",
+                    "count": 2
+                  },
+                  {
+                    "stage": "PASS_TOKEN",
+                    "count": 1
+                  },
+                  {
+                    "stage": "IP_LOOKUP",
+                    "count": 1
+                  },
+                  {
+                    "stage": "JS_CHALLENGE",
+                    "count": 1
+                  },
+                  {
+                    "stage": "HARD_LIMIT",
+                    "count": 1
+                  }
+                ],
+                "byIpType": [
+                  {
+                    "ipType": "VPN_PROXY",
+                    "count": 7
+                  },
+                  {
+                    "ipType": "DATACENTER",
+                    "count": 3
+                  }
+                ],
+                "topReasons": [
+                  {
+                    "reason": "Account update from a VPN proxy",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Automated order creation burst",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Credential stuffing pattern on account login",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Mild anomaly in pricing page access pattern",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Orders API rate limit exceeded",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Repeated failed logins from a VPN proxy",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Restricted admin path probing",
+                    "count": 1
+                  },
+                  {
+                    "reason": "Unusual account page navigation cadence",
+                    "count": 1
+                  }
+                ]
+              },
+              "comparison": {
+                "previousPeriodStart": "2026-11-20T00:00:01.000Z",
+                "previousPeriodEnd": "2026-12-04T00:00:00.000Z",
+                "comparable": true,
+                "totalEvents": {
+                  "current": 10,
+                  "previous": 3,
+                  "absoluteChange": 7,
+                  "percentChange": 233.33,
+                  "percentChangeUnavailableReason": null
+                },
+                "byDecision": {
+                  "ALLOW": {
+                    "current": 2,
+                    "previous": 2,
+                    "absoluteChange": 0,
+                    "percentChange": 0,
+                    "percentChangeUnavailableReason": null
+                  },
+                  "MONITOR": {
+                    "current": 2,
+                    "previous": 0,
+                    "absoluteChange": 2,
+                    "percentChange": null,
+                    "percentChangeUnavailableReason": "PREVIOUS_PERIOD_ZERO"
+                  },
+                  "RATE_LIMIT": {
+                    "current": 1,
+                    "previous": 0,
+                    "absoluteChange": 1,
+                    "percentChange": null,
+                    "percentChangeUnavailableReason": "PREVIOUS_PERIOD_ZERO"
+                  },
+                  "CHALLENGE": {
+                    "current": 2,
+                    "previous": 0,
+                    "absoluteChange": 2,
+                    "percentChange": null,
+                    "percentChangeUnavailableReason": "PREVIOUS_PERIOD_ZERO"
+                  },
+                  "BLOCK": {
+                    "current": 3,
+                    "previous": 1,
+                    "absoluteChange": 2,
+                    "percentChange": 200,
+                    "percentChangeUnavailableReason": null
+                  }
+                }
+              }
+            },
+            "reputation": {
+              "totalEntries": 2,
+              "byBanStatus": {
+                "NONE": 0,
+                "TEMPORARY": 1,
+                "PERMANENT": 1
+              },
+              "knownBotnetEntries": 1,
+              "bannedInPeriod": 2,
+              "topEntries": [
+                {
+                  "score": 93,
+                  "banStatus": "PERMANENT",
+                  "bannedUntil": null,
+                  "bannedAt": "2026-12-05T10:00:00.000Z",
+                  "isKnownBotnet": true,
+                  "ipType": "DATACENTER",
+                  "countryCode": "FR",
+                  "asn": 64601,
+                  "asOrg": "Example Hosting FR",
+                  "totalRequests": 2140,
+                  "failedChecksCount": 31,
+                  "jsFailCount": 7,
+                  "advancedFailCount": 21,
+                  "lastSeenAt": "2026-12-12T16:00:00.000Z"
+                },
+                {
+                  "score": 64,
+                  "banStatus": "TEMPORARY",
+                  "bannedUntil": "2026-12-19T01:57:39.433Z",
+                  "bannedAt": "2026-12-11T19:00:00.000Z",
+                  "isKnownBotnet": false,
+                  "ipType": "VPN_PROXY",
+                  "countryCode": "GB",
+                  "asn": 64602,
+                  "asOrg": "Example VPN UK",
+                  "totalRequests": 860,
+                  "failedChecksCount": 12,
+                  "jsFailCount": 3,
+                  "advancedFailCount": 7,
+                  "lastSeenAt": "2026-12-16T10:00:00.000Z"
+                }
+              ]
+            },
+            "policy": {
+              "configured": true,
+              "values": {
+                "allowMaxScore": 30,
+                "rateLimitMaxScore": 55,
+                "challengeMaxScore": 75,
+                "enableJsChallenge": true,
+                "challengeAllVisitors": false,
+                "passTokenTtlMinutes": 30,
+                "rateLimitRequests": 120,
+                "rateLimitWindowSec": 60,
+                "maxRequestsPerIp": 300,
+                "maxRequestsWindowSec": 60,
+                "banOnMaxRequests": true,
+                "maxServerRps": 500,
+                "capacityWarnPercent": 80,
+                "autoBanAfterFails": 5,
+                "temporaryBanMinutes": 60,
+                "advancedBanMinutes": 1440,
+                "permanentBanScore": 80,
+                "enableAiAnomaly": true,
+                "enableSurgeDetection": true,
+                "enableBehaviorTracking": false,
+                "behaviorRetentionDays": 30,
+                "behaviorSampleRate": 0,
+                "behaviorExcludedPathsCount": 3,
+                "behaviorCollectMouse": false,
+                "behaviorRequireConsent": true,
+                "behaviorUseBeacon": true,
+                "assistantEnabled": true,
+                "assistantDailyMessageLimit": 50
+              }
+            },
+            "aiModels": {
+              "organizationAnomaly": {
+                "status": "READY",
+                "requestedAt": "2026-11-30T23:57:39.433Z",
+                "readyAt": "2026-12-01T00:01:39.433Z",
+                "lastError": null,
+                "attempts": 1
+              },
+              "behaviorModel": {
+                "status": "NONE",
+                "requestedAt": null,
+                "readyAt": null,
+                "lastError": null,
+                "attempts": 0
+              }
+            },
+            "behavior": {
+              "state": "DISABLED",
+              "requested": true,
+              "trackingEnabled": false,
+              "permissionGranted": true,
+              "minimumVisitsRequired": 20,
+              "reason": "Behavior tracking is disabled by organization policy.",
+              "metrics": null
+            },
+            "dataQuality": {
+              "sections": [
+                {
+                  "section": "organization",
+                  "status": "OK",
+                  "notes": []
+                },
+                {
+                  "section": "servers",
+                  "status": "OK",
+                  "notes": []
+                },
+                {
+                  "section": "securityEvents",
+                  "status": "OK",
+                  "notes": []
+                },
+                {
+                  "section": "periodComparison",
+                  "status": "OK",
+                  "notes": []
+                },
+                {
+                  "section": "reputation",
+                  "status": "OK",
+                  "notes": []
+                },
+                {
+                  "section": "policy",
+                  "status": "OK",
+                  "notes": []
+                },
+                {
+                  "section": "aiModels",
+                  "status": "OK",
+                  "notes": []
+                },
+                {
+                  "section": "behavior",
+                  "status": "UNAVAILABLE",
+                  "notes": [
+                    "Behavior tracking is disabled by organization policy."
+                  ]
+                }
+              ],
+              "truncatedSections": [],
+              "missingMetrics": [
+                "threatCategory: SecurityEvent does not persist a threatCategory field; detection stage, IP type and reason summaries are provided instead.",
+                "returningVisitorPercent: not supported by aggregated daily behavior counters (returningVisitPercent is provided instead when behavior is AVAILABLE).",
+                "behaviorMetrics: DISABLED"
+              ],
+              "partial": false
+            },
+            "budget": {
+              "maxTokens": 12000,
+              "estimatedTokens": 2316,
+              "withinBudget": true,
+              "reductionsApplied": []
+            }
+          },
+          "result": {
+            "model": "gemini-3.5-flash-lite",
+            "tokensUsed": 40500,
+            "promptTokens": 37864,
+            "candidatesTokens": 2636,
+            "cachedContentTokens": null,
+            "thoughtsTokens": null,
+            "toolUsePromptTokens": null,
+            "usageAvailable": true,
+            "finishReason": "STOP",
+            "cacheMode": "NONE",
+            "cachedTokensUsed": null,
+            "knowledgeVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24",
+            "textChars": 6231,
+            "summaryChars": 130
+          },
+          "rawText": "# الملخص التنفيذي\n\nيغطي هذا التقرير الأمني الدوري الفترة من 2026-12-04T00:00:00.000Z إلى 2026-12-17T23:59:59.000Z للمؤسسة Zero Plus E2E — Behavior Disabled. أظهرت البوابة رصد 10 أحداث أمنية إجمالية بمتوسط درجة خطورة 54.2، مع مقارنة بالفترة السابقة التي سجلت 3 أحداث، مما يمثل تغيرًا نسبياً بنسبة 233.33%.\n\n# النتائج الرئيسية\n\n- إجمالي الأحداث الأمنية في الفترة الحالية بلغ 10 أحداث مقارنة بـ 3 أحداث في الفترة السابقة (تغير نسبي 233.33%).\n- توزيع القرارات الأمنية: ALLOW (2), MONITOR (2), RATE_LIMIT (1), CHALLENGE (2), BLOCK (3).\n- رصد حدوث رصد مفاجئ (surgeDetectedEvents) لعدد 2 حدث.\n- تتبع السلوك معطّل تماماً بموجب سياسة المؤسسة (`policy.enableBehaviorTracking = false`).\n\n# إحصاءات الفترة\n\n- الفترة الحالية (UTC): 2026-12-04T00:00:00.000Z -> 2026-12-17T23:59:59.000Z\n- فترة المقارنة السابقة (UTC): 2026-11-20T00:00:01.000Z -> 2026-12-04T00:00:00.000Z\n- إجمالي الأحداث: 10 (السابقة: 3، التغير المطلق: +7، التغير النسبي: 233.33%).\n- القرارات:\n  - `ALLOW`: الحالي 2، السابق 2، التغير النسبي 0%\n  - `MONITOR`: الحالي 2، السابق 0، التغير النسبي غير متاح (`PREVIOUS_PERIOD_ZERO`)\n  - `RATE_LIMIT`: الحالي 1، السابق 0، التغير النسبي غير متاح (`PREVIOUS_PERIOD_ZERO`)\n  - `CHALLENGE`: الحالي 2، السابق 0، التغير النسبي غير متاح (`PREVIOUS_PERIOD_ZERO`)\n  - `BLOCK`: الحالي 3، السابق 1، التغير النسبي 200%\n- درجات الخطورة: المتوسط 54.2، الحد الأقصى 92.\n\n# أبرز التهديدات والأنماط\n\n- المسارات الأكثر استهدافاً (`topRoutes`):\n  - `/account` (2)\n  - `/api/orders` (2)\n  - `/login` (2)\n  - `/admin` (1)\n  - `/home` (1)\n  - `/pricing` (1)\n  - `/products` (1)\n- الدول الأكثر نشاطاً (`topCountries`):\n  - `GB` (7)\n  - `FR` (3)\n- الشبكات (`topNetworks`):\n  - ASN 64602 (Example VPN UK) - 7\n  - ASN 64601 (Example Hosting FR) - 3\n- مراحل الكشف (`threatSignals.byDetectionStage`):\n  - `AI_ANOMALY` (4)\n  - `POLICY` (2)\n  - `PASS_TOKEN` (1)\n  - `IP_LOOKUP` (1)\n  - `JS_CHALLENGE` (1)\n  - `HARD_LIMIT` (1)\n- أنواع عناوين IP (`threatSignals.byIpType`):\n  - `VPN_PROXY` (7)\n  - `DATACENTER` (3)\n- أبرز الأسباب (`threatSignals.topReasons`):\n  - Account update from a VPN proxy (1)\n  - Automated order creation burst (1)\n  - Credential stuffing pattern on account login (1)\n  - Mild anomaly in pricing page access pattern (1)\n  - Orders API rate limit exceeded (1)\n  - Repeated failed logins from a VPN proxy (1)\n  - Restricted admin path probing (1)\n  - Unusual account page navigation cadence (1)\n- ملاحظة: تصنيف التهديد (`threatCategory`) غير محفوظ لأن `threatSignals.explicitThreatCategoryAvailable = false`.\n\n# السيرفرات وحالتها\n\n- إجمالي السيرفرات: 1، مدمجة: 1، مقتطعة: false.\n- الحالة (`servers.byStatus`): PENDING (0), ONLINE (1), DEGRADED (0), OFFLINE (0), MAINTENANCE (0).\n- وضع الإعداد (`servers.bySetupMode`): ORIGIN (1), GUARD (0).\n- تفاصيل السيرفر (`gamma.e2e.zero-plus.test`):\n  - الحالة: `ONLINE`، وضع الإعداد: `ORIGIN`، وضع العمل: `PROTECT`\n  - الحد الأقصى لطلب في الثانية (`maxRequestsPerSecond`): 100\n  - الطلبات الآمنة المقترحة (`safeRequestsPerSecond`): 80\n  - توصية الفحص (`probeRecommendation`): OK\n  - التحقق من DNS ووصول المنشأ والعبوة: جميعها سليمة (`dnsVerified: true`, `originReachable: true`, `gatewayReachable: true`)\n\n# السمعة والحجب\n\n- إجمالي إدخالات السمعة: 2\n- حالة الحظر (`byBanStatus`): PERMANENT (1), TEMPORARY (1), NONE (0)\n- إدخالات شبكات الروبوت المعروفة (`knownBotnetEntries`): 1\n- العناوين المحظورة في الفترة (`bannedInPeriod`): 2\n- التفاصيل:\n  - السمعة 93، الحظر `PERMANENT`، بوتكيت معروف: نعم، النوع `DATACENTER`، الدولة `FR`، ASN 64601 (Example Hosting FR)، الطلبات 2140، الفحوصات الفاشلة 31.\n  - السمعة 64، الحظر `TEMPORARY` (حتى 2026-12-19T01:57:39.433Z)، بوتكيت معروف: لا، النوع `VPN_PROXY`، الدولة `GB`، ASN 64602 (Example VPN UK)، الطلبات 860، الفحوصات الفاشلة 12.\n\n# مراجعة إعدادات السياسة\n\nالسياسة مهيأة ومفعلة (`policy.configured = true`). القيم الفعلية للسياسة (`policy.values`):\n- `allowMaxScore`: 30\n- `rateLimitMaxScore`: 55\n- `challengeMaxScore`: 75\n- `enableJsChallenge`: true\n- `challengeAllVisitors`: false\n- `passTokenTtlMinutes`: 30\n- `rateLimitRequests`: 120\n- `rateLimitWindowSec`: 60\n- `maxRequestsPerIp`: 300\n- `maxRequestsWindowSec`: 60\n- `banOnMaxRequests`: true\n- `maxServerRps`: 500\n- `capacityWarnPercent`: 80\n- `autoBanAfterFails`: 5\n- `temporaryBanMinutes`: 60\n- `advancedBanMinutes`: 1440\n- `permanentBanScore`: 80\n- `enableAiAnomaly`: true\n- `enableSurgeDetection`: true\n- `enableBehaviorTracking`: false\n- `assistantEnabled`: true\n\n# حالة نماذج الذكاء الاصطناعي\n\n- نموذج الشذوذ التنظيمي (`aiModels.organizationAnomaly`):\n  - الحالة: `READY`\n  - تاريخ الطلب: 2026-11-30T23:57:39.433Z\n  - تاريخ الجاهزية: 2026-12-01T00:01:39.433Z\n  - الأخطاء الأخيرة: لا يوجد\n  - المحاولات: 1\n- نموذج السلوك (`aiModels.behaviorModel`):\n  - الحالة: `NONE`\n  - تاريخ الطلب والجاهزية: غير متاح\n\n# المخاطر المهمة والأولوية\n\n- تركزت التهديدات الواردة من نوع `VPN_PROXY` و `DATACENTER` عبر مسارات حساسة مثل `/account` و `/api/orders` و `/login`.\n- سجل الحد الأقصى لدرجة الخطورة 92، مما يبرز وجود محاولات اختراق واستغلال عالية الخطورة تتطلب مراقبة مستمرة لسياسات الحظر.\n\n# رؤى السلوك\n\n- حالة تتبع السلوك: `behavior.state = DISABLED`.\n- تفسير: تتبع السلوك معطّل بموجب سياسة المؤسسة (`policy.enableBehaviorTracking = false`). لا توجد إحصاءات سلوكية متاحة في الفترة.\n\n# التوصيات (مرتبطة بالسياسة)\n\n1. **اقتراح تشغيلي / مراجعة سياسة الحظر الدائم** (أولوية: عالية):\n   - القيمة المرصودة: `policy.permanentBanScore = 80` مع رصد أحداث بخطورة تصل إلى 92.\n   - التوصية: النظر في ضبط أو مراجعة عتبة الحظر الدائم لضمان التعامل السريع مع التهديدات المتقدمة القادمة من شبكات `VPN_PROXY`.\n2. **اقتراح تشغيلي لتعزيز حدود معدل الطلبات** (أولوية: متوسطة):\n   - القيمة المرصودة: `policy.rateLimitRequests = 120` لكل `policy.rateLimitWindowSec = 60` ثانية.\n   - التوصية: مراقبة الأنشطة على مسارات مثل `/api/orders` وضبط العتبات إذا لزم الأمر للحد من محاولات الاستعلام المفرط.\n\n# قيود البيانات\n\n- حالة جودة البيانات: البيانات سليمة وغير مقتطعة (`dataQuality.partial = false`).\n- المقاييس المفقودة أو غير المتاحة (`dataQuality.missingMetrics`):\n  - `threatCategory`: الكيان الأمني `SecurityEvent` لا يحفظ حقل فئة التهديد صراحةً، بل يوفر مراحل الكشف ونوع IP وأسباب الملخص.\n  - `returningVisitorPercent`: غير مدعوم بواسطة عدادات السلوك اليومية المجمّعة.\n  - `behaviorMetrics`: غير متوفر لأن حالة السلوك معطّلة (`DISABLED`).",
+          "rawSummary": "تقرير أمني دوري للفترة من 2026-12-04 إلى 2026-12-17 يسجل 10 أحداث أمنية بمتوسط خطورة 54.2، مع تتبع سلوك معطّل وإعدادات سياسة نشطة."
+        }
+      ],
+      "fetchCalls": [
+        {
+          "seq": 4,
+          "at": "2026-12-19T00:05:48.430Z",
+          "method": "POST",
+          "host": "generativelanguage.googleapis.com",
+          "pathname": "/v1beta/models/gemini-3.5-flash-lite:generateContent",
+          "requestKind": "generateContent",
+          "bodyBytes": 177432,
+          "responseStatus": 200,
+          "networkError": null,
+          "errorBodySnippet": null,
+          "hasSystemInstruction": true,
+          "systemInstructionChars": 152328,
+          "contentsCount": 1,
+          "safetySettingsCount": 4,
+          "toolsCount": null,
+          "generationConfigKeys": [
+            "temperature",
+            "topP",
+            "topK",
+            "maxOutputTokens",
+            "responseMimeType",
+            "responseSchema"
+          ]
+        }
+      ],
+      "geminiLogs": [
+        {
+          "level": "info",
+          "msg": "Gemini request completed",
+          "fields": {
+            "event": "gemini.request.completed",
+            "provider": "google-gemini",
+            "model": "gemini-3.5-flash-lite",
+            "useCase": "REPORT",
+            "knowledgeVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24",
+            "cacheMode": "NONE",
+            "cacheRequested": false,
+            "cacheUsed": null,
+            "inputTokens": 37864,
+            "outputTokens": 2636,
+            "totalTokens": 40500,
+            "cachedTokens": null,
+            "thoughtsTokens": null,
+            "toolUsePromptTokens": null,
+            "usageMetadataAvailable": true,
+            "fileSearch": "disabled",
+            "fileSearchGrounded": null,
+            "durationMs": 8227,
+            "retryCount": 0,
+            "outcome": "success"
+          }
+        }
+      ],
+      "otherLogs": [
+        {
+          "level": "error",
+          "msg": "report generation failed",
+          "fields": {
+            "stage": "GROUNDING",
+            "code": "GROUNDING_VALIDATION_FAILED",
+            "reportId": "c8c261e6-690b-4f18-977d-3b95981ffd03",
+            "organizationId": "e2e-org-b",
+            "errorName": "ReportGenerationFailure"
+          }
+        }
+      ],
+      "outboundContextBehavior": {
+        "state": "DISABLED",
+        "requested": true,
+        "trackingEnabled": false,
+        "permissionGranted": true,
+        "minimumVisitsRequired": 20,
+        "reason": "Behavior tracking is disabled by organization policy.",
+        "metrics": null
+      },
+      "outboundContextMetricKeyHits": [],
+      "outboundBodyCheck": {
+        "found": true,
+        "fetchSeq": 4,
+        "markerFound": true,
+        "dynamicChars": 7020,
+        "parsedOk": true,
+        "parsedBehaviorState": "DISABLED",
+        "parsedBehaviorMetrics": null,
+        "parsedBehaviorTrackingEnabled": false,
+        "rawMetricKeyHits": [],
+        "rawContainsBehaviorDisabled": true,
+        "rawContainsOrgAName": false,
+        "rawContainsOrgBName": true
+      },
+      "recheck": null,
+      "behaviorNumbersInText": {
+        "contains530": false,
+        "contains1590": false,
+        "containsCheckoutPath": false,
+        "containsBehaviorClickLabels": false,
+        "mentionsBehaviorUnavailable": false
+      }
+    }
+  },
+  "realtimeEventCount": 7
+}

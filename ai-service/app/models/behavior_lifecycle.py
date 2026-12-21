@@ -310,10 +310,19 @@ class BehaviorLifecycleManager:
         """
         try:
             state.updated_at = time.time()
+            # Enabled rollout state is operational: it must not silently
+            # revert to DISABLED just because the key aged out while the
+            # organization had no training writes. Only DISABLED state is
+            # allowed to expire.
+            ttl_sec = (
+                86400 * 30
+                if state.rollout_mode == BehaviorRolloutMode.DISABLED
+                else None
+            )
             self.redis.set_json(
                 self._state_key(state.org_id),
                 state.to_dict(),
-                ttl_sec=86400 * 30,  # 30 days TTL
+                ttl_sec=ttl_sec,
             )
             return True
         except Exception as exc:

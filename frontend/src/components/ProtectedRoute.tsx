@@ -8,29 +8,30 @@
 //   - غير مضبوط أو false             → الحماية الأصلية
 // ==================================================================
 
-import { useEffect } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
-import { Loader2, Shield } from 'lucide-react'
+import { useEffect } from "react";
+import { Navigate, useLocation } from "react-router-dom";
+import { Loader2, Shield } from "lucide-react";
 
 import {
   useAuthStore,
   selectIsAuthenticated,
   selectIsInitialized,
   selectIsLoading,
-} from '../store/authStore'
+} from "../store/authStore";
 
 // ==================================================================
 // وضع التطوير — لا تفعّله في الإنتاج
 // ==================================================================
 
-const BYPASS_AUTH = import.meta.env.DEV && import.meta.env.VITE_BYPASS_AUTH === 'true'
+const BYPASS_AUTH =
+  import.meta.env.DEV && import.meta.env.VITE_BYPASS_AUTH === "true";
 
 // ==================================================================
 // Props
 // ==================================================================
 
 interface ProtectedRouteProps {
-  children: React.ReactNode
+  children: React.ReactNode;
 }
 
 // ==================================================================
@@ -38,12 +39,12 @@ interface ProtectedRouteProps {
 // ==================================================================
 
 export default function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const location = useLocation()
+  const location = useLocation();
 
-  const isAuthenticated = useAuthStore(selectIsAuthenticated)
-  const isInitialized = useAuthStore(selectIsInitialized)
-  const isLoading = useAuthStore(selectIsLoading)
-  const initializeAuth = useAuthStore((s) => s.initializeAuth)
+  const isAuthenticated = useAuthStore(selectIsAuthenticated);
+  const isInitialized = useAuthStore(selectIsInitialized);
+  const isLoading = useAuthStore(selectIsLoading);
+  const initializeAuth = useAuthStore((s) => s.initializeAuth);
 
   // ----------------------------------------------------------------
   // تأكد إن الـ Session اتحقق منها مرة على الأقل
@@ -51,9 +52,9 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
 
   useEffect(() => {
     if (!isInitialized) {
-      initializeAuth()
+      initializeAuth();
     }
-  }, [isInitialized, initializeAuth])
+  }, [isInitialized, initializeAuth]);
 
   // ----------------------------------------------------------------
   // لسه بيتحقق من الـ Token
@@ -77,7 +78,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   // ----------------------------------------------------------------
@@ -86,18 +87,12 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
   // ----------------------------------------------------------------
 
   if (!BYPASS_AUTH && !isAuthenticated) {
-    return (
-      <Navigate
-        to="/login"
-        replace
-        state={{ from: location.pathname }}
-      />
-    )
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
   // ----------------------------------------------------------------
   // مسجل دخول (أو bypass) → الصفحة المطلوبة
   // ----------------------------------------------------------------
 
-  return <>{children}</>
+  return <>{children}</>;
 }

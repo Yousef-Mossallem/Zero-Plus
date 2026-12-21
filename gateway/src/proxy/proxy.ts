@@ -17,9 +17,9 @@
 //
 // ======================================================
 
-import type { FastifyRequest, FastifyReply } from 'fastify';
-import { forwardToOrigin, type ForwardResult } from './forwardToOrigin';
-import type { RequestContext, Signals } from '../types';
+import type { FastifyRequest, FastifyReply } from "fastify";
+import { forwardToOrigin, type ForwardResult } from "./forwardToOrigin";
+import type { RequestContext, Signals } from "../types";
 
 // ======================================================
 // الأنواع
@@ -42,9 +42,7 @@ export interface ProxyOptions {
 }
 
 export type ProxyRejectReason =
-  | 'clearance_missing'
-  | 'clearance_invalid'
-  | 'clearance_verifier_missing';
+  "clearance_missing" | "clearance_invalid" | "clearance_verifier_missing";
 
 export type ProxyOutcome =
   | {
@@ -73,27 +71,30 @@ export async function proxyToOrigin(
   // ---- 1) التحقق من الـ clearance (لو مطلوب) ----
   if (requireClearance) {
     if (!ctx.signals.hasClearance || !ctx.signals.clearanceToken) {
-      return { forwarded: false, reason: 'clearance_missing' };
+      return { forwarded: false, reason: "clearance_missing" };
     }
 
     if (!verifyClearance) {
       // أمان: لو طلبنا clearance من غير verifier، نرفض بدل ما نعدّي
       request.log.error(
         { requestId: ctx.id },
-        'requireClearance=true but no verifyClearance provided',
+        "requireClearance=true but no verifyClearance provided",
       );
-      return { forwarded: false, reason: 'clearance_verifier_missing' };
+      return { forwarded: false, reason: "clearance_verifier_missing" };
     }
 
     let valid = false;
     try {
       valid = await verifyClearance(ctx.signals.clearanceToken, ctx.signals);
     } catch (err) {
-      request.log.warn({ err, requestId: ctx.id }, 'Clearance verification threw');
+      request.log.warn(
+        { err, requestId: ctx.id },
+        "Clearance verification threw",
+      );
     }
 
     if (!valid) {
-      return { forwarded: false, reason: 'clearance_invalid' };
+      return { forwarded: false, reason: "clearance_invalid" };
     }
   }
 
@@ -103,11 +104,14 @@ export async function proxyToOrigin(
     return { forwarded: true, result };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    request.log.error({ err, requestId: ctx.id }, 'Forwarding failed unexpectedly');
+    request.log.error(
+      { err, requestId: ctx.id },
+      "Forwarding failed unexpectedly",
+    );
     if (!reply.sent) {
       reply.status(502).send({
-        error: 'Bad Gateway',
-        message: 'فشل تمرير الطلب للوجهة',
+        error: "Bad Gateway",
+        message: "فشل تمرير الطلب للوجهة",
         requestId: request.id,
       });
     }

@@ -210,6 +210,7 @@ def provision_org_models(ctx: ProvisioningContext) -> ProvisioningOutcome:
         valid, reason = ctx.store.validate_model(org_id)
         if valid and not ctx.force and not ctx.traffic:
             logger.info("Org already has valid model org=%s", org_id)
+            _update_stage(ctx, ProvisioningStage.READY)
             elapsed = time.time() - ctx.start_time
             return ProvisioningOutcome(
                 success=True,

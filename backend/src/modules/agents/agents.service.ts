@@ -42,26 +42,21 @@
  * ==================================================================
  */
 
-import type { FastifyInstance } from 'fastify'
-import { createHash, randomBytes } from 'crypto'
-import { isIPv4 } from 'net'
-import type {
-  AgentOs,
-  Prisma,
-  Server,
-  ServerStatus,
-} from '@prisma/client'
+import type { FastifyInstance } from "fastify";
+import { createHash, randomBytes } from "crypto";
+import { isIPv4 } from "net";
+import type { AgentOs, Prisma, Server, ServerStatus } from "@prisma/client";
 
-import { SocketEvents } from '../../plugins/socket.plugin.js'
-import { NotificationsService } from '../notifications/notifications.service.js'
-import { ensureOrganizationAIModel } from '../organizations/organizations.ai.js'
+import { SocketEvents } from "../../plugins/socket.plugin.js";
+import { NotificationsService } from "../notifications/notifications.service.js";
+import { ensureOrganizationAIModel } from "../organizations/organizations.ai.js";
 import {
   computeGuardStatus,
   toRealtimePayload,
-} from '../servers/servers.service.js'
-import type { ServerRealtimePayload } from '../servers/servers.service.js'
-import { supportsFeature } from '../servers/servers.schema.js'
-import { WIREGUARD_PUBLIC_KEY_RE } from './agents.schema.js'
+} from "../servers/servers.service.js";
+import type { ServerRealtimePayload } from "../servers/servers.service.js";
+import { supportsFeature } from "../servers/servers.schema.js";
+import { WIREGUARD_PUBLIC_KEY_RE } from "./agents.schema.js";
 import type {
   EnableTunnelInput,
   AgentHeartbeatInput,
@@ -72,46 +67,52 @@ import type {
   TunnelRegisterInput,
   TunnelRegisterResponse,
   HubPeerStatusInput,
-} from './agents.schema.js'
+} from "./agents.schema.js";
 
 // ------------------------------------------------------------------
 // Config من البيئة
 // ------------------------------------------------------------------
 
 function envNumber(name: string, fallback: number): number {
-  const raw = process.env[name]
-  if (raw === undefined || raw.trim() === '') return fallback
-  const n = Number(raw)
-  return Number.isFinite(n) ? n : fallback
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : fallback;
 }
 
 /** طول التوكن بالبايت قبل الترميز (32 = 43 حرف base64url تقريبًا) */
-const TOKEN_BYTES = Math.max(16, Math.floor(envNumber('AGENT_TOKEN_BYTES', 32)))
+const TOKEN_BYTES = Math.max(
+  16,
+  Math.floor(envNumber("AGENT_TOKEN_BYTES", 32)),
+);
 
 /**
  * نافذة «الـ Agent حي» بالثواني (بعدها isFresh = false).
  * وبتستخدمها الـ sweeper كحد لاعتبار الـ Guard OFFLINE.
  * (الافتراضي 120 — نفس افتراضي GUARD_HEARTBEAT_STALE_SEC في servers.service)
  */
-const AGENT_FRESH_WINDOW_SEC = envNumber('AGENT_FRESH_WINDOW_SEC', 120)
+const AGENT_FRESH_WINDOW_SEC = envNumber("AGENT_FRESH_WINDOW_SEC", 120);
 
 /** تلميح الفاصل بين النبضات للـ Agent */
 const HEARTBEAT_INTERVAL_SEC = Math.max(
   5,
-  Math.floor(envNumber('AGENT_HEARTBEAT_INTERVAL_SEC', 30)),
-)
+  Math.floor(envNumber("AGENT_HEARTBEAT_INTERVAL_SEC", 30)),
+);
 
 /** مدة الاحتفاظ بتاريخ النبضات بالأيام (0 = لا تنظيف) */
 const HEARTBEAT_RETENTION_DAYS = Math.max(
   0,
-  envNumber('AGENT_HEARTBEAT_RETENTION_DAYS', 14),
-)
+  envNumber("AGENT_HEARTBEAT_RETENTION_DAYS", 14),
+);
 /** أقل فاصل بين تنظيفين لنفس السيرفر */
-const HEARTBEAT_PRUNE_INTERVAL_MS = 60 * 60 * 1000
+const HEARTBEAT_PRUNE_INTERVAL_MS = 60 * 60 * 1000;
 
 /** فاصل الـ sweeper بالثواني (0 = متوقف) */
-const SWEEP_INTERVAL_SEC = Math.max(0, envNumber('AGENT_SWEEP_INTERVAL_SEC', 30))
-const SWEEP_BATCH = 200
+const SWEEP_INTERVAL_SEC = Math.max(
+  0,
+  envNumber("AGENT_SWEEP_INTERVAL_SEC", 30),
+);
+const SWEEP_BATCH = 200;
 
 /**
  * هل نخزّن التوكن الخام في DB؟
@@ -119,19 +120,19 @@ const SWEEP_BATCH = 200
  * التطوير: true لو حابب تشوف التوكن من DB
  */
 const STORE_RAW_TOKEN =
-  process.env.AGENT_STORE_RAW_TOKEN === '1' ||
-  process.env.AGENT_STORE_RAW_TOKEN === 'true'
+  process.env.AGENT_STORE_RAW_TOKEN === "1" ||
+  process.env.AGENT_STORE_RAW_TOKEN === "true";
 
 // ---- قوالب أمر التثبيت (كل شيء قابل للتغيير من env) ----
 
-const DEFAULT_AGENT_RELEASE_TAG = 'v0.1.0'
-const DEFAULT_LINUX_INSTALL_URL = `https://raw.githubusercontent.com/zero-plus-hq/zero-plus-agent/${DEFAULT_AGENT_RELEASE_TAG}/webinstall/install.sh`
-const DEFAULT_WINDOWS_INSTALL_URL = `https://raw.githubusercontent.com/zero-plus-hq/zero-plus-agent/${DEFAULT_AGENT_RELEASE_TAG}/webinstall/install.ps1`
+const DEFAULT_AGENT_RELEASE_TAG = "v0.1.0";
+const DEFAULT_LINUX_INSTALL_URL = `https://raw.githubusercontent.com/zero-plus-hq/zero-plus-agent/${DEFAULT_AGENT_RELEASE_TAG}/webinstall/install.sh`;
+const DEFAULT_WINDOWS_INSTALL_URL = `https://raw.githubusercontent.com/zero-plus-hq/zero-plus-agent/${DEFAULT_AGENT_RELEASE_TAG}/webinstall/install.ps1`;
 
 function trimSlash(value: string | undefined): string | undefined {
-  const v = value?.trim()
-  if (!v) return undefined
-  return v.replace(/\/$/, '')
+  const v = value?.trim();
+  if (!v) return undefined;
+  return v.replace(/\/$/, "");
 }
 
 /**
@@ -140,7 +141,7 @@ function trimSlash(value: string | undefined): string | undefined {
 function getLinuxInstallScriptUrl(): string {
   return (
     process.env.AGENT_INSTALL_SCRIPT_URL?.trim() || DEFAULT_LINUX_INSTALL_URL
-  )
+  );
 }
 
 /**
@@ -150,18 +151,18 @@ function getWindowsInstallScriptUrl(): string {
   return (
     process.env.AGENT_WINDOWS_INSTALL_SCRIPT_URL?.trim() ||
     DEFAULT_WINDOWS_INSTALL_URL
-  )
+  );
 }
 
 /**
  * عنوان بوابة الـ API اللي الـ Agent هيتكلم معاها (إلزامي، بدون fallback لـ localhost)
  */
 function getAgentApiBaseUrl(): string {
-  const url = trimSlash(process.env.AGENT_API_BASE_URL)
+  const url = trimSlash(process.env.AGENT_API_BASE_URL);
   if (!url) {
-    throw new AgentServiceError('AGENT_API_BASE_URL_NOT_CONFIGURED', 503)
+    throw new AgentServiceError("AGENT_API_BASE_URL_NOT_CONFIGURED", 503);
   }
-  return url
+  return url;
 }
 
 /**
@@ -170,15 +171,15 @@ function getAgentApiBaseUrl(): string {
  */
 function getHeartbeatPath(): string {
   return (
-    process.env.AGENT_HEARTBEAT_PATH?.trim() || '/internal/agent/heartbeat'
-  )
+    process.env.AGENT_HEARTBEAT_PATH?.trim() || "/internal/agent/heartbeat"
+  );
 }
 
 function getTunnelRegisterPath(): string {
   return (
     process.env.AGENT_TUNNEL_REGISTER_PATH?.trim() ||
-    '/internal/agent/tunnel/register'
-  )
+    "/internal/agent/tunnel/register"
+  );
 }
 
 /**
@@ -187,58 +188,60 @@ function getTunnelRegisterPath(): string {
  */
 const HUB_HANDSHAKE_STALE_SEC = Math.max(
   30,
-  envNumber('HUB_HANDSHAKE_STALE_SEC', AGENT_FRESH_WINDOW_SEC),
-)
+  envNumber("HUB_HANDSHAKE_STALE_SEC", AGENT_FRESH_WINDOW_SEC),
+);
 
-const MAX_IP_ALLOC_RETRIES = 5
+const MAX_IP_ALLOC_RETRIES = 5;
 
 // ------------------------------------------------------------------
 // Gateway Tunnel Client Contract (no fake Gateway APIs)
 // ------------------------------------------------------------------
 
 export interface GatewayTunnelPeerPayload {
-  serverId: string
-  publicKey: string
-  allowedIp: string
+  serverId: string;
+  publicKey: string;
+  allowedIp: string;
 }
 
 export interface GatewayTunnelClient {
-  addOrUpdatePeer(peer: GatewayTunnelPeerPayload): Promise<void>
-  removePeer(publicKey: string): Promise<void>
+  addOrUpdatePeer(peer: GatewayTunnelPeerPayload): Promise<void>;
+  removePeer(publicKey: string): Promise<void>;
 }
 
-let registeredGatewayTunnelClient: GatewayTunnelClient | null = null
+let registeredGatewayTunnelClient: GatewayTunnelClient | null = null;
 
-export function setGatewayTunnelClient(client: GatewayTunnelClient | null): void {
-  registeredGatewayTunnelClient = client
+export function setGatewayTunnelClient(
+  client: GatewayTunnelClient | null,
+): void {
+  registeredGatewayTunnelClient = client;
 }
 
 function getGatewayTunnelClient(): GatewayTunnelClient {
   if (!registeredGatewayTunnelClient) {
-    throw new AgentServiceError('GATEWAY_TUNNEL_CLIENT_NOT_CONFIGURED', 503)
+    throw new AgentServiceError("GATEWAY_TUNNEL_CLIENT_NOT_CONFIGURED", 503);
   }
-  return registeredGatewayTunnelClient
+  return registeredGatewayTunnelClient;
 }
 
 interface TunnelHubConfig {
-  subnetCidr: string
-  hubPublicKey: string
-  hubEndpoint: string
-  hubTunnelIp: string
+  subnetCidr: string;
+  hubPublicKey: string;
+  hubEndpoint: string;
+  hubTunnelIp: string;
 }
 
 function getTunnelHubConfig(): TunnelHubConfig {
-  const subnetCidr = process.env.WG_TUNNEL_SUBNET?.trim()
-  const hubPublicKey = process.env.WG_HUB_PUBLIC_KEY?.trim()
-  const hubEndpoint = process.env.WG_HUB_ENDPOINT?.trim()
-  const hubTunnelIp = process.env.WG_HUB_TUNNEL_IP?.trim()
+  const subnetCidr = process.env.WG_TUNNEL_SUBNET?.trim();
+  const hubPublicKey = process.env.WG_HUB_PUBLIC_KEY?.trim();
+  const hubEndpoint = process.env.WG_HUB_ENDPOINT?.trim();
+  const hubTunnelIp = process.env.WG_HUB_TUNNEL_IP?.trim();
 
   if (!subnetCidr || !hubPublicKey || !hubEndpoint || !hubTunnelIp) {
-    throw new AgentServiceError('TUNNEL_HUB_NOT_CONFIGURED', 503)
+    throw new AgentServiceError("TUNNEL_HUB_NOT_CONFIGURED", 503);
   }
 
   if (!WIREGUARD_PUBLIC_KEY_RE.test(hubPublicKey)) {
-    throw new AgentServiceError('TUNNEL_HUB_CONFIG_INVALID', 503)
+    throw new AgentServiceError("TUNNEL_HUB_CONFIG_INVALID", 503);
   }
 
   return {
@@ -246,13 +249,13 @@ function getTunnelHubConfig(): TunnelHubConfig {
     hubPublicKey,
     hubEndpoint,
     hubTunnelIp,
-  }
+  };
 }
 
 /** رابط وثائق التثبيت (اختياري في الرد) */
 function getAgentDocsUrl(): string | undefined {
-  const u = process.env.AGENT_DOCS_URL?.trim()
-  return u || undefined
+  const u = process.env.AGENT_DOCS_URL?.trim();
+  return u || undefined;
 }
 
 // ------------------------------------------------------------------
@@ -264,21 +267,21 @@ function getAgentDocsUrl(): string | undefined {
  * statusCode: لو الراوت ما يعرفش الكود، Fastify هيستخدمه بدل 500.
  */
 export class AgentServiceError extends Error {
-  public readonly code: string
-  public readonly statusCode: number
+  public readonly code: string;
+  public readonly statusCode: number;
 
   constructor(code: string, statusCode: number) {
-    super(code)
-    this.name = 'AgentServiceError'
-    this.code = code
-    this.statusCode = statusCode
+    super(code);
+    this.name = "AgentServiceError";
+    this.code = code;
+    this.statusCode = statusCode;
   }
 }
 
 /** enable-tunnel / rotate: GUARD فقط (AGENT_TUNNEL في servers.schema) */
-function assertAgentTunnelAllowed(server: Pick<Server, 'setupMode'>): void {
-  if (!supportsFeature(server.setupMode, 'AGENT_TUNNEL')) {
-    throw new AgentServiceError('FEATURE_NOT_AVAILABLE_FOR_SETUP_MODE', 409)
+function assertAgentTunnelAllowed(server: Pick<Server, "setupMode">): void {
+  if (!supportsFeature(server.setupMode, "AGENT_TUNNEL")) {
+    throw new AgentServiceError("FEATURE_NOT_AVAILABLE_FOR_SETUP_MODE", 409);
   }
 }
 
@@ -287,11 +290,11 @@ function assertAgentTunnelAllowed(server: Pick<Server, 'setupMode'>): void {
 // ------------------------------------------------------------------
 
 function generateAgentToken(): string {
-  return randomBytes(TOKEN_BYTES).toString('base64url')
+  return randomBytes(TOKEN_BYTES).toString("base64url");
 }
 
 function hashToken(token: string): string {
-  return createHash('sha256').update(token, 'utf8').digest('hex')
+  return createHash("sha256").update(token, "utf8").digest("hex");
 }
 
 // ------------------------------------------------------------------
@@ -299,15 +302,15 @@ function hashToken(token: string): string {
 // ------------------------------------------------------------------
 
 function clampPercent(value: number | null | undefined): number | undefined {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined
-  return Math.min(100, Math.max(0, value))
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+  return Math.min(100, Math.max(0, value));
 }
 
 function positiveInt(value: number | null | undefined): number | undefined {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
-    return undefined
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+    return undefined;
   }
-  return Math.round(value)
+  return Math.round(value);
 }
 
 // ------------------------------------------------------------------
@@ -318,41 +321,41 @@ type Broadcaster = (
   organizationId: string,
   event: string,
   payload: unknown,
-) => void
+) => void;
 
 function emitServerStatus(
   fastify: FastifyInstance,
   server: Server,
-  action: ServerRealtimePayload['action'],
+  action: ServerRealtimePayload["action"],
   previousStatus?: ServerStatus,
 ): void {
   try {
     const broadcast = (fastify as unknown as { broadcastToOrg?: Broadcaster })
-      .broadcastToOrg
+      .broadcastToOrg;
 
-    if (typeof broadcast === 'function') {
+    if (typeof broadcast === "function") {
       broadcast.call(
         fastify,
         server.organizationId,
         SocketEvents.SERVER_STATUS,
         toRealtimePayload(server, action, previousStatus),
-      )
+      );
     }
   } catch (err) {
     fastify.log.warn(
       { err, serverId: server.id },
-      'Failed to broadcast server:status (agents)',
-    )
+      "Failed to broadcast server:status (agents)",
+    );
   }
 }
 
 function emitAgentMetrics(fastify: FastifyInstance, server: Server): void {
   try {
     const broadcast = (fastify as unknown as { broadcastToOrg?: Broadcaster })
-      .broadcastToOrg
+      .broadcastToOrg;
 
-    if (typeof broadcast === 'function') {
-      broadcast.call(fastify, server.organizationId, 'server:metrics', {
+    if (typeof broadcast === "function") {
+      broadcast.call(fastify, server.organizationId, "server:metrics", {
         serverId: server.id,
         domain: server.domain,
         status: server.status,
@@ -369,25 +372,25 @@ function emitAgentMetrics(fastify: FastifyInstance, server: Server): void {
         agentOriginOk: server.agentOriginOk,
         agentOriginLatMs: server.agentOriginLatMs,
         estimatedMaxRps: server.estimatedMaxRps,
-      })
+      });
     }
   } catch (err) {
     fastify.log.warn(
       { err, serverId: server.id },
-      'Failed to broadcast server:metrics (agents)',
-    )
+      "Failed to broadcast server:metrics (agents)",
+    );
   }
 }
 
 /** الإشعار ما يفشلش العملية الأساسية */
 async function safeNotify(
   fastify: FastifyInstance,
-  input: Parameters<NotificationsService['create']>[0],
+  input: Parameters<NotificationsService["create"]>[0],
 ): Promise<void> {
   try {
-    await new NotificationsService(fastify).create(input)
+    await new NotificationsService(fastify).create(input);
   } catch (err) {
-    fastify.log.warn({ err }, 'Failed to create notification (agents)')
+    fastify.log.warn({ err }, "Failed to create notification (agents)");
   }
 }
 
@@ -407,7 +410,7 @@ function requestOrganizationAIModel(
     prisma: fastify.prisma,
     log: fastify.log,
     trigger,
-  })
+  });
 }
 
 /**
@@ -418,55 +421,55 @@ function requestOrganizationAIModel(
  */
 async function notifyGuardTransition(
   fastify: FastifyInstance,
-  server: Pick<Server, 'id' | 'organizationId' | 'domain'>,
+  server: Pick<Server, "id" | "organizationId" | "domain">,
   previous: ServerStatus,
   next: ServerStatus,
 ): Promise<void> {
-  if (previous === next) return
+  if (previous === next) return;
 
-  const base = { organizationId: server.organizationId }
+  const base = { organizationId: server.organizationId };
   const meta = {
     serverId: server.id,
     domain: server.domain,
-    setupMode: 'GUARD' as const,
-  }
+    setupMode: "GUARD" as const,
+  };
 
   if (
-    next === 'OFFLINE' &&
-    (previous === 'ONLINE' || previous === 'DEGRADED')
+    next === "OFFLINE" &&
+    (previous === "ONLINE" || previous === "DEGRADED")
   ) {
     await safeNotify(fastify, {
       ...base,
-      type: 'SYSTEM',
-      title: 'السيرفر لا يستجيب',
+      type: "SYSTEM",
+      title: "السيرفر لا يستجيب",
       message: `السيرفر ${server.domain} لا يستجيب، تأكد من أن الـ Agent شغال والنفق متصل.`,
       severity: 4,
       metadata: { ...meta, status: next },
-    })
-    return
+    });
+    return;
   }
 
-  if (previous === 'OFFLINE' && (next === 'ONLINE' || next === 'DEGRADED')) {
+  if (previous === "OFFLINE" && (next === "ONLINE" || next === "DEGRADED")) {
     await safeNotify(fastify, {
       ...base,
-      type: 'SERVER_RECOVERY',
-      title: 'السيرفر رجع يعمل',
+      type: "SERVER_RECOVERY",
+      title: "السيرفر رجع يعمل",
       message: `السيرفر ${server.domain} رجع يستجيب من جديد.`,
       severity: 1,
       metadata: { ...meta, status: next },
-    })
-    return
+    });
+    return;
   }
 
-  if (previous === 'PENDING' && (next === 'ONLINE' || next === 'DEGRADED')) {
+  if (previous === "PENDING" && (next === "ONLINE" || next === "DEGRADED")) {
     await safeNotify(fastify, {
       ...base,
-      type: 'SYSTEM',
-      title: 'تم تفعيل الـ Guard',
+      type: "SYSTEM",
+      title: "تم تفعيل الـ Guard",
       message: `الـ Agent اتصل بنجاح والنفق شغال للسيرفر ${server.domain}.`,
       severity: 1,
       metadata: { ...meta, status: next },
-    })
+    });
   }
 }
 
@@ -487,9 +490,9 @@ async function getActorServer(
       isActive: true,
       role: true,
     },
-  })
+  });
   if (!user || !user.isActive) {
-    throw new AgentServiceError('USER_NOT_FOUND', 401)
+    throw new AgentServiceError("USER_NOT_FOUND", 401);
   }
 
   const server = await fastify.prisma.server.findFirst({
@@ -534,13 +537,13 @@ async function getActorServer(
       agentOriginStatusCode: true,
       agentOriginError: true,
     },
-  })
+  });
 
   if (!server) {
-    throw new AgentServiceError('SERVER_NOT_FOUND', 404)
+    throw new AgentServiceError("SERVER_NOT_FOUND", 404);
   }
 
-  return { user, server }
+  return { user, server };
 }
 
 // ------------------------------------------------------------------
@@ -548,66 +551,66 @@ async function getActorServer(
 // ------------------------------------------------------------------
 
 function buildInstallCommand(params: {
-  token: string
-  serverId: string
-  domain?: string | null
-  tunnelEnabled?: boolean
-  originHealthUrl?: string
-  preferOs?: EnableTunnelInput['preferOs']
-  preferArch?: EnableTunnelInput['preferArch']
+  token: string;
+  serverId: string;
+  domain?: string | null;
+  tunnelEnabled?: boolean;
+  originHealthUrl?: string;
+  preferOs?: EnableTunnelInput["preferOs"];
+  preferArch?: EnableTunnelInput["preferArch"];
 }): InstallCommandPayload {
-  const apiUrl = getAgentApiBaseUrl()
-  const heartbeatPath = getHeartbeatPath()
-  const tunnelRegisterPath = getTunnelRegisterPath()
-  const linuxScriptUrl = getLinuxInstallScriptUrl()
-  const windowsScriptUrl = getWindowsInstallScriptUrl()
-  const tunnelEnabled = params.tunnelEnabled ?? true
+  const apiUrl = getAgentApiBaseUrl();
+  const heartbeatPath = getHeartbeatPath();
+  const tunnelRegisterPath = getTunnelRegisterPath();
+  const linuxScriptUrl = getLinuxInstallScriptUrl();
+  const windowsScriptUrl = getWindowsInstallScriptUrl();
+  const tunnelEnabled = params.tunnelEnabled ?? true;
 
   const linuxEnvParts = [
     `ZP_TUNNEL_ENABLED="${tunnelEnabled}"`,
     `ZP_TUNNEL_REGISTER_PATH="${tunnelRegisterPath}"`,
-  ]
+  ];
   if (params.originHealthUrl) {
-    linuxEnvParts.push(`ZP_ORIGIN_HEALTH_URL="${params.originHealthUrl}"`)
+    linuxEnvParts.push(`ZP_ORIGIN_HEALTH_URL="${params.originHealthUrl}"`);
   }
-  const linuxEnv = linuxEnvParts.join(' ')
+  const linuxEnv = linuxEnvParts.join(" ");
 
-  const command = `curl -fsSL "${linuxScriptUrl}" | sudo ${linuxEnv} bash -s -- --api-url "${apiUrl}" --token "${params.token}" --server-id "${params.serverId}"`
+  const command = `curl -fsSL "${linuxScriptUrl}" | sudo ${linuxEnv} bash -s -- --api-url "${apiUrl}" --token "${params.token}" --server-id "${params.serverId}"`;
 
   const winEnvParts = [
     `$env:ZP_TUNNEL_ENABLED='${tunnelEnabled}'`,
     `$env:ZP_TUNNEL_REGISTER_PATH='${tunnelRegisterPath}'`,
-  ]
+  ];
   if (params.originHealthUrl) {
-    winEnvParts.push(`$env:ZP_ORIGIN_HEALTH_URL='${params.originHealthUrl}'`)
+    winEnvParts.push(`$env:ZP_ORIGIN_HEALTH_URL='${params.originHealthUrl}'`);
   }
   const windowsCommand = [
-    '# Run in PowerShell as Administrator',
+    "# Run in PowerShell as Administrator",
     ...winEnvParts,
     `& ([scriptblock]::Create((irm '${windowsScriptUrl}'))) -ApiUrl '${apiUrl}' -Token '${params.token}' -ServerId '${params.serverId}'`,
-  ].join('; ')
+  ].join("; ");
 
   return {
     command,
     windowsCommand,
     agentToken: params.token,
     tokenHint:
-      'يظهر هذا التوكن مرة واحدة. احفظ الأمر كاملًا. إعادة التفعيل مع rotateToken تولّد توكنًا جديدًا.',
+      "يظهر هذا التوكن مرة واحدة. احفظ الأمر كاملًا. إعادة التفعيل مع rotateToken تولّد توكنًا جديدًا.",
     serverId: params.serverId,
     domain: params.domain || undefined,
     apiUrl,
     heartbeatPath,
     tunnelRegisterPath,
     registrationRequired: true,
-    ipAllocationMode: 'backend_on_register',
+    ipAllocationMode: "backend_on_register",
     registrationNote:
-      'After installation, the Agent must register its WireGuard public key via POST /internal/agent/tunnel/register; the backend will allocate its tunnel IP.',
+      "After installation, the Agent must register its WireGuard public key via POST /internal/agent/tunnel/register; the backend will allocate its tunnel IP.",
     tunnelEnabled,
     originHealthUrl: params.originHealthUrl ?? null,
     preferOs: params.preferOs,
     preferArch: params.preferArch,
     docsUrl: getAgentDocsUrl(),
-  }
+  };
 }
 
 // ==================================================================
@@ -630,57 +633,57 @@ export async function enableTunnel(
     tunnelEnabled: true,
   },
 ) {
-  const { server } = await getActorServer(fastify, actorUserId, serverId)
+  const { server } = await getActorServer(fastify, actorUserId, serverId);
 
-  assertAgentTunnelAllowed(server)
+  assertAgentTunnelAllowed(server);
 
-  const shouldRotate = input.rotateToken === true
+  const shouldRotate = input.rotateToken === true;
   const hasExisting =
-    !!server.agentTokenHash || !!(STORE_RAW_TOKEN && server.agentToken)
+    !!server.agentTokenHash || !!(STORE_RAW_TOKEN && server.agentToken);
 
-  let plainToken: string | null = null
+  let plainToken: string | null = null;
 
   if (shouldRotate || !hasExisting) {
-    plainToken = generateAgentToken()
-    const tokenHash = hashToken(plainToken)
+    plainToken = generateAgentToken();
+    const tokenHash = hashToken(plainToken);
 
     const data: Prisma.ServerUpdateInput = {
       agentTokenHash: tokenHash,
       agentToken: STORE_RAW_TOKEN ? plainToken : null,
-    }
+    };
 
     if (shouldRotate) {
-      await removeTunnelPeer(fastify, server.id, { strictGatewaySync: false })
+      await removeTunnelPeer(fastify, server.id, { strictGatewaySync: false });
 
       // توكن جديد = Agent جديد: النفق لسه مش Up وماحدش اتصل
-      data.tunnelUp = false
-      data.lastAgentAt = null
-      data.tunnelPublicKey = null
-      data.tunnelPeerIp = null
-      data.tunnelRegisteredAt = null
-      data.hubLastHandshakeAt = null
+      data.tunnelUp = false;
+      data.lastAgentAt = null;
+      data.tunnelPublicKey = null;
+      data.tunnelPeerIp = null;
+      data.tunnelRegisteredAt = null;
+      data.hubLastHandshakeAt = null;
       // الحالة ترجع PENDING (عمره ما بعت نبضة) إلا لو في صيانة
-      if (server.status !== 'MAINTENANCE') data.status = 'PENDING'
+      if (server.status !== "MAINTENANCE") data.status = "PENDING";
     }
 
     const updated = await fastify.prisma.server.update({
       where: { id: server.id },
       data,
-    })
+    });
 
     if (updated.status !== server.status || server.tunnelUp) {
-      emitServerStatus(fastify, updated, 'updated', server.status)
+      emitServerStatus(fastify, updated, "updated", server.status);
     }
   } else if (STORE_RAW_TOKEN && server.agentToken) {
     // تطوير: نعيد نفس التوكن الخام لو مخزّن
-    plainToken = server.agentToken
+    plainToken = server.agentToken;
   } else {
     // الإنتاج بدون raw: لازم rotate عشان تشوف التوكن تاني
-    throw new AgentServiceError('AGENT_TOKEN_ALREADY_ISSUED', 409)
+    throw new AgentServiceError("AGENT_TOKEN_ALREADY_ISSUED", 409);
   }
 
   if (!plainToken) {
-    throw new AgentServiceError('AGENT_TOKEN_ALREADY_ISSUED', 409)
+    throw new AgentServiceError("AGENT_TOKEN_ALREADY_ISSUED", 409);
   }
 
   const install = buildInstallCommand({
@@ -691,14 +694,14 @@ export async function enableTunnel(
     originHealthUrl: input.originHealthUrl,
     preferOs: input.preferOs,
     preferArch: input.preferArch,
-  })
+  });
 
   return {
     serverId: server.id,
     domain: server.domain,
     rotated: shouldRotate || !hasExisting,
     install,
-  }
+  };
 }
 
 // ==================================================================
@@ -712,16 +715,16 @@ export async function enableTunnel(
 export function extractAgentToken(
   headers: Record<string, string | string[] | undefined>,
 ): string | null {
-  const x = headers['x-agent-token']
-  if (typeof x === 'string' && x.trim()) return x.trim()
-  if (Array.isArray(x) && x[0]) return String(x[0]).trim()
+  const x = headers["x-agent-token"];
+  if (typeof x === "string" && x.trim()) return x.trim();
+  if (Array.isArray(x) && x[0]) return String(x[0]).trim();
 
-  const auth = headers['authorization']
-  const raw = Array.isArray(auth) ? auth[0] : auth
-  if (!raw || typeof raw !== 'string') return null
-  const [scheme, token] = raw.split(' ')
-  if (!scheme || scheme.toLowerCase() !== 'bearer' || !token) return null
-  return token.trim() || null
+  const auth = headers["authorization"];
+  const raw = Array.isArray(auth) ? auth[0] : auth;
+  if (!raw || typeof raw !== "string") return null;
+  const [scheme, token] = raw.split(" ");
+  if (!scheme || scheme.toLowerCase() !== "bearer" || !token) return null;
+  return token.trim() || null;
 }
 
 /**
@@ -731,9 +734,9 @@ async function resolveServerByAgentToken(
   fastify: FastifyInstance,
   plainToken: string,
 ) {
-  if (!plainToken) throw new AgentServiceError('INVALID_AGENT_TOKEN', 401)
+  if (!plainToken) throw new AgentServiceError("INVALID_AGENT_TOKEN", 401);
 
-  const tokenHash = hashToken(plainToken)
+  const tokenHash = hashToken(plainToken);
 
   const server = await fastify.prisma.server.findFirst({
     where: {
@@ -759,43 +762,46 @@ async function resolveServerByAgentToken(
         select: { isActive: true },
       },
     },
-  })
+  });
 
   if (!server) {
-    throw new AgentServiceError('INVALID_AGENT_TOKEN', 401)
+    throw new AgentServiceError("INVALID_AGENT_TOKEN", 401);
   }
 
   if (!server.organization?.isActive) {
-    throw new AgentServiceError('ORGANIZATION_INACTIVE', 403)
+    throw new AgentServiceError("ORGANIZATION_INACTIVE", 403);
   }
 
-  return server
+  return server;
 }
 
 /** آخر وقت تنظيف لكل سيرفر (في الذاكرة) */
-const lastHeartbeatPrune = new Map<string, number>()
+const lastHeartbeatPrune = new Map<string, number>();
 
 /** تنظيف النبضات القديمة (مرة في الساعة لكل سيرفر، في الخلفية) */
-function maybePruneHeartbeats(fastify: FastifyInstance, serverId: string): void {
-  if (HEARTBEAT_RETENTION_DAYS <= 0) return
+function maybePruneHeartbeats(
+  fastify: FastifyInstance,
+  serverId: string,
+): void {
+  if (HEARTBEAT_RETENTION_DAYS <= 0) return;
 
-  const now = Date.now()
-  const last = lastHeartbeatPrune.get(serverId) ?? 0
-  if (now - last < HEARTBEAT_PRUNE_INTERVAL_MS) return
+  const now = Date.now();
+  const last = lastHeartbeatPrune.get(serverId) ?? 0;
+  if (now - last < HEARTBEAT_PRUNE_INTERVAL_MS) return;
 
-  lastHeartbeatPrune.set(serverId, now)
+  lastHeartbeatPrune.set(serverId, now);
   if (lastHeartbeatPrune.size > 5000) {
-    const first = lastHeartbeatPrune.keys().next()
-    if (!first.done) lastHeartbeatPrune.delete(first.value)
+    const first = lastHeartbeatPrune.keys().next();
+    if (!first.done) lastHeartbeatPrune.delete(first.value);
   }
 
-  const cutoff = new Date(now - HEARTBEAT_RETENTION_DAYS * 86_400_000)
+  const cutoff = new Date(now - HEARTBEAT_RETENTION_DAYS * 86_400_000);
 
   fastify.prisma.agentHeartbeat
     .deleteMany({ where: { serverId, createdAt: { lt: cutoff } } })
     .catch((err: unknown) =>
-      fastify.log.warn({ err, serverId }, 'Heartbeat prune failed'),
-    )
+      fastify.log.warn({ err, serverId }, "Heartbeat prune failed"),
+    );
 }
 
 /**
@@ -815,62 +821,61 @@ export async function processHeartbeat(
   body: AgentHeartbeatInput,
   headerServerId?: string | null,
 ) {
-  const server = await resolveServerByAgentToken(fastify, plainToken)
+  const server = await resolveServerByAgentToken(fastify, plainToken);
 
-  const trimmedHeaderId = headerServerId?.trim() || undefined
-  const payloadServerId = body.serverId?.trim() || undefined
+  const trimmedHeaderId = headerServerId?.trim() || undefined;
+  const payloadServerId = body.serverId?.trim() || undefined;
   if (
     (trimmedHeaderId && trimmedHeaderId !== server.id) ||
     (payloadServerId && payloadServerId !== server.id) ||
     (trimmedHeaderId && payloadServerId && trimmedHeaderId !== payloadServerId)
   ) {
-    throw new AgentServiceError('SERVER_ID_MISMATCH', 403)
+    throw new AgentServiceError("SERVER_ID_MISMATCH", 403);
   }
 
-  const now = new Date()
-  const isGuard = server.setupMode === 'GUARD'
+  const now = new Date();
+  const isGuard = server.setupMode === "GUARD";
 
   // Hub handshake is authoritative when the Hub has reported handshake status
   const hubHandshakeFresh =
     server.hubLastHandshakeAt !== null
       ? now.getTime() - server.hubLastHandshakeAt.getTime() <=
         HUB_HANDSHAKE_STALE_SEC * 1000
-      : null
+      : null;
 
-  const reportedTunnelUp = body.tunnelUp ?? false
-  const tunnelUp =
-    hubHandshakeFresh === false ? false : reportedTunnelUp
+  const reportedTunnelUp = body.tunnelUp ?? false;
+  const tunnelUp = hubHandshakeFresh === false ? false : reportedTunnelUp;
 
-  const agentOs = (body.agentOs ?? undefined) as AgentOs | undefined
+  const agentOs = (body.agentOs ?? undefined) as AgentOs | undefined;
 
   // ---- status (GUARD فقط، وبشرط نفق/نبضة) ----
-  let nextStatus: ServerStatus | undefined
-  if (isGuard && server.status !== 'MAINTENANCE') {
+  let nextStatus: ServerStatus | undefined;
+  if (isGuard && server.status !== "MAINTENANCE") {
     nextStatus = computeGuardStatus({
       tunnelUp,
       lastAgentAt: now,
       avgResponseTimeMs: server.avgResponseTimeMs ?? body.originLatMs ?? null,
-    })
+    });
     // النفق سليم لكن الـ Agent بيقول إن التطبيق المحلي واقع
-    if (nextStatus === 'ONLINE' && body.originOk === false) {
-      nextStatus = 'DEGRADED'
+    if (nextStatus === "ONLINE" && body.originOk === false) {
+      nextStatus = "DEGRADED";
     }
   }
 
   // ---- سعة Guard من تقدير الـ Agent (ORIGIN: لأ، سعته من الـ Probe) ----
-  const suggestedRps = positiveInt(body.suggestedMaxRps)
+  const suggestedRps = positiveInt(body.suggestedMaxRps);
 
-  const cpuCores = body.cpuCores ?? body.cpuCount ?? undefined
+  const cpuCores = body.cpuCores ?? body.cpuCount ?? undefined;
   const ramMb =
     body.memTotalBytes !== null && body.memTotalBytes !== undefined
       ? Math.round(Number(body.memTotalBytes) / (1024 * 1024))
-      : undefined
+      : undefined;
 
-  const originRecovered = body.originOk === true
+  const originRecovered = body.originOk === true;
   const originOmitted =
     body.originOk === undefined &&
     body.originStatusCode === undefined &&
-    body.originError === undefined
+    body.originError === undefined;
 
   const [updated, heartbeat] = await fastify.prisma.$transaction([
     fastify.prisma.server.update({
@@ -929,7 +934,9 @@ export async function processHeartbeat(
         // —— GUARD فقط ——
         ...(isGuard && nextStatus !== undefined && { status: nextStatus }),
         ...(isGuard &&
-          suggestedRps !== undefined && { safeRequestsPerSecond: suggestedRps }),
+          suggestedRps !== undefined && {
+            safeRequestsPerSecond: suggestedRps,
+          }),
       },
     }),
 
@@ -974,38 +981,43 @@ export async function processHeartbeat(
         ramPercent: true,
       },
     }),
-  ])
+  ]);
 
   // ---- بث لحظي: عند تغيّر الحالة أو حالة النفق + حدث مقاييس خفيف لكل نبضة ----
-  const statusChanged = updated.status !== server.status
-  const tunnelChanged = updated.tunnelUp !== server.tunnelUp
+  const statusChanged = updated.status !== server.status;
+  const tunnelChanged = updated.tunnelUp !== server.tunnelUp;
 
   if (statusChanged || tunnelChanged) {
     emitServerStatus(
       fastify,
       updated,
-      statusChanged ? 'status_changed' : 'updated',
+      statusChanged ? "status_changed" : "updated",
       server.status,
-    )
+    );
   }
 
-  emitAgentMetrics(fastify, updated)
+  emitAgentMetrics(fastify, updated);
 
   // ---- إشعارات (GUARD فقط) ----
   if (isGuard && statusChanged) {
-    await notifyGuardTransition(fastify, updated, server.status, updated.status)
+    await notifyGuardTransition(
+      fastify,
+      updated,
+      server.status,
+      updated.status,
+    );
   }
 
   // ---- تجهيز موديل الـ AI (GUARD فقط، بعد ما الـ transaction يـ commit) ----
-  if (isGuard && server.status !== 'ONLINE' && updated.status === 'ONLINE') {
+  if (isGuard && server.status !== "ONLINE" && updated.status === "ONLINE") {
     requestOrganizationAIModel(
       fastify,
       updated.organizationId,
-      'agent.heartbeat',
-    )
+      "agent.heartbeat",
+    );
   }
 
-  maybePruneHeartbeats(fastify, server.id)
+  maybePruneHeartbeats(fastify, server.id);
 
   return {
     ok: true,
@@ -1018,7 +1030,7 @@ export async function processHeartbeat(
     heartbeatId: heartbeat.id,
     // تلميح للـ Agent (اختياري لاحقًا: intervalSec من السياسة)
     nextHeartbeatSec: HEARTBEAT_INTERVAL_SEC,
-  }
+  };
 }
 
 // ==================================================================
@@ -1030,13 +1042,11 @@ export async function getAgentStatus(
   actorUserId: string,
   serverId: string,
 ): Promise<AgentStatusSnapshot> {
-  const { server } = await getActorServer(fastify, actorUserId, serverId)
+  const { server } = await getActorServer(fastify, actorUserId, serverId);
 
-  const last = server.lastAgentAt
-    ? new Date(server.lastAgentAt).getTime()
-    : 0
-  const ageSec = last ? (Date.now() - last) / 1000 : Infinity
-  const isFresh = ageSec <= AGENT_FRESH_WINDOW_SEC
+  const last = server.lastAgentAt ? new Date(server.lastAgentAt).getTime() : 0;
+  const ageSec = last ? (Date.now() - last) / 1000 : Infinity;
+  const isFresh = ageSec <= AGENT_FRESH_WINDOW_SEC;
 
   return {
     serverId: server.id,
@@ -1046,7 +1056,7 @@ export async function getAgentStatus(
       ? new Date(server.lastAgentAt).toISOString()
       : null,
     agentVersion: server.agentVersion,
-    agentOs: server.agentOs as AgentStatusSnapshot['agentOs'],
+    agentOs: server.agentOs as AgentStatusSnapshot["agentOs"],
     agentArch: server.agentArch,
     hostname: server.hostname,
     cpuModel: server.cpuModel,
@@ -1074,7 +1084,7 @@ export async function getAgentStatus(
     netTxBytesPs: server.netTxBytesPs,
     netInterface: server.netInterface,
     isFresh,
-  }
+  };
 }
 
 export async function listHeartbeats(
@@ -1083,27 +1093,27 @@ export async function listHeartbeats(
   serverId: string,
   query: ListHeartbeatsQuery,
 ) {
-  await getActorServer(fastify, actorUserId, serverId)
+  await getActorServer(fastify, actorUserId, serverId);
 
   const where: {
-    serverId: string
-    tunnelUp?: boolean
-    createdAt?: { gte?: Date; lte?: Date }
-  } = { serverId }
+    serverId: string;
+    tunnelUp?: boolean;
+    createdAt?: { gte?: Date; lte?: Date };
+  } = { serverId };
 
   if (query.tunnelUpOnly === true) {
-    where.tunnelUp = true
+    where.tunnelUp = true;
   }
 
   if (query.from || query.to) {
-    where.createdAt = {}
-    if (query.from) where.createdAt.gte = new Date(query.from)
-    if (query.to) where.createdAt.lte = new Date(query.to)
+    where.createdAt = {};
+    if (query.from) where.createdAt.gte = new Date(query.from);
+    if (query.to) where.createdAt.lte = new Date(query.to);
   }
 
   const rawItems = await fastify.prisma.agentHeartbeat.findMany({
     where,
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
     take: Math.min(query.limit, 500),
     select: {
       id: true,
@@ -1134,7 +1144,7 @@ export async function listHeartbeats(
       originError: true,
       suggestedMaxRps: true,
     },
-  })
+  });
 
   const items = rawItems.map((item) => ({
     ...item,
@@ -1142,13 +1152,13 @@ export async function listHeartbeats(
       item.tunnelTxBytes !== null ? item.tunnelTxBytes.toString() : null,
     tunnelRxBytes:
       item.tunnelRxBytes !== null ? item.tunnelRxBytes.toString() : null,
-  }))
+  }));
 
   return {
     serverId,
     items,
     limit: query.limit,
-  }
+  };
 }
 
 // ==================================================================
@@ -1167,7 +1177,7 @@ export async function rotateAgentToken(
   return enableTunnel(fastify, actorUserId, serverId, {
     rotateToken: true,
     tunnelEnabled: true,
-  })
+  });
 }
 
 /**
@@ -1188,12 +1198,12 @@ export async function disableAgent(
   serverId: string,
   input: DisableAgentInput = { revokeToken: true },
 ) {
-  const { server } = await getActorServer(fastify, actorUserId, serverId)
+  const { server } = await getActorServer(fastify, actorUserId, serverId);
 
   // الافتراضي: إبطال (نفس منطق الرد القديم، وبقى متسق مع اللي بيتكتب فعلًا)
-  const revoke = input.revokeToken !== false
+  const revoke = input.revokeToken !== false;
 
-  await removeTunnelPeer(fastify, server.id, { strictGatewaySync: false })
+  await removeTunnelPeer(fastify, server.id, { strictGatewaySync: false });
 
   const data: Prisma.ServerUpdateInput = {
     tunnelUp: false,
@@ -1208,28 +1218,28 @@ export async function disableAgent(
           agentTokenHash: null,
         }
       : {}),
-  }
+  };
 
-  if (server.setupMode === 'GUARD' && server.status !== 'MAINTENANCE') {
+  if (server.setupMode === "GUARD" && server.status !== "MAINTENANCE") {
     data.status = computeGuardStatus({
       tunnelUp: false,
       lastAgentAt: server.lastAgentAt,
       avgResponseTimeMs: server.avgResponseTimeMs,
-    })
+    });
   }
 
   const updated = await fastify.prisma.server.update({
     where: { id: server.id },
     data,
-  })
+  });
 
   if (updated.status !== server.status || server.tunnelUp) {
     emitServerStatus(
       fastify,
       updated,
-      updated.status !== server.status ? 'status_changed' : 'updated',
+      updated.status !== server.status ? "status_changed" : "updated",
       server.status,
-    )
+    );
   }
 
   return {
@@ -1237,7 +1247,7 @@ export async function disableAgent(
     serverId: server.id,
     tokenRevoked: revoke,
     status: updated.status,
-  }
+  };
 }
 
 // ==================================================================
@@ -1246,16 +1256,16 @@ export async function disableAgent(
 
 function isPrismaUniqueViolation(err: unknown): boolean {
   return (
-    typeof err === 'object' &&
+    typeof err === "object" &&
     err !== null &&
-    'code' in err &&
-    (err as { code?: string }).code === 'P2002'
-  )
+    "code" in err &&
+    (err as { code?: string }).code === "P2002"
+  );
 }
 
 function ipv4ToInt(ip: string): number {
-  const [a = 0, b = 0, c = 0, d = 0] = ip.split('.').map(Number)
-  return (((a << 24) | (b << 16) | (c << 8) | d) >>> 0)
+  const [a = 0, b = 0, c = 0, d = 0] = ip.split(".").map(Number);
+  return ((a << 24) | (b << 16) | (c << 8) | d) >>> 0;
 }
 
 function intToIpv4(num: number): string {
@@ -1264,12 +1274,12 @@ function intToIpv4(num: number): string {
     (num >>> 16) & 0xff,
     (num >>> 8) & 0xff,
     num & 0xff,
-  ].join('.')
+  ].join(".");
 }
 
 function parseIpv4Cidr(cidr: string): { firstHost: number; lastHost: number } {
-  const [ipStr, prefixStr] = cidr.split('/')
-  const prefix = Number(prefixStr)
+  const [ipStr, prefixStr] = cidr.split("/");
+  const prefix = Number(prefixStr);
   if (
     !ipStr ||
     !isIPv4(ipStr) ||
@@ -1277,17 +1287,17 @@ function parseIpv4Cidr(cidr: string): { firstHost: number; lastHost: number } {
     prefix < 16 ||
     prefix > 30
   ) {
-    throw new AgentServiceError('TUNNEL_HUB_CONFIG_INVALID', 503)
+    throw new AgentServiceError("TUNNEL_HUB_CONFIG_INVALID", 503);
   }
 
-  const ipInt = ipv4ToInt(ipStr)
-  const mask = (~((1 << (32 - prefix)) - 1)) >>> 0
-  const network = (ipInt & mask) >>> 0
-  const broadcast = (network | (~mask >>> 0)) >>> 0
+  const ipInt = ipv4ToInt(ipStr);
+  const mask = ~((1 << (32 - prefix)) - 1) >>> 0;
+  const network = (ipInt & mask) >>> 0;
+  const broadcast = (network | (~mask >>> 0)) >>> 0;
   return {
     firstHost: (network + 1) >>> 0,
     lastHost: (broadcast - 1) >>> 0,
-  }
+  };
 }
 
 /**
@@ -1304,11 +1314,11 @@ export async function registerTunnelPeer(
   plainToken: string,
   input: TunnelRegisterInput,
 ): Promise<TunnelRegisterResponse> {
-  const server = await resolveServerByAgentToken(fastify, plainToken)
-  assertAgentTunnelAllowed(server)
+  const server = await resolveServerByAgentToken(fastify, plainToken);
+  assertAgentTunnelAllowed(server);
 
-  const hubConfig = getTunnelHubConfig()
-  const gatewayClient = getGatewayTunnelClient()
+  const hubConfig = getTunnelHubConfig();
+  const gatewayClient = getGatewayTunnelClient();
 
   // Idempotent path: same public key already registered with an allocated IP
   if (server.tunnelPublicKey === input.publicKey && server.tunnelPeerIp) {
@@ -1316,24 +1326,24 @@ export async function registerTunnelPeer(
       serverId: server.id,
       publicKey: input.publicKey,
       allowedIp: server.tunnelPeerIp,
-    })
+    });
 
     return {
       hubPublicKey: hubConfig.hubPublicKey,
       hubEndpoint: hubConfig.hubEndpoint,
       agentTunnelIp: server.tunnelPeerIp,
       hubTunnelIp: hubConfig.hubTunnelIp,
-    }
+    };
   }
 
-  const previousPublicKey = server.tunnelPublicKey
-  const { firstHost, lastHost } = parseIpv4Cidr(hubConfig.subnetCidr)
+  const previousPublicKey = server.tunnelPublicKey;
+  const { firstHost, lastHost } = parseIpv4Cidr(hubConfig.subnetCidr);
   const hubIpInt = isIPv4(hubConfig.hubTunnelIp)
     ? ipv4ToInt(hubConfig.hubTunnelIp)
-    : -1
+    : -1;
 
-  let assignedIp: string | null = null
-  const now = new Date()
+  let assignedIp: string | null = null;
+  const now = new Date();
 
   for (let attempt = 1; attempt <= MAX_IP_ALLOC_RETRIES; attempt++) {
     try {
@@ -1341,49 +1351,49 @@ export async function registerTunnelPeer(
         const current = await tx.server.findUnique({
           where: { id: server.id },
           select: { id: true, tunnelPeerIp: true, tunnelPublicKey: true },
-        })
+        });
         if (!current) {
-          throw new AgentServiceError('SERVER_NOT_FOUND', 404)
+          throw new AgentServiceError("SERVER_NOT_FOUND", 404);
         }
 
         // Reuse existing allocated IP for this server if valid in subnet
-        let candidateIp = current.tunnelPeerIp
+        let candidateIp = current.tunnelPeerIp;
         if (candidateIp && isIPv4(candidateIp)) {
-          const candidateInt = ipv4ToInt(candidateIp)
+          const candidateInt = ipv4ToInt(candidateIp);
           if (
             candidateInt < firstHost ||
             candidateInt > lastHost ||
             candidateInt === hubIpInt
           ) {
-            candidateIp = null
+            candidateIp = null;
           }
         } else {
-          candidateIp = null
+          candidateIp = null;
         }
 
         if (!candidateIp) {
           const usedRows = await tx.server.findMany({
             where: { tunnelPeerIp: { not: null } },
             select: { tunnelPeerIp: true },
-          })
+          });
           const usedSet = new Set(
             usedRows
               .map((r) => r.tunnelPeerIp)
-              .filter((ip): ip is string => typeof ip === 'string'),
-          )
-          usedSet.add(hubConfig.hubTunnelIp)
+              .filter((ip): ip is string => typeof ip === "string"),
+          );
+          usedSet.add(hubConfig.hubTunnelIp);
 
           for (let ipInt = firstHost; ipInt <= lastHost; ipInt++) {
-            const candidate = intToIpv4(ipInt)
+            const candidate = intToIpv4(ipInt);
             if (!usedSet.has(candidate)) {
-              candidateIp = candidate
-              break
+              candidateIp = candidate;
+              break;
             }
           }
         }
 
         if (!candidateIp) {
-          throw new AgentServiceError('TUNNEL_SUBNET_EXHAUSTED', 503)
+          throw new AgentServiceError("TUNNEL_SUBNET_EXHAUSTED", 503);
         }
 
         await tx.server.update({
@@ -1393,21 +1403,21 @@ export async function registerTunnelPeer(
             tunnelPeerIp: candidateIp,
             tunnelRegisteredAt: now,
           },
-        })
+        });
 
-        return candidateIp
-      })
-      break
+        return candidateIp;
+      });
+      break;
     } catch (err) {
       if (isPrismaUniqueViolation(err) && attempt < MAX_IP_ALLOC_RETRIES) {
-        continue
+        continue;
       }
-      throw err
+      throw err;
     }
   }
 
   if (!assignedIp) {
-    throw new AgentServiceError('TUNNEL_IP_ALLOCATION_FAILED', 503)
+    throw new AgentServiceError("TUNNEL_IP_ALLOCATION_FAILED", 503);
   }
 
   // Sync new peer with Gateway; roll back DB on failure to avoid split-brain
@@ -1416,12 +1426,12 @@ export async function registerTunnelPeer(
       serverId: server.id,
       publicKey: input.publicKey,
       allowedIp: assignedIp,
-    })
+    });
   } catch (err) {
     fastify.log.error(
       { err, serverId: server.id },
-      'Gateway peer sync failed during tunnel registration; rolling back DB',
-    )
+      "Gateway peer sync failed during tunnel registration; rolling back DB",
+    );
     await fastify.prisma.server
       .update({
         where: { id: server.id },
@@ -1434,21 +1444,21 @@ export async function registerTunnelPeer(
       .catch((rollbackErr: unknown) =>
         fastify.log.error(
           { err: rollbackErr, serverId: server.id },
-          'Failed to roll back tunnel registration in DB',
+          "Failed to roll back tunnel registration in DB",
         ),
-      )
-    throw new AgentServiceError('GATEWAY_PEER_SYNC_FAILED', 502)
+      );
+    throw new AgentServiceError("GATEWAY_PEER_SYNC_FAILED", 502);
   }
 
   // On key rotation, remove the old peer from Gateway
   if (previousPublicKey && previousPublicKey !== input.publicKey) {
     try {
-      await gatewayClient.removePeer(previousPublicKey)
+      await gatewayClient.removePeer(previousPublicKey);
     } catch (err) {
       fastify.log.warn(
         { err, serverId: server.id },
-        'Failed to remove rotated old WireGuard peer from Gateway',
-      )
+        "Failed to remove rotated old WireGuard peer from Gateway",
+      );
     }
   }
 
@@ -1457,7 +1467,7 @@ export async function registerTunnelPeer(
     hubEndpoint: hubConfig.hubEndpoint,
     agentTunnelIp: assignedIp,
     hubTunnelIp: hubConfig.hubTunnelIp,
-  }
+  };
 }
 
 /**
@@ -1472,33 +1482,33 @@ export async function removeTunnelPeer(
   const server = await fastify.prisma.server.findUnique({
     where: { id: serverId },
     select: { id: true, tunnelPublicKey: true, tunnelPeerIp: true },
-  })
+  });
 
   if (!server || !server.tunnelPublicKey) {
-    return { removed: false }
+    return { removed: false };
   }
 
-  const publicKey = server.tunnelPublicKey
+  const publicKey = server.tunnelPublicKey;
 
   if (registeredGatewayTunnelClient) {
     try {
-      await registeredGatewayTunnelClient.removePeer(publicKey)
+      await registeredGatewayTunnelClient.removePeer(publicKey);
     } catch (err) {
       fastify.log.error(
         { err, serverId },
-        'Failed to remove WireGuard peer from Gateway',
-      )
+        "Failed to remove WireGuard peer from Gateway",
+      );
       if (opts.strictGatewaySync) {
-        throw new AgentServiceError('GATEWAY_PEER_REMOVE_FAILED', 502)
+        throw new AgentServiceError("GATEWAY_PEER_REMOVE_FAILED", 502);
       }
     }
   } else {
     fastify.log.warn(
       { serverId },
-      'GatewayTunnelClient not configured; clearing DB peer state only',
-    )
+      "GatewayTunnelClient not configured; clearing DB peer state only",
+    );
     if (opts.strictGatewaySync) {
-      throw new AgentServiceError('GATEWAY_TUNNEL_CLIENT_NOT_CONFIGURED', 503)
+      throw new AgentServiceError("GATEWAY_TUNNEL_CLIENT_NOT_CONFIGURED", 503);
     }
   }
 
@@ -1512,9 +1522,9 @@ export async function removeTunnelPeer(
       tunnelUp: false,
       lastHandshakeAgeSec: null,
     },
-  })
+  });
 
-  return { removed: true }
+  return { removed: true };
 }
 
 /**
@@ -1537,32 +1547,32 @@ export async function reportHubPeerStatus(
       lastAgentAt: true,
       avgResponseTimeMs: true,
     },
-  })
+  });
 
   if (!server) {
-    throw new AgentServiceError('PEER_NOT_FOUND', 404)
+    throw new AgentServiceError("PEER_NOT_FOUND", 404);
   }
 
   if (input.serverId && input.serverId !== server.id) {
-    throw new AgentServiceError('SERVER_ID_MISMATCH', 403)
+    throw new AgentServiceError("SERVER_ID_MISMATCH", 403);
   }
 
-  const now = new Date()
+  const now = new Date();
   const hubLastHandshakeAt =
     input.lastHandshakeAt ??
     (input.lastHandshakeAgeSec !== null &&
     input.lastHandshakeAgeSec !== undefined
       ? new Date(now.getTime() - input.lastHandshakeAgeSec * 1000)
-      : undefined)
+      : undefined);
 
-  const isGuard = server.setupMode === 'GUARD'
-  let nextStatus: ServerStatus | undefined
-  if (isGuard && server.status !== 'MAINTENANCE') {
+  const isGuard = server.setupMode === "GUARD";
+  let nextStatus: ServerStatus | undefined;
+  if (isGuard && server.status !== "MAINTENANCE") {
     nextStatus = computeGuardStatus({
       tunnelUp: input.tunnelUp,
       lastAgentAt: server.lastAgentAt,
       avgResponseTimeMs: server.avgResponseTimeMs,
-    })
+    });
   }
 
   const updated = await fastify.prisma.server.update({
@@ -1581,31 +1591,36 @@ export async function reportHubPeerStatus(
         : {}),
       ...(isGuard && nextStatus !== undefined ? { status: nextStatus } : {}),
     },
-  })
+  });
 
-  const statusChanged = updated.status !== server.status
-  const tunnelChanged = updated.tunnelUp !== server.tunnelUp
+  const statusChanged = updated.status !== server.status;
+  const tunnelChanged = updated.tunnelUp !== server.tunnelUp;
 
   if (statusChanged || tunnelChanged) {
     emitServerStatus(
       fastify,
       updated,
-      statusChanged ? 'status_changed' : 'updated',
+      statusChanged ? "status_changed" : "updated",
       server.status,
-    )
+    );
   }
 
   if (isGuard && statusChanged) {
-    await notifyGuardTransition(fastify, updated, server.status, updated.status)
+    await notifyGuardTransition(
+      fastify,
+      updated,
+      server.status,
+      updated.status,
+    );
   }
 
   // ---- تجهيز موديل الـ AI (GUARD فقط) ----
-  if (isGuard && server.status !== 'ONLINE' && updated.status === 'ONLINE') {
+  if (isGuard && server.status !== "ONLINE" && updated.status === "ONLINE") {
     requestOrganizationAIModel(
       fastify,
       updated.organizationId,
-      'agent.hub_peer_status',
-    )
+      "agent.hub_peer_status",
+    );
   }
 
   return {
@@ -1613,7 +1628,7 @@ export async function reportHubPeerStatus(
     serverId: updated.id,
     tunnelUp: updated.tunnelUp,
     status: updated.status,
-  }
+  };
 }
 
 // ==================================================================
@@ -1621,8 +1636,8 @@ export async function reportHubPeerStatus(
 // ==================================================================
 
 export interface StaleAgentSweepResult {
-  checked: number
-  markedOffline: number
+  checked: number;
+  markedOffline: number;
 }
 
 /**
@@ -1636,12 +1651,12 @@ export async function sweepStaleAgents(
   fastify: FastifyInstance,
   opts: { limit?: number } = {},
 ): Promise<StaleAgentSweepResult> {
-  const cutoff = new Date(Date.now() - AGENT_FRESH_WINDOW_SEC * 1000)
-  const handshakeCutoff = new Date(Date.now() - HUB_HANDSHAKE_STALE_SEC * 1000)
+  const cutoff = new Date(Date.now() - AGENT_FRESH_WINDOW_SEC * 1000);
+  const handshakeCutoff = new Date(Date.now() - HUB_HANDSHAKE_STALE_SEC * 1000);
 
   const stale = await fastify.prisma.server.findMany({
     where: {
-      setupMode: 'GUARD',
+      setupMode: "GUARD",
       AND: [
         {
           OR: [
@@ -1650,25 +1665,22 @@ export async function sweepStaleAgents(
           ],
         },
         {
-          OR: [
-            { tunnelUp: true },
-            { status: { in: ['ONLINE', 'DEGRADED'] } },
-          ],
+          OR: [{ tunnelUp: true }, { status: { in: ["ONLINE", "DEGRADED"] } }],
         },
       ],
     },
     select: { id: true, status: true },
     take: opts.limit ?? SWEEP_BATCH,
-  })
+  });
 
-  let markedOffline = 0
+  let markedOffline = 0;
 
   for (const row of stale) {
     try {
       const res = await fastify.prisma.server.updateMany({
         where: {
           id: row.id,
-          setupMode: 'GUARD',
+          setupMode: "GUARD",
           OR: [
             { lastAgentAt: { lt: cutoff } },
             { hubLastHandshakeAt: { lt: handshakeCutoff } },
@@ -1680,26 +1692,28 @@ export async function sweepStaleAgents(
           lastHandshakeAgeSec: null,
           tunnelRxBytes: null,
           tunnelTxBytes: null,
-          ...(row.status !== 'MAINTENANCE' ? { status: 'OFFLINE' as const } : {}),
+          ...(row.status !== "MAINTENANCE"
+            ? { status: "OFFLINE" as const }
+            : {}),
         },
-      })
+      });
 
-      if (res.count === 0) continue // نبضة وصلت في الأثناء
+      if (res.count === 0) continue; // نبضة وصلت في الأثناء
 
       const updated = await fastify.prisma.server.findUnique({
         where: { id: row.id },
-      })
-      if (!updated) continue
+      });
+      if (!updated) continue;
 
-      markedOffline++
-      emitServerStatus(fastify, updated, 'status_changed', row.status)
-      await notifyGuardTransition(fastify, updated, row.status, updated.status)
+      markedOffline++;
+      emitServerStatus(fastify, updated, "status_changed", row.status);
+      await notifyGuardTransition(fastify, updated, row.status, updated.status);
     } catch (err) {
-      fastify.log.warn({ err, serverId: row.id }, 'Stale agent sweep failed')
+      fastify.log.warn({ err, serverId: row.id }, "Stale agent sweep failed");
     }
   }
 
-  return { checked: stale.length, markedOffline }
+  return { checked: stale.length, markedOffline };
 }
 
 /**
@@ -1711,25 +1725,25 @@ export async function sweepStaleAgents(
  *   app.addHook('onClose', async () => stopAgentSweeper())
  */
 export function startAgentSweeper(fastify: FastifyInstance): () => void {
-  if (SWEEP_INTERVAL_SEC <= 0) return () => undefined
+  if (SWEEP_INTERVAL_SEC <= 0) return () => undefined;
 
-  let running = false
+  let running = false;
 
   const timer = setInterval(() => {
-    if (running) return
-    running = true
+    if (running) return;
+    running = true;
     sweepStaleAgents(fastify)
       .catch((err: unknown) =>
-        fastify.log.error({ err }, 'Agent sweeper crashed'),
+        fastify.log.error({ err }, "Agent sweeper crashed"),
       )
       .finally(() => {
-        running = false
-      })
-  }, SWEEP_INTERVAL_SEC * 1000)
+        running = false;
+      });
+  }, SWEEP_INTERVAL_SEC * 1000);
 
-  timer.unref()
+  timer.unref();
 
-  return () => clearInterval(timer)
+  return () => clearInterval(timer);
 }
 
 // ------------------------------------------------------------------
@@ -1750,4 +1764,4 @@ export default {
   setGatewayTunnelClient,
   sweepStaleAgents,
   startAgentSweeper,
-}
+};

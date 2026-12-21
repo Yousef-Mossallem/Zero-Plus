@@ -569,6 +569,10 @@ class RedisBackend:
 
     def incr(self, key: str, ttl_sec: int) -> Optional[int]:
         try:
+            incr_with_ttl = getattr(self.r, "incr_with_ttl", None)
+            if callable(incr_with_ttl):
+                # INCRBY + EXPIRE in one round trip
+                return incr_with_ttl(key, ttl_sec)
             n = self.r.incr(key)
             if n is not None:
                 self.r.expire(key, ttl_sec)

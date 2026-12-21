@@ -10,11 +10,11 @@
 //   - Never exposes private keys in logs or errors
 // ======================================================
 
-import { spawn } from 'child_process';
-import { constants as fsConstants } from 'fs';
-import { access } from 'fs/promises';
-import { isIPv4 } from 'net';
-import path from 'path';
+import { spawn } from "child_process";
+import { constants as fsConstants } from "fs";
+import { access } from "fs/promises";
+import { isIPv4 } from "net";
+import path from "path";
 
 // ------------------------------------------------------
 // Constants
@@ -28,12 +28,12 @@ const MAX_CAPTURE_CHARS = 64 * 1024;
 const DEFAULT_STALE_HANDSHAKE_SEC = 180;
 
 const EXTRA_BIN_DIRS = [
-  '/usr/bin',
-  '/usr/local/bin',
-  '/usr/sbin',
-  '/sbin',
-  '/bin',
-  '/usr/local/sbin',
+  "/usr/bin",
+  "/usr/local/bin",
+  "/usr/sbin",
+  "/sbin",
+  "/bin",
+  "/usr/local/sbin",
 ];
 
 // ------------------------------------------------------
@@ -41,18 +41,18 @@ const EXTRA_BIN_DIRS = [
 // ------------------------------------------------------
 
 export type WireGuardPeerErrorCode =
-  | 'INVALID_INTERFACE'
-  | 'INVALID_PUBLIC_KEY'
-  | 'INVALID_TUNNEL_IP'
-  | 'IP_OUTSIDE_SUBNET'
-  | 'PEER_ALREADY_EXISTS'
-  | 'PEER_NOT_FOUND'
-  | 'INTERFACE_MISSING'
-  | 'WG_NOT_INSTALLED'
-  | 'PERMISSION_DENIED'
-  | 'TIMEOUT'
-  | 'PARSE_FAILED'
-  | 'COMMAND_FAILED';
+  | "INVALID_INTERFACE"
+  | "INVALID_PUBLIC_KEY"
+  | "INVALID_TUNNEL_IP"
+  | "IP_OUTSIDE_SUBNET"
+  | "PEER_ALREADY_EXISTS"
+  | "PEER_NOT_FOUND"
+  | "INTERFACE_MISSING"
+  | "WG_NOT_INSTALLED"
+  | "PERMISSION_DENIED"
+  | "TIMEOUT"
+  | "PARSE_FAILED"
+  | "COMMAND_FAILED";
 
 export class WireGuardPeerError extends Error {
   public readonly code: WireGuardPeerErrorCode;
@@ -64,7 +64,7 @@ export class WireGuardPeerError extends Error {
     details?: string | null,
   ) {
     super(message);
-    this.name = 'WireGuardPeerError';
+    this.name = "WireGuardPeerError";
     this.code = code;
     this.details = details ?? null;
   }
@@ -74,7 +74,7 @@ export class WireGuardPeerError extends Error {
 // Types
 // ------------------------------------------------------
 
-export type PeerConnectionState = 'never_connected' | 'connected' | 'stale';
+export type PeerConnectionState = "never_connected" | "connected" | "stale";
 
 export interface WireGuardPeerRecord {
   publicKey: string;
@@ -107,7 +107,7 @@ export interface AddPeerInput {
 }
 
 export interface AddPeerResult {
-  status: 'added' | 'unchanged';
+  status: "added" | "unchanged";
   publicKey: string;
   allowedIp: string;
 }
@@ -142,8 +142,8 @@ export type CommandRunner = (
 
 export function redactWireGuardSecrets(text: string): string {
   return text
-    .replace(/(PrivateKey|PresharedKey)\s*[=:]\s*\S+/gi, '$1 = [redacted]')
-    .replace(/\b[A-Za-z0-9+/]{43}=/g, '[redacted-key]');
+    .replace(/(PrivateKey|PresharedKey)\s*[=:]\s*\S+/gi, "$1 = [redacted]")
+    .replace(/\b[A-Za-z0-9+/]{43}=/g, "[redacted-key]");
 }
 
 function cleanCommandOutput(text: string, max = 1000): string | null {
@@ -156,8 +156,8 @@ export function validateInterfaceName(interfaceName: string): string {
   const trimmed = interfaceName.trim();
   if (!IFACE_RE.test(trimmed)) {
     throw new WireGuardPeerError(
-      'INVALID_INTERFACE',
-      'Invalid WireGuard interface name',
+      "INVALID_INTERFACE",
+      "Invalid WireGuard interface name",
     );
   }
   return trimmed;
@@ -165,12 +165,12 @@ export function validateInterfaceName(interfaceName: string): string {
 
 export function validateWireGuardKey(
   key: string,
-  label = 'public key',
+  label = "public key",
 ): string {
   const trimmed = key.trim();
   if (!WIREGUARD_KEY_RE.test(trimmed)) {
     throw new WireGuardPeerError(
-      'INVALID_PUBLIC_KEY',
+      "INVALID_PUBLIC_KEY",
       `Invalid WireGuard ${label} format`,
     );
   }
@@ -178,8 +178,8 @@ export function validateWireGuardKey(
 }
 
 function ipv4ToInt(ip: string): number {
-  const [a = 0, b = 0, c = 0, d = 0] = ip.split('.').map(Number);
-  return (((a << 24) | (b << 16) | (c << 8) | d) >>> 0);
+  const [a = 0, b = 0, c = 0, d = 0] = ip.split(".").map(Number);
+  return ((a << 24) | (b << 16) | (c << 8) | d) >>> 0;
 }
 
 export function parseIpv4Cidr(cidr: string): {
@@ -189,7 +189,7 @@ export function parseIpv4Cidr(cidr: string): {
   lastHost: number;
   prefix: number;
 } {
-  const [ipStr, prefixStr] = cidr.trim().split('/');
+  const [ipStr, prefixStr] = cidr.trim().split("/");
   const prefix = Number(prefixStr);
   if (
     !ipStr ||
@@ -199,13 +199,13 @@ export function parseIpv4Cidr(cidr: string): {
     prefix > 30
   ) {
     throw new WireGuardPeerError(
-      'INVALID_TUNNEL_IP',
+      "INVALID_TUNNEL_IP",
       `Invalid tunnel subnet CIDR: ${cidr}`,
     );
   }
 
   const ipInt = ipv4ToInt(ipStr);
-  const mask = (~((1 << (32 - prefix)) - 1)) >>> 0;
+  const mask = ~((1 << (32 - prefix)) - 1) >>> 0;
   const network = (ipInt & mask) >>> 0;
   const broadcast = (network | (~mask >>> 0)) >>> 0;
   return {
@@ -225,7 +225,7 @@ export function validateHostIpInSubnet(
   const ip = tunnelIp.trim();
   if (!isIPv4(ip)) {
     throw new WireGuardPeerError(
-      'INVALID_TUNNEL_IP',
+      "INVALID_TUNNEL_IP",
       `Invalid IPv4 tunnel address: ${ip}`,
     );
   }
@@ -235,14 +235,14 @@ export function validateHostIpInSubnet(
 
   if (ipInt < firstHost || ipInt > lastHost) {
     throw new WireGuardPeerError(
-      'IP_OUTSIDE_SUBNET',
+      "IP_OUTSIDE_SUBNET",
       `Tunnel IP ${ip} is outside configured host range ${subnetCidr}`,
     );
   }
 
   if (hubTunnelIp && ip === hubTunnelIp.trim()) {
     throw new WireGuardPeerError(
-      'IP_OUTSIDE_SUBNET',
+      "IP_OUTSIDE_SUBNET",
       `Tunnel IP ${ip} conflicts with Hub tunnel IP`,
     );
   }
@@ -256,11 +256,11 @@ export function validateHostIpInSubnet(
 
 function buildCommandEnv(): NodeJS.ProcessEnv {
   const sep = path.delimiter;
-  const current = (process.env.PATH ?? '').split(sep).filter(Boolean);
-  const extra = process.platform === 'win32' ? [] : EXTRA_BIN_DIRS;
+  const current = (process.env.PATH ?? "").split(sep).filter(Boolean);
+  const extra = process.platform === "win32" ? [] : EXTRA_BIN_DIRS;
   return {
     ...process.env,
-    LC_ALL: 'C',
+    LC_ALL: "C",
     PATH: [...new Set([...current, ...extra])].join(sep),
   };
 }
@@ -272,8 +272,8 @@ export function runWgCommand(
 ): Promise<CommandResult> {
   return new Promise<CommandResult>((resolve) => {
     const started = Date.now();
-    let stdout = '';
-    let stderr = '';
+    let stdout = "";
+    let stderr = "";
     let timedOut = false;
     let settled = false;
     let spawnError: string | null = null;
@@ -301,34 +301,34 @@ export function runWgCommand(
     const child = spawn(cmd, args, {
       env: buildCommandEnv(),
       windowsHide: true,
-      stdio: ['pipe', 'pipe', 'pipe'],
+      stdio: ["pipe", "pipe", "pipe"],
     });
 
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill('SIGTERM');
-      killTimer = setTimeout(() => child.kill('SIGKILL'), KILL_GRACE_MS);
+      child.kill("SIGTERM");
+      killTimer = setTimeout(() => child.kill("SIGKILL"), KILL_GRACE_MS);
     }, opts.timeoutMs);
 
-    child.stdout.on('data', (chunk: Buffer) => {
+    child.stdout.on("data", (chunk: Buffer) => {
       if (stdout.length < MAX_CAPTURE_CHARS) {
-        stdout += chunk.toString('utf8');
+        stdout += chunk.toString("utf8");
       }
     });
 
-    child.stderr.on('data', (chunk: Buffer) => {
+    child.stderr.on("data", (chunk: Buffer) => {
       if (stderr.length < MAX_CAPTURE_CHARS) {
-        stderr += chunk.toString('utf8');
+        stderr += chunk.toString("utf8");
       }
     });
 
-    child.stdin.on('error', () => undefined);
-    child.on('error', (err: NodeJS.ErrnoException) => {
+    child.stdin.on("error", () => undefined);
+    child.on("error", (err: NodeJS.ErrnoException) => {
       spawnError = err.message;
       spawnErrorCode = err.code ?? null;
       finish(null, null);
     });
-    child.on('close', (code, signal) => finish(code, signal));
+    child.on("close", (code, signal) => finish(code, signal));
 
     if (opts.input !== undefined) {
       child.stdin.end(opts.input);
@@ -339,12 +339,12 @@ export function runWgCommand(
 }
 
 export async function findWgExecutable(
-  names: string[] = ['wg'],
+  names: string[] = ["wg"],
   extraDirs: string[] = EXTRA_BIN_DIRS,
 ): Promise<string | null> {
   const dirs = [
     ...new Set([
-      ...(process.env.PATH ?? '').split(path.delimiter).filter(Boolean),
+      ...(process.env.PATH ?? "").split(path.delimiter).filter(Boolean),
       ...extraDirs,
     ]),
   ];
@@ -368,34 +368,39 @@ export function classifyWgCommandFailure(
   action: string,
 ): WireGuardPeerError {
   const detail = cleanCommandOutput(
-    [res.stderr, res.stdout, res.spawnError ?? ''].filter(Boolean).join('\n'),
+    [res.stderr, res.stdout, res.spawnError ?? ""].filter(Boolean).join("\n"),
   );
 
   if (res.timedOut) {
     return new WireGuardPeerError(
-      'TIMEOUT',
+      "TIMEOUT",
       `WireGuard command timed out during ${action}`,
       detail,
     );
   }
 
-  if (res.spawnErrorCode === 'ENOENT') {
+  if (res.spawnErrorCode === "ENOENT") {
     return new WireGuardPeerError(
-      'WG_NOT_INSTALLED',
-      'WireGuard executable (wg) was not found',
+      "WG_NOT_INSTALLED",
+      "WireGuard executable (wg) was not found",
       detail,
     );
   }
 
-  if (res.spawnErrorCode === 'EACCES') {
+  if (res.spawnErrorCode === "EACCES") {
     return new WireGuardPeerError(
-      'PERMISSION_DENIED',
-      'WireGuard executable is not runnable by the current user',
+      "PERMISSION_DENIED",
+      "WireGuard executable is not runnable by the current user",
       detail,
     );
   }
 
-  const lower = (res.stderr || res.stdout || res.spawnError || '').toLowerCase();
+  const lower = (
+    res.stderr ||
+    res.stdout ||
+    res.spawnError ||
+    ""
+  ).toLowerCase();
 
   if (
     /permission denied|operation not permitted|must be run as root|requires elevation/.test(
@@ -403,7 +408,7 @@ export function classifyWgCommandFailure(
     )
   ) {
     return new WireGuardPeerError(
-      'PERMISSION_DENIED',
+      "PERMISSION_DENIED",
       `Insufficient permissions for WireGuard ${action}`,
       detail,
     );
@@ -415,36 +420,36 @@ export function classifyWgCommandFailure(
     )
   ) {
     return new WireGuardPeerError(
-      'INTERFACE_MISSING',
-      'WireGuard interface is unavailable or does not exist',
+      "INTERFACE_MISSING",
+      "WireGuard interface is unavailable or does not exist",
       detail,
     );
   }
 
   if (/invalid key|key is not the correct length|parse error/.test(lower)) {
     return new WireGuardPeerError(
-      'PARSE_FAILED',
+      "PARSE_FAILED",
       `WireGuard failed to parse arguments during ${action}`,
       detail,
     );
   }
 
   return new WireGuardPeerError(
-    'COMMAND_FAILED',
-    `WireGuard command failed during ${action} (exit ${res.exitCode ?? 'unknown'})`,
+    "COMMAND_FAILED",
+    `WireGuard command failed during ${action} (exit ${res.exitCode ?? "unknown"})`,
     detail,
   );
 }
 
 async function resolveWgBinary(options: PeerManagerOptions): Promise<string> {
   if (options.commandRunner) {
-    return options.wgPath ?? 'wg';
+    return options.wgPath ?? "wg";
   }
-  const wgBin = options.wgPath ?? (await findWgExecutable(['wg']));
+  const wgBin = options.wgPath ?? (await findWgExecutable(["wg"]));
   if (!wgBin) {
     throw new WireGuardPeerError(
-      'WG_NOT_INSTALLED',
-      'WireGuard executable (wg) was not found in PATH',
+      "WG_NOT_INSTALLED",
+      "WireGuard executable (wg) was not found in PATH",
     );
   }
   return wgBin;
@@ -468,14 +473,14 @@ export function parseWgDumpPeers(
   const peers: WireGuardPeerRecord[] = [];
 
   for (let i = 0; i < lines.length; i++) {
-    const cols = lines[i]!.split('\t');
+    const cols = lines[i]!.split("\t");
     // Line 0 is the interface line (4 columns: private-key, public-key, listen-port, fwmark)
     if (i === 0 && cols.length <= 5) {
       continue;
     }
     if (cols.length < 8) {
       throw new WireGuardPeerError(
-        'PARSE_FAILED',
+        "PARSE_FAILED",
         `Unexpected wg dump peer row format (expected >= 8 columns, got ${cols.length})`,
       );
     }
@@ -490,16 +495,16 @@ export function parseWgDumpPeers(
 
     if (!WIREGUARD_KEY_RE.test(publicKey)) {
       throw new WireGuardPeerError(
-        'PARSE_FAILED',
-        'Invalid peer public key in wg dump output',
+        "PARSE_FAILED",
+        "Invalid peer public key in wg dump output",
       );
     }
 
     const allowedIps =
-      allowedIpsRaw === '' || allowedIpsRaw === '(none)'
+      allowedIpsRaw === "" || allowedIpsRaw === "(none)"
         ? []
         : allowedIpsRaw
-            .split(',')
+            .split(",")
             .map((v) => v.trim())
             .filter(Boolean);
 
@@ -514,7 +519,7 @@ export function parseWgDumpPeers(
         : null;
 
     const persistentKeepaliveSec =
-      keepaliveRaw === 'off' || keepaliveRaw === ''
+      keepaliveRaw === "off" || keepaliveRaw === ""
         ? null
         : Number.isFinite(Number(keepaliveRaw))
           ? Number(keepaliveRaw)
@@ -522,7 +527,8 @@ export function parseWgDumpPeers(
 
     peers.push({
       publicKey,
-      endpoint: endpointRaw === '(none)' || endpointRaw === '' ? null : endpointRaw,
+      endpoint:
+        endpointRaw === "(none)" || endpointRaw === "" ? null : endpointRaw,
       allowedIps,
       latestHandshakeAt,
       latestHandshakeAgeSec,
@@ -542,29 +548,32 @@ export function parseWgDumpPeers(
 export async function listPeers(
   options: PeerManagerOptions = {},
 ): Promise<WireGuardPeerRecord[]> {
-  const iface = validateInterfaceName(options.interfaceName ?? 'wg0');
+  const iface = validateInterfaceName(options.interfaceName ?? "wg0");
   const wgBin = await resolveWgBinary(options);
   const runner = options.commandRunner ?? runWgCommand;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
-  const res = await runner(wgBin, ['show', iface, 'dump'], { timeoutMs });
+  const res = await runner(wgBin, ["show", iface, "dump"], { timeoutMs });
   if (!res.ok) {
-    throw classifyWgCommandFailure(res, 'listPeers');
+    throw classifyWgCommandFailure(res, "listPeers");
   }
 
   return parseWgDumpPeers(res.stdout);
 }
 
 export function classifyPeerConnection(
-  peer: Pick<WireGuardPeerRecord, 'latestHandshakeAt' | 'latestHandshakeAgeSec'>,
+  peer: Pick<
+    WireGuardPeerRecord,
+    "latestHandshakeAt" | "latestHandshakeAgeSec"
+  >,
   staleThresholdSec = DEFAULT_STALE_HANDSHAKE_SEC,
 ): PeerConnectionState {
   if (!peer.latestHandshakeAt || peer.latestHandshakeAgeSec === null) {
-    return 'never_connected';
+    return "never_connected";
   }
   return peer.latestHandshakeAgeSec <= staleThresholdSec
-    ? 'connected'
-    : 'stale';
+    ? "connected"
+    : "stale";
 }
 
 export async function getPeerStatus(
@@ -577,8 +586,8 @@ export async function getPeerStatus(
 
   if (!peer) {
     throw new WireGuardPeerError(
-      'PEER_NOT_FOUND',
-      'WireGuard peer does not exist on interface',
+      "PEER_NOT_FOUND",
+      "WireGuard peer does not exist on interface",
     );
   }
 
@@ -592,14 +601,14 @@ export async function addPeer(
   input: AddPeerInput,
   options: PeerManagerOptions & { allowIdempotent?: boolean } = {},
 ): Promise<AddPeerResult> {
-  const iface = validateInterfaceName(options.interfaceName ?? 'wg0');
+  const iface = validateInterfaceName(options.interfaceName ?? "wg0");
   const publicKey = validateWireGuardKey(input.publicKey);
   const subnetCidr = options.subnetCidr?.trim();
 
   if (!subnetCidr) {
     throw new WireGuardPeerError(
-      'INVALID_TUNNEL_IP',
-      'Tunnel subnet CIDR must be configured before adding peers',
+      "INVALID_TUNNEL_IP",
+      "Tunnel subnet CIDR must be configured before adding peers",
     );
   }
 
@@ -618,7 +627,7 @@ export async function addPeer(
   );
   if (ipOwner) {
     throw new WireGuardPeerError(
-      'PEER_ALREADY_EXISTS',
+      "PEER_ALREADY_EXISTS",
       `Tunnel IP ${allowedIp} is already assigned to another peer`,
     );
   }
@@ -631,12 +640,12 @@ export async function addPeer(
   ) {
     if (options.allowIdempotent === false) {
       throw new WireGuardPeerError(
-        'PEER_ALREADY_EXISTS',
-        'WireGuard peer already exists with this configuration',
+        "PEER_ALREADY_EXISTS",
+        "WireGuard peer already exists with this configuration",
       );
     }
     return {
-      status: 'unchanged',
+      status: "unchanged",
       publicKey,
       allowedIp,
     };
@@ -648,16 +657,16 @@ export async function addPeer(
 
   const res = await runner(
     wgBin,
-    ['set', iface, 'peer', publicKey, 'allowed-ips', allowedIp],
+    ["set", iface, "peer", publicKey, "allowed-ips", allowedIp],
     { timeoutMs },
   );
 
   if (!res.ok) {
-    throw classifyWgCommandFailure(res, 'addPeer');
+    throw classifyWgCommandFailure(res, "addPeer");
   }
 
   return {
-    status: 'added',
+    status: "added",
     publicKey,
     allowedIp,
   };
@@ -667,7 +676,7 @@ export async function removePeer(
   publicKey: string,
   options: PeerManagerOptions & { throwIfMissing?: boolean } = {},
 ): Promise<RemovePeerResult> {
-  const iface = validateInterfaceName(options.interfaceName ?? 'wg0');
+  const iface = validateInterfaceName(options.interfaceName ?? "wg0");
   const validKey = validateWireGuardKey(publicKey);
 
   const existingPeers = await listPeers(options);
@@ -676,8 +685,8 @@ export async function removePeer(
   if (!exists) {
     if (options.throwIfMissing) {
       throw new WireGuardPeerError(
-        'PEER_NOT_FOUND',
-        'WireGuard peer does not exist on interface',
+        "PEER_NOT_FOUND",
+        "WireGuard peer does not exist on interface",
       );
     }
     return {
@@ -691,14 +700,12 @@ export async function removePeer(
   const runner = options.commandRunner ?? runWgCommand;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
-  const res = await runner(
-    wgBin,
-    ['set', iface, 'peer', validKey, 'remove'],
-    { timeoutMs },
-  );
+  const res = await runner(wgBin, ["set", iface, "peer", validKey, "remove"], {
+    timeoutMs,
+  });
 
   if (!res.ok) {
-    throw classifyWgCommandFailure(res, 'removePeer');
+    throw classifyWgCommandFailure(res, "removePeer");
   }
 
   return {

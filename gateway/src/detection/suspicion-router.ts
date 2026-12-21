@@ -22,9 +22,9 @@
  * ==================================================================
  */
 
-import { resolveBan } from '../core/policy.engine';
-import type { CompanyPolicy, PolicyDecision } from '../core/policy.engine';
-import { BEHAVIOR_CONFIDENCE_THRESHOLDS } from '../behavior/thresholds';
+import { resolveBan } from "../core/policy.engine";
+import type { CompanyPolicy, PolicyDecision } from "../core/policy.engine";
+import { BEHAVIOR_CONFIDENCE_THRESHOLDS } from "../behavior/thresholds";
 
 // ------------------------------------------------------------------
 // الحدود — مصدر واحد داخل الملف (مطابقة risk.engine: 30 / 60 / 80)
@@ -43,23 +43,23 @@ export type RouteBoundaryKey = keyof typeof ROUTE_BOUNDARIES;
 
 /** المسارات الممكنة التي يفهمها app.ts */
 export type InspectionRoute =
-  | 'silent_js_challenge'
-  | 'rate_limit_with_challenge'
-  | 'advanced_fingerprint_check'
-  | 'ban';
+  | "silent_js_challenge"
+  | "rate_limit_with_challenge"
+  | "advanced_fingerprint_check"
+  | "ban";
 
 /**
  * سبب الاختيار — يُسجَّل في Security Events / AI extra
  */
 export type RouteReason =
-  | 'blacklisted'
-  | 'low_risk'
-  | 'medium_risk'
-  | 'high_risk'
-  | 'critical_risk'
-  | 'invalid_score'
-  | 'forced_route'
-  | 'behavior_strong_evidence';
+  | "blacklisted"
+  | "low_risk"
+  | "medium_risk"
+  | "high_risk"
+  | "critical_risk"
+  | "invalid_score"
+  | "forced_route"
+  | "behavior_strong_evidence";
 
 // ------------------------------------------------------------------
 // المدخلات / المخرجات
@@ -100,7 +100,7 @@ export interface RouteDecision {
   /** الدرجة بعد التطبيع التشخيصي (NaN → null) */
   normalizedScore: number | null;
   /** نطاق تفسيري */
-  band: 'low' | 'medium' | 'high' | 'critical' | 'invalid' | 'blacklist';
+  band: "low" | "medium" | "high" | "critical" | "invalid" | "blacklist";
   /** موجودة فقط عندما route === 'ban' */
   ban?: PolicyDecision;
   /** للشفافية في اللوجات */
@@ -112,20 +112,18 @@ export interface RouteDecision {
 // ------------------------------------------------------------------
 
 export function clampScore(score: number): number | null {
-  if (typeof score !== 'number' || !Number.isFinite(score)) return null;
+  if (typeof score !== "number" || !Number.isFinite(score)) return null;
   if (score < 0) return 0;
   if (score > 100) return 100;
   return score;
 }
 
-export function bandForRouteScore(
-  score: number | null,
-): RouteDecision['band'] {
-  if (score === null) return 'invalid';
-  if (score <= ROUTE_BOUNDARIES.silentMax) return 'low';
-  if (score <= ROUTE_BOUNDARIES.throttleMax) return 'medium';
-  if (score <= ROUTE_BOUNDARIES.advancedMax) return 'high';
-  return 'critical';
+export function bandForRouteScore(score: number | null): RouteDecision["band"] {
+  if (score === null) return "invalid";
+  if (score <= ROUTE_BOUNDARIES.silentMax) return "low";
+  if (score <= ROUTE_BOUNDARIES.throttleMax) return "medium";
+  if (score <= ROUTE_BOUNDARIES.advancedMax) return "high";
+  return "critical";
 }
 
 /**
@@ -134,49 +132,49 @@ export function bandForRouteScore(
  */
 export function routeImpliesChallenge(route: InspectionRoute): boolean {
   return (
-    route === 'silent_js_challenge' ||
-    route === 'rate_limit_with_challenge' ||
-    route === 'advanced_fingerprint_check'
+    route === "silent_js_challenge" ||
+    route === "rate_limit_with_challenge" ||
+    route === "advanced_fingerprint_check"
   );
 }
 
 export function routeImpliesBan(route: InspectionRoute): boolean {
-  return route === 'ban';
+  return route === "ban";
 }
 
 export function routeImpliesRateLimit(route: InspectionRoute): boolean {
-  return route === 'rate_limit_with_challenge';
+  return route === "rate_limit_with_challenge";
 }
 
 /** تحويل مسار → قرار سياسة تقريبي للّوج (التنفيذ الفعلي في app) */
 export function routeToActionHint(
   route: InspectionRoute,
-): 'challenge_js' | 'rate_limit' | 'challenge_advanced' | 'block' {
+): "challenge_js" | "rate_limit" | "challenge_advanced" | "block" {
   switch (route) {
-    case 'silent_js_challenge':
-      return 'challenge_js';
-    case 'rate_limit_with_challenge':
-      return 'rate_limit';
-    case 'advanced_fingerprint_check':
-      return 'challenge_advanced';
-    case 'ban':
-      return 'block';
+    case "silent_js_challenge":
+      return "challenge_js";
+    case "rate_limit_with_challenge":
+      return "rate_limit";
+    case "advanced_fingerprint_check":
+      return "challenge_advanced";
+    case "ban":
+      return "block";
   }
 }
 
 /** ملخص سطر واحد للـ event-logger */
 export function summarizeRoute(d: RouteDecision): string {
   const banBit =
-    d.ban && d.route === 'ban'
-      ? ` ban=${(d.ban as { action?: string }).action ?? 'ban'}`
-      : '';
+    d.ban && d.route === "ban"
+      ? ` ban=${(d.ban as { action?: string }).action ?? "ban"}`
+      : "";
   return `route=${d.route} reason=${d.reason} band=${d.band} score=${
-    d.normalizedScore ?? 'NaN'
+    d.normalizedScore ?? "NaN"
   }${banBit}`;
 }
 
 function decision(
-  partial: Omit<RouteDecision, 'boundaries'> & {
+  partial: Omit<RouteDecision, "boundaries"> & {
     boundaries?: typeof ROUTE_BOUNDARIES;
   },
 ): RouteDecision {
@@ -202,8 +200,10 @@ export function isBehaviorChallengeEligible(input: RouteInput): boolean {
   if (input.behaviorStrongEvidence !== true) return false;
 
   const confidence = input.behaviorConfidence;
-  if (typeof confidence !== 'number' || !Number.isFinite(confidence)) return false;
-  if (confidence < BEHAVIOR_CONFIDENCE_THRESHOLDS.minimumToEscalate) return false;
+  if (typeof confidence !== "number" || !Number.isFinite(confidence))
+    return false;
+  if (confidence < BEHAVIOR_CONFIDENCE_THRESHOLDS.minimumToEscalate)
+    return false;
 
   return true;
 }
@@ -229,10 +229,10 @@ export function routeSuspicion(input: RouteInput): RouteDecision {
   // (1) قائمة سوداء
   if (isBlacklisted && !forceIgnoreBlacklist) {
     return decision({
-      route: 'ban',
-      reason: 'blacklisted',
+      route: "ban",
+      reason: "blacklisted",
       normalizedScore: clampScore(riskScore),
-      band: 'blacklist',
+      band: "blacklist",
       ban: resolveBan(100, policy),
     });
   }
@@ -240,8 +240,8 @@ export function routeSuspicion(input: RouteInput): RouteDecision {
   // (2) Step 56 — Behavior strong evidence → forced advanced challenge
   if (isBehaviorChallengeEligible(input)) {
     return decision({
-      route: 'advanced_fingerprint_check',
-      reason: 'behavior_strong_evidence',
+      route: "advanced_fingerprint_check",
+      reason: "behavior_strong_evidence",
       normalizedScore: clampScore(riskScore),
       band: bandForRouteScore(clampScore(riskScore)),
     });
@@ -249,16 +249,16 @@ export function routeSuspicion(input: RouteInput): RouteDecision {
 
   // (3) إجبار مسار (بعد ما app يطبّق future/AI إن لزم)
   if (
-    forceRoute === 'silent_js_challenge' ||
-    forceRoute === 'rate_limit_with_challenge' ||
-    forceRoute === 'advanced_fingerprint_check' ||
-    forceRoute === 'ban'
+    forceRoute === "silent_js_challenge" ||
+    forceRoute === "rate_limit_with_challenge" ||
+    forceRoute === "advanced_fingerprint_check" ||
+    forceRoute === "ban"
   ) {
     const normalizedScore = clampScore(riskScore);
-    if (forceRoute === 'ban') {
+    if (forceRoute === "ban") {
       return decision({
-        route: 'ban',
-        reason: 'forced_route',
+        route: "ban",
+        reason: "forced_route",
         normalizedScore,
         band: bandForRouteScore(normalizedScore),
         ban: resolveBan(
@@ -269,7 +269,7 @@ export function routeSuspicion(input: RouteInput): RouteDecision {
     }
     return decision({
       route: forceRoute,
-      reason: 'forced_route',
+      reason: "forced_route",
       normalizedScore,
       band: bandForRouteScore(normalizedScore),
     });
@@ -279,47 +279,47 @@ export function routeSuspicion(input: RouteInput): RouteDecision {
   const normalizedScore = clampScore(riskScore);
   if (normalizedScore === null) {
     return decision({
-      route: 'advanced_fingerprint_check',
-      reason: 'invalid_score',
+      route: "advanced_fingerprint_check",
+      reason: "invalid_score",
       normalizedScore: null,
-      band: 'invalid',
+      band: "invalid",
     });
   }
 
   // (5) نطاقات — الحدود شاملة
   if (normalizedScore <= ROUTE_BOUNDARIES.silentMax) {
     return decision({
-      route: 'silent_js_challenge',
-      reason: 'low_risk',
+      route: "silent_js_challenge",
+      reason: "low_risk",
       normalizedScore,
-      band: 'low',
+      band: "low",
     });
   }
 
   if (normalizedScore <= ROUTE_BOUNDARIES.throttleMax) {
     return decision({
-      route: 'rate_limit_with_challenge',
-      reason: 'medium_risk',
+      route: "rate_limit_with_challenge",
+      reason: "medium_risk",
       normalizedScore,
-      band: 'medium',
+      band: "medium",
     });
   }
 
   if (normalizedScore <= ROUTE_BOUNDARIES.advancedMax) {
     return decision({
-      route: 'advanced_fingerprint_check',
-      reason: 'high_risk',
+      route: "advanced_fingerprint_check",
+      reason: "high_risk",
       normalizedScore,
-      band: 'high',
+      band: "high",
     });
   }
 
   // (6) 81+
   return decision({
-    route: 'ban',
-    reason: 'critical_risk',
+    route: "ban",
+    reason: "critical_risk",
     normalizedScore,
-    band: 'critical',
+    band: "critical",
     ban: resolveBan(normalizedScore, policy),
   });
 }

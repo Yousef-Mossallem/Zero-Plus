@@ -7,8 +7,16 @@
 //   - behavior routes stay registered exactly once
 // ==================================================================
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FastifyInstance } from 'fastify';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import type { FastifyInstance } from "fastify";
 
 // ======================================================
 // In-memory Redis stand-in
@@ -18,12 +26,14 @@ const strings = new Map<string, string>();
 
 const mockRedis = {
   on: vi.fn(),
-  ping: vi.fn(async () => 'PONG'),
+  ping: vi.fn(async () => "PONG"),
   get: vi.fn(async (key: string) => strings.get(key) ?? null),
-  mget: vi.fn(async (...keys: string[]) => keys.map((k) => strings.get(k) ?? null)),
+  mget: vi.fn(async (...keys: string[]) =>
+    keys.map((k) => strings.get(k) ?? null),
+  ),
   set: vi.fn(async (key: string, value: string) => {
     strings.set(key, value);
-    return 'OK';
+    return "OK";
   }),
   del: vi.fn(async (...keys: string[]) => {
     let n = 0;
@@ -31,7 +41,7 @@ const mockRedis = {
     return n;
   }),
   incr: vi.fn(async (key: string) => {
-    const next = Number(strings.get(key) ?? '0') + 1;
+    const next = Number(strings.get(key) ?? "0") + 1;
     strings.set(key, String(next));
     return next;
   }),
@@ -51,16 +61,16 @@ const mockRedis = {
   hincrbyfloat: vi.fn(async () => 1),
   eval: vi.fn(async () => 1),
   keys: vi.fn(async () => []),
-  scan: vi.fn(async () => ['0', []]),
-  quit: vi.fn(async () => 'OK'),
+  scan: vi.fn(async () => ["0", []]),
+  quit: vi.fn(async () => "OK"),
   disconnect: vi.fn(),
   pipeline: vi.fn(() => {
     const ops: Array<() => void> = [];
     const pipe: Record<string, unknown> = {};
-    for (const name of ['set', 'sadd', 'del', 'expire', 'incr', 'hset']) {
+    for (const name of ["set", "sadd", "del", "expire", "incr", "hset"]) {
       pipe[name] = (...args: unknown[]) => {
         ops.push(() => {
-          if (name === 'set') strings.set(args[0] as string, args[1] as string);
+          if (name === "set") strings.set(args[0] as string, args[1] as string);
         });
         return pipe;
       };
@@ -73,7 +83,7 @@ const mockRedis = {
   }),
 };
 
-vi.mock('ioredis', () => ({
+vi.mock("ioredis", () => ({
   default: class MockRedis {
     constructor() {
       return mockRedis;
@@ -85,10 +95,10 @@ vi.mock('ioredis', () => ({
 // Backend stand-in
 // ======================================================
 
-const TEST_HOST = 'protected.example.com';
-const TEST_ORG = 'org-step58';
-const TEST_SERVER_ID = 'server-step58';
-const TEST_TRACKING_ID = 'tracking-step58';
+const TEST_HOST = "protected.example.com";
+const TEST_ORG = "org-step58";
+const TEST_SERVER_ID = "server-step58";
+const TEST_TRACKING_ID = "tracking-step58";
 
 function makePolicy(overrides: Record<string, unknown> = {}) {
   return {
@@ -121,18 +131,18 @@ function makeResolved(policyOverrides: Record<string, unknown> = {}) {
       id: TEST_SERVER_ID,
       domain: TEST_HOST,
       trackingId: TEST_TRACKING_ID,
-      originIp: '127.0.0.1',
+      originIp: "127.0.0.1",
       originPort: 8080,
-      status: 'ONLINE',
-      mode: 'PROTECT',
-      setupMode: 'ORIGIN',
+      status: "ONLINE",
+      mode: "PROTECT",
+      setupMode: "ORIGIN",
       tunnelUp: false,
       lastAgentAt: null,
       maxRequestsPerSecond: null,
     },
     policy: makePolicy(policyOverrides),
     effectiveMaxServerRps: null,
-    policyVersion: 'v1',
+    policyVersion: "v1",
   };
 }
 
@@ -145,12 +155,12 @@ const resolveServerByHost = vi.fn(async (host: string) =>
         organizationId: TEST_ORG,
         domain: TEST_HOST,
         trackingId: TEST_TRACKING_ID,
-        setupMode: 'ORIGIN',
-        originIp: '127.0.0.1',
+        setupMode: "ORIGIN",
+        originIp: "127.0.0.1",
         originPort: 8080,
         sslEnabled: false,
-        status: 'ONLINE',
-        mode: 'PROTECT',
+        status: "ONLINE",
+        mode: "PROTECT",
         dnsVerified: true,
         gatewayReachable: true,
         originReachable: true,
@@ -161,45 +171,63 @@ const resolveServerByHost = vi.fn(async (host: string) =>
     : null,
 );
 
-vi.mock('../../src/services/backend.client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../src/services/backend.client')>();
+vi.mock("../../src/services/backend.client", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../src/services/backend.client")>();
   return {
     ...actual,
-    resolvePolicyByHost: (...args: unknown[]) => resolvePolicyByHost(...(args as [])),
-    resolveServerByHost: (...args: unknown[]) => resolveServerByHost(...(args as [string])),
+    resolvePolicyByHost: (...args: unknown[]) =>
+      resolvePolicyByHost(...(args as [])),
+    resolveServerByHost: (...args: unknown[]) =>
+      resolveServerByHost(...(args as [string])),
     lookupReputation: vi.fn(async () => null),
-    syncBans: vi.fn(async () => ({ bans: [], nextCursor: null, serverTime: new Date().toISOString() })),
-    syncAllBans: vi.fn(async () => ({ bans: [], serverTime: new Date().toISOString() })),
+    syncBans: vi.fn(async () => ({
+      bans: [],
+      nextCursor: null,
+      serverTime: new Date().toISOString(),
+    })),
+    syncAllBans: vi.fn(async () => ({
+      bans: [],
+      serverTime: new Date().toISOString(),
+    })),
     sendSecurityEvent: vi.fn(async () => undefined),
     sendSecurityEventsBatch: vi.fn(async () => undefined),
-    fetchAllServers: vi.fn(async () => ({ servers: [], serverTime: new Date().toISOString() })),
+    fetchAllServers: vi.fn(async () => ({
+      servers: [],
+      serverTime: new Date().toISOString(),
+    })),
     pingBackend: vi.fn(async () => true),
   };
 });
 
-const forwardToOrigin = vi.fn(async (_request: unknown, reply: { status: (n: number) => { send: (b: unknown) => unknown } }) => {
-  return reply.status(200).send({ forwarded: true });
-});
+const forwardToOrigin = vi.fn(
+  async (
+    _request: unknown,
+    reply: { status: (n: number) => { send: (b: unknown) => unknown } },
+  ) => {
+    return reply.status(200).send({ forwarded: true });
+  },
+);
 
-vi.mock('../../src/proxy/forwardToOrigin', () => ({
+vi.mock("../../src/proxy/forwardToOrigin", () => ({
   forwardToOrigin: (...args: unknown[]) => forwardToOrigin(...(args as [])),
 }));
 
-import { buildApp } from '../../src/app';
+import { buildApp } from "../../src/app";
 import {
   DEVICE_ID_COOKIE_NAME,
   SESSION_ID_COOKIE_NAME,
   generateIdentityToken,
   digestIdentityToken,
-} from '../../src/detection/identity';
-import { applyBan } from '../../src/detection/ban.manager';
+} from "../../src/detection/identity";
+import { applyBan } from "../../src/detection/ban.manager";
 
 let app: FastifyInstance;
 
 function setCookieHeaders(res: { headers: Record<string, unknown> }): string[] {
-  const raw = res.headers['set-cookie'];
+  const raw = res.headers["set-cookie"];
   if (Array.isArray(raw)) return raw as string[];
-  if (typeof raw === 'string') return [raw];
+  if (typeof raw === "string") return [raw];
   return [];
 }
 
@@ -218,23 +246,23 @@ beforeEach(() => {
   resolvePolicyByHost.mockClear();
 });
 
-describe('reserved /_zp/ namespace', () => {
-  it('returns a local 404 for an unknown internal path', async () => {
+describe("reserved /_zp/ namespace", () => {
+  it("returns a local 404 for an unknown internal path", async () => {
     const res = await app.inject({
-      method: 'GET',
-      url: '/_zp/unknown/thing',
+      method: "GET",
+      url: "/_zp/unknown/thing",
       headers: { host: TEST_HOST },
     });
 
     expect(res.statusCode).toBe(404);
-    expect(res.json()).toMatchObject({ success: false, error: 'Not Found' });
+    expect(res.json()).toMatchObject({ success: false, error: "Not Found" });
     expect(forwardToOrigin).not.toHaveBeenCalled();
   });
 
-  it('normalizes a traversal attempt out of the reserved namespace before routing', async () => {
+  it("normalizes a traversal attempt out of the reserved namespace before routing", async () => {
     const res = await app.inject({
-      method: 'GET',
-      url: '/_zp/../admin',
+      method: "GET",
+      url: "/_zp/../admin",
       headers: { host: TEST_HOST },
     });
 
@@ -245,10 +273,10 @@ describe('reserved /_zp/ namespace', () => {
     expect(forwardToOrigin).not.toHaveBeenCalled();
   });
 
-  it('does not treat a non-reserved path as internal', async () => {
+  it("does not treat a non-reserved path as internal", async () => {
     const res = await app.inject({
-      method: 'GET',
-      url: '/_zpublic/page',
+      method: "GET",
+      url: "/_zpublic/page",
       headers: { host: TEST_HOST },
     });
 
@@ -256,42 +284,46 @@ describe('reserved /_zp/ namespace', () => {
     expect(res.statusCode).not.toBe(404);
   });
 
-  it('leaves the registered behavior routes reachable', async () => {
+  it("leaves the registered behavior routes reachable", async () => {
     const res = await app.inject({
-      method: 'GET',
+      method: "GET",
       url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
       headers: { host: TEST_HOST },
     });
 
     expect(res.statusCode).toBe(200);
-    expect(res.headers['content-type']).toContain('javascript');
+    expect(res.headers["content-type"]).toContain("javascript");
   });
 
-  it('does not issue identity cookies for internal requests', async () => {
+  it("does not issue identity cookies for internal requests", async () => {
     const res = await app.inject({
-      method: 'GET',
+      method: "GET",
       url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
       headers: { host: TEST_HOST },
     });
 
     const cookies = setCookieHeaders(res);
-    expect(cookies.some((c) => c.startsWith(DEVICE_ID_COOKIE_NAME))).toBe(false);
-    expect(cookies.some((c) => c.startsWith(SESSION_ID_COOKIE_NAME))).toBe(false);
+    expect(cookies.some((c) => c.startsWith(DEVICE_ID_COOKIE_NAME))).toBe(
+      false,
+    );
+    expect(cookies.some((c) => c.startsWith(SESSION_ID_COOKIE_NAME))).toBe(
+      false,
+    );
   });
 
-  it('still enforces an applicable ban on an internal behavior route', async () => {
+  it("still enforces an applicable ban on an internal behavior route", async () => {
     const digest = digestIdentityToken(generateIdentityToken());
     await applyBan({
       organizationId: TEST_ORG,
-      ip: '127.0.0.1',
+      ip: "127.0.0.1",
       deviceId: digest,
-      scope: ['device_id'],
+      scope: ["device_id"],
       banMinutes: 60,
-      reason: 'device_incident',
+      reason: "device_incident",
     });
 
     const res = await app.inject({
-      method: 'GET',
+      method: "GET",
       url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
       headers: {
         host: TEST_HOST,
@@ -304,26 +336,30 @@ describe('reserved /_zp/ namespace', () => {
   });
 });
 
-describe('identity cookie issuance', () => {
-  it('issues both cookies with correct security attributes on a visitor request', async () => {
+describe("identity cookie issuance", () => {
+  it("issues both cookies with correct security attributes on a visitor request", async () => {
     const res = await app.inject({
-      method: 'GET',
-      url: '/some/page',
+      method: "GET",
+      url: "/some/page",
       headers: { host: TEST_HOST },
     });
 
     const cookies = setCookieHeaders(res);
-    const device = cookies.find((c) => c.startsWith(`${DEVICE_ID_COOKIE_NAME}=`));
-    const session = cookies.find((c) => c.startsWith(`${SESSION_ID_COOKIE_NAME}=`));
+    const device = cookies.find((c) =>
+      c.startsWith(`${DEVICE_ID_COOKIE_NAME}=`),
+    );
+    const session = cookies.find((c) =>
+      c.startsWith(`${SESSION_ID_COOKIE_NAME}=`),
+    );
 
     expect(device).toBeDefined();
     expect(session).toBeDefined();
 
     for (const cookie of [device as string, session as string]) {
-      expect(cookie).toContain('HttpOnly');
-      expect(cookie).toContain('Secure');
-      expect(cookie).toContain('SameSite=Lax');
-      expect(cookie).toContain('Path=/');
+      expect(cookie).toContain("HttpOnly");
+      expect(cookie).toContain("Secure");
+      expect(cookie).toContain("SameSite=Lax");
+      expect(cookie).toContain("Path=/");
       expect(cookie).not.toMatch(/Domain=/i);
     }
 
@@ -332,13 +368,13 @@ describe('identity cookie issuance', () => {
     expect(session).not.toMatch(/Expires=/i);
   });
 
-  it('does not re-issue a cookie that is already valid', async () => {
+  it("does not re-issue a cookie that is already valid", async () => {
     const deviceToken = generateIdentityToken();
     const sessionToken = generateIdentityToken();
 
     const res = await app.inject({
-      method: 'GET',
-      url: '/some/page',
+      method: "GET",
+      url: "/some/page",
       headers: {
         host: TEST_HOST,
         cookie: `${DEVICE_ID_COOKIE_NAME}=${deviceToken}; ${SESSION_ID_COOKIE_NAME}=${sessionToken}`,
@@ -346,14 +382,18 @@ describe('identity cookie issuance', () => {
     });
 
     const cookies = setCookieHeaders(res);
-    expect(cookies.some((c) => c.startsWith(DEVICE_ID_COOKIE_NAME))).toBe(false);
-    expect(cookies.some((c) => c.startsWith(SESSION_ID_COOKIE_NAME))).toBe(false);
+    expect(cookies.some((c) => c.startsWith(DEVICE_ID_COOKIE_NAME))).toBe(
+      false,
+    );
+    expect(cookies.some((c) => c.startsWith(SESSION_ID_COOKIE_NAME))).toBe(
+      false,
+    );
   });
 
-  it('replaces a malformed device cookie with a fresh one', async () => {
+  it("replaces a malformed device cookie with a fresh one", async () => {
     const res = await app.inject({
-      method: 'GET',
-      url: '/some/page',
+      method: "GET",
+      url: "/some/page",
       headers: {
         host: TEST_HOST,
         cookie: `${DEVICE_ID_COOKIE_NAME}=not-a-token`,
@@ -361,32 +401,36 @@ describe('identity cookie issuance', () => {
     });
 
     const cookies = setCookieHeaders(res);
-    const device = cookies.find((c) => c.startsWith(`${DEVICE_ID_COOKIE_NAME}=`));
+    const device = cookies.find((c) =>
+      c.startsWith(`${DEVICE_ID_COOKIE_NAME}=`),
+    );
     expect(device).toBeDefined();
-    expect(device).not.toContain('not-a-token');
+    expect(device).not.toContain("not-a-token");
   });
 
-  it('never reads identity from an untrusted header', async () => {
+  it("never reads identity from an untrusted header", async () => {
     const spoofed = generateIdentityToken();
     const res = await app.inject({
-      method: 'GET',
-      url: '/some/page',
+      method: "GET",
+      url: "/some/page",
       headers: {
         host: TEST_HOST,
-        'x-zp-device-id': spoofed,
+        "x-zp-device-id": spoofed,
       },
     });
 
     const cookies = setCookieHeaders(res);
-    const device = cookies.find((c) => c.startsWith(`${DEVICE_ID_COOKIE_NAME}=`));
+    const device = cookies.find((c) =>
+      c.startsWith(`${DEVICE_ID_COOKIE_NAME}=`),
+    );
     expect(device).toBeDefined();
     expect(device).not.toContain(spoofed);
   });
 
-  it('preserves unrelated cookies already set by the handler', async () => {
+  it("preserves unrelated cookies already set by the handler", async () => {
     const res = await app.inject({
-      method: 'GET',
-      url: '/some/page',
+      method: "GET",
+      url: "/some/page",
       headers: { host: TEST_HOST },
     });
 
@@ -396,33 +440,35 @@ describe('identity cookie issuance', () => {
   });
 });
 
-describe('behavior cookie cleanup', () => {
-  it('clears the behavior tracking cookie without touching identity cookies', async () => {
+describe("behavior cookie cleanup", () => {
+  it("clears the behavior tracking cookie without touching identity cookies", async () => {
     const res = await app.inject({
-      method: 'GET',
-      url: '/some/page',
+      method: "GET",
+      url: "/some/page",
       headers: {
         host: TEST_HOST,
-        cookie: '__zp_tid=abc123',
+        cookie: "__zp_tid=abc123",
       },
     });
 
     const cookies = setCookieHeaders(res);
-    const tracking = cookies.find((c) => c.startsWith('__zp_tid='));
+    const tracking = cookies.find((c) => c.startsWith("__zp_tid="));
     expect(tracking).toBeDefined();
-    expect(tracking).toContain('Max-Age=0');
+    expect(tracking).toContain("Max-Age=0");
 
     expect(cookies.some((c) => c.startsWith(DEVICE_ID_COOKIE_NAME))).toBe(true);
-    expect(cookies.some((c) => c.startsWith(SESSION_ID_COOKIE_NAME))).toBe(true);
+    expect(cookies.some((c) => c.startsWith(SESSION_ID_COOKIE_NAME))).toBe(
+      true,
+    );
   });
 
-  it('does not clear the identity cookies when tracking is disabled', async () => {
+  it("does not clear the identity cookies when tracking is disabled", async () => {
     const deviceToken = generateIdentityToken();
     const sessionToken = generateIdentityToken();
 
     const res = await app.inject({
-      method: 'GET',
-      url: '/some/page',
+      method: "GET",
+      url: "/some/page",
       headers: {
         host: TEST_HOST,
         cookie: `${DEVICE_ID_COOKIE_NAME}=${deviceToken}; ${SESSION_ID_COOKIE_NAME}=${sessionToken}; __zp_tid=abc123`,
@@ -436,19 +482,19 @@ describe('behavior cookie cleanup', () => {
     expect(
       cookies.some((c) => c.startsWith(`${SESSION_ID_COOKIE_NAME}=;`)),
     ).toBe(false);
-    expect(cookies.some((c) => c.startsWith('__zp_tid='))).toBe(true);
+    expect(cookies.some((c) => c.startsWith("__zp_tid="))).toBe(true);
   });
 });
 
-describe('behavior routes registration', () => {
-  it('registers the script route exactly once', async () => {
+describe("behavior routes registration", () => {
+  it("registers the script route exactly once", async () => {
     const first = await app.inject({
-      method: 'GET',
+      method: "GET",
       url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
       headers: { host: TEST_HOST },
     });
     const second = await app.inject({
-      method: 'GET',
+      method: "GET",
       url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
       headers: { host: TEST_HOST },
     });
@@ -458,12 +504,12 @@ describe('behavior routes registration', () => {
     expect(resolveServerByHost).toHaveBeenCalled();
   });
 
-  it('returns 204 for a submit with an unknown tracking server', async () => {
+  it("returns 204 for a submit with an unknown tracking server", async () => {
     const res = await app.inject({
-      method: 'POST',
-      url: '/_zp/behavior/submit',
-      headers: { host: 'unknown.example.com', 'content-type': 'text/plain' },
-      payload: '[]',
+      method: "POST",
+      url: "/_zp/behavior/submit",
+      headers: { host: "unknown.example.com", "content-type": "text/plain" },
+      payload: "[]",
     });
 
     expect(res.statusCode).toBe(204);

@@ -17,9 +17,9 @@
 //   - Any network call other than the shared Gateway Redis client
 // ==================================================================
 
-import { createHmac } from 'node:crypto';
-import { config } from '../config.js';
-import { getRedis } from '../services/redis.client.js';
+import { createHmac } from "node:crypto";
+import { config } from "../config.js";
+import { getRedis } from "../services/redis.client.js";
 
 // ======================================================
 // 1. Bounds
@@ -38,7 +38,7 @@ export const BEHAVIOR_TIMELINE_MAX_TTL_SECONDS = 30 * 60;
 export const BEHAVIOR_TIMELINE_TTL_SECONDS = BEHAVIOR_TIMELINE_MAX_TTL_SECONDS;
 
 /** Path prefix owned by the Gateway itself. Never recorded. */
-export const BEHAVIOR_TIMELINE_RESERVED_PREFIX = '/_zp/';
+export const BEHAVIOR_TIMELINE_RESERVED_PREFIX = "/_zp/";
 
 /** Stable hash width for visitor identities. */
 const VISITOR_ID_LENGTH = 32;
@@ -47,10 +47,7 @@ const VISITOR_ID_LENGTH = 32;
 // 2. Types
 // ======================================================
 
-export type TimelineHeaders = Record<
-  string,
-  string | string[] | undefined
->;
+export type TimelineHeaders = Record<string, string | string[] | undefined>;
 
 export interface TimelineVisitorIdentityInput {
   readonly orgId: string;
@@ -111,9 +108,9 @@ export interface TimelineSnapshot {
  * brute-forcing the IPv4 space the way a plain digest would be.
  */
 function keyedHash(value: string): string {
-  return createHmac('sha256', config.clearance.secret)
-    .update(value, 'utf8')
-    .digest('hex')
+  return createHmac("sha256", config.clearance.secret)
+    .update(value, "utf8")
+    .digest("hex")
     .slice(0, VISITOR_ID_LENGTH);
 }
 
@@ -134,15 +131,15 @@ function keyedHash(value: string): string {
 export function resolveTimelineVisitorId(
   input: TimelineVisitorIdentityInput,
 ): string {
-  const orgId = typeof input.orgId === 'string' ? input.orgId : '';
+  const orgId = typeof input.orgId === "string" ? input.orgId : "";
   const trusted = input.deviceFingerprint || input.verifiedClearanceToken;
 
-  if (typeof trusted === 'string' && trusted !== '') {
+  if (typeof trusted === "string" && trusted !== "") {
     return keyedHash(`${orgId}\u0000trusted\u0000${trusted}`);
   }
 
-  const ip = typeof input.ip === 'string' ? input.ip : '';
-  const ua = typeof input.userAgent === 'string' ? input.userAgent : '';
+  const ip = typeof input.ip === "string" ? input.ip : "";
+  const ua = typeof input.userAgent === "string" ? input.userAgent : "";
 
   return keyedHash(`${orgId}\u0000ipua\u0000${ip}\u0000${ua}`);
 }
@@ -157,34 +154,71 @@ export function resolveTimelineVisitorId(
  */
 const STATIC_ASSET_EXTENSIONS: ReadonlySet<string> = new Set([
   // images
-  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.bmp', '.ico',
-  '.svg', '.tiff', '.apng',
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".avif",
+  ".bmp",
+  ".ico",
+  ".svg",
+  ".tiff",
+  ".apng",
   // scripts and styles
-  '.js', '.mjs', '.cjs', '.css', '.map',
+  ".js",
+  ".mjs",
+  ".cjs",
+  ".css",
+  ".map",
   // fonts
-  '.woff', '.woff2', '.ttf', '.otf', '.eot',
+  ".woff",
+  ".woff2",
+  ".ttf",
+  ".otf",
+  ".eot",
   // media
-  '.mp4', '.webm', '.ogg', '.mp3', '.wav', '.m4a', '.m4s', '.avi', '.mov',
+  ".mp4",
+  ".webm",
+  ".ogg",
+  ".mp3",
+  ".wav",
+  ".m4a",
+  ".m4s",
+  ".avi",
+  ".mov",
   // documents and archives
-  '.pdf', '.zip', '.gz', '.tar', '.rar', '.7z', '.bz2',
+  ".pdf",
+  ".zip",
+  ".gz",
+  ".tar",
+  ".rar",
+  ".7z",
+  ".bz2",
   // data and misc
-  '.json', '.xml', '.csv', '.txt', '.wasm', '.manifest', '.webmanifest',
+  ".json",
+  ".xml",
+  ".csv",
+  ".txt",
+  ".wasm",
+  ".manifest",
+  ".webmanifest",
 ]);
 
 function readHeader(
   headers: TimelineHeaders | null | undefined,
   name: string,
 ): string | undefined {
-  if (!headers || typeof headers !== 'object') return undefined;
+  if (!headers || typeof headers !== "object") return undefined;
   const target = name.toLowerCase();
 
   for (const key of Object.keys(headers)) {
     if (key.toLowerCase() !== target) continue;
     const raw = headers[key];
-    if (typeof raw === 'string') return raw;
+    if (typeof raw === "string") return raw;
     if (Array.isArray(raw)) {
-      const first = raw.find((v) => typeof v === 'string');
-      return typeof first === 'string' ? first : undefined;
+      const first = raw.find((v) => typeof v === "string");
+      return typeof first === "string" ? first : undefined;
     }
     return undefined;
   }
@@ -192,10 +226,67 @@ function readHeader(
   return undefined;
 }
 
+/**
+ * The ONLY request headers the behavior pipeline is allowed to receive.
+ *
+ * This is an allowlist, never a denylist: `authorization`, `cookie`,
+ * `set-cookie`, `proxy-authorization`, `proxy-authenticate`, API-key and
+ * access-token headers — and every other header — are structurally unable to
+ * reach the pipeline, the similarity profile or the Backend/AI payloads.
+ *
+ * The two entries are exactly what {@link isPageNavigationRequest} reads.
+ */
+export const BEHAVIOR_TIMELINE_SAFE_HEADERS: readonly string[] = [
+  "accept",
+  "sec-fetch-dest",
+];
+
+/**
+ * Builds the safe header subset forwarded into the behavior pipeline.
+ *
+ * Keys are lowercased so downstream lookups are stable regardless of the
+ * casing the client used. Values keep their original representation; unknown
+ * headers are dropped rather than copied.
+ */
+export function buildTimelineSafeHeaders(
+  headers: TimelineHeaders | null | undefined,
+): TimelineHeaders {
+  const safe: TimelineHeaders = {};
+  if (!headers || typeof headers !== "object") return safe;
+
+  for (const name of BEHAVIOR_TIMELINE_SAFE_HEADERS) {
+    const value = readHeader(headers, name);
+    if (typeof value === "string") {
+      safe[name] = value;
+    }
+  }
+
+  return safe;
+}
+
+/**
+ * Normalizes an incoming request URL to the path only.
+ *
+ * Page-navigation detection is a path decision, so the query string carries no
+ * information it can use — and query strings routinely carry tokens, session
+ * identifiers and other secrets that must never be forwarded.
+ */
+export function buildTimelineSafePath(
+  url: string | null | undefined,
+): string {
+  if (typeof url !== "string" || url === "") return "";
+
+  const queryIndex = url.indexOf("?");
+  const withoutQuery = queryIndex === -1 ? url : url.slice(0, queryIndex);
+
+  const fragmentIndex = withoutQuery.indexOf("#");
+  return fragmentIndex === -1 ? withoutQuery : withoutQuery.slice(0, fragmentIndex);
+}
+
 function hasStaticAssetExtension(pathname: string): boolean {
-  const lastSlash = pathname.lastIndexOf('/');
+  const lastSlash = pathname.lastIndexOf("/");
   const filename = lastSlash === -1 ? pathname : pathname.slice(lastSlash + 1);
-  const dot = filename.lastIndexOf('.');
+  const dot = filename.lastIndexOf(".");
   if (dot <= 0) return false;
 
   return STATIC_ASSET_EXTENSIONS.has(filename.slice(dot).toLowerCase());
@@ -213,15 +304,13 @@ function hasStaticAssetExtension(pathname: string): boolean {
  *   - `Sec-Fetch-Dest` is authoritative when present: only `document` passes.
  *   - Without `Sec-Fetch-Dest`, `Accept` must advertise `text/html`.
  */
-export function isPageNavigationRequest(
-  input: PageNavigationInput,
-): boolean {
-  const method = typeof input.method === 'string' ? input.method : '';
-  if (method.toUpperCase() !== 'GET') return false;
+export function isPageNavigationRequest(input: PageNavigationInput): boolean {
+  const method = typeof input.method === "string" ? input.method : "";
+  if (method.toUpperCase() !== "GET") return false;
 
-  const rawPath = typeof input.path === 'string' ? input.path : '';
-  const pathname = rawPath.split('?')[0] ?? '';
-  if (pathname === '') return false;
+  const rawPath = typeof input.path === "string" ? input.path : "";
+  const pathname = rawPath.split("?")[0] ?? "";
+  if (pathname === "") return false;
 
   if (
     pathname === BEHAVIOR_TIMELINE_RESERVED_PREFIX.slice(0, -1) ||
@@ -232,15 +321,15 @@ export function isPageNavigationRequest(
 
   if (hasStaticAssetExtension(pathname)) return false;
 
-  const fetchDest = readHeader(input.headers, 'sec-fetch-dest');
+  const fetchDest = readHeader(input.headers, "sec-fetch-dest");
   if (fetchDest !== undefined) {
-    return fetchDest.trim().toLowerCase() === 'document';
+    return fetchDest.trim().toLowerCase() === "document";
   }
 
-  const accept = readHeader(input.headers, 'accept');
+  const accept = readHeader(input.headers, "accept");
   if (accept === undefined) return false;
 
-  return accept.toLowerCase().includes('text/html');
+  return accept.toLowerCase().includes("text/html");
 }
 
 // ======================================================
@@ -292,8 +381,8 @@ export function recordPageRequest(input: TimelineRecordInput): void {
   try {
     if (!isPageNavigationRequest(input)) return;
 
-    if (typeof input.serverId !== 'string' || input.serverId === '') return;
-    if (typeof input.ip !== 'string' || input.ip === '') return;
+    if (typeof input.serverId !== "string" || input.serverId === "") return;
+    if (typeof input.ip !== "string" || input.ip === "") return;
 
     const visitorId = resolveTimelineVisitorId({
       orgId: input.orgId,
@@ -302,7 +391,7 @@ export function recordPageRequest(input: TimelineRecordInput): void {
       deviceFingerprint: input.deviceFingerprint,
       verifiedClearanceToken: input.verifiedClearanceToken,
     });
-    if (visitorId === '') return;
+    if (visitorId === "") return;
 
     const timestamp = Number.isFinite(input.now as number)
       ? Math.floor(input.now as number)
@@ -334,7 +423,7 @@ export async function readRecentTimestamps(
   input: TimelineReadInput,
 ): Promise<TimelineSnapshot> {
   const windowMs =
-    typeof input.windowMs === 'number' &&
+    typeof input.windowMs === "number" &&
     Number.isFinite(input.windowMs) &&
     input.windowMs > 0
       ? input.windowMs
@@ -347,8 +436,9 @@ export async function readRecentTimestamps(
   };
 
   if (windowMs === 0) return empty;
-  if (typeof input.serverId !== 'string' || input.serverId === '') return empty;
-  if (typeof input.visitorId !== 'string' || input.visitorId === '') return empty;
+  if (typeof input.serverId !== "string" || input.serverId === "") return empty;
+  if (typeof input.visitorId !== "string" || input.visitorId === "")
+    return empty;
 
   try {
     const raw = await getRedis().lrange(
@@ -391,7 +481,7 @@ export function calculateIntervals(
   for (let i = 1; i < timestamps.length; i++) {
     const previous = timestamps[i - 1];
     const current = timestamps[i];
-    if (typeof previous !== 'number' || typeof current !== 'number') continue;
+    if (typeof previous !== "number" || typeof current !== "number") continue;
     if (!Number.isFinite(previous) || !Number.isFinite(current)) continue;
     intervals.push(current - previous);
   }

@@ -1,0 +1,176 @@
+{
+  "at": "2026-12-20T00:47:18.498Z",
+  "orgId": "1afbe8fe-327b-41ec-8552-e99690278086",
+  "note": "All calls hit the running AI service admin + /analyze endpoints.",
+  "steps": [
+    {
+      "step": "initial-status",
+      "httpStatus": 200,
+      "body": {
+        "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
+        "training_status": "none",
+        "rollout_mode": "disabled",
+        "n_samples": 0,
+        "evaluated": false,
+        "evaluation_passed": false,
+        "evaluation_metrics": null,
+        "model_ready": false,
+        "model_version": "behavior-v1",
+        "pending_samples": 0,
+        "last_trained_at": null,
+        "training_error": null
+      }
+    },
+    {
+      "step": "rollout-disabled",
+      "httpStatus": 200,
+      "body": {
+        "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
+        "rollout_mode": "disabled",
+        "success": true,
+        "reason": null,
+        "message": "Behavior model disabled"
+      }
+    },
+    {
+      "step": "analyze-with-behavior-payload-while-disabled",
+      "httpStatus": 422,
+      "recommendation": null,
+      "anomalyScore": null,
+      "behavior": null,
+      "behaviorScoreTop": null
+    },
+    {
+      "step": "rollout-shadow",
+      "httpStatus": 200,
+      "body": {
+        "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
+        "rollout_mode": "shadow",
+        "success": true,
+        "reason": null,
+        "message": "Behavior model set to SHADOW (score exposed, decision unchanged)"
+      }
+    },
+    {
+      "step": "status-after-shadow",
+      "httpStatus": 200,
+      "body": {
+        "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
+        "training_status": "none",
+        "rollout_mode": "shadow",
+        "n_samples": 0,
+        "evaluated": false,
+        "evaluation_passed": false,
+        "evaluation_metrics": null,
+        "model_ready": false,
+        "model_version": "behavior-v1",
+        "pending_samples": 0,
+        "last_trained_at": null,
+        "training_error": null
+      }
+    },
+    {
+      "step": "analyze-with-behavior-payload-in-shadow",
+      "httpStatus": 422,
+      "recommendation": null,
+      "anomalyScore": null,
+      "behavior": null,
+      "behaviorScoreTop": null
+    },
+    {
+      "step": "analyze-without-behavior-payload-in-shadow",
+      "httpStatus": 200,
+      "recommendation": "allow",
+      "anomalyScore": 0.6520571420369188,
+      "behavior": {
+        "score": null,
+        "available": false,
+        "status": "no_payload",
+        "model_version": null,
+        "feature_version": null,
+        "rollout_mode": "shadow"
+      },
+      "behaviorScoreTop": null
+    },
+    {
+      "step": "rollout-active",
+      "httpStatus": 409,
+      "body": {
+        "detail": "Behavior model cannot be activated: training_status=none"
+      }
+    },
+    {
+      "step": "status-after-active-attempt",
+      "httpStatus": 200,
+      "body": {
+        "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
+        "training_status": "none",
+        "rollout_mode": "shadow",
+        "n_samples": 0,
+        "evaluated": false,
+        "evaluation_passed": false,
+        "evaluation_metrics": null,
+        "model_ready": false,
+        "model_version": "behavior-v1",
+        "pending_samples": 0,
+        "last_trained_at": null,
+        "training_error": null
+      }
+    },
+    {
+      "step": "train-attempt",
+      "httpStatus": 202,
+      "body": {
+        "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
+        "status": "skipped",
+        "message": "Behavior training cycle finished: skipped",
+        "outcome": {
+          "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
+          "action": "skipped",
+          "reason": "insufficient_samples:0"
+        }
+      }
+    },
+    {
+      "step": "status-after-train-attempt",
+      "httpStatus": 200,
+      "body": {
+        "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
+        "training_status": "none",
+        "rollout_mode": "shadow",
+        "n_samples": 0,
+        "evaluated": false,
+        "evaluation_passed": false,
+        "evaluation_metrics": null,
+        "model_ready": false,
+        "model_version": "behavior-v1",
+        "pending_samples": 0,
+        "last_trained_at": null,
+        "training_error": null
+      }
+    },
+    {
+      "step": "restore-disabled",
+      "httpStatus": 200,
+      "body": {
+        "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
+        "rollout_mode": "disabled",
+        "success": true,
+        "reason": null,
+        "message": "Behavior model disabled"
+      }
+    }
+  ],
+  "conclusions": {
+    "rolloutDisabledIsDefault": true,
+    "shadowAcceptedWithoutTrainedModel": true,
+    "activeRefusedWithoutTrainedModel": true,
+    "activeRefusalReason": "Behavior model cannot be activated: training_status=none",
+    "behaviorScoreProducedInShadow": false,
+    "behaviorStatusInShadow": null,
+    "shadowChangesRecommendation": true,
+    "behaviorArtifactExists": false,
+    "nSamples": 0,
+    "trainingStatus": "none"
+  }
+}

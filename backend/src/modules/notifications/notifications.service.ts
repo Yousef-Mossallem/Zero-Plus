@@ -11,10 +11,10 @@
 // الإشعارات على مستوى Organization (حسب Prisma) — isRead مشترك لكل أعضاء الشركة
 // ==================================================================
 
-import { Prisma, type Notification } from '@prisma/client'
-import type { FastifyInstance } from 'fastify'
+import { Prisma, type Notification } from "@prisma/client";
+import type { FastifyInstance } from "fastify";
 
-import { SocketEvents } from '../../plugins/socket.plugin.js'
+import { SocketEvents } from "../../plugins/socket.plugin.js";
 import {
   resolveSeverity,
   type CreateNotificationInternalInput,
@@ -24,16 +24,16 @@ import {
   type NotificationSocketPayload,
   type NotificationTypeValue,
   type UnreadCountQuery,
-} from './notifications.schema.js'
+} from "./notifications.schema.js";
 
 // ==================================================================
 // Errors
 // ==================================================================
 
 export class NotificationServiceError extends Error {
-  public readonly statusCode: number
-  public readonly code: string
-  public readonly details?: unknown
+  public readonly statusCode: number;
+  public readonly code: string;
+  public readonly details?: unknown;
 
   constructor(
     message: string,
@@ -41,58 +41,58 @@ export class NotificationServiceError extends Error {
     code: string,
     details?: unknown,
   ) {
-    super(message)
-    this.name = 'NotificationServiceError'
-    this.statusCode = statusCode
-    this.code = code
-    this.details = details
+    super(message);
+    this.name = "NotificationServiceError";
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
   }
 }
 
 const notFound = () =>
   new NotificationServiceError(
-    'الإشعار غير موجود',
+    "الإشعار غير موجود",
     404,
-    'NOTIFICATION_NOT_FOUND',
-  )
+    "NOTIFICATION_NOT_FOUND",
+  );
 
 // ==================================================================
 // Result types
 // ==================================================================
 
 export interface ListNotificationsResult {
-  data: NotificationPublic[]
+  data: NotificationPublic[];
   pagination: {
-    total: number
-    page: number
-    limit: number
-    totalPages: number
-    hasNextPage: boolean
-    hasPreviousPage: boolean
-  }
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
   summary: {
-    unreadCount: number
-  }
+    unreadCount: number;
+  };
 }
 
 export interface UnreadCountResult {
-  unreadCount: number
+  unreadCount: number;
 }
 
 export interface MarkReadResult {
-  id: string
-  isRead: boolean
+  id: string;
+  isRead: boolean;
   /** false = كان مقروء أصلًا */
-  changed: boolean
+  changed: boolean;
 }
 
 export interface MarkAllReadResult {
-  updatedCount: number
+  updatedCount: number;
 }
 
 export interface DeleteNotificationResult {
-  id: string
-  deleted: true
+  id: string;
+  deleted: true;
 }
 
 // ==================================================================
@@ -110,7 +110,7 @@ export function toPublic(row: Notification): NotificationPublic {
     metadata: row.metadata ?? null,
     organizationId: row.organizationId,
     createdAt: row.createdAt.toISOString(),
-  }
+  };
 }
 
 function toSocketPayload(
@@ -120,7 +120,7 @@ function toSocketPayload(
   return {
     ...toPublic(row),
     bumpUnread,
-  }
+  };
 }
 
 function isPrismaError(
@@ -128,9 +128,8 @@ function isPrismaError(
   code: string,
 ): error is Prisma.PrismaClientKnownRequestError {
   return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === code
-  )
+    error instanceof Prisma.PrismaClientKnownRequestError && error.code === code
+  );
 }
 
 // ==================================================================
@@ -146,18 +145,18 @@ export class NotificationsService {
 
   private emitNotificationNew(payload: NotificationSocketPayload) {
     try {
-      if (typeof this.fastify.broadcastToOrg === 'function') {
+      if (typeof this.fastify.broadcastToOrg === "function") {
         this.fastify.broadcastToOrg(
           payload.organizationId,
           SocketEvents.NOTIFICATION_NEW,
           payload,
-        )
+        );
       }
     } catch (err) {
       this.fastify.log.warn(
         { err, id: payload.id },
-        'Failed to broadcast notification:new',
-      )
+        "Failed to broadcast notification:new",
+      );
     }
   }
 
@@ -172,7 +171,7 @@ export class NotificationsService {
   async create(
     input: CreateNotificationInternalInput,
   ): Promise<NotificationPublic> {
-    const severity = resolveSeverity(input.type, input.severity)
+    const severity = resolveSeverity(input.type, input.severity);
 
     const row = await this.fastify.prisma.notification.create({
       data: {
@@ -187,12 +186,12 @@ export class NotificationsService {
             ? Prisma.JsonNull
             : (input.metadata as Prisma.InputJsonObject),
       },
-    })
+    });
 
-    const publicRow = toPublic(row)
-    this.emitNotificationNew(toSocketPayload(row, true))
+    const publicRow = toPublic(row);
+    this.emitNotificationNew(toSocketPayload(row, true));
 
-    return publicRow
+    return publicRow;
   }
 
   /**
@@ -202,16 +201,16 @@ export class NotificationsService {
   async createMany(
     items: CreateNotificationInternalInput[],
   ): Promise<NotificationPublic[]> {
-    if (items.length === 0) return []
+    if (items.length === 0) return [];
 
-    const created: NotificationPublic[] = []
+    const created: NotificationPublic[] = [];
 
     // متتابع عشان نعرف الـ ids ونبث (createMany مش بيرجع الصفوف في كل الـ providers بنفس الشكل)
     for (const item of items) {
-      created.push(await this.create(item))
+      created.push(await this.create(item));
     }
 
-    return created
+    return created;
   }
 
   // ================================================================
@@ -222,13 +221,13 @@ export class NotificationsService {
     organizationId: string,
     query: ListNotificationsQuery,
   ): Promise<ListNotificationsResult> {
-    const where = this.buildListWhere(organizationId, query)
+    const where = this.buildListWhere(organizationId, query);
 
-    const skip = (query.page - 1) * query.limit
+    const skip = (query.page - 1) * query.limit;
 
     const orderBy: Prisma.NotificationOrderByWithRelationInput = {
       [query.sortBy]: query.sortOrder,
-    }
+    };
 
     const [rows, total, unreadCount] = await Promise.all([
       this.fastify.prisma.notification.findMany({
@@ -241,9 +240,9 @@ export class NotificationsService {
       this.fastify.prisma.notification.count({
         where: { organizationId, isRead: false },
       }),
-    ])
+    ]);
 
-    const totalPages = Math.ceil(total / query.limit)
+    const totalPages = Math.ceil(total / query.limit);
 
     return {
       data: rows.map(toPublic),
@@ -258,7 +257,7 @@ export class NotificationsService {
       summary: {
         unreadCount,
       },
-    }
+    };
   }
 
   private buildListWhere(
@@ -267,20 +266,17 @@ export class NotificationsService {
   ): Prisma.NotificationWhereInput {
     const where: Prisma.NotificationWhereInput = {
       organizationId,
-    }
+    };
 
     if (query.unreadOnly === true) {
-      where.isRead = false
+      where.isRead = false;
     }
 
     if (query.type && query.type.length > 0) {
-      where.type = { in: query.type }
+      where.type = { in: query.type };
     }
 
-    if (
-      query.minSeverity !== undefined ||
-      query.maxSeverity !== undefined
-    ) {
+    if (query.minSeverity !== undefined || query.maxSeverity !== undefined) {
       where.severity = {
         ...(query.minSeverity !== undefined && {
           gte: query.minSeverity,
@@ -288,7 +284,7 @@ export class NotificationsService {
         ...(query.maxSeverity !== undefined && {
           lte: query.maxSeverity,
         }),
-      }
+      };
     }
 
     if (query.search) {
@@ -296,16 +292,16 @@ export class NotificationsService {
         {
           title: {
             contains: query.search,
-            mode: 'insensitive',
+            mode: "insensitive",
           },
         },
         {
           message: {
             contains: query.search,
-            mode: 'insensitive',
+            mode: "insensitive",
           },
         },
-      ]
+      ];
     }
 
     if (query.createdAfter || query.createdBefore) {
@@ -316,10 +312,10 @@ export class NotificationsService {
         ...(query.createdBefore && {
           lte: new Date(query.createdBefore),
         }),
-      }
+      };
     }
 
-    return where
+    return where;
   }
 
   // ================================================================
@@ -332,10 +328,10 @@ export class NotificationsService {
   ): Promise<NotificationPublic> {
     const row = await this.fastify.prisma.notification.findFirst({
       where: { id, organizationId },
-    })
+    });
 
-    if (!row) throw notFound()
-    return toPublic(row)
+    if (!row) throw notFound();
+    return toPublic(row);
   }
 
   // ================================================================
@@ -345,54 +341,51 @@ export class NotificationsService {
   async getUnreadCount(
     organizationId: string,
     query: UnreadCountQuery = {
-        type: undefined
+      type: undefined,
     },
   ): Promise<UnreadCountResult> {
     const where: Prisma.NotificationWhereInput = {
       organizationId,
       isRead: false,
-    }
+    };
 
     if (query.minSeverity !== undefined) {
-      where.severity = { gte: query.minSeverity }
+      where.severity = { gte: query.minSeverity };
     }
 
     if (query.type && query.type.length > 0) {
-      where.type = { in: query.type }
+      where.type = { in: query.type };
     }
 
     const unreadCount = await this.fastify.prisma.notification.count({
       where,
-    })
+    });
 
-    return { unreadCount }
+    return { unreadCount };
   }
 
   // ================================================================
   // Mark read
   // ================================================================
 
-  async markRead(
-    organizationId: string,
-    id: string,
-  ): Promise<MarkReadResult> {
+  async markRead(organizationId: string, id: string): Promise<MarkReadResult> {
     const existing = await this.fastify.prisma.notification.findFirst({
       where: { id, organizationId },
       select: { id: true, isRead: true },
-    })
+    });
 
-    if (!existing) throw notFound()
+    if (!existing) throw notFound();
 
     if (existing.isRead) {
-      return { id, isRead: true, changed: false }
+      return { id, isRead: true, changed: false };
     }
 
     await this.fastify.prisma.notification.update({
       where: { id },
       data: { isRead: true },
-    })
+    });
 
-    return { id, isRead: true, changed: true }
+    return { id, isRead: true, changed: true };
   }
 
   async markAllRead(
@@ -402,22 +395,22 @@ export class NotificationsService {
     const where: Prisma.NotificationWhereInput = {
       organizationId,
       isRead: false,
-    }
+    };
 
     if (input.types && input.types.length > 0) {
-      where.type = { in: input.types }
+      where.type = { in: input.types };
     }
 
     if (input.minSeverity !== undefined) {
-      where.severity = { gte: input.minSeverity }
+      where.severity = { gte: input.minSeverity };
     }
 
     const result = await this.fastify.prisma.notification.updateMany({
       where,
       data: { isRead: true },
-    })
+    });
 
-    return { updatedCount: result.count }
+    return { updatedCount: result.count };
   }
 
   // ================================================================
@@ -431,18 +424,18 @@ export class NotificationsService {
     const existing = await this.fastify.prisma.notification.findFirst({
       where: { id, organizationId },
       select: { id: true },
-    })
+    });
 
-    if (!existing) throw notFound()
+    if (!existing) throw notFound();
 
     try {
-      await this.fastify.prisma.notification.delete({ where: { id } })
+      await this.fastify.prisma.notification.delete({ where: { id } });
     } catch (error) {
-      if (isPrismaError(error, 'P2025')) throw notFound()
-      throw error
+      if (isPrismaError(error, "P2025")) throw notFound();
+      throw error;
     }
 
-    return { id, deleted: true }
+    return { id, deleted: true };
   }
 }
 
@@ -453,5 +446,5 @@ export class NotificationsService {
 export function createNotificationsService(
   fastify: FastifyInstance,
 ): NotificationsService {
-  return new NotificationsService(fastify)
+  return new NotificationsService(fastify);
 }

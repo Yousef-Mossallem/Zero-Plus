@@ -6,7 +6,7 @@
 //  - الـ Snippet يُطلب فقط من GET /behavior/servers/:serverId/snippet بعد نجاح التفعيل
 // ==================================================================
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -17,19 +17,27 @@ import {
   RefreshCw,
   RotateCcw,
   Trash2,
-} from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
 
-import { Button, ErrorState, Field, Modal, SelectInput, Skeleton, TextInput } from '../../components/ui/kit'
-import { parseApiError } from '../../services/apiError'
+import {
+  Button,
+  ErrorState,
+  Field,
+  Modal,
+  SelectInput,
+  Skeleton,
+  TextInput,
+} from "../../components/ui/kit";
+import { parseApiError } from "../../services/apiError";
 import {
   getBehaviorSnippet,
   type BehaviorSnippetData,
   type Policy,
-} from '../../services/policiesService'
-import { listServers, type Server } from '../../services/serversService'
-import { Section, ToggleRow } from './blocks'
-import { validateExcludedPath, type BoolKey, type Draft } from './form'
+} from "../../services/policiesService";
+import { listServers, type Server } from "../../services/serversService";
+import { Section, ToggleRow } from "./blocks";
+import { validateExcludedPath, type BoolKey, type Draft } from "./form";
 
 export default function BehaviorTrackingSection({
   policy,
@@ -45,141 +53,153 @@ export default function BehaviorTrackingSection({
   onResetSection,
   isModified,
 }: {
-  policy: Policy
-  draft: Draft
-  canEdit: boolean
-  saving: boolean
-  togglingTracking: boolean
-  excludedPathsError?: string
-  renderNumField: (key: 'behaviorRetentionDays' | 'behaviorSampleRate') => ReactNode
-  onToggleTracking: (enable: boolean) => Promise<boolean>
-  onSetBool: (key: BoolKey, value: boolean) => void
-  onSetExcludedPaths: (paths: string[]) => void
-  onResetSection: () => void
-  isModified: (key: BoolKey) => boolean
+  policy: Policy;
+  draft: Draft;
+  canEdit: boolean;
+  saving: boolean;
+  togglingTracking: boolean;
+  excludedPathsError?: string;
+  renderNumField: (
+    key: "behaviorRetentionDays" | "behaviorSampleRate",
+  ) => ReactNode;
+  onToggleTracking: (enable: boolean) => Promise<boolean>;
+  onSetBool: (key: BoolKey, value: boolean) => void;
+  onSetExcludedPaths: (paths: string[]) => void;
+  onResetSection: () => void;
+  isModified: (key: BoolKey) => boolean;
 }) {
-  const { t } = useTranslation(['policies', 'common'])
+  const { t } = useTranslation(["policies", "common"]);
 
-  const [warningOpen, setWarningOpen] = useState(false)
-  const [pathInput, setPathInput] = useState('')
-  const [pathError, setPathError] = useState<string | null>(null)
+  const [warningOpen, setWarningOpen] = useState(false);
+  const [pathInput, setPathInput] = useState("");
+  const [pathError, setPathError] = useState<string | null>(null);
 
-  const [servers, setServers] = useState<Server[]>([])
-  const [serversLoaded, setServersLoaded] = useState(false)
-  const [selectedServerId, setSelectedServerId] = useState<string>('')
+  const [servers, setServers] = useState<Server[]>([]);
+  const [serversLoaded, setServersLoaded] = useState(false);
+  const [selectedServerId, setSelectedServerId] = useState<string>("");
 
-  const [snippet, setSnippet] = useState<BehaviorSnippetData | null>(null)
-  const [snippetLoading, setSnippetLoading] = useState(false)
-  const [snippetError, setSnippetError] = useState<string | null>(null)
-  const [copiedField, setCopiedField] = useState<'snippet' | 'url' | null>(null)
+  const [snippet, setSnippet] = useState<BehaviorSnippetData | null>(null);
+  const [snippetLoading, setSnippetLoading] = useState(false);
+  const [snippetError, setSnippetError] = useState<string | null>(null);
+  const [copiedField, setCopiedField] = useState<"snippet" | "url" | null>(
+    null,
+  );
 
   // تحميل السيرفرات لاختيار السيرفر عند عرض الـ Snippet
   useEffect(() => {
-    let active = true
+    let active = true;
     listServers({ limit: 100 })
       .then((res) => {
-        if (!active) return
-        setServers(res.data)
+        if (!active) return;
+        setServers(res.data);
         if (res.data.length > 0) {
-          setSelectedServerId((prev) => prev || res.data[0].id)
+          setSelectedServerId((prev) => prev || res.data[0].id);
         }
-        setServersLoaded(true)
+        setServersLoaded(true);
       })
       .catch(() => {
-        if (active) setServersLoaded(true)
-      })
+        if (active) setServersLoaded(true);
+      });
     return () => {
-      active = false
-    }
-  }, [])
+      active = false;
+    };
+  }, []);
 
-  const fetchSnippet = useCallback(async (srvId: string) => {
-    if (!srvId) return
-    setSnippetLoading(true)
-    setSnippetError(null)
-    try {
-      const data = await getBehaviorSnippet(srvId)
-      setSnippet(data)
-    } catch (err) {
-      const parsed = parseApiError(err)
-      if (parsed.status === 503) {
-        setSnippetError(t('behavior.snippetUnavailable503'))
-      } else {
-        setSnippetError(parsed.message)
+  const fetchSnippet = useCallback(
+    async (srvId: string) => {
+      if (!srvId) return;
+      setSnippetLoading(true);
+      setSnippetError(null);
+      try {
+        const data = await getBehaviorSnippet(srvId);
+        setSnippet(data);
+      } catch (err) {
+        const parsed = parseApiError(err);
+        if (parsed.status === 503) {
+          setSnippetError(t("behavior.snippetUnavailable503"));
+        } else {
+          setSnippetError(parsed.message);
+        }
+        setSnippet(null);
+      } finally {
+        setSnippetLoading(false);
       }
-      setSnippet(null)
-    } finally {
-      setSnippetLoading(false)
-    }
-  }, [t])
+    },
+    [t],
+  );
 
   // عند فتح الصفحة والتتبع مفعّل بالفعل، أو عند تغيير السيرفر والتتبع مفعّل
   useEffect(() => {
     if (!policy.enableBehaviorTracking) {
-      setSnippet(null)
-      setSnippetError(null)
-      return
+      setSnippet(null);
+      setSnippetError(null);
+      return;
     }
     if (selectedServerId) {
-      void fetchSnippet(selectedServerId)
+      void fetchSnippet(selectedServerId);
     }
-  }, [policy.enableBehaviorTracking, selectedServerId, fetchSnippet])
+  }, [policy.enableBehaviorTracking, selectedServerId, fetchSnippet]);
 
   const handleMasterToggle = async (next: boolean) => {
-    if (!canEdit || saving || togglingTracking) return
+    if (!canEdit || saving || togglingTracking) return;
     if (next) {
       // لا ترسل PATCH مباشرة — افتح التحذير القانوني أولاً
-      setWarningOpen(true)
-      return
+      setWarningOpen(true);
+      return;
     }
     // إيقاف التتبع: أرسل PATCH وبعد نجاحه يختفي السكريبت تلقائياً لأن policy.enableBehaviorTracking تصبح false
-    await onToggleTracking(false)
-  }
+    await onToggleTracking(false);
+  };
 
   const handleConfirmEnable = async () => {
-    const ok = await onToggleTracking(true)
+    const ok = await onToggleTracking(true);
     if (ok) {
-      setWarningOpen(false)
+      setWarningOpen(false);
       if (selectedServerId) {
-        void fetchSnippet(selectedServerId)
+        void fetchSnippet(selectedServerId);
       }
     }
-  }
+  };
 
   const handleAddPath = () => {
-    const trimmed = pathInput.trim()
-    const err = validateExcludedPath(trimmed, draft.behaviorExcludedPaths, (k, opts) =>
-      String(t(k as never, (opts || {}) as never)),
-    )
+    const trimmed = pathInput.trim();
+    const err = validateExcludedPath(
+      trimmed,
+      draft.behaviorExcludedPaths,
+      (k, opts) => String(t(k as never, (opts || {}) as never)),
+    );
     if (err) {
-      setPathError(err)
-      return
+      setPathError(err);
+      return;
     }
-    setPathError(null)
-    onSetExcludedPaths([...draft.behaviorExcludedPaths, trimmed])
-    setPathInput('')
-  }
+    setPathError(null);
+    onSetExcludedPaths([...draft.behaviorExcludedPaths, trimmed]);
+    setPathInput("");
+  };
 
   const handleRemovePath = (path: string) => {
-    onSetExcludedPaths(draft.behaviorExcludedPaths.filter((p) => p !== path))
-  }
+    onSetExcludedPaths(draft.behaviorExcludedPaths.filter((p) => p !== path));
+  };
 
-  const copyText = async (text: string, which: 'snippet' | 'url') => {
+  const copyText = async (text: string, which: "snippet" | "url") => {
     try {
-      await navigator.clipboard.writeText(text)
-      setCopiedField(which)
-      setTimeout(() => setCopiedField((cur) => (cur === which ? null : cur)), 2000)
+      await navigator.clipboard.writeText(text);
+      setCopiedField(which);
+      setTimeout(
+        () => setCopiedField((cur) => (cur === which ? null : cur)),
+        2000,
+      );
     } catch {
       // ignore clipboard errors
     }
-  }
+  };
 
   return (
     <>
       <Section
         icon={Activity}
-        title={t('sections.behavior.title')}
-        description={t('sections.behavior.desc')}
+        title={t("sections.behavior.title")}
+        description={t("sections.behavior.desc")}
         delay={320}
         action={
           canEdit ? (
@@ -190,15 +210,15 @@ export default function BehaviorTrackingSection({
               disabled={saving || togglingTracking}
               onClick={onResetSection}
             >
-              {t('sections.resetSection')}
+              {t("sections.resetSection")}
             </Button>
           ) : undefined
         }
       >
         {/* Master Toggle */}
         <ToggleRow
-          label={t('behavior.masterToggle')}
-          hint={t('behavior.masterToggleHint')}
+          label={t("behavior.masterToggle")}
+          hint={t("behavior.masterToggleHint")}
           checked={policy.enableBehaviorTracking}
           modified={false}
           disabled={!canEdit || saving || togglingTracking}
@@ -212,8 +232,12 @@ export default function BehaviorTrackingSection({
               <div className="flex items-center gap-2.5">
                 <Code2 className="h-4.5 w-4.5 text-cyan-300" />
                 <div>
-                  <h3 className="text-sm font-semibold text-white">{t('behavior.snippetTitle')}</h3>
-                  <p className="text-xs text-slate-400">{t('behavior.snippetDesc')}</p>
+                  <h3 className="text-sm font-semibold text-white">
+                    {t("behavior.snippetTitle")}
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    {t("behavior.snippetDesc")}
+                  </p>
                 </div>
               </div>
 
@@ -241,7 +265,7 @@ export default function BehaviorTrackingSection({
                     disabled={snippetLoading}
                     onClick={() => void fetchSnippet(selectedServerId)}
                   >
-                    {t('behavior.reloadSnippet')}
+                    {t("behavior.reloadSnippet")}
                   </Button>
                 )}
               </div>
@@ -250,32 +274,51 @@ export default function BehaviorTrackingSection({
             {!serversLoaded ? (
               <Skeleton className="h-24 w-full rounded-xl" />
             ) : servers.length === 0 ? (
-              <p className="text-xs text-slate-400">{t('behavior.noServersForSnippet')}</p>
+              <p className="text-xs text-slate-400">
+                {t("behavior.noServersForSnippet")}
+              </p>
             ) : snippetLoading ? (
               <Skeleton className="h-36 w-full rounded-xl" />
             ) : snippetError ? (
-              <ErrorState message={snippetError} onRetry={() => void fetchSnippet(selectedServerId)} />
+              <ErrorState
+                message={snippetError}
+                onRetry={() => void fetchSnippet(selectedServerId)}
+              />
             ) : snippet ? (
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-3 text-xs text-slate-300">
                   <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1">
-                    {t('behavior.domainLabel')}: <strong dir="ltr" className="font-mono text-white">{snippet.domain}</strong>
+                    {t("behavior.domainLabel")}:{" "}
+                    <strong dir="ltr" className="font-mono text-white">
+                      {snippet.domain}
+                    </strong>
                   </span>
                   <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1">
-                    {t('behavior.trackingIdLabel')}: <strong dir="ltr" className="font-mono text-cyan-300">{snippet.trackingId}</strong>
+                    {t("behavior.trackingIdLabel")}:{" "}
+                    <strong dir="ltr" className="font-mono text-cyan-300">
+                      {snippet.trackingId}
+                    </strong>
                   </span>
                 </div>
 
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <span className="text-xs font-medium text-slate-300">{t('behavior.scriptUrlLabel')}</span>
+                    <span className="text-xs font-medium text-slate-300">
+                      {t("behavior.scriptUrlLabel")}
+                    </span>
                     <button
                       type="button"
-                      onClick={() => void copyText(snippet.scriptUrl, 'url')}
+                      onClick={() => void copyText(snippet.scriptUrl, "url")}
                       className="inline-flex items-center gap-1 text-xs text-cyan-300 hover:text-cyan-200"
                     >
-                      {copiedField === 'url' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copiedField === 'url' ? t('behavior.copied') : t('behavior.copy')}
+                      {copiedField === "url" ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      {copiedField === "url"
+                        ? t("behavior.copied")
+                        : t("behavior.copy")}
                     </button>
                   </div>
                   <div
@@ -288,14 +331,22 @@ export default function BehaviorTrackingSection({
 
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <span className="text-xs font-medium text-slate-300">{t('behavior.snippetCodeLabel')}</span>
+                    <span className="text-xs font-medium text-slate-300">
+                      {t("behavior.snippetCodeLabel")}
+                    </span>
                     <button
                       type="button"
-                      onClick={() => void copyText(snippet.snippet, 'snippet')}
+                      onClick={() => void copyText(snippet.snippet, "snippet")}
                       className="inline-flex items-center gap-1 text-xs text-cyan-300 hover:text-cyan-200"
                     >
-                      {copiedField === 'snippet' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copiedField === 'snippet' ? t('behavior.copied') : t('behavior.copy')}
+                      {copiedField === "snippet" ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      {copiedField === "snippet"
+                        ? t("behavior.copied")
+                        : t("behavior.copy")}
                     </button>
                   </div>
                   <pre
@@ -308,7 +359,9 @@ export default function BehaviorTrackingSection({
 
                 {snippet.instructions.length > 0 && (
                   <div className="rounded-xl border border-white/8 bg-white/3 p-3">
-                    <p className="mb-1.5 text-xs font-semibold text-white">{t('behavior.instructionsTitle')}</p>
+                    <p className="mb-1.5 text-xs font-semibold text-white">
+                      {t("behavior.instructionsTitle")}
+                    </p>
                     <ol className="list-inside list-decimal space-y-1 text-xs text-slate-300">
                       {snippet.instructions.map((step, i) => (
                         <li key={i}>{step}</li>
@@ -323,14 +376,14 @@ export default function BehaviorTrackingSection({
 
         {/* باقي إعدادات الـ Policy الخاصة بـ Behavior */}
         <div className="grid gap-5 sm:grid-cols-2">
-          {renderNumField('behaviorRetentionDays')}
-          {renderNumField('behaviorSampleRate')}
+          {renderNumField("behaviorRetentionDays")}
+          {renderNumField("behaviorSampleRate")}
         </div>
 
         {/* Excluded Paths */}
         <Field
-          label={t('fields.behaviorExcludedPaths.label')}
-          hint={t('fields.behaviorExcludedPaths.hint')}
+          label={t("fields.behaviorExcludedPaths.label")}
+          hint={t("fields.behaviorExcludedPaths.hint")}
           error={pathError ?? excludedPathsError}
         >
           <div className="space-y-2.5">
@@ -341,13 +394,13 @@ export default function BehaviorTrackingSection({
                 disabled={!canEdit || saving}
                 placeholder="/checkout"
                 onChange={(e) => {
-                  setPathInput(e.target.value)
-                  if (pathError) setPathError(null)
+                  setPathInput(e.target.value);
+                  if (pathError) setPathError(null);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    handleAddPath()
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddPath();
                   }
                 }}
               />
@@ -358,7 +411,7 @@ export default function BehaviorTrackingSection({
                 disabled={!canEdit || saving || !pathInput.trim()}
                 onClick={handleAddPath}
               >
-                {t('behavior.addPath')}
+                {t("behavior.addPath")}
               </Button>
             </div>
 
@@ -390,30 +443,30 @@ export default function BehaviorTrackingSection({
         </Field>
 
         <ToggleRow
-          label={t('behavior.collectMouse')}
-          hint={t('behavior.collectMouseHint')}
+          label={t("behavior.collectMouse")}
+          hint={t("behavior.collectMouseHint")}
           checked={draft.behaviorCollectMouse}
-          modified={isModified('behaviorCollectMouse')}
+          modified={isModified("behaviorCollectMouse")}
           disabled={!canEdit || saving}
-          onChange={(v) => onSetBool('behaviorCollectMouse', v)}
+          onChange={(v) => onSetBool("behaviorCollectMouse", v)}
         />
 
         <ToggleRow
-          label={t('behavior.requireConsent')}
-          hint={t('behavior.requireConsentHint')}
+          label={t("behavior.requireConsent")}
+          hint={t("behavior.requireConsentHint")}
           checked={draft.behaviorRequireConsent}
-          modified={isModified('behaviorRequireConsent')}
+          modified={isModified("behaviorRequireConsent")}
           disabled={!canEdit || saving}
-          onChange={(v) => onSetBool('behaviorRequireConsent', v)}
+          onChange={(v) => onSetBool("behaviorRequireConsent", v)}
         />
 
         <ToggleRow
-          label={t('behavior.useBeacon')}
-          hint={t('behavior.useBeaconHint')}
+          label={t("behavior.useBeacon")}
+          hint={t("behavior.useBeaconHint")}
           checked={draft.behaviorUseBeacon}
-          modified={isModified('behaviorUseBeacon')}
+          modified={isModified("behaviorUseBeacon")}
           disabled={!canEdit || saving}
-          onChange={(v) => onSetBool('behaviorUseBeacon', v)}
+          onChange={(v) => onSetBool("behaviorUseBeacon", v)}
         />
       </Section>
 
@@ -421,30 +474,38 @@ export default function BehaviorTrackingSection({
       <Modal
         open={warningOpen}
         onClose={() => !togglingTracking && setWarningOpen(false)}
-        title={t('behavior.legalModal.title')}
-        description={t('behavior.legalModal.intro')}
+        title={t("behavior.legalModal.title")}
+        description={t("behavior.legalModal.intro")}
         icon={AlertTriangle}
         tone="amber"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setWarningOpen(false)} disabled={togglingTracking}>
-              {t('actions.cancel', { ns: 'common' })}
+            <Button
+              variant="ghost"
+              onClick={() => setWarningOpen(false)}
+              disabled={togglingTracking}
+            >
+              {t("actions.cancel", { ns: "common" })}
             </Button>
-            <Button variant="primary" loading={togglingTracking} onClick={() => void handleConfirmEnable()}>
-              {t('behavior.legalModal.confirm')}
+            <Button
+              variant="primary"
+              loading={togglingTracking}
+              onClick={() => void handleConfirmEnable()}
+            >
+              {t("behavior.legalModal.confirm")}
             </Button>
           </>
         }
       >
         <ul className="list-inside list-disc space-y-1.5 text-xs leading-relaxed text-slate-300">
-          <li>{t('behavior.legalModal.p1')}</li>
-          <li>{t('behavior.legalModal.p2')}</li>
-          <li>{t('behavior.legalModal.p3')}</li>
-          <li>{t('behavior.legalModal.p4')}</li>
-          <li>{t('behavior.legalModal.p5')}</li>
-          <li>{t('behavior.legalModal.p6')}</li>
+          <li>{t("behavior.legalModal.p1")}</li>
+          <li>{t("behavior.legalModal.p2")}</li>
+          <li>{t("behavior.legalModal.p3")}</li>
+          <li>{t("behavior.legalModal.p4")}</li>
+          <li>{t("behavior.legalModal.p5")}</li>
+          <li>{t("behavior.legalModal.p6")}</li>
         </ul>
       </Modal>
     </>
-  )
+  );
 }

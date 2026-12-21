@@ -1,36 +1,28 @@
 {
-"compilerOptions": {
-"target": "ES2022",
-"useDefineForClassFields": true,
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
 
-"lib": [
-  "ES2022",
-  "DOM",
-  "DOM.Iterable"
-],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
 
-"module": "ESNext",
-"moduleResolution": "bundler",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
 
-"allowImportingTsExtensions": true,
-"resolveJsonModule": true,
-"isolatedModules": true,
-"moduleDetection": "force",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
 
-"noEmit": true,
-"jsx": "react-jsx",
+    "noEmit": true,
+    "jsx": "react-jsx",
 
-"strict": true,
-"skipLibCheck": true,
+    "strict": true,
+    "skipLibCheck": true,
 
-"noUnusedLocals": true,
-"noUnusedParameters": true,
-"noFallthroughCasesInSwitch": true
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  },
 
-
-},
-
-"include": [
-"src"
-]
+  "include": ["src"]
 }

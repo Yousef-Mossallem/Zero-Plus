@@ -30,7 +30,7 @@ import type {
   GatewayOutcomePayload,
   FutureAction,
   ChallengeOutcome,
-} from '../services/ai.client';
+} from "../services/ai.client";
 
 import {
   mapIpReputationForAi,
@@ -40,7 +40,7 @@ import {
   BEHAVIOR_FEATURE_SCHEMA_VERSION,
   BEHAVIOR_FEATURE_ORDER,
   BEHAVIOR_FEATURE_NEUTRAL,
-} from '../services/ai.client';
+} from "../services/ai.client";
 
 import {
   buildRiskSignals,
@@ -48,20 +48,26 @@ import {
   type RiskSignals,
   type RateLevel,
   type RiskResult,
-} from '../core/risk.engine';
+} from "../core/risk.engine";
 
-import type { IpReputationResult } from '../detection/ip-reputation';
-import { ipReputationForAi, ipReputationToAnalyzePayload } from '../detection/ip-reputation';
+import type { IpReputationResult } from "../detection/ip-reputation";
+import {
+  ipReputationForAi,
+  ipReputationToAnalyzePayload,
+} from "../detection/ip-reputation";
 
-import type { IntakeClassifyResult } from '../detection/intakeClassifier';
-import { intakeForAi } from '../detection/intakeClassifier';
+import type { IntakeClassifyResult } from "../detection/intakeClassifier";
+import { intakeForAi } from "../detection/intakeClassifier";
 
-import type { RouteDecision } from '../detection/suspicion-router';
+import type { RouteDecision } from "../detection/suspicion-router";
 
-import type { BehaviorSignal } from '../core/risk.engine';
-import type { BehaviorPipelineOutcome } from '../behavior/pipeline';
-import type { BehaviorSignalResult, BehaviorFeatureId } from '../behavior/signals';
-import type { ResolvedBehaviorSettings } from '../behavior/settings';
+import type { BehaviorSignal } from "../core/risk.engine";
+import type { BehaviorPipelineOutcome } from "../behavior/pipeline";
+import type {
+  BehaviorSignalResult,
+  BehaviorFeatureId,
+} from "../behavior/signals";
+import type { ResolvedBehaviorSettings } from "../behavior/settings";
 
 // ------------------------------------------------------------------
 // أنواع مرنة لمخرجات الموديولات (حتى لو الشكل اتغيّر جزئيًا)
@@ -71,7 +77,7 @@ export interface RateLimitSnapshot {
   limited?: boolean;
   softExceeded?: boolean;
   hardExceeded?: boolean;
-  level?: RateLevel | 'none' | 'soft' | 'hard';
+  level?: RateLevel | "none" | "soft" | "hard";
   currentCount?: number | null;
   limit?: number | null;
   windowSec?: number | null;
@@ -158,7 +164,7 @@ export interface SimulationSnapshot {
 
 export interface ServerLoadSnapshot {
   load?: number | null;
-  hint?: 'low' | 'medium' | 'high' | 'critical' | string | null;
+  hint?: "low" | "medium" | "high" | "critical" | string | null;
   originLatencyMs?: number | null;
   originStatusCode?: number | null;
   originResult?: string | null;
@@ -266,7 +272,7 @@ export interface CollectedSummary {
 // ------------------------------------------------------------------
 
 function clamp01(n: unknown): number {
-  if (typeof n !== 'number' || !Number.isFinite(n)) return 0;
+  if (typeof n !== "number" || !Number.isFinite(n)) return 0;
   if (n <= 0) return 0;
   if (n >= 1) return 1;
   return n;
@@ -278,24 +284,28 @@ function asChallengeOutcome(
   if (!v) return null;
   const s = String(v);
   const allowed: ChallengeOutcome[] = [
-    'passed',
-    'failed',
-    'timeout',
-    'skipped',
-    'not_applicable',
+    "passed",
+    "failed",
+    "timeout",
+    "skipped",
+    "not_applicable",
   ];
   return (allowed as string[]).includes(s) ? (s as ChallengeOutcome) : null;
 }
 
 function deriveRateLevel(r?: RateLimitSnapshot | null): RateLevel {
-  if (!r) return 'none';
-  if (r.level === 'hard' || r.hardExceeded) return 'hard';
-  if (r.level === 'soft' || r.softExceeded) return 'soft';
-  if (r.limited && (r.remaining === 0 || (r.currentCount != null && r.limit != null && r.currentCount >= r.limit))) {
-    return 'hard';
+  if (!r) return "none";
+  if (r.level === "hard" || r.hardExceeded) return "hard";
+  if (r.level === "soft" || r.softExceeded) return "soft";
+  if (
+    r.limited &&
+    (r.remaining === 0 ||
+      (r.currentCount != null && r.limit != null && r.currentCount >= r.limit))
+  ) {
+    return "hard";
   }
-  if (r.limited) return 'soft';
-  return 'none';
+  if (r.limited) return "soft";
+  return "none";
 }
 
 function derivePriorHistory(b?: BanHistorySnapshot | null): {
@@ -305,7 +315,7 @@ function derivePriorHistory(b?: BanHistorySnapshot | null): {
   if (!b) return { priorHistory: false, priorHistoryScore: null };
   if (b.allowlisted) return { priorHistory: false, priorHistoryScore: 0 };
 
-  if (typeof b.priorHistoryScore === 'number') {
+  if (typeof b.priorHistoryScore === "number") {
     return {
       priorHistory: b.priorHistoryScore > 0,
       priorHistoryScore: clamp01(b.priorHistoryScore),
@@ -315,11 +325,11 @@ function derivePriorHistory(b?: BanHistorySnapshot | null): {
   let score = 0;
   if (b.isBlacklisted || b.isBanned) score = Math.max(score, 1);
   if (b.knownBotnet) score = Math.max(score, 0.95);
-  if (b.banStatus && b.banStatus !== 'NONE') score = Math.max(score, 0.85);
-  if (typeof b.priorFailures === 'number' && b.priorFailures > 0) {
+  if (b.banStatus && b.banStatus !== "NONE") score = Math.max(score, 0.85);
+  if (typeof b.priorFailures === "number" && b.priorFailures > 0) {
     score = Math.max(score, Math.min(1, 0.25 * b.priorFailures));
   }
-  if (typeof b.reputationScore === 'number') {
+  if (typeof b.reputationScore === "number") {
     // افترض 0..10 سمعة سيئة عالية
     if (b.reputationScore >= 8) score = Math.max(score, 0.9);
     else if (b.reputationScore >= 5) score = Math.max(score, 0.55);
@@ -336,9 +346,10 @@ function deriveSuspiciousFingerprint(fp?: FingerprintSnapshot | null): {
   suspiciousFingerprint: boolean;
   suspiciousFingerprintScore: number | null;
 } {
-  if (!fp) return { suspiciousFingerprint: false, suspiciousFingerprintScore: null };
+  if (!fp)
+    return { suspiciousFingerprint: false, suspiciousFingerprintScore: null };
 
-  if (typeof fp.suspicionScore === 'number') {
+  if (typeof fp.suspicionScore === "number") {
     const s = clamp01(fp.suspicionScore);
     return { suspiciousFingerprint: s > 0, suspiciousFingerprintScore: s };
   }
@@ -413,7 +424,7 @@ export function collectIpReputationPayload(
       ...mapped,
       ...rich,
       raw: {
-        ...(typeof mapped?.raw === 'object' && mapped.raw ? mapped.raw : {}),
+        ...(typeof mapped?.raw === "object" && mapped.raw ? mapped.raw : {}),
         telemetry: ipReputationForAi(ip),
       },
     };
@@ -428,7 +439,7 @@ export function collectRateLimitPayload(
   if (!r) return null;
   const level = deriveRateLevel(r);
   return {
-    limited: Boolean(r.limited || level !== 'none'),
+    limited: Boolean(r.limited || level !== "none"),
     current_count: r.currentCount ?? null,
     limit: r.limit ?? null,
     window_sec: r.windowSec ?? null,
@@ -526,9 +537,9 @@ export interface BehaviorSignalCollectionResult {
    */
   readonly signal: BehaviorSignal | null | undefined;
   /** Strong evidence items eligible for challenge routing (separate from score). */
-  readonly strongEvidence: readonly BehaviorSignalResult['strongEvidence'][number][];
+  readonly strongEvidence: readonly BehaviorSignalResult["strongEvidence"][number][];
   /** Router-eligible evidence subset (strong evidence that passed the decisive gate). */
-  readonly routerEligibleEvidence: readonly BehaviorSignalResult['routerEligibleEvidence'][number][];
+  readonly routerEligibleEvidence: readonly BehaviorSignalResult["routerEligibleEvidence"][number][];
   /** The raw pipeline signal result for downstream consumers. */
   readonly pipelineSignals: BehaviorSignalResult | null;
   /** Batch sequence number from the pipeline, if available. */
@@ -549,14 +560,24 @@ function isPathExcluded(
 function isBehaviorEligible(ctx: CollectorContext): boolean {
   if (ctx.behaviorEnabled !== true) return false;
   if (ctx.behaviorSampleIncluded === false) return false;
-  if (isPathExcluded(ctx.path, ctx.behaviorResolvedSettings?.settings.behaviorExcludedPaths)) return false;
+  if (
+    isPathExcluded(
+      ctx.path,
+      ctx.behaviorResolvedSettings?.settings.behaviorExcludedPaths,
+    )
+  )
+    return false;
   return true;
 }
 
 function extractPipelineSignal(
   result: BehaviorPipelineOutcome | null | undefined,
-): { signal: BehaviorSignal | null; signals: BehaviorSignalResult | null; batchNumber: number | null } {
-  if (!result || result.outcome !== 'valid') {
+): {
+  signal: BehaviorSignal | null;
+  signals: BehaviorSignalResult | null;
+  batchNumber: number | null;
+} {
+  if (!result || result.outcome !== "valid") {
     return { signal: null, signals: null, batchNumber: null };
   }
 
@@ -564,12 +585,26 @@ function extractPipelineSignal(
   const score = signals.score;
   const confidence = signals.confidence;
 
-  if (score === null || typeof score !== 'number' || !Number.isFinite(score)) {
-    return { signal: null, signals, batchNumber: typeof result.sanitizedBatch?.seq === 'number' ? result.sanitizedBatch.seq : null };
+  if (score === null || typeof score !== "number" || !Number.isFinite(score)) {
+    return {
+      signal: null,
+      signals,
+      batchNumber:
+        typeof result.sanitizedBatch?.seq === "number"
+          ? result.sanitizedBatch.seq
+          : null,
+    };
   }
 
-  if (typeof confidence !== 'number' || !Number.isFinite(confidence)) {
-    return { signal: null, signals, batchNumber: typeof result.sanitizedBatch?.seq === 'number' ? result.sanitizedBatch.seq : null };
+  if (typeof confidence !== "number" || !Number.isFinite(confidence)) {
+    return {
+      signal: null,
+      signals,
+      batchNumber:
+        typeof result.sanitizedBatch?.seq === "number"
+          ? result.sanitizedBatch.seq
+          : null,
+    };
   }
 
   const clampedScore = Math.min(1, Math.max(0, score));
@@ -578,7 +613,10 @@ function extractPipelineSignal(
   return {
     signal: { score: clampedScore, confidence: clampedConfidence },
     signals,
-    batchNumber: typeof result.sanitizedBatch?.seq === 'number' ? result.sanitizedBatch.seq : null,
+    batchNumber:
+      typeof result.sanitizedBatch?.seq === "number"
+        ? result.sanitizedBatch.seq
+        : null,
   };
 }
 
@@ -643,7 +681,7 @@ export function collectRiskSignals(ctx: CollectorContext): RiskSignals {
   if (
     (aiScore === null || aiScore === undefined) &&
     ctx.simulation?.active &&
-    typeof ctx.simulation.aiScoreOverride === 'number'
+    typeof ctx.simulation.aiScoreOverride === "number"
   ) {
     aiScore = clamp01(ctx.simulation.aiScoreOverride);
   }
@@ -656,8 +694,8 @@ export function collectRiskSignals(ctx: CollectorContext): RiskSignals {
 
   return buildRiskSignals({
     badIp: allowlisted ? false : Boolean(ip?.badIp),
-    networkRiskScore: allowlisted ? 0 : ip?.networkRiskScore ?? null,
-    badIpScore: allowlisted ? 0 : ip?.networkRiskScore ?? null,
+    networkRiskScore: allowlisted ? 0 : (ip?.networkRiskScore ?? null),
+    badIpScore: allowlisted ? 0 : (ip?.networkRiskScore ?? null),
     rateLevel,
     aiAnomalyScore: aiScore,
     suspiciousFingerprint: fpSus.suspiciousFingerprint,
@@ -771,10 +809,10 @@ export function buildBehaviorDataForAi(
   if (!isBehaviorEligible(ctx)) return null;
 
   const result = ctx.behaviorPipelineResult;
-  if (!result || result.outcome !== 'valid') return null;
+  if (!result || result.outcome !== "valid") return null;
 
   const batchNumber = result.sanitizedBatch?.seq;
-  if (typeof batchNumber !== 'number' || !Number.isInteger(batchNumber)) {
+  if (typeof batchNumber !== "number" || !Number.isInteger(batchNumber)) {
     return null;
   }
 
@@ -785,7 +823,7 @@ export function buildBehaviorDataForAi(
   for (const id of BEHAVIOR_FEATURE_ORDER) {
     const feature = features[id as BehaviorFeatureId];
     const value = feature?.available === true ? feature.value : undefined;
-    if (typeof value === 'number' && Number.isFinite(value)) {
+    if (typeof value === "number" && Number.isFinite(value)) {
       attributes[id] = value;
       observed += 1;
       continue;
@@ -797,7 +835,7 @@ export function buildBehaviorDataForAi(
   // indistinguishable from real data, so the block is omitted instead.
   if (observed === 0) return null;
 
-  const deviceType = String(result.features.meta.modality ?? 'unknown');
+  const deviceType = String(result.features.meta.modality ?? "unknown");
 
   return {
     attributes,
@@ -815,7 +853,7 @@ export function collectAiBuild(
   const fp = ctx.fingerprint;
   const riskScore =
     ctx.riskResult?.score ??
-    (typeof ctx.gatewayOutcome?.gateway_risk_score === 'number'
+    (typeof ctx.gatewayOutcome?.gateway_risk_score === "number"
       ? ctx.gatewayOutcome.gateway_risk_score
       : null);
 
@@ -831,8 +869,8 @@ export function collectAiBuild(
     requestId: ctx.requestId,
     sessionId: ctx.sessionId ?? null,
     ip: ctx.ip,
-    path: ctx.path || '/',
-    method: ctx.method || 'GET',
+    path: ctx.path || "/",
+    method: ctx.method || "GET",
     userAgent: ctx.userAgent ?? null,
     referer: ctx.referer ?? null,
     contentLength: ctx.contentLength ?? null,
@@ -851,9 +889,8 @@ export function collectAiBuild(
     previousAi: ctx.previousAi ?? null,
     futureActionApplied: ctx.futureActionApplied ?? null,
     gatewayOutcome:
-      phase === 'post_decision'
-        ? ctx.gatewayOutcome ??
-          buildGatewayOutcomeFromContext(ctx)
+      phase === "post_decision"
+        ? (ctx.gatewayOutcome ?? buildGatewayOutcomeFromContext(ctx))
         : null,
     extra: buildExtra(ctx),
   };
@@ -865,7 +902,7 @@ export function buildGatewayOutcomeFromContext(
   return {
     request_id: ctx.requestId,
     ai_anomaly_score:
-      typeof ctx.aiAnomalyScore === 'number' ? ctx.aiAnomalyScore : null,
+      typeof ctx.aiAnomalyScore === "number" ? ctx.aiAnomalyScore : null,
     ai_recommendation: ctx.previousAi?.recommendation ?? null,
     gateway_risk_score: ctx.riskResult?.score ?? null,
     router_decision: ctx.routeDecision?.route ?? null,
@@ -874,7 +911,9 @@ export function buildGatewayOutcomeFromContext(
     challenge_result: asChallengeOutcome(
       ctx.challenges?.js?.outcome as ChallengeOutcome | string | null,
     ),
-    origin_result: (ctx.server?.originResult as GatewayOutcomePayload['origin_result']) ?? null,
+    origin_result:
+      (ctx.server?.originResult as GatewayOutcomePayload["origin_result"]) ??
+      null,
     origin_status_code: ctx.server?.originStatusCode ?? null,
     origin_latency_ms: ctx.server?.originLatencyMs ?? null,
     server_load: ctx.server?.load ?? null,
@@ -893,7 +932,7 @@ export function buildGatewayOutcomeFromContext(
 
 export function collectAllSignals(
   ctx: CollectorContext,
-  phase: AnalysisPhase = 'pre_decision',
+  phase: AnalysisPhase = "pre_decision",
 ): CollectedSignals {
   const riskSignals = collectRiskSignals(ctx);
   const aiBuild = collectAiBuild(ctx, phase);
@@ -913,7 +952,9 @@ export function collectAllSignals(
     intakeLane: ctx.intake?.lane ?? null,
     aiScoreInjected:
       ctx.aiAnomalyScore ??
-      (ctx.simulation?.active ? ctx.simulation.aiScoreOverride ?? null : null),
+      (ctx.simulation?.active
+        ? (ctx.simulation.aiScoreOverride ?? null)
+        : null),
     priorHistory: prior.priorHistory,
     path: ctx.path,
     method: ctx.method,
@@ -931,8 +972,8 @@ export function collectAllSignals(
       hasIpRep: Boolean(ctx.ipReputation),
       hasFingerprint: Boolean(
         ctx.fingerprint?.ja4 ||
-          ctx.fingerprint?.ja3 ||
-          ctx.fingerprint?.deviceFingerprint,
+        ctx.fingerprint?.ja3 ||
+        ctx.fingerprint?.deviceFingerprint,
       ),
       hasRate: Boolean(ctx.rateLimit),
       hasClearance: Boolean(ctx.clearance?.present),
@@ -946,7 +987,7 @@ export function collectAllSignals(
 
 /** Phase 1 — قبل القرار (غالبًا من غير js/advanced outcome) */
 export function collectForPreDecision(ctx: CollectorContext): CollectedSignals {
-  return collectAllSignals(ctx, 'pre_decision');
+  return collectAllSignals(ctx, "pre_decision");
 }
 
 /**
@@ -960,7 +1001,7 @@ export function collectForPostDecision(
     ...ctx,
     gatewayOutcome: ctx.gatewayOutcome ?? buildGatewayOutcomeFromContext(ctx),
   };
-  return collectAllSignals(withOutcome, 'post_decision');
+  return collectAllSignals(withOutcome, "post_decision");
 }
 
 /**

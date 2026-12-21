@@ -3,12 +3,12 @@
 // Step 56 — Suspicion Router Behavior Challenge Tests
 // ==================================================================
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from "vitest";
 import {
   routeSuspicion,
   isBehaviorChallengeEligible,
   type RouteInput,
-} from './suspicion-router';
+} from "./suspicion-router";
 
 function baseInput(overrides: Partial<RouteInput> = {}): RouteInput {
   return {
@@ -18,9 +18,9 @@ function baseInput(overrides: Partial<RouteInput> = {}): RouteInput {
   };
 }
 
-describe('Step 56 — Suspicion Router Behavior Challenge', () => {
-  describe('isBehaviorChallengeEligible', () => {
-    it('1. tracking disabled prevents behavior-triggered challenge', () => {
+describe("Step 56 — Suspicion Router Behavior Challenge", () => {
+  describe("isBehaviorChallengeEligible", () => {
+    it("1. tracking disabled prevents behavior-triggered challenge", () => {
       const input = baseInput({
         behaviorTrackingEnabled: false,
         behaviorStrongEvidence: true,
@@ -29,7 +29,7 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
       expect(isBehaviorChallengeEligible(input)).toBe(false);
     });
 
-    it('2. allowlisted visitor is not eligible', () => {
+    it("2. allowlisted visitor is not eligible", () => {
       const input = baseInput({
         behaviorTrackingEnabled: true,
         isAllowlisted: true,
@@ -39,7 +39,7 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
       expect(isBehaviorChallengeEligible(input)).toBe(false);
     });
 
-    it('3. already-blacklisted visitor is not eligible (handled by ban)', () => {
+    it("3. already-blacklisted visitor is not eligible (handled by ban)", () => {
       const input = baseInput({
         isBlacklisted: true,
         behaviorTrackingEnabled: true,
@@ -49,7 +49,7 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
       expect(isBehaviorChallengeEligible(input)).toBe(false);
     });
 
-    it('4. missing strong evidence does not trigger', () => {
+    it("4. missing strong evidence does not trigger", () => {
       const input = baseInput({
         behaviorTrackingEnabled: true,
         behaviorStrongEvidence: false,
@@ -58,7 +58,7 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
       expect(isBehaviorChallengeEligible(input)).toBe(false);
     });
 
-    it('5. insufficient confidence does not trigger', () => {
+    it("5. insufficient confidence does not trigger", () => {
       const input = baseInput({
         behaviorTrackingEnabled: true,
         behaviorStrongEvidence: true,
@@ -67,7 +67,7 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
       expect(isBehaviorChallengeEligible(input)).toBe(false);
     });
 
-    it('5b. NaN confidence does not trigger', () => {
+    it("5b. NaN confidence does not trigger", () => {
       const input = baseInput({
         behaviorTrackingEnabled: true,
         behaviorStrongEvidence: true,
@@ -76,7 +76,7 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
       expect(isBehaviorChallengeEligible(input)).toBe(false);
     });
 
-    it('6. qualifying strong evidence with sufficient confidence is eligible', () => {
+    it("6. qualifying strong evidence with sufficient confidence is eligible", () => {
       const input = baseInput({
         behaviorTrackingEnabled: true,
         behaviorStrongEvidence: true,
@@ -85,7 +85,7 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
       expect(isBehaviorChallengeEligible(input)).toBe(true);
     });
 
-    it('6b. confidence exactly at threshold (0.8) is eligible', () => {
+    it("6b. confidence exactly at threshold (0.8) is eligible", () => {
       const input = baseInput({
         behaviorTrackingEnabled: true,
         behaviorStrongEvidence: true,
@@ -94,7 +94,7 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
       expect(isBehaviorChallengeEligible(input)).toBe(true);
     });
 
-    it('7. recent successful challenge prevents eligibility (cooldown)', () => {
+    it("7. recent successful challenge prevents eligibility (cooldown)", () => {
       const input = baseInput({
         behaviorTrackingEnabled: true,
         behaviorStrongEvidence: true,
@@ -105,8 +105,8 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
     });
   });
 
-  describe('routeSuspicion with behavior', () => {
-    it('1. tracking disabled → normal routing', () => {
+  describe("routeSuspicion with behavior", () => {
+    it("1. tracking disabled → normal routing", () => {
       const d = routeSuspicion(
         baseInput({
           riskScore: 20,
@@ -115,11 +115,11 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
           behaviorConfidence: 0.9,
         }),
       );
-      expect(d.route).toBe('silent_js_challenge');
-      expect(d.reason).toBe('low_risk');
+      expect(d.route).toBe("silent_js_challenge");
+      expect(d.reason).toBe("low_risk");
     });
 
-    it('2. allowlisted visitor → normal routing, no behavior challenge', () => {
+    it("2. allowlisted visitor → normal routing, no behavior challenge", () => {
       const d = routeSuspicion(
         baseInput({
           riskScore: 50,
@@ -129,11 +129,11 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
           behaviorConfidence: 0.9,
         }),
       );
-      expect(d.route).toBe('rate_limit_with_challenge');
-      expect(d.reason).toBe('medium_risk');
+      expect(d.route).toBe("rate_limit_with_challenge");
+      expect(d.reason).toBe("medium_risk");
     });
 
-    it('3. already-blacklisted → ban takes precedence over behavior', () => {
+    it("3. already-blacklisted → ban takes precedence over behavior", () => {
       const d = routeSuspicion(
         baseInput({
           riskScore: 50,
@@ -143,11 +143,11 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
           behaviorConfidence: 0.9,
         }),
       );
-      expect(d.route).toBe('ban');
-      expect(d.reason).toBe('blacklisted');
+      expect(d.route).toBe("ban");
+      expect(d.reason).toBe("blacklisted");
     });
 
-    it('4. missing strong evidence → normal routing', () => {
+    it("4. missing strong evidence → normal routing", () => {
       const d = routeSuspicion(
         baseInput({
           riskScore: 20,
@@ -156,11 +156,11 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
           behaviorConfidence: 0.9,
         }),
       );
-      expect(d.route).toBe('silent_js_challenge');
-      expect(d.reason).toBe('low_risk');
+      expect(d.route).toBe("silent_js_challenge");
+      expect(d.reason).toBe("low_risk");
     });
 
-    it('5. insufficient confidence → normal routing', () => {
+    it("5. insufficient confidence → normal routing", () => {
       const d = routeSuspicion(
         baseInput({
           riskScore: 20,
@@ -169,11 +169,11 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
           behaviorConfidence: 0.5,
         }),
       );
-      expect(d.route).toBe('silent_js_challenge');
-      expect(d.reason).toBe('low_risk');
+      expect(d.route).toBe("silent_js_challenge");
+      expect(d.reason).toBe("low_risk");
     });
 
-    it('6. qualifying strong evidence → advanced_fingerprint_check', () => {
+    it("6. qualifying strong evidence → advanced_fingerprint_check", () => {
       const d = routeSuspicion(
         baseInput({
           riskScore: 20,
@@ -182,11 +182,11 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
           behaviorConfidence: 0.85,
         }),
       );
-      expect(d.route).toBe('advanced_fingerprint_check');
-      expect(d.reason).toBe('behavior_strong_evidence');
+      expect(d.route).toBe("advanced_fingerprint_check");
+      expect(d.reason).toBe("behavior_strong_evidence");
     });
 
-    it('7. silent challenge is NOT selected for behavior route', () => {
+    it("7. silent challenge is NOT selected for behavior route", () => {
       const d = routeSuspicion(
         baseInput({
           riskScore: 10,
@@ -195,11 +195,11 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
           behaviorConfidence: 0.9,
         }),
       );
-      expect(d.route).not.toBe('silent_js_challenge');
-      expect(d.route).toBe('advanced_fingerprint_check');
+      expect(d.route).not.toBe("silent_js_challenge");
+      expect(d.route).toBe("advanced_fingerprint_check");
     });
 
-    it('8. recent successful challenge → normal routing (cooldown)', () => {
+    it("8. recent successful challenge → normal routing (cooldown)", () => {
       const d = routeSuspicion(
         baseInput({
           riskScore: 20,
@@ -209,25 +209,25 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
           behaviorRecentSuccessfulChallenge: true,
         }),
       );
-      expect(d.route).toBe('silent_js_challenge');
-      expect(d.reason).toBe('low_risk');
+      expect(d.route).toBe("silent_js_challenge");
+      expect(d.reason).toBe("low_risk");
     });
 
-    it('9. normal routing unchanged when behavior conditions not met', () => {
+    it("9. normal routing unchanged when behavior conditions not met", () => {
       const low = routeSuspicion(baseInput({ riskScore: 15 }));
-      expect(low.route).toBe('silent_js_challenge');
+      expect(low.route).toBe("silent_js_challenge");
 
       const med = routeSuspicion(baseInput({ riskScore: 45 }));
-      expect(med.route).toBe('rate_limit_with_challenge');
+      expect(med.route).toBe("rate_limit_with_challenge");
 
       const high = routeSuspicion(baseInput({ riskScore: 70 }));
-      expect(high.route).toBe('advanced_fingerprint_check');
+      expect(high.route).toBe("advanced_fingerprint_check");
 
       const crit = routeSuspicion(baseInput({ riskScore: 90 }));
-      expect(crit.route).toBe('ban');
+      expect(crit.route).toBe("ban");
     });
 
-    it('10. existing challenge-failure-to-block behavior unchanged', () => {
+    it("10. existing challenge-failure-to-block behavior unchanged", () => {
       // Blacklist still triggers ban regardless of behavior fields
       const d = routeSuspicion(
         baseInput({
@@ -235,24 +235,24 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
           isBlacklisted: true,
         }),
       );
-      expect(d.route).toBe('ban');
-      expect(d.reason).toBe('blacklisted');
+      expect(d.route).toBe("ban");
+      expect(d.reason).toBe("blacklisted");
     });
 
-    it('behavior challenge does not bypass forceRoute when not eligible', () => {
+    it("behavior challenge does not bypass forceRoute when not eligible", () => {
       const d = routeSuspicion(
         baseInput({
           riskScore: 20,
           behaviorTrackingEnabled: true,
           behaviorStrongEvidence: false,
-          forceRoute: 'advanced_fingerprint_check',
+          forceRoute: "advanced_fingerprint_check",
         }),
       );
-      expect(d.route).toBe('advanced_fingerprint_check');
-      expect(d.reason).toBe('forced_route');
+      expect(d.route).toBe("advanced_fingerprint_check");
+      expect(d.reason).toBe("forced_route");
     });
 
-    it('behavior challenge takes precedence over score-based routing', () => {
+    it("behavior challenge takes precedence over score-based routing", () => {
       const d = routeSuspicion(
         baseInput({
           riskScore: 10,
@@ -261,8 +261,8 @@ describe('Step 56 — Suspicion Router Behavior Challenge', () => {
           behaviorConfidence: 0.9,
         }),
       );
-      expect(d.route).toBe('advanced_fingerprint_check');
-      expect(d.reason).toBe('behavior_strong_evidence');
+      expect(d.route).toBe("advanced_fingerprint_check");
+      expect(d.reason).toBe("behavior_strong_evidence");
     });
   });
 });

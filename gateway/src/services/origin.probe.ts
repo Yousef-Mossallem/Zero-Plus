@@ -17,11 +17,11 @@
 //
 // ======================================================
 
-import axios, { AxiosError } from 'axios';
-import autocannon from 'autocannon';
-import { config } from '../config';
-import type { ServerSetupMode } from '../types';
-import { sendOriginProbeResult } from './backend.client';
+import axios, { AxiosError } from "axios";
+import autocannon from "autocannon";
+import { config } from "../config";
+import type { ServerSetupMode } from "../types";
+import { sendOriginProbeResult } from "./backend.client";
 
 // ======================================================
 // الأنواع
@@ -125,8 +125,8 @@ export interface OriginProbeResult {
     avgLatencyMs: number | null;
     estimatedMaxRps: number | null;
     safeRps: number | null;
-    recommendation: 'excellent' | 'good' | 'fair' | 'poor' | 'down';
-    confidence: 'high' | 'medium' | 'low';
+    recommendation: "excellent" | "good" | "fair" | "poor" | "down";
+    confidence: "high" | "medium" | "low";
     /** معامل التباين بين التكرارات (أقل = أدق) */
     variancePercent: number | null;
     notes: string[];
@@ -164,7 +164,7 @@ const PROBE_CONFIG = {
 
 export async function healthCheck(
   targetUrl: string,
-  timeoutMs: number = config.originProbe.healthTimeoutMs
+  timeoutMs: number = config.originProbe.healthTimeoutMs,
 ): Promise<HealthCheckResult> {
   const start = Date.now();
 
@@ -175,14 +175,14 @@ export async function healthCheck(
       validateStatus: () => true,
       maxRedirects: 0,
       headers: {
-        'User-Agent': 'ZeroPlus-OriginProbe/3.0',
-        'X-ZeroPlus-Probe': 'health',
+        "User-Agent": "ZeroPlus-OriginProbe/3.0",
+        "X-ZeroPlus-Probe": "health",
       },
     });
 
     const status = headLike.status;
     const redirected = status >= 300 && status < 400;
-    const location = (headLike.headers['location'] as string) || null;
+    const location = (headLike.headers["location"] as string) || null;
 
     if (redirected) {
       return {
@@ -193,7 +193,7 @@ export async function healthCheck(
         redirected: true,
         finalUrl: location,
         redirectWarning:
-          `الأوريجن بيرجع ${status} إلى ${location || 'unknown'}. ` +
+          `الأوريجن بيرجع ${status} إلى ${location || "unknown"}. ` +
           `القياس قد يقيس الـ redirect مش التطبيق. يُفضّل استخدام الـ URL النهائي.`,
       };
     }
@@ -204,8 +204,8 @@ export async function healthCheck(
       validateStatus: () => true,
       maxRedirects: 3,
       headers: {
-        'User-Agent': 'ZeroPlus-OriginProbe/3.0',
-        'X-ZeroPlus-Probe': 'health',
+        "User-Agent": "ZeroPlus-OriginProbe/3.0",
+        "X-ZeroPlus-Probe": "health",
       },
     });
 
@@ -221,16 +221,19 @@ export async function healthCheck(
   } catch (err) {
     const error = err as AxiosError;
     // axios بيرمي على maxRedirects: 0 لما يحصل redirect — نتعامل معه
-    if (error.response && error.response.status >= 300 && error.response.status < 400) {
+    if (
+      error.response &&
+      error.response.status >= 300 &&
+      error.response.status < 400
+    ) {
       return {
         alive: true,
         statusCode: error.response.status,
         responseTimeMs: Date.now() - start,
         error: null,
         redirected: true,
-        finalUrl: (error.response.headers['location'] as string) || null,
-        redirectWarning:
-          `الأوريجن بيرجع ${error.response.status}. يُفضّل القياس على الـ URL النهائي.`,
+        finalUrl: (error.response.headers["location"] as string) || null,
+        redirectWarning: `الأوريجن بيرجع ${error.response.status}. يُفضّل القياس على الـ URL النهائي.`,
       };
     }
 
@@ -238,7 +241,7 @@ export async function healthCheck(
       alive: false,
       statusCode: error.response?.status ?? null,
       responseTimeMs: Date.now() - start,
-      error: error.code || error.message || 'Unknown error',
+      error: error.code || error.message || "Unknown error",
       redirected: false,
       finalUrl: null,
       redirectWarning: null,
@@ -251,7 +254,7 @@ export async function healthCheck(
 // ======================================================
 
 function withCacheBust(url: string): string {
-  const sep = url.includes('?') ? '&' : '?';
+  const sep = url.includes("?") ? "&" : "?";
   return `${url}${sep}_zp=${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
@@ -262,7 +265,7 @@ function withCacheBust(url: string): string {
 export async function latencyTest(
   targetUrl: string,
   samples: number = PROBE_CONFIG.latencySamples,
-  timeoutMs: number = config.originProbe.healthTimeoutMs
+  timeoutMs: number = config.originProbe.healthTimeoutMs,
 ): Promise<LatencyTestResult> {
   const times: number[] = [];
   let successCount = 0;
@@ -274,7 +277,7 @@ export async function latencyTest(
       await axios.get(withCacheBust(targetUrl), {
         timeout: timeoutMs,
         validateStatus: () => true,
-        headers: { 'X-ZeroPlus-Probe': 'warmup' },
+        headers: { "X-ZeroPlus-Probe": "warmup" },
         maxRedirects: 2,
       });
     } catch {
@@ -290,8 +293,8 @@ export async function latencyTest(
         timeout: timeoutMs,
         validateStatus: () => true,
         headers: {
-          'User-Agent': 'ZeroPlus-OriginProbe/3.0',
-          'X-ZeroPlus-Probe': 'latency',
+          "User-Agent": "ZeroPlus-OriginProbe/3.0",
+          "X-ZeroPlus-Probe": "latency",
         },
         maxRedirects: 2,
       });
@@ -346,14 +349,13 @@ function failedCount(result: any): number {
   let badStatus = 0;
   const codes = result.statusCodeStats ?? result.statusCodes ?? {};
 
-  if (codes && typeof codes === 'object') {
+  if (codes && typeof codes === "object") {
     for (const [code, v] of Object.entries(codes)) {
       const c = Number(code);
-      const count =
-        typeof v === 'number' ? v : (v as any)?.count ?? 0;
+      const count = typeof v === "number" ? v : ((v as any)?.count ?? 0);
       if (c >= 500 || c === 429) badStatus += count;
     }
-  } else if (typeof result.non2xx === 'number') {
+  } else if (typeof result.non2xx === "number") {
     // fallback أضعف — non2xx بيشمل 3xx/4xx كمان
     badStatus = result.non2xx;
   }
@@ -396,12 +398,15 @@ export async function stepLoadTest(targetUrl: string): Promise<LoadTestResult> {
   await runAutocannon(withCacheBust(targetUrl), {
     duration: PROBE_CONFIG.warmupSeconds,
     connections: 5,
-    title: 'warmup',
+    title: "warmup",
   });
 
   let baseP99: number | null = null;
-  let best: { connections: number; rps: number; latency: ReturnType<typeof extractLatency> } | null =
-    null;
+  let best: {
+    connections: number;
+    rps: number;
+    latency: ReturnType<typeof extractLatency>;
+  } | null = null;
 
   let totalRequests = 0;
   let totalFailed = 0;
@@ -428,7 +433,11 @@ export async function stepLoadTest(targetUrl: string): Promise<LoadTestResult> {
 
     const healthy =
       errRate < PROBE_CONFIG.maxErrorRate &&
-      lat.p99 < Math.max(PROBE_CONFIG.maxP99HardMs, (baseP99 || 50) * PROBE_CONFIG.maxP99Multiplier);
+      lat.p99 <
+        Math.max(
+          PROBE_CONFIG.maxP99HardMs,
+          (baseP99 || 50) * PROBE_CONFIG.maxP99Multiplier,
+        );
 
     history.push({
       connections,
@@ -440,7 +449,9 @@ export async function stepLoadTest(targetUrl: string): Promise<LoadTestResult> {
       errRate: Math.round(errRate * 100) / 100,
       totalRequests: reqTotal,
       failedRequests: bad,
-      durationMs: Math.round((r.duration || PROBE_CONFIG.stepDurationSeconds) * 1000),
+      durationMs: Math.round(
+        (r.duration || PROBE_CONFIG.stepDurationSeconds) * 1000,
+      ),
       healthy,
     });
 
@@ -477,8 +488,16 @@ export async function stepLoadTest(targetUrl: string): Promise<LoadTestResult> {
     maxRps: maxRpsSeen,
     sustainedRps,
     bestConnections: best?.connections ?? 0,
-    latency: best?.latency ?? { avg: 0, p50: 0, p90: 0, p95: 0, p99: 0, max: 0 },
-    throughputKbps: stepsRun > 0 ? Math.round(sumThroughput / stepsRun / 1024) : 0,
+    latency: best?.latency ?? {
+      avg: 0,
+      p50: 0,
+      p90: 0,
+      p95: 0,
+      p99: 0,
+      max: 0,
+    },
+    throughputKbps:
+      stepsRun > 0 ? Math.round(sumThroughput / stepsRun / 1024) : 0,
     stepHistory: history,
     errors,
   };
@@ -488,17 +507,19 @@ export async function stepLoadTest(targetUrl: string): Promise<LoadTestResult> {
 // 4. الـ Probe الكامل (مع تكرار + median)
 // ======================================================
 
-export async function probeOrigin(target: OriginTarget): Promise<OriginProbeResult> {
-  if (target.setupMode === 'GUARD') {
+export async function probeOrigin(
+  target: OriginTarget,
+): Promise<OriginProbeResult> {
+  if (target.setupMode === "GUARD") {
     const skipReason =
-      'GUARD servers use WireGuard tunnel and Agent telemetry instead of Origin Probe';
+      "GUARD servers use WireGuard tunnel and Agent telemetry instead of Origin Probe";
     console.log(
-      `[OriginProbe] تخطي الفحص لسيرفر GUARD (serverId=${target.serverId ?? 'unknown'}, org=${target.orgId})`,
+      `[OriginProbe] تخطي الفحص لسيرفر GUARD (serverId=${target.serverId ?? "unknown"}, org=${target.orgId})`,
     );
     return {
       orgId: target.orgId,
       serverId: target.serverId,
-      originUrl: target.url || '',
+      originUrl: target.url || "",
       probedAt: new Date().toISOString(),
       skipped: true,
       skipReason,
@@ -518,8 +539,8 @@ export async function probeOrigin(target: OriginTarget): Promise<OriginProbeResu
         avgLatencyMs: null,
         estimatedMaxRps: null,
         safeRps: null,
-        recommendation: 'good',
-        confidence: 'low',
+        recommendation: "good",
+        confidence: "low",
         variancePercent: null,
         notes: [skipReason],
       },
@@ -527,7 +548,7 @@ export async function probeOrigin(target: OriginTarget): Promise<OriginProbeResu
   }
 
   const timeoutMs = target.timeoutMs ?? config.originProbe.healthTimeoutMs;
-  let url = target.url.replace(/\/$/, '');
+  let url = target.url.replace(/\/$/, "");
 
   console.log(`[OriginProbe] بدء فحص Step-Test: ${url} (org: ${target.orgId})`);
 
@@ -537,7 +558,7 @@ export async function probeOrigin(target: OriginTarget): Promise<OriginProbeResu
   // لو فيه redirect و finalUrl واضح — نحول القياس عليه
   if (health.redirected && health.finalUrl) {
     try {
-      const final = new URL(health.finalUrl, url).toString().replace(/\/$/, '');
+      const final = new URL(health.finalUrl, url).toString().replace(/\/$/, "");
       console.warn(`[OriginProbe] Redirect detected → القياس على: ${final}`);
       url = final;
     } catch {
@@ -547,23 +568,25 @@ export async function probeOrigin(target: OriginTarget): Promise<OriginProbeResu
 
   let latency: LatencyTestResult | null = null;
   let load: LoadTestResult | null = null;
-  const runs: NonNullable<OriginProbeResult['runs']> = [];
+  const runs: NonNullable<OriginProbeResult["runs"]> = [];
   const notes: string[] = [];
 
   if (health.redirectWarning) notes.push(health.redirectWarning);
   notes.push(
-    'تأكد أن IP الـ Gateway في whitelist عند أي WAF/Firewall على الأوريجن حتى لا يقيس الـ probe الحماية بدل السيرفر.'
+    "تأكد أن IP الـ Gateway في whitelist عند أي WAF/Firewall على الأوريجن حتى لا يقيس الـ probe الحماية بدل السيرفر.",
   );
 
   if (health.alive) {
-    console.log('[OriginProbe] جاري قياس الـ Latency...');
+    console.log("[OriginProbe] جاري قياس الـ Latency...");
     latency = await latencyTest(url, PROBE_CONFIG.latencySamples, timeoutMs);
 
     const runCount = Math.max(1, PROBE_CONFIG.repeatRuns);
     const loadResults: LoadTestResult[] = [];
 
     for (let i = 0; i < runCount; i++) {
-      console.log(`[OriginProbe] Step Load Test — الجولة ${i + 1}/${runCount}...`);
+      console.log(
+        `[OriginProbe] Step Load Test — الجولة ${i + 1}/${runCount}...`,
+      );
       const one = await stepLoadTest(url);
       loadResults.push(one);
       runs.push({
@@ -597,13 +620,16 @@ export async function probeOrigin(target: OriginTarget): Promise<OriginProbeResu
   try {
     await sendOriginProbeResult(result as any);
   } catch (err) {
-    console.error('[OriginProbe] فشل إرسال النتيجة للـ Backend:', (err as Error).message);
+    console.error(
+      "[OriginProbe] فشل إرسال النتيجة للـ Backend:",
+      (err as Error).message,
+    );
   }
 
   console.log(
     `[OriginProbe] انتهى → healthy=${summary.isHealthy} | ` +
       `sustainedRps=${summary.estimatedMaxRps} | safeRps=${summary.safeRps} | ` +
-      `confidence=${summary.confidence} | variance=${summary.variancePercent}%`
+      `confidence=${summary.confidence} | variance=${summary.variancePercent}%`,
   );
 
   return result;
@@ -617,24 +643,27 @@ function buildSummary(
   health: HealthCheckResult,
   latency: LatencyTestResult | null,
   load: LoadTestResult | null,
-  runs: NonNullable<OriginProbeResult['runs']>,
-  notes: string[]
-): OriginProbeResult['summary'] {
+  runs: NonNullable<OriginProbeResult["runs"]>,
+  notes: string[],
+): OriginProbeResult["summary"] {
   if (!health.alive) {
     return {
       isHealthy: false,
       avgLatencyMs: null,
       estimatedMaxRps: null,
       safeRps: null,
-      recommendation: 'down',
-      confidence: 'high',
+      recommendation: "down",
+      confidence: "high",
       variancePercent: null,
       notes,
     };
   }
 
   const avgLatencyMs =
-    latency?.p95ResponseTimeMs ?? latency?.p90ResponseTimeMs ?? latency?.avgResponseTimeMs ?? null;
+    latency?.p95ResponseTimeMs ??
+    latency?.p90ResponseTimeMs ??
+    latency?.avgResponseTimeMs ??
+    null;
 
   const estimatedMaxRps = load?.sustainedRps ?? null;
   const safeRps =
@@ -644,7 +673,7 @@ function buildSummary(
 
   // تباين التكرارات
   let variancePercent: number | null = null;
-  let confidence: OriginProbeResult['summary']['confidence'] = 'low';
+  let confidence: OriginProbeResult["summary"]["confidence"] = "low";
 
   if (runs.length >= 2) {
     const values = runs.map((r) => r.sustainedRps);
@@ -662,30 +691,37 @@ function buildSummary(
     load.totalRequests > 200 &&
     (variancePercent === null || variancePercent < 15)
   ) {
-    confidence = 'high';
+    confidence = "high";
   } else if (load && load.totalRequests > 80) {
-    confidence = 'medium';
+    confidence = "medium";
   }
 
-  let recommendation: OriginProbeResult['summary']['recommendation'] = 'fair';
+  let recommendation: OriginProbeResult["summary"]["recommendation"] = "fair";
 
   if (avgLatencyMs !== null && estimatedMaxRps !== null) {
-    if (avgLatencyMs < 100 && estimatedMaxRps >= 150 && (load?.errorRate ?? 0) < 1) {
-      recommendation = 'excellent';
+    if (
+      avgLatencyMs < 100 &&
+      estimatedMaxRps >= 150 &&
+      (load?.errorRate ?? 0) < 1
+    ) {
+      recommendation = "excellent";
     } else if (avgLatencyMs < 200 && estimatedMaxRps >= 60) {
-      recommendation = 'good';
+      recommendation = "good";
     } else if (avgLatencyMs < 400 && estimatedMaxRps >= 20) {
-      recommendation = 'fair';
+      recommendation = "fair";
     } else {
-      recommendation = 'poor';
+      recommendation = "poor";
     }
   }
 
   if (load?.stepHistory?.length) {
     notes.push(
       `Step history: ${load.stepHistory
-        .map((s) => `${s.connections}c→${s.rps}rps(p99=${s.p99}ms,err=${s.errRate}%)`)
-        .join(' | ')}`
+        .map(
+          (s) =>
+            `${s.connections}c→${s.rps}rps(p99=${s.p99}ms,err=${s.errRate}%)`,
+        )
+        .join(" | ")}`,
     );
   }
 
@@ -708,7 +744,7 @@ function runAutocannon(
     connections: number;
     pipelining?: number;
     title: string;
-  }
+  },
 ): Promise<any> {
   return new Promise((resolve, reject) => {
     autocannon(
@@ -719,15 +755,15 @@ function runAutocannon(
         pipelining: opts.pipelining ?? 1,
         timeout: PROBE_CONFIG.requestTimeoutSec,
         headers: {
-          'User-Agent': 'ZeroPlus-OriginProbe/3.0',
-          'X-ZeroPlus-Probe': opts.title,
+          "User-Agent": "ZeroPlus-OriginProbe/3.0",
+          "X-ZeroPlus-Probe": opts.title,
         },
         excludeErrorStats: false,
       },
       (err, result) => {
         if (err) reject(err);
         else resolve(result);
-      }
+      },
     );
   });
 }
@@ -755,7 +791,7 @@ export async function probeOriginByUrl(
   url: string,
   orgId: string,
   serverId?: string,
-  setupMode?: ServerSetupMode
+  setupMode?: ServerSetupMode,
 ): Promise<OriginProbeResult> {
   return probeOrigin({ url, orgId, serverId, setupMode });
 }

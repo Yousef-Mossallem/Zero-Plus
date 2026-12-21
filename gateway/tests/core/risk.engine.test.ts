@@ -2,7 +2,7 @@
  * Step 54 — Risk Engine Tests
  * Tests for behavior scoring, three-state semantics, fusion helper, and legacy regression.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from "vitest";
 import {
   calculateRisk,
   buildRiskSignals,
@@ -14,23 +14,23 @@ import {
   MAX_RISK_SCORE,
   sumRiskWeights,
   type RiskSignals,
-} from '../../src/core/risk.engine';
+} from "../../src/core/risk.engine";
 
 // ======================================================
 // 1. Legacy regression — original five weights unchanged
 // ======================================================
 
-describe('Step 54 — Legacy regression', () => {
-  it('original five weights sum to 100', () => {
+describe("Step 54 — Legacy regression", () => {
+  it("original five weights sum to 100", () => {
     expect(sumRiskWeights()).toBe(100);
   });
 
-  it('BEHAVIOR_WEIGHT is 15 and separate', () => {
+  it("BEHAVIOR_WEIGHT is 15 and separate", () => {
     expect(BEHAVIOR_WEIGHT).toBe(15);
     expect(sumRiskWeights()).toBe(100);
   });
 
-  it('undefined behavior → exact legacy score (clean visitor)', () => {
+  it("undefined behavior → exact legacy score (clean visitor)", () => {
     const signals: RiskSignals = {
       badIp: false,
       badIpScore: null,
@@ -46,11 +46,14 @@ describe('Step 54 — Legacy regression', () => {
     expect(result.components).toHaveLength(5);
     expect(result.behaviorComponent).toBeUndefined();
 
-    const legacyTotal = result.components.reduce((s, c) => s + c.contribution, 0);
+    const legacyTotal = result.components.reduce(
+      (s, c) => s + c.contribution,
+      0,
+    );
     expect(result.score).toBe(legacyTotal);
   });
 
-  it('undefined behavior → exact legacy score (Tor + AI=0.8 + hard rate)', () => {
+  it("undefined behavior → exact legacy score (Tor + AI=0.8 + hard rate)", () => {
     const signals: RiskSignals = {
       badIp: true,
       badIpScore: 0.9,
@@ -64,15 +67,20 @@ describe('Step 54 — Legacy regression', () => {
     };
     const resultWithoutBehavior = calculateRisk(signals);
 
-    const signalsWithUndefinedBehavior: RiskSignals = { ...signals, behavior: undefined };
+    const signalsWithUndefinedBehavior: RiskSignals = {
+      ...signals,
+      behavior: undefined,
+    };
     const resultWithUndefined = calculateRisk(signalsWithUndefinedBehavior);
 
     expect(resultWithoutBehavior.score).toBe(resultWithUndefined.score);
-    expect(resultWithoutBehavior.components).toEqual(resultWithUndefined.components);
+    expect(resultWithoutBehavior.components).toEqual(
+      resultWithUndefined.components,
+    );
     expect(resultWithUndefined.behaviorComponent).toBeUndefined();
   });
 
-  it('emptyRiskSignals produces same result with or without undefined behavior', () => {
+  it("emptyRiskSignals produces same result with or without undefined behavior", () => {
     const empty = emptyRiskSignals();
     const r1 = calculateRisk(empty);
     const r2 = calculateRisk({ ...empty, behavior: undefined });
@@ -85,20 +93,20 @@ describe('Step 54 — Legacy regression', () => {
 // 2. Behavior disabled (undefined)
 // ======================================================
 
-describe('Step 54 — Behavior disabled (undefined)', () => {
-  it('no behavior component in components array', () => {
+describe("Step 54 — Behavior disabled (undefined)", () => {
+  it("no behavior component in components array", () => {
     const result = calculateRisk(emptyRiskSignals());
-    const behaviorComp = result.components.find(c => c.signal === 'behavior');
+    const behaviorComp = result.components.find((c) => c.signal === "behavior");
     expect(behaviorComp).toBeUndefined();
   });
 
-  it('no behavior key in componentsToMap', () => {
+  it("no behavior key in componentsToMap", () => {
     const result = calculateRisk(emptyRiskSignals());
     const map = componentsToMap(result);
-    expect('behavior' in map).toBe(false);
+    expect("behavior" in map).toBe(false);
   });
 
-  it('no behaviorComponent on result', () => {
+  it("no behaviorComponent on result", () => {
     const result = calculateRisk(emptyRiskSignals());
     expect(result.behaviorComponent).toBeUndefined();
   });
@@ -108,33 +116,33 @@ describe('Step 54 — Behavior disabled (undefined)', () => {
 // 3. Behavior enabled but unavailable (null)
 // ======================================================
 
-describe('Step 54 — Behavior enabled but unavailable (null)', () => {
-  it('behavior component exists', () => {
+describe("Step 54 — Behavior enabled but unavailable (null)", () => {
+  it("behavior component exists", () => {
     const signals: RiskSignals = { ...emptyRiskSignals(), behavior: null };
     const result = calculateRisk(signals);
     expect(result.behaviorComponent).toBeDefined();
   });
 
-  it('contribution is zero', () => {
+  it("contribution is zero", () => {
     const signals: RiskSignals = { ...emptyRiskSignals(), behavior: null };
     const result = calculateRisk(signals);
     expect(result.behaviorComponent!.contribution).toBe(0);
   });
 
-  it('marked unavailable', () => {
+  it("marked unavailable", () => {
     const signals: RiskSignals = { ...emptyRiskSignals(), behavior: null };
     const result = calculateRisk(signals);
     expect(result.behaviorComponent!.unavailable).toBe(true);
   });
 
-  it('behavior key exists in componentsToMap with zero', () => {
+  it("behavior key exists in componentsToMap with zero", () => {
     const signals: RiskSignals = { ...emptyRiskSignals(), behavior: null };
     const result = calculateRisk(signals);
     const map = componentsToMap(result);
-    expect(map['behavior']).toBe(0);
+    expect(map["behavior"]).toBe(0);
   });
 
-  it('score unchanged from legacy', () => {
+  it("score unchanged from legacy", () => {
     const base = emptyRiskSignals();
     const withNull: RiskSignals = { ...base, behavior: null };
     expect(calculateRisk(base).score).toBe(calculateRisk(withNull).score);
@@ -145,8 +153,8 @@ describe('Step 54 — Behavior enabled but unavailable (null)', () => {
 // 4. Valid behavior data
 // ======================================================
 
-describe('Step 54 — Valid behavior data', () => {
-  it('low score + low confidence → small contribution', () => {
+describe("Step 54 — Valid behavior data", () => {
+  it("low score + low confidence → small contribution", () => {
     const signals: RiskSignals = {
       ...emptyRiskSignals(),
       behavior: { score: 0.2, confidence: 0.5 },
@@ -158,7 +166,7 @@ describe('Step 54 — Valid behavior data', () => {
     expect(result.behaviorComponent!.contribution).toBe(2);
   });
 
-  it('high score + high confidence → large contribution', () => {
+  it("high score + high confidence → large contribution", () => {
     const signals: RiskSignals = {
       ...emptyRiskSignals(),
       behavior: { score: 0.9, confidence: 0.95 },
@@ -168,7 +176,7 @@ describe('Step 54 — Valid behavior data', () => {
     expect(result.behaviorComponent!.contribution).toBe(13);
   });
 
-  it('max score + max confidence → 15', () => {
+  it("max score + max confidence → 15", () => {
     const signals: RiskSignals = {
       ...emptyRiskSignals(),
       behavior: { score: 1.0, confidence: 1.0 },
@@ -177,7 +185,7 @@ describe('Step 54 — Valid behavior data', () => {
     expect(result.behaviorComponent!.contribution).toBe(15);
   });
 
-  it('zero score → zero contribution', () => {
+  it("zero score → zero contribution", () => {
     const signals: RiskSignals = {
       ...emptyRiskSignals(),
       behavior: { score: 0, confidence: 0.9 },
@@ -186,7 +194,7 @@ describe('Step 54 — Valid behavior data', () => {
     expect(result.behaviorComponent!.contribution).toBe(0);
   });
 
-  it('score below zero is clamped to 0', () => {
+  it("score below zero is clamped to 0", () => {
     const signals: RiskSignals = {
       ...emptyRiskSignals(),
       behavior: { score: -0.5, confidence: 0.9 },
@@ -195,7 +203,7 @@ describe('Step 54 — Valid behavior data', () => {
     expect(result.behaviorComponent!.contribution).toBe(0);
   });
 
-  it('score above one is clamped to 1', () => {
+  it("score above one is clamped to 1", () => {
     const signals: RiskSignals = {
       ...emptyRiskSignals(),
       behavior: { score: 1.5, confidence: 1.0 },
@@ -204,7 +212,7 @@ describe('Step 54 — Valid behavior data', () => {
     expect(result.behaviorComponent!.contribution).toBe(15);
   });
 
-  it('confidence below zero is clamped to 0', () => {
+  it("confidence below zero is clamped to 0", () => {
     const signals: RiskSignals = {
       ...emptyRiskSignals(),
       behavior: { score: 0.8, confidence: -0.5 },
@@ -213,7 +221,7 @@ describe('Step 54 — Valid behavior data', () => {
     expect(result.behaviorComponent!.contribution).toBe(0);
   });
 
-  it('confidence above one is clamped to 1', () => {
+  it("confidence above one is clamped to 1", () => {
     const signals: RiskSignals = {
       ...emptyRiskSignals(),
       behavior: { score: 0.8, confidence: 1.5 },
@@ -223,7 +231,7 @@ describe('Step 54 — Valid behavior data', () => {
     expect(result.behaviorComponent!.contribution).toBe(12);
   });
 
-  it('non-finite score → treated as 0', () => {
+  it("non-finite score → treated as 0", () => {
     const signals: RiskSignals = {
       ...emptyRiskSignals(),
       behavior: { score: NaN, confidence: 0.9 },
@@ -232,7 +240,7 @@ describe('Step 54 — Valid behavior data', () => {
     expect(result.behaviorComponent!.contribution).toBe(0);
   });
 
-  it('non-finite confidence → treated as 0', () => {
+  it("non-finite confidence → treated as 0", () => {
     const signals: RiskSignals = {
       ...emptyRiskSignals(),
       behavior: { score: 0.8, confidence: Infinity },
@@ -241,7 +249,7 @@ describe('Step 54 — Valid behavior data', () => {
     expect(result.behaviorComponent!.contribution).toBe(0);
   });
 
-  it('final score capped at 100', () => {
+  it("final score capped at 100", () => {
     const signals: RiskSignals = {
       badIp: true,
       badIpScore: 1,
@@ -263,30 +271,30 @@ describe('Step 54 — Valid behavior data', () => {
 // 5. Component dictionary
 // ======================================================
 
-describe('Step 54 — Component dictionary', () => {
-  it('undefined behavior → no behavior key', () => {
+describe("Step 54 — Component dictionary", () => {
+  it("undefined behavior → no behavior key", () => {
     const result = calculateRisk(emptyRiskSignals());
     const map = componentsToMap(result);
-    expect('behavior' in map).toBe(false);
+    expect("behavior" in map).toBe(false);
   });
 
-  it('null behavior → behavior key with zero', () => {
+  it("null behavior → behavior key with zero", () => {
     const result = calculateRisk({ ...emptyRiskSignals(), behavior: null });
     const map = componentsToMap(result);
-    expect(map['behavior']).toBe(0);
+    expect(map["behavior"]).toBe(0);
   });
 
-  it('valid behavior → behavior key with calculated contribution', () => {
+  it("valid behavior → behavior key with calculated contribution", () => {
     const result = calculateRisk({
       ...emptyRiskSignals(),
       behavior: { score: 0.5, confidence: 1.0 },
     });
     const map = componentsToMap(result);
     // round(15 * 0.5 * 1.0) = 8
-    expect(map['behavior']).toBe(8);
+    expect(map["behavior"]).toBe(8);
   });
 
-  it('existing component keys unchanged', () => {
+  it("existing component keys unchanged", () => {
     const result = calculateRisk({
       ...emptyRiskSignals(),
       badIp: true,
@@ -294,11 +302,11 @@ describe('Step 54 — Component dictionary', () => {
       behavior: { score: 0.5, confidence: 1.0 },
     });
     const map = componentsToMap(result);
-    expect('badIp' in map).toBe(true);
-    expect('highRequestRate' in map).toBe(true);
-    expect('aiAnomaly' in map).toBe(true);
-    expect('suspiciousFingerprint' in map).toBe(true);
-    expect('priorHistory' in map).toBe(true);
+    expect("badIp" in map).toBe(true);
+    expect("highRequestRate" in map).toBe(true);
+    expect("aiAnomaly" in map).toBe(true);
+    expect("suspiciousFingerprint" in map).toBe(true);
+    expect("priorHistory" in map).toBe(true);
   });
 });
 
@@ -306,59 +314,59 @@ describe('Step 54 — Component dictionary', () => {
 // 6. Fusion helper
 // ======================================================
 
-describe('Step 54 — fuseBehaviorScore', () => {
-  it('missing AI score → uses rule score alone', () => {
+describe("Step 54 — fuseBehaviorScore", () => {
+  it("missing AI score → uses rule score alone", () => {
     expect(fuseBehaviorScore(0.7)).toBe(0.7);
   });
 
-  it('null AI score → uses rule score alone', () => {
+  it("null AI score → uses rule score alone", () => {
     expect(fuseBehaviorScore(0.7, null)).toBe(0.7);
   });
 
-  it('valid AI score → 60/40 blend', () => {
+  it("valid AI score → 60/40 blend", () => {
     // 0.8 * 0.6 + 0.6 * 0.4 = 0.48 + 0.24 = 0.72
     expect(fuseBehaviorScore(0.8, 0.6)).toBeCloseTo(0.72, 5);
   });
 
-  it('both zero → zero', () => {
+  it("both zero → zero", () => {
     expect(fuseBehaviorScore(0, 0)).toBe(0);
   });
 
-  it('both one → one', () => {
+  it("both one → one", () => {
     expect(fuseBehaviorScore(1, 1)).toBe(1);
   });
 
-  it('rule score below zero → clamped', () => {
+  it("rule score below zero → clamped", () => {
     expect(fuseBehaviorScore(-0.5)).toBe(0);
   });
 
-  it('rule score above one → clamped', () => {
+  it("rule score above one → clamped", () => {
     expect(fuseBehaviorScore(1.5)).toBe(1);
   });
 
-  it('AI score below zero → clamped', () => {
+  it("AI score below zero → clamped", () => {
     // 0.5 * 0.6 + 0 * 0.4 = 0.3
     expect(fuseBehaviorScore(0.5, -0.5)).toBeCloseTo(0.3, 5);
   });
 
-  it('AI score above one → clamped', () => {
+  it("AI score above one → clamped", () => {
     // 0.5 * 0.6 + 1.0 * 0.4 = 0.3 + 0.4 = 0.7
     expect(fuseBehaviorScore(0.5, 1.5)).toBeCloseTo(0.7, 5);
   });
 
-  it('non-finite rule score → treated as 0', () => {
+  it("non-finite rule score → treated as 0", () => {
     expect(fuseBehaviorScore(NaN)).toBe(0);
   });
 
-  it('non-finite AI score → uses rule alone', () => {
+  it("non-finite AI score → uses rule alone", () => {
     expect(fuseBehaviorScore(0.6, NaN)).toBe(0.6);
   });
 
-  it('non-finite AI Infinity → uses rule alone', () => {
+  it("non-finite AI Infinity → uses rule alone", () => {
     expect(fuseBehaviorScore(0.6, Infinity)).toBe(0.6);
   });
 
-  it('does not mutate inputs', () => {
+  it("does not mutate inputs", () => {
     const rule = 0.5;
     const ai = 0.8;
     fuseBehaviorScore(rule, ai);
@@ -371,15 +379,15 @@ describe('Step 54 — fuseBehaviorScore', () => {
 // 7. buildRiskSignals — behavior passthrough
 // ======================================================
 
-describe('Step 54 — buildRiskSignals behavior', () => {
-  it('passes behavior through when provided', () => {
+describe("Step 54 — buildRiskSignals behavior", () => {
+  it("passes behavior through when provided", () => {
     const signals = buildRiskSignals({
       behavior: { score: 0.5, confidence: 0.8 },
     });
     expect(signals.behavior).toEqual({ score: 0.5, confidence: 0.8 });
   });
 
-  it('does not add behavior when not provided', () => {
+  it("does not add behavior when not provided", () => {
     const signals = buildRiskSignals({});
     expect(signals.behavior).toBeUndefined();
   });

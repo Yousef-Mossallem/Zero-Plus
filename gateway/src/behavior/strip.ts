@@ -18,7 +18,7 @@
 //   - Any policy decision (callers decide enablement)
 // ==================================================================
 
-import { BEHAVIOR_COOKIE_NAME, BEHAVIOR_HEADER_NAME } from './contract.js';
+import { BEHAVIOR_COOKIE_NAME, BEHAVIOR_HEADER_NAME } from "./contract.js";
 
 // ======================================================
 // 1. Types
@@ -30,10 +30,7 @@ import { BEHAVIOR_COOKIE_NAME, BEHAVIOR_HEADER_NAME } from './contract.js';
  * Node lowercases incoming header names, but this module never assumes it,
  * and HTTP/2 may surface repeated headers (notably `cookie`) as arrays.
  */
-export type StrippableHeaders = Record<
-  string,
-  string | string[] | undefined
->;
+export type StrippableHeaders = Record<string, string | string[] | undefined>;
 
 export interface BehaviorStripResult {
   /** New header bag with tracking material removed. Original is untouched. */
@@ -63,12 +60,12 @@ interface CookieSegment {
 
 function parseCookieSegment(segment: string): CookieSegment | null {
   const trimmed = segment.trim();
-  if (trimmed === '') return null;
+  if (trimmed === "") return null;
 
   // Split on the FIRST '=' only. Cookie values may legitimately contain '='.
-  const eq = trimmed.indexOf('=');
+  const eq = trimmed.indexOf("=");
   const name = eq === -1 ? trimmed : trimmed.slice(0, eq).trim();
-  if (name === '') return null;
+  if (name === "") return null;
 
   return { raw: trimmed, name };
 }
@@ -84,7 +81,7 @@ function filterCookieHeaderValue(value: string): {
   let hadTrackingCookie = false;
   const kept: string[] = [];
 
-  for (const segment of value.split(';')) {
+  for (const segment of value.split(";")) {
     const parsed = parseCookieSegment(segment);
     if (!parsed) continue;
 
@@ -98,7 +95,7 @@ function filterCookieHeaderValue(value: string): {
   if (kept.length === 0) {
     return { value: null, hadTrackingCookie };
   }
-  return { value: kept.join('; '), hadTrackingCookie };
+  return { value: kept.join("; "), hadTrackingCookie };
 }
 
 /** Returns the existing key in `headers` matching `name` case-insensitively. */
@@ -124,17 +121,17 @@ function findHeaderKey(
 export function hasBehaviorTrackingCookie(
   headers: StrippableHeaders | null | undefined,
 ): boolean {
-  if (!headers || typeof headers !== 'object') return false;
+  if (!headers || typeof headers !== "object") return false;
 
-  const cookieKey = findHeaderKey(headers, 'cookie');
+  const cookieKey = findHeaderKey(headers, "cookie");
   if (cookieKey === undefined) return false;
 
   const raw = headers[cookieKey];
   const values = Array.isArray(raw) ? raw : [raw];
 
   for (const value of values) {
-    if (typeof value !== 'string') continue;
-    for (const segment of value.split(';')) {
+    if (typeof value !== "string") continue;
+    for (const segment of value.split(";")) {
       const parsed = parseCookieSegment(segment);
       if (parsed && parsed.name === BEHAVIOR_COOKIE_NAME) return true;
     }
@@ -154,7 +151,7 @@ export function stripBehaviorTrackingFromHeaders(
 ): BehaviorStripResult {
   const output: StrippableHeaders = {};
 
-  if (!headers || typeof headers !== 'object') {
+  if (!headers || typeof headers !== "object") {
     return {
       headers: output,
       hadTrackingCookie: false,
@@ -175,7 +172,7 @@ export function stripBehaviorTrackingFromHeaders(
       continue;
     }
 
-    if (lowerKey !== 'cookie') {
+    if (lowerKey !== "cookie") {
       output[key] = headers[key];
       continue;
     }
@@ -185,7 +182,7 @@ export function stripBehaviorTrackingFromHeaders(
     const keptValues: string[] = [];
 
     for (const value of values) {
-      if (typeof value !== 'string') continue;
+      if (typeof value !== "string") continue;
       const filtered = filterCookieHeaderValue(value);
       if (filtered.hadTrackingCookie) hadTrackingCookie = true;
       if (filtered.value !== null) keptValues.push(filtered.value);
@@ -253,7 +250,7 @@ function applyToHeaderBag(
 // ======================================================
 
 /** Expires far enough in the past that every conforming client drops it. */
-const EXPIRED_COOKIE_DATE = 'Thu, 01 Jan 1970 00:00:00 GMT';
+const EXPIRED_COOKIE_DATE = "Thu, 01 Jan 1970 00:00:00 GMT";
 
 /**
  * Builds a cookie deletion instruction.
@@ -271,20 +268,20 @@ export function buildBehaviorCookieDeletion(
 ): string {
   const parts: string[] = [
     `${BEHAVIOR_COOKIE_NAME}=`,
-    'Path=/',
-    'Max-Age=0',
+    "Path=/",
+    "Max-Age=0",
     `Expires=${EXPIRED_COOKIE_DATE}`,
-    'SameSite=Lax',
+    "SameSite=Lax",
   ];
 
   if (options.domain) {
     parts.push(`Domain=${options.domain}`);
   }
   if (options.secure === true) {
-    parts.push('Secure');
+    parts.push("Secure");
   }
 
-  return parts.join('; ');
+  return parts.join("; ");
 }
 
 /**
@@ -299,11 +296,11 @@ export function appendSetCookieDeletion(
 
   if (Array.isArray(existing)) {
     for (const entry of existing) {
-      if (typeof entry === 'string' && entry !== '') preserved.push(entry);
+      if (typeof entry === "string" && entry !== "") preserved.push(entry);
     }
-  } else if (typeof existing === 'string' && existing !== '') {
+  } else if (typeof existing === "string" && existing !== "") {
     preserved.push(existing);
-  } else if (typeof existing === 'number') {
+  } else if (typeof existing === "number") {
     preserved.push(String(existing));
   }
 

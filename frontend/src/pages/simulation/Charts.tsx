@@ -3,7 +3,7 @@
 // Timeline Chart (Stacked Area every 5 seconds) + Donut Chart for decision distribution
 // ==================================================================
 
-import { BarChart3, PieChart as PieIcon } from 'lucide-react'
+import { BarChart3, PieChart as PieIcon } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -15,32 +15,32 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts'
-import { useTranslation } from 'react-i18next'
+} from "recharts";
+import { useTranslation } from "react-i18next";
 
-import { Card, EmptyState, Skeleton } from '../../components/ui/kit'
-import type { RunTotals } from '../../services/simulationsService'
-import { formatNumber } from '../../utils/format'
-import { BUCKET_MS, type TimelineResult } from './shared'
+import { Card, EmptyState, Skeleton } from "../../components/ui/kit";
+import type { RunTotals } from "../../services/simulationsService";
+import { formatNumber } from "../../utils/format";
+import { BUCKET_MS, type TimelineResult } from "./shared";
 
 function useDecisionSeries() {
-  const { t } = useTranslation('simulation')
+  const { t } = useTranslation("simulation");
   return [
-    { key: 'allowed', label: t('page.kpis.allowed'), color: '#34d399' },
-    { key: 'challenged', label: t('page.kpis.challenged'), color: '#818cf8' },
-    { key: 'rateLimited', label: t('page.kpis.rateLimited'), color: '#FDE293' },
-    { key: 'blocked', label: t('page.kpis.blocked'), color: '#F6AEA9' },
-  ] as const
+    { key: "allowed", label: t("page.kpis.allowed"), color: "#34d399" },
+    { key: "challenged", label: t("page.kpis.challenged"), color: "#818cf8" },
+    { key: "rateLimited", label: t("page.kpis.rateLimited"), color: "#FDE293" },
+    { key: "blocked", label: t("page.kpis.blocked"), color: "#F6AEA9" },
+  ] as const;
 }
 
 const TOOLTIP_STYLE: React.CSSProperties = {
-  background: 'rgba(11, 18, 36, 0.96)',
-  border: '1px solid rgba(255, 255, 255, 0.12)',
+  background: "rgba(11, 18, 36, 0.96)",
+  border: "1px solid rgba(255, 255, 255, 0.12)",
   borderRadius: 12,
   fontSize: 12,
-  padding: '10px 12px',
-  boxShadow: '0 12px 40px rgba(0, 0, 0, 0.45)',
-}
+  padding: "10px 12px",
+  boxShadow: "0 12px 40px rgba(0, 0, 0, 0.45)",
+};
 
 // ------------------------------------------------------------------
 // Timeline
@@ -50,17 +50,17 @@ export function TimelineChart({
   timeline,
   loading,
 }: {
-  timeline: TimelineResult
-  loading: boolean
+  timeline: TimelineResult;
+  loading: boolean;
 }) {
-  const { t } = useTranslation('simulation')
-  const DECISIONS = useDecisionSeries()
+  const { t } = useTranslation("simulation");
+  const DECISIONS = useDecisionSeries();
   const subtitle =
-    timeline.source === 'live'
+    timeline.source === "live"
       ? `Grouped every ${BUCKET_MS / 1000}s from live counters`
-      : timeline.source === 'events'
+      : timeline.source === "events"
         ? `Grouped every ${BUCKET_MS / 1000}s from the latest loaded events`
-        : `Grouped every ${BUCKET_MS / 1000} seconds`
+        : `Grouped every ${BUCKET_MS / 1000} seconds`;
 
   return (
     <Card className="overflow-hidden p-0 lg:col-span-2" delay={100}>
@@ -70,7 +70,9 @@ export function TimelineChart({
           <div className="flex items-center gap-2.5">
             <BarChart3 className="h-4.5 w-4.5 shrink-0 text-cyan-300" />
             <div>
-              <h3 className="text-sm font-semibold text-white">Decisions over time</h3>
+              <h3 className="text-sm font-semibold text-white">
+                Decisions over time
+              </h3>
               <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
             </div>
           </div>
@@ -79,7 +81,10 @@ export function TimelineChart({
         {/* Legend */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {DECISIONS.map((d) => (
-            <span key={d.key} className="flex items-center gap-1.5 text-xs text-slate-400">
+            <span
+              key={d.key}
+              className="flex items-center gap-1.5 text-xs text-slate-400"
+            >
               <span
                 className="h-2 w-2 shrink-0 rounded-full ring-2 ring-white/10"
                 style={{ backgroundColor: d.color }}
@@ -96,7 +101,10 @@ export function TimelineChart({
           <Skeleton className="h-72 w-full rounded-xl" />
         ) : timeline.points.length === 0 ? (
           <div className="flex h-72 items-center justify-center">
-            <EmptyState icon={BarChart3} title={t('page.charts.emptyTimeline')} />
+            <EmptyState
+              icon={BarChart3}
+              title={t("page.charts.emptyTimeline")}
+            />
           </div>
         ) : (
           <div className="h-72 w-full">
@@ -115,9 +123,21 @@ export function TimelineChart({
                       x2="0"
                       y2="1"
                     >
-                      <stop offset="0%" stopColor={d.color} stopOpacity={0.55} />
-                      <stop offset="55%" stopColor={d.color} stopOpacity={0.18} />
-                      <stop offset="100%" stopColor={d.color} stopOpacity={0.02} />
+                      <stop
+                        offset="0%"
+                        stopColor={d.color}
+                        stopOpacity={0.55}
+                      />
+                      <stop
+                        offset="55%"
+                        stopColor={d.color}
+                        stopOpacity={0.18}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor={d.color}
+                        stopOpacity={0.02}
+                      />
                     </linearGradient>
                   ))}
                 </defs>
@@ -129,14 +149,14 @@ export function TimelineChart({
                 />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: '#9AA0A6', fontSize: 11 }}
+                  tick={{ fill: "#9AA0A6", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   minTickGap={28}
                   dy={6}
                 />
                 <YAxis
-                  tick={{ fill: '#9AA0A6', fontSize: 11 }}
+                  tick={{ fill: "#9AA0A6", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   allowDecimals={false}
@@ -144,10 +164,13 @@ export function TimelineChart({
                 />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
-                  labelStyle={{ color: '#C4C7C5', marginBottom: 4 }}
-                  itemStyle={{ color: '#E8EAED', paddingBlock: 2 }}
+                  labelStyle={{ color: "#C4C7C5", marginBottom: 4 }}
+                  itemStyle={{ color: "#E8EAED", paddingBlock: 2 }}
                   labelFormatter={(v) => `t + ${String(v)}`}
-                  cursor={{ stroke: 'rgba(148, 163, 184, 0.35)', strokeWidth: 1 }}
+                  cursor={{
+                    stroke: "rgba(148, 163, 184, 0.35)",
+                    strokeWidth: 1,
+                  }}
                 />
 
                 {DECISIONS.map((d) => (
@@ -170,7 +193,7 @@ export function TimelineChart({
         )}
       </div>
     </Card>
-  )
+  );
 }
 
 // ------------------------------------------------------------------
@@ -181,16 +204,16 @@ export function DecisionDonut({
   totals,
   loading,
 }: {
-  totals: Partial<RunTotals> | null
-  loading: boolean
+  totals: Partial<RunTotals> | null;
+  loading: boolean;
 }) {
-  const { t } = useTranslation('simulation')
-  const DECISIONS = useDecisionSeries()
+  const { t } = useTranslation("simulation");
+  const DECISIONS = useDecisionSeries();
   const data = DECISIONS.map((d) => ({
     ...d,
     value: totals?.[d.key] ?? 0,
-  }))
-  const sum = data.reduce((acc, d) => acc + d.value, 0)
+  }));
+  const sum = data.reduce((acc, d) => acc + d.value, 0);
 
   return (
     <Card className="overflow-hidden p-0" delay={140}>
@@ -199,8 +222,12 @@ export function DecisionDonut({
         <div className="flex items-center gap-2.5">
           <PieIcon className="h-4.5 w-4.5 shrink-0 text-indigo-300" />
           <div>
-            <h3 className="text-sm font-semibold text-white">Decision distribution</h3>
-            <p className="mt-0.5 text-xs text-slate-500">Protection decisions during the run</p>
+            <h3 className="text-sm font-semibold text-white">
+              Decision distribution
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Protection decisions during the run
+            </p>
           </div>
         </div>
       </div>
@@ -211,7 +238,7 @@ export function DecisionDonut({
           <Skeleton className="h-72 w-full rounded-xl" />
         ) : sum === 0 ? (
           <div className="flex h-72 items-center justify-center">
-            <EmptyState icon={PieIcon} title={t('page.charts.emptyTimeline')} />
+            <EmptyState icon={PieIcon} title={t("page.charts.emptyTimeline")} />
           </div>
         ) : (
           <>
@@ -233,13 +260,15 @@ export function DecisionDonut({
                       <Cell
                         key={d.key}
                         fill={d.color}
-                        style={{ filter: 'drop-shadow(0 0 6px rgba(0,0,0,0.25))' }}
+                        style={{
+                          filter: "drop-shadow(0 0 6px rgba(0,0,0,0.25))",
+                        }}
                       />
                     ))}
                   </Pie>
                   <Tooltip
                     contentStyle={TOOLTIP_STYLE}
-                    itemStyle={{ color: '#E8EAED' }}
+                    itemStyle={{ color: "#E8EAED" }}
                     formatter={(value, name) => [
                       formatNumber(Number(value ?? 0)),
                       String(name),
@@ -262,7 +291,7 @@ export function DecisionDonut({
             {/* Breakdown list */}
             <ul className="mt-5 space-y-1">
               {data.map((d) => {
-                const pct = sum > 0 ? Math.round((d.value / sum) * 100) : 0
+                const pct = sum > 0 ? Math.round((d.value / sum) * 100) : 0;
                 return (
                   <li
                     key={d.key}
@@ -280,12 +309,12 @@ export function DecisionDonut({
                       <span className="ml-1.5 text-slate-600">· {pct}%</span>
                     </span>
                   </li>
-                )
+                );
               })}
             </ul>
           </>
         )}
       </div>
     </Card>
-  )
+  );
 }

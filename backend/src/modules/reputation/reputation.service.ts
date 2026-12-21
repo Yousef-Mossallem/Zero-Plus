@@ -4,10 +4,10 @@
 // + Socket.IO: reputation:update للداشبورد عند تغيّر مهم
 // ==================================================================
 
-import { Prisma, type BanStatus, type ReputationEntry } from '@prisma/client'
-import type { FastifyInstance } from 'fastify'
+import { Prisma, type BanStatus, type ReputationEntry } from "@prisma/client";
+import type { FastifyInstance } from "fastify";
 
-import { SocketEvents } from '../../plugins/socket.plugin.js'
+import { SocketEvents } from "../../plugins/socket.plugin.js";
 
 import {
   REPUTATION_TUNING,
@@ -18,7 +18,7 @@ import {
   repeatOffenderFactor,
   reputationRiskPoints,
   resolveEffectiveBan,
-} from './reputation.schema.js'
+} from "./reputation.schema.js";
 
 import type {
   AllowlistInput,
@@ -45,7 +45,7 @@ import type {
   SignalInput,
   SignalType,
   UnbanInput,
-} from './reputation.schema.js'
+} from "./reputation.schema.js";
 
 // ==================================================================
 // Config
@@ -56,33 +56,33 @@ const DEFAULT_POLICY = {
   temporaryBanMinutes: 120,
   permanentBanScore: 9,
   banOnMaxRequests: true,
-} as const
+} as const;
 
 type PolicySnapshot = {
-  autoBanAfterFails: number
-  temporaryBanMinutes: number
-  permanentBanScore: number
-  banOnMaxRequests: boolean
-}
+  autoBanAfterFails: number;
+  temporaryBanMinutes: number;
+  permanentBanScore: number;
+  banOnMaxRequests: boolean;
+};
 
 interface OrgContext {
-  policy: PolicySnapshot
+  policy: PolicySnapshot;
 }
 
-const MAX_FAILED_PER_REPORT = 2
-const CRITICAL_SCORE = 8
-const MAX_TX_ATTEMPTS = 3
-const IDEMPOTENCY_TTL_MS = 10 * 60_000
-const ORG_ACTIVE_CACHE_TTL_MS = 30_000
+const MAX_FAILED_PER_REPORT = 2;
+const CRITICAL_SCORE = 8;
+const MAX_TX_ATTEMPTS = 3;
+const IDEMPOTENCY_TTL_MS = 10 * 60_000;
+const ORG_ACTIVE_CACHE_TTL_MS = 30_000;
 
 // ==================================================================
 // Types & Errors
 // ==================================================================
 
 export class ReputationServiceError extends Error {
-  public readonly statusCode: number
-  public readonly code: string
-  public readonly details?: unknown
+  public readonly statusCode: number;
+  public readonly code: string;
+  public readonly details?: unknown;
 
   constructor(
     message: string,
@@ -90,101 +90,100 @@ export class ReputationServiceError extends Error {
     code: string,
     details?: unknown,
   ) {
-    super(message)
-    this.name = 'ReputationServiceError'
-    this.statusCode = statusCode
-    this.code = code
-    this.details = details
+    super(message);
+    this.name = "ReputationServiceError";
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
   }
 }
 
 export interface ReputationActor {
-  userId: string
-  email?: string
+  userId: string;
+  email?: string;
 }
 
 export interface ListReputationResult {
-  data: ReputationEntryPublic[]
+  data: ReputationEntryPublic[];
   pagination: {
-    page: number
-    limit: number
-    total: number
-    totalPages: number
-    hasNextPage: boolean
-    hasPreviousPage: boolean
-  }
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
 }
 
 export interface ChallengeLogPublic {
-  id: string
-  challengeType: string
-  passed: boolean
-  durationMs: number | null
-  failureReason: string | null
-  serverId: string | null
-  createdAt: string
+  id: string;
+  challengeType: string;
+  passed: boolean;
+  durationMs: number | null;
+  failureReason: string | null;
+  serverId: string | null;
+  createdAt: string;
 }
 
 export interface ListChallengesResult {
-  data: ChallengeLogPublic[]
-  pagination: ListReputationResult['pagination']
+  data: ChallengeLogPublic[];
+  pagination: ListReputationResult["pagination"];
 }
 
 export interface ManualActionResult {
-  entry: ReputationEntryPublic
-  changed: boolean
+  entry: ReputationEntryPublic;
+  changed: boolean;
 }
 
 /** Payload لحظي للداشبورد */
 export interface ReputationRealtimePayload {
-  id: string
-  organizationId: string
-  ipAddress: string
-  deviceFingerprint: string | null
-  score: number
-  scoreBand: ScoreBand
-  banStatus: BanStatus
-  bannedUntil: string | null
-  isAllowlisted: boolean
-  isManualBan: boolean
-  isKnownBotnet: boolean
-  failedChecksCount: number
+  id: string;
+  organizationId: string;
+  ipAddress: string;
+  deviceFingerprint: string | null;
+  score: number;
+  scoreBand: ScoreBand;
+  banStatus: BanStatus;
+  bannedUntil: string | null;
+  isAllowlisted: boolean;
+  isManualBan: boolean;
+  isKnownBotnet: boolean;
+  failedChecksCount: number;
   action:
-    | 'manual_ban'
-    | 'unban'
-    | 'allowlist'
-    | 'reset'
-    | 'auto_ban'
-    | 'escalated'
-    | 'critical_score'
-    | 'updated'
-  updatedAt: string
+    | "manual_ban"
+    | "unban"
+    | "allowlist"
+    | "reset"
+    | "auto_ban"
+    | "escalated"
+    | "critical_score"
+    | "updated";
+  updatedAt: string;
 }
 
 // ==================================================================
 // Helpers
 // ==================================================================
 
-const round2 = (value: number) => Math.round(value * 100) / 100
+const round2 = (value: number) => Math.round(value * 100) / 100;
 const clampScore = (value: number) =>
-  Math.min(10, Math.max(1, Math.round(value)))
+  Math.min(10, Math.max(1, Math.round(value)));
 
 function isPrismaError(
   error: unknown,
   code: string,
 ): error is Prisma.PrismaClientKnownRequestError {
   return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === code
-  )
+    error instanceof Prisma.PrismaClientKnownRequestError && error.code === code
+  );
 }
 
 const notFound = () =>
   new ReputationServiceError(
-    'سجل السمعة غير موجود',
+    "سجل السمعة غير موجود",
     404,
-    'REPUTATION_NOT_FOUND',
-  )
+    "REPUTATION_NOT_FOUND",
+  );
 
 export function toPublic(entry: ReputationEntry): ReputationEntryPublic {
   return {
@@ -218,12 +217,12 @@ export function toPublic(entry: ReputationEntry): ReputationEntryPublic {
     lastSeenAt: entry.lastSeenAt.toISOString(),
     createdAt: entry.createdAt.toISOString(),
     updatedAt: entry.updatedAt.toISOString(),
-  }
+  };
 }
 
 function toRealtimePayload(
   entry: ReputationEntryPublic,
-  action: ReputationRealtimePayload['action'],
+  action: ReputationRealtimePayload["action"],
 ): ReputationRealtimePayload {
   return {
     id: entry.id,
@@ -240,7 +239,7 @@ function toRealtimePayload(
     failedChecksCount: entry.failedChecksCount,
     action,
     updatedAt: entry.updatedAt,
-  }
+  };
 }
 
 function computeDecay(entry: ReputationEntry, now: Date) {
@@ -249,28 +248,28 @@ function computeDecay(entry: ReputationEntry, now: Date) {
     scorePoints: 0,
     failedAfter: entry.failedChecksCount,
     anchor: null as Date | null,
-  }
+  };
 
   const activeTemporaryBan =
-    entry.banStatus === 'TEMPORARY' &&
+    entry.banStatus === "TEMPORARY" &&
     entry.bannedUntil !== null &&
-    entry.bannedUntil.getTime() > now.getTime()
+    entry.bannedUntil.getTime() > now.getTime();
 
   if (
     entry.isAllowlisted ||
     entry.isManualBan ||
     entry.isKnownBotnet ||
-    entry.banStatus === 'PERMANENT' ||
+    entry.banStatus === "PERMANENT" ||
     activeTemporaryBan
   ) {
-    return none
+    return none;
   }
 
-  const from = entry.lastFailedAt ?? entry.createdAt
-  const periodMs = REPUTATION_TUNING.DECAY_AFTER_HOURS * 3_600_000
-  const steps = Math.floor((now.getTime() - from.getTime()) / periodMs)
+  const from = entry.lastFailedAt ?? entry.createdAt;
+  const periodMs = REPUTATION_TUNING.DECAY_AFTER_HOURS * 3_600_000;
+  const steps = Math.floor((now.getTime() - from.getTime()) / periodMs);
 
-  if (steps <= 0) return none
+  if (steps <= 0) return none;
 
   return {
     steps,
@@ -280,7 +279,7 @@ function computeDecay(entry: ReputationEntry, now: Date) {
     ),
     failedAfter: Math.max(0, entry.failedChecksCount - steps),
     anchor: new Date(from.getTime() + steps * periodMs),
-  }
+  };
 }
 
 const SEVERITY_ORDER: Record<Severity, number> = {
@@ -288,16 +287,16 @@ const SEVERITY_ORDER: Record<Severity, number> = {
   MEDIUM: 1,
   HIGH: 2,
   CRITICAL: 3,
-}
+};
 
 function mergeSignals(
-  signals: ApplyReputationInput['signals'],
+  signals: ApplyReputationInput["signals"],
 ): Array<SignalInput & { note?: string }> {
-  const merged = new Map<SignalType, SignalInput & { note?: string }>()
+  const merged = new Map<SignalType, SignalInput & { note?: string }>();
 
   for (const signal of signals) {
-    const type = signal.type as SignalType
-    const current = merged.get(type)
+    const type = signal.type as SignalType;
+    const current = merged.get(type);
 
     if (!current) {
       merged.set(type, {
@@ -309,26 +308,26 @@ function mergeSignals(
           ? { anomalyScore: signal.anomalyScore }
           : {}),
         ...(signal.note !== undefined ? { note: signal.note } : {}),
-      })
-      continue
+      });
+      continue;
     }
 
-    current.count = (current.count ?? 1) + signal.count
-    current.confidence = Math.max(current.confidence ?? 0, signal.confidence)
+    current.count = (current.count ?? 1) + signal.count;
+    current.confidence = Math.max(current.confidence ?? 0, signal.confidence);
     current.anomalyScore = Math.max(
       current.anomalyScore ?? 0,
       signal.anomalyScore ?? 0,
-    )
+    );
 
     if (
       SEVERITY_ORDER[signal.severity] >
-      SEVERITY_ORDER[current.severity ?? 'MEDIUM']
+      SEVERITY_ORDER[current.severity ?? "MEDIUM"]
     ) {
-      current.severity = signal.severity
+      current.severity = signal.severity;
     }
   }
 
-  return [...merged.values()]
+  return [...merged.values()];
 }
 
 function describeSignals(signals: SignalInput[]): string {
@@ -336,27 +335,27 @@ function describeSignals(signals: SignalInput[]): string {
     .filter((s) => computeSignalPoints(s) > 0)
     .sort((a, b) => computeSignalPoints(b) - computeSignalPoints(a))
     .slice(0, 3)
-    .map((s) => (SIGNAL_CATALOG[s.type] as SignalDefinition).label)
+    .map((s) => (SIGNAL_CATALOG[s.type] as SignalDefinition).label);
 
-  return labels.length > 0 ? labels.join('، ') : 'أدلة سلبية متراكمة'
+  return labels.length > 0 ? labels.join("، ") : "أدلة سلبية متراكمة";
 }
 
-const signalSeen = new Map<string, number>()
-const idempotencySeen = new Map<string, number>()
+const signalSeen = new Map<string, number>();
+const idempotencySeen = new Map<string, number>();
 const orgActiveCache = new Map<
   string,
   { active: boolean; expiresAt: number }
->()
+>();
 
 function isFresh(map: Map<string, number>, key: string, nowMs: number) {
-  const expiresAt = map.get(key)
-  return expiresAt !== undefined && expiresAt > nowMs
+  const expiresAt = map.get(key);
+  return expiresAt !== undefined && expiresAt > nowMs;
 }
 
 function prune(map: Map<string, number>, nowMs: number) {
-  if (map.size < 5000) return
+  if (map.size < 5000) return;
   for (const [key, expiresAt] of map) {
-    if (expiresAt <= nowMs) map.delete(key)
+    if (expiresAt <= nowMs) map.delete(key);
   }
 }
 
@@ -373,45 +372,45 @@ export class ReputationService {
 
   private emitReputationUpdate(payload: ReputationRealtimePayload) {
     try {
-      if (typeof this.fastify.broadcastToOrg === 'function') {
+      if (typeof this.fastify.broadcastToOrg === "function") {
         this.fastify.broadcastToOrg(
           payload.organizationId,
           SocketEvents.REPUTATION_UPDATE,
           payload,
-        )
+        );
       }
     } catch (err) {
       this.fastify.log.warn(
         { err, id: payload.id },
-        'Failed to broadcast reputation:update',
-      )
+        "Failed to broadcast reputation:update",
+      );
     }
   }
 
   /** بعد apply: بث عند تحوّل مهم فقط */
   private maybeEmitAfterApply(result: ApplyReputationResult) {
-    if (!result.applied || !result.entry || !result.change) return
+    if (!result.applied || !result.entry || !result.change) return;
 
-    const { change, entry } = result
+    const { change, entry } = result;
 
     if (change.newlyBanned) {
-      this.emitReputationUpdate(toRealtimePayload(entry, 'auto_ban'))
-      return
+      this.emitReputationUpdate(toRealtimePayload(entry, "auto_ban"));
+      return;
     }
 
     if (
-      change.banStatusBefore === 'TEMPORARY' &&
-      change.banStatusAfter === 'PERMANENT'
+      change.banStatusBefore === "TEMPORARY" &&
+      change.banStatusAfter === "PERMANENT"
     ) {
-      this.emitReputationUpdate(toRealtimePayload(entry, 'escalated'))
-      return
+      this.emitReputationUpdate(toRealtimePayload(entry, "escalated"));
+      return;
     }
 
     if (
       change.scoreAfter >= CRITICAL_SCORE &&
       change.scoreBefore < CRITICAL_SCORE
     ) {
-      this.emitReputationUpdate(toRealtimePayload(entry, 'critical_score'))
+      this.emitReputationUpdate(toRealtimePayload(entry, "critical_score"));
     }
   }
 
@@ -423,8 +422,8 @@ export class ReputationService {
     organizationId: string,
     cache?: Map<string, OrgContext>,
   ): Promise<OrgContext> {
-    const hit = cache?.get(organizationId)
-    if (hit) return hit
+    const hit = cache?.get(organizationId);
+    if (hit) return hit;
 
     const org = await this.fastify.prisma.organization.findUnique({
       where: { id: organizationId },
@@ -439,70 +438,70 @@ export class ReputationService {
           },
         },
       },
-    })
+    });
 
     if (!org) {
       throw new ReputationServiceError(
-        'المؤسسة غير موجودة',
+        "المؤسسة غير موجودة",
         404,
-        'ORGANIZATION_NOT_FOUND',
-      )
+        "ORGANIZATION_NOT_FOUND",
+      );
     }
 
     if (!org.isActive) {
       throw new ReputationServiceError(
-        'المؤسسة غير مفعّلة',
+        "المؤسسة غير مفعّلة",
         403,
-        'ORGANIZATION_INACTIVE',
-      )
+        "ORGANIZATION_INACTIVE",
+      );
     }
 
     const ctx: OrgContext = {
       policy: { ...DEFAULT_POLICY, ...(org.policy ?? {}) },
-    }
-    cache?.set(organizationId, ctx)
-    return ctx
+    };
+    cache?.set(organizationId, ctx);
+    return ctx;
   }
 
   private async assertOrgActiveCached(organizationId: string) {
-    const nowMs = Date.now()
-    const hit = orgActiveCache.get(organizationId)
+    const nowMs = Date.now();
+    const hit = orgActiveCache.get(organizationId);
 
     if (hit && hit.expiresAt > nowMs) {
       if (!hit.active) {
         throw new ReputationServiceError(
-          'المؤسسة غير مفعّلة',
+          "المؤسسة غير مفعّلة",
           403,
-          'ORGANIZATION_INACTIVE',
-        )
+          "ORGANIZATION_INACTIVE",
+        );
       }
-      return
+      return;
     }
 
     const org = await this.fastify.prisma.organization.findUnique({
       where: { id: organizationId },
       select: { isActive: true },
-    })
+    });
 
     if (!org) {
       throw new ReputationServiceError(
-        'المؤسسة غير موجودة',
+        "المؤسسة غير موجودة",
         404,
-        'ORGANIZATION_NOT_FOUND',
-      )
+        "ORGANIZATION_NOT_FOUND",
+      );
     }
 
     orgActiveCache.set(organizationId, {
       active: org.isActive,
       expiresAt: nowMs + ORG_ACTIVE_CACHE_TTL_MS,
-    })
+    });
 
     if (!org.isActive) {
       throw new ReputationServiceError(
-        'المؤسسة غير مفعّلة',
+        "المؤسسة غير مفعّلة",
         403,
-        'ORGANIZATION_INACTIVE',
-      )
+        "ORGANIZATION_INACTIVE",
+      );
     }
   }
 
@@ -515,8 +514,8 @@ export class ReputationService {
         permanentBanScore: true,
         banOnMaxRequests: true,
       },
-    })
-    return { ...DEFAULT_POLICY, ...(policy ?? {}) }
+    });
+    return { ...DEFAULT_POLICY, ...(policy ?? {}) };
   }
 
   private async runSerializable<T>(
@@ -526,33 +525,33 @@ export class ReputationService {
       try {
         return await this.fastify.prisma.$transaction(fn, {
           isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-        })
+        });
       } catch (error) {
         const retryable =
-          isPrismaError(error, 'P2034') || isPrismaError(error, 'P2002')
-        if (retryable && attempt < MAX_TX_ATTEMPTS) continue
+          isPrismaError(error, "P2034") || isPrismaError(error, "P2002");
+        if (retryable && attempt < MAX_TX_ATTEMPTS) continue;
         if (retryable) {
           throw new ReputationServiceError(
-            'حصل تعارض أثناء حفظ السمعة، حاول مرة أخرى',
+            "حصل تعارض أثناء حفظ السمعة، حاول مرة أخرى",
             409,
-            'CONFLICT',
-          )
+            "CONFLICT",
+          );
         }
-        throw error
+        throw error;
       }
     }
   }
 
   private async findOwned(
-    db: Prisma.TransactionClient | FastifyInstance['prisma'],
+    db: Prisma.TransactionClient | FastifyInstance["prisma"],
     organizationId: string,
     id: string,
   ): Promise<ReputationEntry> {
     const entry = await db.reputationEntry.findFirst({
       where: { id, organizationId },
-    })
-    if (!entry) throw notFound()
-    return entry
+    });
+    if (!entry) throw notFound();
+    return entry;
   }
 
   private async writeAudit(
@@ -566,13 +565,13 @@ export class ReputationService {
     await tx.notification.create({
       data: {
         organizationId,
-        type: 'SYSTEM',
+        type: "SYSTEM",
         title,
         message,
         severity,
         metadata: metadata as Prisma.InputJsonObject,
       },
-    })
+    });
   }
 
   // ================================================================
@@ -583,35 +582,35 @@ export class ReputationService {
     organizationId: string,
     query: ListReputationQuery,
   ): Promise<ListReputationResult> {
-    const now = new Date()
-    const and: Prisma.ReputationEntryWhereInput[] = []
+    const now = new Date();
+    const and: Prisma.ReputationEntryWhereInput[] = [];
 
-    if (query.banStatus === 'PERMANENT') {
-      and.push({ banStatus: 'PERMANENT' })
-    } else if (query.banStatus === 'TEMPORARY') {
-      and.push({ banStatus: 'TEMPORARY', bannedUntil: { gt: now } })
-    } else if (query.banStatus === 'NONE') {
+    if (query.banStatus === "PERMANENT") {
+      and.push({ banStatus: "PERMANENT" });
+    } else if (query.banStatus === "TEMPORARY") {
+      and.push({ banStatus: "TEMPORARY", bannedUntil: { gt: now } });
+    } else if (query.banStatus === "NONE") {
       and.push({
         OR: [
-          { banStatus: 'NONE' },
-          { banStatus: 'TEMPORARY', bannedUntil: { lte: now } },
-          { banStatus: 'TEMPORARY', bannedUntil: null },
+          { banStatus: "NONE" },
+          { banStatus: "TEMPORARY", bannedUntil: { lte: now } },
+          { banStatus: "TEMPORARY", bannedUntil: null },
         ],
-      })
+      });
     }
 
     if (query.search) {
       and.push({
         OR: [
-          { ipAddress: { contains: query.search, mode: 'insensitive' } },
+          { ipAddress: { contains: query.search, mode: "insensitive" } },
           {
             deviceFingerprint: {
               contains: query.search,
-              mode: 'insensitive',
+              mode: "insensitive",
             },
           },
         ],
-      })
+      });
     }
 
     const where: Prisma.ReputationEntryWhereInput = {
@@ -645,7 +644,7 @@ export class ReputationService {
           }),
         },
       }),
-    }
+    };
 
     const [total, rows] = await this.fastify.prisma.$transaction([
       this.fastify.prisma.reputationEntry.count({ where }),
@@ -655,14 +654,14 @@ export class ReputationService {
           {
             [query.sortBy]: query.sortOrder,
           } as Prisma.ReputationEntryOrderByWithRelationInput,
-          { id: 'asc' },
+          { id: "asc" },
         ],
         skip: (query.page - 1) * query.limit,
         take: query.limit,
       }),
-    ])
+    ]);
 
-    const totalPages = Math.ceil(total / query.limit)
+    const totalPages = Math.ceil(total / query.limit);
 
     return {
       data: rows.map(toPublic),
@@ -674,7 +673,7 @@ export class ReputationService {
         hasNextPage: query.page < totalPages,
         hasPreviousPage: query.page > 1,
       },
-    }
+    };
   }
 
   async getById(
@@ -683,7 +682,7 @@ export class ReputationService {
   ): Promise<ReputationEntryPublic> {
     return toPublic(
       await this.findOwned(this.fastify.prisma, organizationId, id),
-    )
+    );
   }
 
   async listChallenges(
@@ -691,25 +690,25 @@ export class ReputationService {
     id: string,
     query: ReputationChallengesQuery,
   ): Promise<ListChallengesResult> {
-    await this.findOwned(this.fastify.prisma, organizationId, id)
+    await this.findOwned(this.fastify.prisma, organizationId, id);
 
     const where: Prisma.ChallengeLogWhereInput = {
       reputationEntryId: id,
       organizationId,
       ...(query.passed !== undefined && { passed: query.passed }),
-    }
+    };
 
     const [total, rows] = await this.fastify.prisma.$transaction([
       this.fastify.prisma.challengeLog.count({ where }),
       this.fastify.prisma.challengeLog.findMany({
         where,
-        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         skip: (query.page - 1) * query.limit,
         take: query.limit,
       }),
-    ])
+    ]);
 
-    const totalPages = Math.ceil(total / query.limit)
+    const totalPages = Math.ceil(total / query.limit);
 
     return {
       data: rows.map((log) => ({
@@ -729,13 +728,13 @@ export class ReputationService {
         hasNextPage: query.page < totalPages,
         hasPreviousPage: query.page > 1,
       },
-    }
+    };
   }
 
   async getStats(organizationId: string): Promise<ReputationStatsResult> {
-    const now = new Date()
-    const db = this.fastify.prisma
-    const base = { organizationId }
+    const now = new Date();
+    const db = this.fastify.prisma;
+    const base = { organizationId };
 
     const [
       total,
@@ -751,12 +750,12 @@ export class ReputationService {
     ] = await db.$transaction([
       db.reputationEntry.count({ where: base }),
       db.reputationEntry.count({
-        where: { ...base, banStatus: 'PERMANENT' },
+        where: { ...base, banStatus: "PERMANENT" },
       }),
       db.reputationEntry.count({
         where: {
           ...base,
-          banStatus: 'TEMPORARY',
+          banStatus: "TEMPORARY",
           bannedUntil: { gt: now },
         },
       }),
@@ -777,7 +776,7 @@ export class ReputationService {
         where: { ...base, score: { gte: 7, lte: 8 } },
       }),
       db.reputationEntry.count({ where: { ...base, score: { gte: 9 } } }),
-    ])
+    ]);
 
     const byBand: Record<ScoreBand, number> = {
       CLEAN: clean,
@@ -785,7 +784,7 @@ export class ReputationService {
       ELEVATED: elevated,
       HIGH: high,
       CRITICAL: critical,
-    }
+    };
 
     return {
       total,
@@ -797,7 +796,7 @@ export class ReputationService {
       byBand,
       allowlisted,
       knownBotnets,
-    }
+    };
   }
 
   // ================================================================
@@ -810,21 +809,21 @@ export class ReputationService {
     input: ManualBanInput,
     actor: ReputationActor,
   ): Promise<ManualActionResult> {
-    const policy = await this.loadPolicy(organizationId)
+    const policy = await this.loadPolicy(organizationId);
 
     const outcome = await this.fastify.prisma.$transaction(async (tx) => {
-      const entry = await this.findOwned(tx, organizationId, id)
+      const entry = await this.findOwned(tx, organizationId, id);
 
       if (entry.isAllowlisted) {
         throw new ReputationServiceError(
-          'الجهاز ده موثوق (allowlist). ارفع الثقة عنه الأول قبل الحظر',
+          "الجهاز ده موثوق (allowlist). ارفع الثقة عنه الأول قبل الحظر",
           409,
-          'ENTRY_ALLOWLISTED',
-        )
+          "ENTRY_ALLOWLISTED",
+        );
       }
 
-      const now = new Date()
-      const permanent = input.type === 'PERMANENT'
+      const now = new Date();
+      const permanent = input.type === "PERMANENT";
 
       const updated = await tx.reputationEntry.update({
         where: { id },
@@ -843,17 +842,17 @@ export class ReputationService {
             score: Math.max(entry.score, policy.permanentBanScore),
           }),
         },
-      })
+      });
 
       await tx.notification.create({
         data: {
           organizationId,
-          type: 'NEW_BLOCK',
-          title: permanent ? 'حظر دائم يدوي' : 'حظر مؤقت يدوي',
-          message: `${actor.email ?? 'مستخدم'} حظر ${entry.ipAddress}: ${input.reason}`,
+          type: "NEW_BLOCK",
+          title: permanent ? "حظر دائم يدوي" : "حظر مؤقت يدوي",
+          message: `${actor.email ?? "مستخدم"} حظر ${entry.ipAddress}: ${input.reason}`,
           severity: permanent ? 3 : 2,
           metadata: {
-            action: 'MANUAL_BAN',
+            action: "MANUAL_BAN",
             reputationEntryId: id,
             ipAddress: entry.ipAddress,
             banType: input.type,
@@ -863,18 +862,16 @@ export class ReputationService {
             byEmail: actor.email ?? null,
           } as Prisma.InputJsonObject,
         },
-      })
+      });
 
-      return { entry: toPublic(updated), changed: true }
-    })
+      return { entry: toPublic(updated), changed: true };
+    });
 
     if (outcome.changed) {
-      this.emitReputationUpdate(
-        toRealtimePayload(outcome.entry, 'manual_ban'),
-      )
+      this.emitReputationUpdate(toRealtimePayload(outcome.entry, "manual_ban"));
     }
 
-    return outcome
+    return outcome;
   }
 
   async unban(
@@ -883,19 +880,19 @@ export class ReputationService {
     input: UnbanInput,
     actor: ReputationActor,
   ): Promise<ManualActionResult> {
-    const policy = await this.loadPolicy(organizationId)
+    const policy = await this.loadPolicy(organizationId);
 
     const outcome = await this.fastify.prisma.$transaction(async (tx) => {
-      const entry = await this.findOwned(tx, organizationId, id)
+      const entry = await this.findOwned(tx, organizationId, id);
 
-      if (entry.banStatus === 'NONE' && !input.resetScore) {
-        return { entry: toPublic(entry), changed: false }
+      if (entry.banStatus === "NONE" && !input.resetScore) {
+        return { entry: toPublic(entry), changed: false };
       }
 
       const updated = await tx.reputationEntry.update({
         where: { id },
         data: {
-          banStatus: 'NONE',
+          banStatus: "NONE",
           bannedUntil: null,
           bannedAt: null,
           banReason: null,
@@ -910,15 +907,15 @@ export class ReputationService {
                 ),
               }),
         },
-      })
+      });
 
       await this.writeAudit(
         tx,
         organizationId,
-        'تم رفع الحظر',
-        `${actor.email ?? 'مستخدم'} رفع الحظر عن ${entry.ipAddress}`,
+        "تم رفع الحظر",
+        `${actor.email ?? "مستخدم"} رفع الحظر عن ${entry.ipAddress}`,
         {
-          action: 'UNBAN',
+          action: "UNBAN",
           reputationEntryId: id,
           ipAddress: entry.ipAddress,
           previousBanStatus: entry.banStatus,
@@ -927,16 +924,16 @@ export class ReputationService {
           byUserId: actor.userId,
           byEmail: actor.email ?? null,
         },
-      )
+      );
 
-      return { entry: toPublic(updated), changed: true }
-    })
+      return { entry: toPublic(updated), changed: true };
+    });
 
     if (outcome.changed) {
-      this.emitReputationUpdate(toRealtimePayload(outcome.entry, 'unban'))
+      this.emitReputationUpdate(toRealtimePayload(outcome.entry, "unban"));
     }
 
-    return outcome
+    return outcome;
   }
 
   async setAllowlist(
@@ -946,10 +943,10 @@ export class ReputationService {
     actor: ReputationActor,
   ): Promise<ManualActionResult> {
     const outcome = await this.fastify.prisma.$transaction(async (tx) => {
-      const entry = await this.findOwned(tx, organizationId, id)
+      const entry = await this.findOwned(tx, organizationId, id);
 
       if (entry.isAllowlisted === input.enabled) {
-        return { entry: toPublic(entry), changed: false }
+        return { entry: toPublic(entry), changed: false };
       }
 
       const updated = await tx.reputationEntry.update({
@@ -957,40 +954,38 @@ export class ReputationService {
         data: input.enabled
           ? {
               isAllowlisted: true,
-              banStatus: 'NONE',
+              banStatus: "NONE",
               bannedUntil: null,
               bannedAt: null,
               banReason: null,
               isManualBan: false,
             }
           : { isAllowlisted: false },
-      })
+      });
 
       await this.writeAudit(
         tx,
         organizationId,
-        input.enabled ? 'تمت إضافة جهاز موثوق' : 'تم إلغاء الثقة في جهاز',
-        `${actor.email ?? 'مستخدم'} ${input.enabled ? 'وثّق' : 'ألغى توثيق'} ${entry.ipAddress}`,
+        input.enabled ? "تمت إضافة جهاز موثوق" : "تم إلغاء الثقة في جهاز",
+        `${actor.email ?? "مستخدم"} ${input.enabled ? "وثّق" : "ألغى توثيق"} ${entry.ipAddress}`,
         {
-          action: input.enabled ? 'ALLOWLIST_ON' : 'ALLOWLIST_OFF',
+          action: input.enabled ? "ALLOWLIST_ON" : "ALLOWLIST_OFF",
           reputationEntryId: id,
           ipAddress: entry.ipAddress,
           reason: input.reason ?? null,
           byUserId: actor.userId,
           byEmail: actor.email ?? null,
         },
-      )
+      );
 
-      return { entry: toPublic(updated), changed: true }
-    })
+      return { entry: toPublic(updated), changed: true };
+    });
 
     if (outcome.changed) {
-      this.emitReputationUpdate(
-        toRealtimePayload(outcome.entry, 'allowlist'),
-      )
+      this.emitReputationUpdate(toRealtimePayload(outcome.entry, "allowlist"));
     }
 
-    return outcome
+    return outcome;
   }
 
   async resetReputation(
@@ -1000,7 +995,7 @@ export class ReputationService {
     actor: ReputationActor,
   ): Promise<ManualActionResult> {
     const outcome = await this.fastify.prisma.$transaction(async (tx) => {
-      const entry = await this.findOwned(tx, organizationId, id)
+      const entry = await this.findOwned(tx, organizationId, id);
 
       const updated = await tx.reputationEntry.update({
         where: { id },
@@ -1008,22 +1003,22 @@ export class ReputationService {
           score: 1,
           failedChecksCount: 0,
           lastFailedAt: null,
-          banStatus: 'NONE',
+          banStatus: "NONE",
           bannedUntil: null,
           bannedAt: null,
           banReason: null,
           isManualBan: false,
           isKnownBotnet: false,
         },
-      })
+      });
 
       await this.writeAudit(
         tx,
         organizationId,
-        'تم تصفير سمعة جهاز',
-        `${actor.email ?? 'مستخدم'} صفّر سمعة ${entry.ipAddress}`,
+        "تم تصفير سمعة جهاز",
+        `${actor.email ?? "مستخدم"} صفّر سمعة ${entry.ipAddress}`,
         {
-          action: 'RESET',
+          action: "RESET",
           reputationEntryId: id,
           ipAddress: entry.ipAddress,
           scoreBefore: entry.score,
@@ -1031,16 +1026,16 @@ export class ReputationService {
           byUserId: actor.userId,
           byEmail: actor.email ?? null,
         },
-      )
+      );
 
-      return { entry: toPublic(updated), changed: true }
-    })
+      return { entry: toPublic(updated), changed: true };
+    });
 
     if (outcome.changed) {
-      this.emitReputationUpdate(toRealtimePayload(outcome.entry, 'reset'))
+      this.emitReputationUpdate(toRealtimePayload(outcome.entry, "reset"));
     }
 
-    return outcome
+    return outcome;
   }
 
   // ================================================================
@@ -1048,10 +1043,10 @@ export class ReputationService {
   // ================================================================
 
   async lookup(query: LookupReputationQuery): Promise<LookupReputationResult> {
-    await this.assertOrgActiveCached(query.organizationId)
+    await this.assertOrgActiveCached(query.organizationId);
 
-    const db = this.fastify.prisma
-    const now = new Date()
+    const db = this.fastify.prisma;
+    const now = new Date();
 
     const ipEntry = await db.reputationEntry.findUnique({
       where: {
@@ -1060,7 +1055,7 @@ export class ReputationService {
           ipAddress: query.ipAddress,
         },
       },
-    })
+    });
 
     const deviceEntry =
       query.deviceFingerprint && !ipEntry?.isAllowlisted
@@ -1071,32 +1066,32 @@ export class ReputationService {
               isAllowlisted: false,
               ...(ipEntry && { id: { not: ipEntry.id } }),
             },
-            orderBy: [{ score: 'desc' }, { lastSeenAt: 'desc' }],
+            orderBy: [{ score: "desc" }, { lastSeenAt: "desc" }],
           })
-        : null
+        : null;
 
-    let chosen: ReputationEntry | null = ipEntry
-    let matchedBy: ReputationMatchedBy | null = ipEntry ? 'IP' : null
+    let chosen: ReputationEntry | null = ipEntry;
+    let matchedBy: ReputationMatchedBy | null = ipEntry ? "IP" : null;
 
     if (deviceEntry) {
       if (!ipEntry) {
-        chosen = deviceEntry
-        matchedBy = 'DEVICE_FINGERPRINT'
+        chosen = deviceEntry;
+        matchedBy = "DEVICE_FINGERPRINT";
       } else {
         const ipBan = resolveEffectiveBan(
           ipEntry.banStatus,
           ipEntry.bannedUntil,
           now,
-        )
+        );
         const deviceBan = resolveEffectiveBan(
           deviceEntry.banStatus,
           deviceEntry.bannedUntil,
           now,
-        )
+        );
 
         if (deviceBan.isCurrentlyBanned && !ipBan.isCurrentlyBanned) {
-          chosen = deviceEntry
-          matchedBy = 'DEVICE_FINGERPRINT'
+          chosen = deviceEntry;
+          matchedBy = "DEVICE_FINGERPRINT";
         }
       }
     }
@@ -1108,8 +1103,8 @@ export class ReputationService {
         entry: null,
         effective: {
           score: 1,
-          scoreBand: 'CLEAN',
-          banStatus: 'NONE',
+          scoreBand: "CLEAN",
+          banStatus: "NONE",
           isCurrentlyBanned: false,
           bannedUntil: null,
           minutesLeftOnBan: null,
@@ -1119,41 +1114,41 @@ export class ReputationService {
           failedChecksCount: 0,
           reputationRiskPoints: 0,
         },
-      }
+      };
     }
 
     if (
-      chosen.banStatus === 'TEMPORARY' &&
+      chosen.banStatus === "TEMPORARY" &&
       !resolveEffectiveBan(chosen.banStatus, chosen.bannedUntil, now)
         .isCurrentlyBanned
     ) {
       await db.reputationEntry.updateMany({
         where: {
           id: chosen.id,
-          banStatus: 'TEMPORARY',
+          banStatus: "TEMPORARY",
           OR: [{ bannedUntil: null }, { bannedUntil: { lte: now } }],
         },
         data: {
-          banStatus: 'NONE',
+          banStatus: "NONE",
           bannedUntil: null,
           bannedAt: null,
           banReason: null,
           isManualBan: false,
         },
-      })
-      chosen = { ...chosen, banStatus: 'NONE', bannedUntil: null }
+      });
+      chosen = { ...chosen, banStatus: "NONE", bannedUntil: null };
     }
 
-    const decay = computeDecay(chosen, now)
-    const effectiveScore = Math.max(1, chosen.score - decay.scorePoints)
+    const decay = computeDecay(chosen, now);
+    const effectiveScore = Math.max(1, chosen.score - decay.scorePoints);
 
     const ban = chosen.isAllowlisted
       ? {
-          banStatusEffective: 'NONE' as BanStatus,
+          banStatusEffective: "NONE" as BanStatus,
           isCurrentlyBanned: false,
           minutesLeftOnBan: null,
         }
-      : resolveEffectiveBan(chosen.banStatus, chosen.bannedUntil, now)
+      : resolveEffectiveBan(chosen.banStatus, chosen.bannedUntil, now);
 
     return {
       found: true,
@@ -1165,7 +1160,7 @@ export class ReputationService {
         banStatus: ban.banStatusEffective,
         isCurrentlyBanned: ban.isCurrentlyBanned,
         bannedUntil:
-          ban.banStatusEffective === 'TEMPORARY'
+          ban.banStatusEffective === "TEMPORARY"
             ? (chosen.bannedUntil?.toISOString() ?? null)
             : null,
         minutesLeftOnBan: ban.minutesLeftOnBan,
@@ -1177,7 +1172,7 @@ export class ReputationService {
           ? 0
           : reputationRiskPoints(effectiveScore),
       },
-    }
+    };
   }
 
   // ================================================================
@@ -1185,23 +1180,23 @@ export class ReputationService {
   // ================================================================
 
   async apply(input: ApplyReputationInput): Promise<ApplyReputationResult> {
-    return this.applyWithCache(input, new Map())
+    return this.applyWithCache(input, new Map());
   }
 
   async applyBatch(
     input: ApplyReputationBatchInput,
   ): Promise<ApplyReputationBatchResult> {
-    const cache = new Map<string, OrgContext>()
-    const results: ApplyReputationBatchResult['results'] = []
-    let succeeded = 0
-    let newlyBanned = 0
+    const cache = new Map<string, OrgContext>();
+    const results: ApplyReputationBatchResult["results"] = [];
+    let succeeded = 0;
+    let newlyBanned = 0;
 
     for (const [index, report] of input.reports.entries()) {
       try {
-        const result = await this.applyWithCache(report, cache)
-        results.push({ index, ok: true, result })
-        succeeded++
-        if (result.change?.newlyBanned) newlyBanned++
+        const result = await this.applyWithCache(report, cache);
+        results.push({ index, ok: true, result });
+        succeeded++;
+        if (result.change?.newlyBanned) newlyBanned++;
       } catch (error) {
         if (error instanceof ReputationServiceError) {
           results.push({
@@ -1209,18 +1204,18 @@ export class ReputationService {
             ok: false,
             code: error.code,
             message: error.message,
-          })
+          });
         } else {
           this.fastify.log.error(
             { err: error, index },
-            'Reputation batch item failed',
-          )
+            "Reputation batch item failed",
+          );
           results.push({
             index,
             ok: false,
-            code: 'INTERNAL_ERROR',
-            message: 'Internal error',
-          })
+            code: "INTERNAL_ERROR",
+            message: "Internal error",
+          });
         }
       }
     }
@@ -1233,64 +1228,64 @@ export class ReputationService {
         failed: input.reports.length - succeeded,
         newlyBanned,
       },
-    }
+    };
   }
 
   private async applyWithCache(
     input: ApplyReputationInput,
     cache: Map<string, OrgContext>,
   ): Promise<ApplyReputationResult> {
-    const { organizationId, ipAddress } = input
-    const nowMs = Date.now()
+    const { organizationId, ipAddress } = input;
+    const nowMs = Date.now();
 
-    const ctx = await this.getOrgContext(organizationId, cache)
+    const ctx = await this.getOrgContext(organizationId, cache);
 
     if (input.serverId) {
       const server = await this.fastify.prisma.server.findFirst({
         where: { id: input.serverId, organizationId },
         select: { id: true },
-      })
+      });
 
       if (!server) {
         throw new ReputationServiceError(
-          'السيرفر غير موجود أو لا ينتمي لهذه المؤسسة',
+          "السيرفر غير موجود أو لا ينتمي لهذه المؤسسة",
           404,
-          'SERVER_NOT_FOUND',
-        )
+          "SERVER_NOT_FOUND",
+        );
       }
     }
 
     const idemKey = input.idempotencyKey
       ? `${organizationId}:${input.idempotencyKey}`
-      : null
+      : null;
 
     if (idemKey && isFresh(idempotencySeen, idemKey, nowMs)) {
       const existing = await this.fastify.prisma.reputationEntry.findUnique({
         where: {
           organizationId_ipAddress: { organizationId, ipAddress },
         },
-      })
+      });
 
       return {
         applied: false,
         entry: existing ? toPublic(existing) : null,
         change: null,
-      }
+      };
     }
 
     const { result, marks } = await this.runSerializable((tx) =>
       this.applyInTransaction(tx, input, ctx.policy),
-    )
+    );
 
-    for (const mark of marks) signalSeen.set(mark.key, mark.expiresAt)
-    if (idemKey) idempotencySeen.set(idemKey, nowMs + IDEMPOTENCY_TTL_MS)
-    prune(signalSeen, nowMs)
-    prune(idempotencySeen, nowMs)
+    for (const mark of marks) signalSeen.set(mark.key, mark.expiresAt);
+    if (idemKey) idempotencySeen.set(idemKey, nowMs + IDEMPOTENCY_TTL_MS);
+    prune(signalSeen, nowMs);
+    prune(idempotencySeen, nowMs);
 
     // بعد الـ commit فقط
-    this.maybeEmitAfterApply(result)
+    this.maybeEmitAfterApply(result);
 
-    return result
+    return result;
   }
 
   private async applyInTransaction(
@@ -1298,64 +1293,62 @@ export class ReputationService {
     input: ApplyReputationInput,
     policy: PolicySnapshot,
   ): Promise<{
-    result: ApplyReputationResult
-    marks: Array<{ key: string; expiresAt: number }>
+    result: ApplyReputationResult;
+    marks: Array<{ key: string; expiresAt: number }>;
   }> {
-    const { organizationId, ipAddress } = input
-    const now = new Date()
-    const nowMs = now.getTime()
-    const marks: Array<{ key: string; expiresAt: number }> = []
+    const { organizationId, ipAddress } = input;
+    const now = new Date();
+    const nowMs = now.getTime();
+    const marks: Array<{ key: string; expiresAt: number }> = [];
 
     const existing = await tx.reputationEntry.findUnique({
       where: {
         organizationId_ipAddress: { organizationId, ipAddress },
       },
-    })
+    });
 
-    const candidates: SignalInput[] = mergeSignals(input.signals)
+    const candidates: SignalInput[] = mergeSignals(input.signals);
 
     if (input.challenge) {
       candidates.push({
-        type: input.challenge.passed
-          ? 'CHALLENGE_PASSED'
-          : 'CHALLENGE_FAILED',
-        severity: 'MEDIUM',
+        type: input.challenge.passed ? "CHALLENGE_PASSED" : "CHALLENGE_FAILED",
+        severity: "MEDIUM",
         confidence: 1,
         count: 1,
-      })
+      });
     }
 
-    const accepted: SignalInput[] = []
-    const dedupedTypes: SignalType[] = []
+    const accepted: SignalInput[] = [];
+    const dedupedTypes: SignalType[] = [];
 
     for (const signal of candidates) {
-      const def: SignalDefinition = SIGNAL_CATALOG[signal.type]
-      const key = `${organizationId}:${ipAddress}:${signal.type}`
+      const def: SignalDefinition = SIGNAL_CATALOG[signal.type];
+      const key = `${organizationId}:${ipAddress}:${signal.type}`;
 
       if (def.dedupeWindowSec > 0) {
         if (isFresh(signalSeen, key, nowMs)) {
-          dedupedTypes.push(signal.type)
-          continue
+          dedupedTypes.push(signal.type);
+          continue;
         }
         marks.push({
           key,
           expiresAt: nowMs + def.dedupeWindowSec * 1000,
-        })
+        });
       }
 
-      accepted.push(signal)
+      accepted.push(signal);
     }
 
-    const rawBase = pointsFromSignals(accepted).raw
+    const rawBase = pointsFromSignals(accepted).raw;
 
     if (!existing && rawBase <= 0) {
       return {
         result: { applied: false, entry: null, change: null },
         marks: [],
-      }
+      };
     }
 
-    const enrichment = this.buildEnrichment(input)
+    const enrichment = this.buildEnrichment(input);
 
     if (existing?.isAllowlisted) {
       const saved = await tx.reputationEntry.update({
@@ -1368,9 +1361,9 @@ export class ReputationService {
           }),
           ...enrichment,
         },
-      })
+      });
 
-      await this.logChallenge(tx, input, saved.id)
+      await this.logChallenge(tx, input, saved.id);
 
       return {
         result: {
@@ -1384,25 +1377,25 @@ export class ReputationService {
             decayApplied: 0,
             failedChecksBefore: existing.failedChecksCount,
             failedChecksAfter: existing.failedChecksCount,
-            banStatusBefore: 'NONE',
-            banStatusAfter: 'NONE',
+            banStatusBefore: "NONE",
+            banStatusAfter: "NONE",
             newlyBanned: false,
             banType: null,
             signals: [],
           },
         },
         marks: [],
-      }
+      };
     }
 
-    let scoreBase = 1
-    let failedBase = 0
-    let inheritedBotnet = false
-    const decay = existing ? computeDecay(existing, now) : null
+    let scoreBase = 1;
+    let failedBase = 0;
+    let inheritedBotnet = false;
+    const decay = existing ? computeDecay(existing, now) : null;
 
     if (existing) {
-      scoreBase = existing.score - (decay?.scorePoints ?? 0)
-      failedBase = decay?.failedAfter ?? existing.failedChecksCount
+      scoreBase = existing.score - (decay?.scorePoints ?? 0);
+      failedBase = decay?.failedAfter ?? existing.failedChecksCount;
     } else if (input.deviceFingerprint) {
       const sameDevice = await tx.reputationEntry.findFirst({
         where: {
@@ -1411,104 +1404,98 @@ export class ReputationService {
           isAllowlisted: false,
           score: { gte: 3 },
         },
-        orderBy: { score: 'desc' },
-      })
+        orderBy: { score: "desc" },
+      });
 
       if (sameDevice) {
-        scoreBase = Math.max(1, sameDevice.score - 1)
-        inheritedBotnet = sameDevice.isKnownBotnet
+        scoreBase = Math.max(1, sameDevice.score - 1);
+        inheritedBotnet = sameDevice.isKnownBotnet;
       }
     }
 
-    const factor = rawBase > 0 ? repeatOffenderFactor(failedBase) : 1
-    const pointsRaw = round2(pointsFromSignals(accepted).raw * factor)
+    const factor = rawBase > 0 ? repeatOffenderFactor(failedBase) : 1;
+    const pointsRaw = round2(pointsFromSignals(accepted).raw * factor);
 
     const pointsApplied = Math.round(
       Math.min(
         REPUTATION_TUNING.MAX_POINTS_PER_REPORT,
         Math.max(REPUTATION_TUNING.MIN_POINTS_PER_REPORT, pointsRaw),
       ),
-    )
+    );
 
-    const negativeEvidence = pointsApplied > 0 || pointsRaw > 0
+    const negativeEvidence = pointsApplied > 0 || pointsRaw > 0;
 
     const failedSignals = accepted.filter(
       (s) =>
         (SIGNAL_CATALOG[s.type] as SignalDefinition).countsAsFailedCheck &&
         computeSignalPoints(s) > 0,
-    ).length
+    ).length;
 
-    const failedInc = Math.min(MAX_FAILED_PER_REPORT, failedSignals)
-    const failedAfter = failedBase + failedInc
-    const successInc = accepted.some((s) => s.type === 'CHALLENGE_PASSED')
+    const failedInc = Math.min(MAX_FAILED_PER_REPORT, failedSignals);
+    const failedAfter = failedBase + failedInc;
+    const successInc = accepted.some((s) => s.type === "CHALLENGE_PASSED")
       ? 1
-      : 0
+      : 0;
 
-    const scoreBefore = existing?.score ?? 1
-    const scoreAfter = clampScore(scoreBase + pointsApplied)
+    const scoreBefore = existing?.score ?? 1;
+    const scoreAfter = clampScore(scoreBase + pointsApplied);
 
     const banBefore = existing
       ? resolveEffectiveBan(existing.banStatus, existing.bannedUntil, now)
-      : null
+      : null;
 
-    let banStatus: BanStatus = banBefore?.banStatusEffective ?? 'NONE'
+    let banStatus: BanStatus = banBefore?.banStatusEffective ?? "NONE";
     let bannedUntil: Date | null =
-      banStatus === 'TEMPORARY' ? (existing?.bannedUntil ?? null) : null
+      banStatus === "TEMPORARY" ? (existing?.bannedUntil ?? null) : null;
     let bannedAt: Date | null =
-      banStatus !== 'NONE' ? (existing?.bannedAt ?? null) : null
+      banStatus !== "NONE" ? (existing?.bannedAt ?? null) : null;
     let banReason: string | null =
-      banStatus !== 'NONE' ? (existing?.banReason ?? null) : null
+      banStatus !== "NONE" ? (existing?.banReason ?? null) : null;
     let isManualBan =
-      banStatus !== 'NONE' ? (existing?.isManualBan ?? false) : false
+      banStatus !== "NONE" ? (existing?.isManualBan ?? false) : false;
 
-    const reasonText = describeSignals(accepted)
+    const reasonText = describeSignals(accepted);
     const hardLimitHit = accepted.some(
-      (s) =>
-        s.type === 'HARD_LIMIT_EXCEEDED' && computeSignalPoints(s) > 0,
-    )
+      (s) => s.type === "HARD_LIMIT_EXCEEDED" && computeSignalPoints(s) > 0,
+    );
 
-    if (banStatus !== 'PERMANENT' && negativeEvidence) {
+    if (banStatus !== "PERMANENT" && negativeEvidence) {
       if (scoreAfter >= policy.permanentBanScore) {
-        banStatus = 'PERMANENT'
-        bannedUntil = null
-        bannedAt = now
-        banReason = `سمعة حرجة (${scoreAfter}/10): ${reasonText}`
-        isManualBan = false
+        banStatus = "PERMANENT";
+        bannedUntil = null;
+        bannedAt = now;
+        banReason = `سمعة حرجة (${scoreAfter}/10): ${reasonText}`;
+        isManualBan = false;
       } else if (!isManualBan) {
         const failTrigger =
-          failedInc > 0 && failedAfter >= policy.autoBanAfterFails
-        const limitTrigger = hardLimitHit && policy.banOnMaxRequests
+          failedInc > 0 && failedAfter >= policy.autoBanAfterFails;
+        const limitTrigger = hardLimitHit && policy.banOnMaxRequests;
 
         if (failTrigger || limitTrigger) {
-          const until = new Date(
-            nowMs + policy.temporaryBanMinutes * 60_000,
-          )
+          const until = new Date(nowMs + policy.temporaryBanMinutes * 60_000);
 
-          if (banStatus === 'TEMPORARY') {
-            if (!bannedUntil || until > bannedUntil) bannedUntil = until
+          if (banStatus === "TEMPORARY") {
+            if (!bannedUntil || until > bannedUntil) bannedUntil = until;
           } else {
-            banStatus = 'TEMPORARY'
-            bannedUntil = until
-            bannedAt = now
+            banStatus = "TEMPORARY";
+            bannedUntil = until;
+            bannedAt = now;
             banReason = limitTrigger
-              ? 'تجاوز الحد الأقصى للطلبات'
-              : `فشل ${failedAfter} اختبار: ${reasonText}`
+              ? "تجاوز الحد الأقصى للطلبات"
+              : `فشل ${failedAfter} اختبار: ${reasonText}`;
           }
         }
       }
     }
 
-    const wasBanned = banBefore?.isCurrentlyBanned ?? false
-    const newlyBanned = !wasBanned && banStatus !== 'NONE'
+    const wasBanned = banBefore?.isCurrentlyBanned ?? false;
+    const newlyBanned = !wasBanned && banStatus !== "NONE";
 
     const knownBotnet =
       inheritedBotnet ||
-      (accepted.some((s) => s.type === 'KNOWN_BOTNET') &&
-        pointsApplied > 0)
+      (accepted.some((s) => s.type === "KNOWN_BOTNET") && pointsApplied > 0);
 
-    const lastFailedAt = negativeEvidence
-      ? now
-      : (decay?.anchor ?? undefined)
+    const lastFailedAt = negativeEvidence ? now : (decay?.anchor ?? undefined);
 
     const data = {
       score: scoreAfter,
@@ -1524,7 +1511,7 @@ export class ReputationService {
       ...(lastFailedAt && { lastFailedAt }),
       ...(knownBotnet && { isKnownBotnet: true }),
       ...enrichment,
-    }
+    };
 
     const saved = existing
       ? await tx.reputationEntry.update({
@@ -1538,21 +1525,19 @@ export class ReputationService {
             firstSeenAt: now,
             ...data,
           },
-        })
+        });
 
-    await this.logChallenge(tx, input, saved.id)
+    await this.logChallenge(tx, input, saved.id);
 
     if (newlyBanned) {
       await tx.notification.create({
         data: {
           organizationId,
-          type: 'NEW_BLOCK',
+          type: "NEW_BLOCK",
           title:
-            banStatus === 'PERMANENT'
-              ? 'حظر دائم تلقائي'
-              : 'حظر مؤقت تلقائي',
+            banStatus === "PERMANENT" ? "حظر دائم تلقائي" : "حظر مؤقت تلقائي",
           message: `تم حظر ${ipAddress}: ${banReason ?? reasonText}`,
-          severity: banStatus === 'PERMANENT' ? 4 : 3,
+          severity: banStatus === "PERMANENT" ? 4 : 3,
           metadata: {
             reputationEntryId: saved.id,
             ipAddress,
@@ -1563,16 +1548,13 @@ export class ReputationService {
             signals: accepted.map((s) => s.type),
           } as Prisma.InputJsonObject,
         },
-      })
-    } else if (
-      scoreAfter >= CRITICAL_SCORE &&
-      scoreBefore < CRITICAL_SCORE
-    ) {
+      });
+    } else if (scoreAfter >= CRITICAL_SCORE && scoreBefore < CRITICAL_SCORE) {
       await tx.notification.create({
         data: {
           organizationId,
-          type: 'CRITICAL_REPUTATION',
-          title: 'سمعة حرجة لمصدر مشبوه',
+          type: "CRITICAL_REPUTATION",
+          title: "سمعة حرجة لمصدر مشبوه",
           message: `سمعة ${ipAddress} وصلت ${scoreAfter}/10: ${reasonText}`,
           severity: 4,
           metadata: {
@@ -1582,15 +1564,14 @@ export class ReputationService {
             signals: accepted.map((s) => s.type),
           } as Prisma.InputJsonObject,
         },
-      })
+      });
     }
 
     const signals: AppliedSignalResult[] = [
       ...accepted.map((s) => ({
         type: s.type,
         points: round2(
-          computeSignalPoints(s) *
-            (computeSignalPoints(s) > 0 ? factor : 1),
+          computeSignalPoints(s) * (computeSignalPoints(s) > 0 ? factor : 1),
         ),
         deduped: false,
       })),
@@ -1599,7 +1580,7 @@ export class ReputationService {
         points: 0,
         deduped: true,
       })),
-    ]
+    ];
 
     return {
       result: {
@@ -1613,15 +1594,15 @@ export class ReputationService {
           decayApplied: decay?.scorePoints ?? 0,
           failedChecksBefore: existing?.failedChecksCount ?? 0,
           failedChecksAfter: failedAfter,
-          banStatusBefore: banBefore?.banStatusEffective ?? 'NONE',
+          banStatusBefore: banBefore?.banStatusEffective ?? "NONE",
           banStatusAfter: banStatus,
           newlyBanned,
-          banType: banStatus === 'NONE' ? null : banStatus,
+          banType: banStatus === "NONE" ? null : banStatus,
           signals,
         },
       },
       marks,
-    }
+    };
   }
 
   private buildEnrichment(input: ApplyReputationInput) {
@@ -1640,7 +1621,7 @@ export class ReputationService {
       ...(input.avgRequestRate !== undefined && {
         avgRequestRate: input.avgRequestRate,
       }),
-    }
+    };
   }
 
   private async logChallenge(
@@ -1648,7 +1629,7 @@ export class ReputationService {
     input: ApplyReputationInput,
     reputationEntryId: string,
   ) {
-    if (!input.challenge) return
+    if (!input.challenge) return;
 
     await tx.challengeLog.create({
       data: {
@@ -1662,7 +1643,7 @@ export class ReputationService {
         serverId: input.serverId ?? null,
         organizationId: input.organizationId,
       },
-    })
+    });
   }
 
   // ================================================================
@@ -1672,7 +1653,7 @@ export class ReputationService {
   async listBansForGateway(
     query: GatewayBansQuery,
   ): Promise<GatewayBansListResult> {
-    const serverTime = new Date()
+    const serverTime = new Date();
 
     const where: Prisma.ReputationEntryWhereInput = {
       organization: { isActive: true },
@@ -1683,25 +1664,25 @@ export class ReputationService {
         ? { updatedAt: { gt: new Date(query.updatedSince) } }
         : {
             OR: [
-              { banStatus: 'PERMANENT' },
+              { banStatus: "PERMANENT" },
               {
-                banStatus: 'TEMPORARY',
+                banStatus: "TEMPORARY",
                 bannedUntil: { gt: serverTime },
               },
               { isAllowlisted: true },
             ],
           }),
-    }
+    };
 
     const rows = await this.fastify.prisma.reputationEntry.findMany({
       where,
-      orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
+      orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
       take: query.limit + 1,
       ...(query.cursor && { cursor: { id: query.cursor }, skip: 1 }),
-    })
+    });
 
-    const hasMore = rows.length > query.limit
-    const page = hasMore ? rows.slice(0, query.limit) : rows
+    const hasMore = rows.length > query.limit;
+    const page = hasMore ? rows.slice(0, query.limit) : rows;
 
     const bans: GatewayBanItem[] = page.map((entry) => ({
       id: entry.id,
@@ -1714,12 +1695,12 @@ export class ReputationService {
       bannedUntil: entry.bannedUntil?.toISOString() ?? null,
       isAllowlisted: entry.isAllowlisted,
       updatedAt: entry.updatedAt.toISOString(),
-    }))
+    }));
 
     return {
       bans,
       nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
       serverTime: serverTime.toISOString(),
-    }
+    };
   }
 }
