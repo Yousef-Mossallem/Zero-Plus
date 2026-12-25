@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — services/capacity.manager.ts
+// FALVEX GATEWAY — services/capacity.manager.ts
 // ------------------------------------------------------
 // المسؤولية: قياس الـ load الحي وإدارة الـ capacity
 //
@@ -14,9 +14,9 @@
 //   8) جاهز للـ priority queue (يقلص الطلبات العادية لصالح /checkout)
 //
 // مفتاح Redis:
-//   zp:cap:{serverId}:rps     → عداد الـ sliding window (string, TTL)
-//   zp:cap:{serverId}:agent   → metrics من الـ Agent (hash, TTL)
-//   zp:cap:{serverId}:meta    → meta (lastReport, maxRps, …) (hash)
+//   falvex:cap:{serverId}:rps     → عداد الـ sliding window (string, TTL)
+//   falvex:cap:{serverId}:agent   → metrics من الـ Agent (hash, TTL)
+//   falvex:cap:{serverId}:meta    → meta (lastReport, maxRps, …) (hash)
 //
 // الاستخدام في app.ts:
 //   const cap = getCapacityManager()
@@ -67,7 +67,7 @@ export type LoadHint = "low" | "medium" | "high" | "critical";
 export type CapacitySource = "probe" | "agent" | "policy" | "default";
 
 export interface AgentMetrics {
-  /** من الـ Agent (zp-agent) */
+  /** من الـ Agent (falvex-agent) */
   cpuPercent: number;
   ramPercent: number;
   cpuCores: number;
@@ -107,11 +107,11 @@ export interface CapacityReport {
 // ======================================================
 
 function redisCounterKey(serverId: string): string {
-  return `zp:cap:${serverId}:rps`;
+  return `falvex:cap:${serverId}:rps`;
 }
 
 function redisAgentKey(serverId: string): string {
-  return `zp:cap:${serverId}:agent`;
+  return `falvex:cap:${serverId}:agent`;
 }
 
 function toLoadHint(loadPercent: number): LoadHint {

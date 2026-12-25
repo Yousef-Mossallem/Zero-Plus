@@ -208,12 +208,12 @@ describe("gemini client — explicit context caching", () => {
     const createBody = parseJsonBody(creates[0]!);
     assert.equal(createBody.model, "models/gemini-2.5-flash");
     assert.equal(createBody.ttl, "1800s");
-    assert.equal(createBody.displayName, `zero-plus-${"a".repeat(16)}`);
+    assert.equal(createBody.displayName, `falvex-${"a".repeat(16)}`);
     assert.equal(createBody.tools, undefined);
     const cachedPrefix = systemInstructionText(createBody);
     assert.ok(cachedPrefix.includes("## 1. Assistant Personality"));
     assert.ok(cachedPrefix.includes("Always be accurate and never fabricate data."));
-    assert.ok(cachedPrefix.includes("Zero Plus protects websites from bots"));
+    assert.ok(cachedPrefix.includes("FALVEX protects websites from bots"));
     // Dynamic report content must never be part of the cached prefix.
     assert.ok(!cachedPrefix.includes("UNIQUE-REPORT-MARKER-XYZ"));
     assert.ok(!cachedPrefix.includes("Test Org"));

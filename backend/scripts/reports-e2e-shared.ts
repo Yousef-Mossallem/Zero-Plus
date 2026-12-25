@@ -12,41 +12,41 @@ export const HOUR_MS = 60 * 60 * 1000;
 
 export const E2E_ORG_A = {
   id: "e2e-org-a",
-  name: "Zero Plus E2E — Behavior Enabled",
-  slug: "zero-plus-e2e-behavior-enabled",
+  name: "FALVEX E2E — Behavior Enabled",
+  slug: "falvex-e2e-behavior-enabled",
   ownerId: "e2e-user-a-owner",
-  ownerEmail: "owner.behavior-enabled@e2e.zero-plus.test",
+  ownerEmail: "owner.behavior-enabled@e2e.falvex.test",
   policyId: "e2e-policy-a",
   groupId: "e2e-group-a-full",
   membershipId: "e2e-membership-a",
   serverIds: ["e2e-srv-a-alpha", "e2e-srv-a-beta"] as const,
-  domains: ["alpha.e2e.zero-plus.test", "beta.e2e.zero-plus.test"] as const,
+  domains: ["alpha.e2e.falvex.test", "beta.e2e.falvex.test"] as const,
 } as const;
 
 export const E2E_ORG_B = {
   id: "e2e-org-b",
-  name: "Zero Plus E2E — Behavior Disabled",
-  slug: "zero-plus-e2e-behavior-disabled",
+  name: "FALVEX E2E — Behavior Disabled",
+  slug: "falvex-e2e-behavior-disabled",
   ownerId: "e2e-user-b-owner",
-  ownerEmail: "owner.behavior-disabled@e2e.zero-plus.test",
+  ownerEmail: "owner.behavior-disabled@e2e.falvex.test",
   policyId: "e2e-policy-b",
   groupId: "e2e-group-b-full",
   membershipId: "e2e-membership-b",
   serverIds: ["e2e-srv-b-gamma"] as const,
-  domains: ["gamma.e2e.zero-plus.test"] as const,
+  domains: ["gamma.e2e.falvex.test"] as const,
 } as const;
 
 export const E2E_ORG_C = {
   id: "e2e-org-c",
-  name: "Zero Plus E2E — Insufficient Data",
-  slug: "zero-plus-e2e-insufficient-data",
+  name: "FALVEX E2E — Insufficient Data",
+  slug: "falvex-e2e-insufficient-data",
   ownerId: "e2e-user-c-owner",
-  ownerEmail: "owner.insufficient-data@e2e.zero-plus.test",
+  ownerEmail: "owner.insufficient-data@e2e.falvex.test",
   policyId: "e2e-policy-c",
   groupId: "e2e-group-c-full",
   membershipId: "e2e-membership-c",
   serverIds: ["e2e-srv-c-delta"] as const,
-  domains: ["delta.e2e.zero-plus.test"] as const,
+  domains: ["delta.e2e.falvex.test"] as const,
 } as const;
 
 export const ALL_E2E_ORGS = [E2E_ORG_A, E2E_ORG_B, E2E_ORG_C] as const;

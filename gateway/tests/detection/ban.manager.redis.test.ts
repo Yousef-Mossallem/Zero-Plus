@@ -24,12 +24,12 @@ import {
 } from "../../src/detection/identity";
 
 const RUN = Date.now();
-const ORG_A = `zptest-a-${RUN}`;
-const ORG_B = `zptest-b-${RUN}`;
+const ORG_A = `falvextest-a-${RUN}`;
+const ORG_B = `falvextest-b-${RUN}`;
 
 const IP_A = "198.51.100.7";
 const IP_B = "203.0.113.9";
-const FP = `zptest-fp-${RUN}`;
+const FP = `falvextest-fp-${RUN}`;
 
 const D1_TOKEN = generateIdentityToken();
 const D1 = digestIdentityToken(D1_TOKEN);
@@ -43,11 +43,11 @@ function track(...keys: string[]): void {
   for (const k of keys) createdKeys.add(k);
 }
 
-const deviceKey = (org: string, d: string) => `zp:ban:device:${org}:${d}`;
-const sessionKey = (org: string, s: string) => `zp:ban:session:${org}:${s}`;
-const ipKey = (org: string, ip: string) => `zp:ban:ip:${org}:${ip}`;
-const fpKey = (org: string, fp: string) => `zp:ban:dev:${org}:${fp}`;
-const indexKey = (org: string) => `zp:ban:index:${org}`;
+const deviceKey = (org: string, d: string) => `falvex:ban:device:${org}:${d}`;
+const sessionKey = (org: string, s: string) => `falvex:ban:session:${org}:${s}`;
+const ipKey = (org: string, ip: string) => `falvex:ban:ip:${org}:${ip}`;
+const fpKey = (org: string, fp: string) => `falvex:ban:dev:${org}:${fp}`;
+const indexKey = (org: string) => `falvex:ban:index:${org}`;
 
 beforeAll(async () => {
   await getRedis().ping();
@@ -257,7 +257,7 @@ describe("real Redis — legacy key compatibility", () => {
 
 describe("real Redis — TTL expiration", () => {
   it("stops matching after the TTL elapses", async () => {
-    const shortOrg = `zptest-ttl-${RUN}`;
+    const shortOrg = `falvextest-ttl-${RUN}`;
     const digest = digestIdentityToken(generateIdentityToken());
     const key = deviceKey(shortOrg, digest);
     createdKeys.add(key);

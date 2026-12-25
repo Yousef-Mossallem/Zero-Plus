@@ -6,8 +6,8 @@
 // running AI Service. Nothing about the AI transport is mocked here.
 //
 // Requirements (otherwise the suite is reported BLOCKED and skipped):
-//   • AI Service reachable at ZP_GW_AI_IT_URL (default http://127.0.0.1:8001)
-//   • ZP_GW_AI_IT_ORG — a test organization whose behavior model is READY and
+//   • AI Service reachable at FALVEX_GW_AI_IT_URL (default http://127.0.0.1:8001)
+//   • FALVEX_GW_AI_IT_ORG — a test organization whose behavior model is READY and
 //     in SHADOW mode (see ai-service/tests/behavior_it_setup.py)
 //   • AI_INTERNAL_SECRET matching the AI Service token (defaults to .env)
 //
@@ -28,10 +28,10 @@ vi.mock("ioredis", () => ({
   },
 }));
 
-const AI_URL = process.env.ZP_GW_AI_IT_URL ?? "http://127.0.0.1:8001";
-const ORG = process.env.ZP_GW_AI_IT_ORG ?? "";
+const AI_URL = process.env.FALVEX_GW_AI_IT_URL ?? "http://127.0.0.1:8001";
+const ORG = process.env.FALVEX_GW_AI_IT_ORG ?? "";
 const TOKEN =
-  process.env.ZP_GW_AI_IT_TOKEN ?? process.env.AI_INTERNAL_SECRET ?? "";
+  process.env.FALVEX_GW_AI_IT_TOKEN ?? process.env.AI_INTERNAL_SECRET ?? "";
 
 process.env.AI_URL = AI_URL;
 process.env.AI_ENABLED = "true";
@@ -119,7 +119,7 @@ async function isReachable(url: string): Promise<boolean> {
 
 const reachable = await isReachable(AI_URL);
 const skipReason = !ORG
-  ? "ZP_GW_AI_IT_ORG is not set — live integration BLOCKED"
+  ? "FALVEX_GW_AI_IT_ORG is not set — live integration BLOCKED"
   : !reachable
     ? `AI Service unreachable at ${AI_URL} — live integration BLOCKED`
     : "";

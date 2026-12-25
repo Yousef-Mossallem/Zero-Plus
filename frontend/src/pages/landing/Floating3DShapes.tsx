@@ -1,8 +1,8 @@
 // frontend/src/pages/landing/Floating3DShapes.tsx
 // ==================================================================
-// Zero Plus - Clean 3D Geometric Shapes for Landing Pages
+// FALVEX - Clean 3D Geometric Shapes for Landing Pages
 // أشكال 3D هندسية نظيفة ومتوافقة مع معنى كل قسم:
-//   - DefenseLayers3D : درع طبقات دفاعية 3D (What Zero Plus offers)
+//   - DefenseLayers3D : درع طبقات دفاعية 3D (What FALVEX offers)
 //   - AnycastBeacon3D : منارة/رادار شبكة عالمية 3D (Global edge load)
 //   - PipelineHelix3D : مسار فحص حلزوني 9 مراحل 3D (Detection pipeline)
 //   - DnsBridge3D     : جسر ربط مشفّر بين عقدتين 3D (Quick setup / Contact)
@@ -114,7 +114,7 @@ function useCanvas3D(
 }
 
 /**
- * مجسم 3D كبير لطبقات الحماية المتعددة + النواة المركزية (What Zero Plus offers)
+ * مجسم 3D كبير لطبقات الحماية المتعددة + النواة المركزية (What FALVEX offers)
  * يمثل: Tiered Detection + Strict Isolation + Reputation Core
  */
 export function DefenseLayers3D({
@@ -1165,21 +1165,21 @@ export function Gyro3DRings({
         <div
           className="absolute inset-0 rounded-full border border-cyan-400/35 shadow-[0_0_20px_rgba(63,193,209,0.18)]"
           style={{
-            animation: "zp-orb-spin 11s linear infinite",
+            animation: "falvex-orb-spin 11s linear infinite",
             transform: "rotateX(64deg) rotateY(16deg)",
           }}
         />
         <div
           className="absolute inset-2 rounded-full border border-blue-400/35"
           style={{
-            animation: "zp-orb-spin-rev 15s linear infinite",
+            animation: "falvex-orb-spin-rev 15s linear infinite",
             transform: "rotateX(-54deg) rotateY(42deg)",
           }}
         />
         <div
           className="absolute inset-5 rounded-full border border-emerald-400/35"
           style={{
-            animation: "zp-orb-spin 9s linear infinite",
+            animation: "falvex-orb-spin 9s linear infinite",
             transform: "rotateY(68deg) rotateX(22deg)",
           }}
         />
@@ -1203,13 +1203,13 @@ export function Prism3DDiamond({
     <div
       aria-hidden="true"
       className={cn(
-        "zp-float-gentle pointer-events-none relative flex items-center justify-center",
+        "falvex-float-gentle pointer-events-none relative flex items-center justify-center",
         className,
       )}
       style={{ width: size, height: size, perspective: "800px" }}
     >
       <div
-        className="zp-cube-3d relative"
+        className="falvex-cube-3d relative"
         style={{
           width: half * 1.4,
           height: half * 1.4,

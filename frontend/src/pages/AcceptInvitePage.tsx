@@ -1,6 +1,6 @@
 // frontend/src/pages/AcceptInvitePage.tsx
 // ==================================================================
-// Zero Plus - Accept Team Invite (Public page — no JWT required)
+// FALVEX - Accept Team Invite (Public page — no JWT required)
 //
 // المسار: /accept-invite/:token
 //
@@ -211,7 +211,7 @@ export default function AcceptInvitePage() {
 
       // حفظ في localStorage (نفس منطق api.ts)
       try {
-        const raw = localStorage.getItem("zero-plus-auth");
+        const raw = localStorage.getItem("falvex-auth");
         const parsed = raw
           ? (JSON.parse(raw) as { state?: Record<string, unknown> })
           : { state: {} };
@@ -219,7 +219,7 @@ export default function AcceptInvitePage() {
           parsed.state.token = finishResult.token;
           parsed.state.user = finishResult.user;
           parsed.state.organization = finishResult.organization;
-          localStorage.setItem("zero-plus-auth", JSON.stringify(parsed));
+          localStorage.setItem("falvex-auth", JSON.stringify(parsed));
         }
       } catch {
         // ignore
@@ -455,7 +455,7 @@ export default function AcceptInvitePage() {
         </Card>
 
         <p className="mt-4 text-center text-xs text-slate-600">
-          {t("invite.trustNote", "محمي بمصادقة Zero Plus بدون كلمة مرور")}
+          {t("invite.trustNote", "محمي بمصادقة FALVEX بدون كلمة مرور")}
         </p>
       </div>
     </div>

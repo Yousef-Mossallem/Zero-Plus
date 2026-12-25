@@ -1,4 +1,4 @@
-# Stops only the Zero Plus lab Nginx container and leaves project volumes intact.
+# Stops only the FALVEX lab Nginx container and leaves project volumes intact.
 $ErrorActionPreference = "Continue"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 docker compose -f (Join-Path $root "security-lab\config\docker-compose.nginx-lab.yml") down

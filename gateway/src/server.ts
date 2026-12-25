@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — Server
+// FALVEX GATEWAY — Server
 // تشغيل السيرفر + تهيئة Redis + مزامنة الحظر
 // ======================================================
 
@@ -415,7 +415,7 @@ async function resolveBehaviorServers(): Promise<{
 function printBanner(address: string): void {
   const line = "─".repeat(60);
   console.log("\n" + line);
-  console.log("  ZERO PLUS GATEWAY");
+  console.log("  FALVEX GATEWAY");
   console.log("  Adaptive Traffic Security Gateway");
   console.log(line);
   console.log(`  Environment   : ${config.server.nodeEnv}`);

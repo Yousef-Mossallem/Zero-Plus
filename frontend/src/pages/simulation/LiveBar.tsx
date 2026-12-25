@@ -41,7 +41,7 @@ export default function LiveBar({
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2.5">
               <span className="relative flex h-2.5 w-2.5 shrink-0">
-                <span className="zp-anim-pulse-ring absolute inline-flex h-full w-full rounded-full bg-cyan-400/60" />
+                <span className="falvex-anim-pulse-ring absolute inline-flex h-full w-full rounded-full bg-cyan-400/60" />
                 <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cyan-400" />
               </span>
               <p className="text-sm font-semibold text-white">

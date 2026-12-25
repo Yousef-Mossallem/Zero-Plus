@@ -1,6 +1,6 @@
 # tests/test_request_pipeline.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Request pipeline tests (Phase 6)
 #
 # Covers:
@@ -273,7 +273,7 @@ class TestRedisHelpers:
     def test_get_many_json_single_roundtrip_and_decoding(self):
         client = _redis()
         raw = client._client
-        prefix = f"zp:test:req:{uuid.uuid4().hex[:8]}"
+        prefix = f"falvex:test:req:{uuid.uuid4().hex[:8]}"
         k1, k2, k3, kbad = f"{prefix}:a", f"{prefix}:b", f"{prefix}:c", f"{prefix}:bad"
         try:
             client.set_json(k1, {"x": 1}, ttl_sec=30)
@@ -287,7 +287,7 @@ class TestRedisHelpers:
     def test_pipeline_batch_preserves_order_and_ttls(self):
         client = _redis()
         raw = client._client
-        prefix = f"zp:test:req:{uuid.uuid4().hex[:8]}"
+        prefix = f"falvex:test:req:{uuid.uuid4().hex[:8]}"
         k_set, k_list = f"{prefix}:set", f"{prefix}:list"
         try:
             batch = client.pipeline()
@@ -310,7 +310,7 @@ class TestRedisHelpers:
     def test_incr_with_ttl_single_roundtrip(self):
         client = _redis()
         raw = client._client
-        key = f"zp:test:req:{uuid.uuid4().hex[:8]}:counter"
+        key = f"falvex:test:req:{uuid.uuid4().hex[:8]}:counter"
         try:
             assert client.incr_with_ttl(key, 30) == 1
             assert client.incr_with_ttl(key, 30) == 2
@@ -401,7 +401,7 @@ class TestSessionTrackerPipelining:
         org = f"org-rot-{uuid.uuid4().hex[:8]}"
         ip = "203.0.113.55"
         raw = client._client
-        rot_key = f"zp:sessrot:{org}:{session_module._short_hash(ip, salt=tracker.salt)}"
+        rot_key = f"falvex:sessrot:{org}:{session_module._short_hash(ip, salt=tracker.salt)}"
         identities: List[str] = []
         try:
             for i in range(3):
@@ -446,11 +446,11 @@ class TestAnalyzePipeline:
         identity, _ = resolve_identity(req, getattr(settings, "session_hash_salt", ""))
         meta_key = identity + ":meta"
         rot_key = (
-            f"zp:sessrot:{org}:"
+            f"falvex:sessrot:{org}:"
             f"{session_module._short_hash(req.ip, salt=tracker.salt)}"
         )
         cache_key = analyze_module._cache_key(req)
-        samples_key = f"zp:train:samples:{org}"
+        samples_key = f"falvex:train:samples:{org}"
         try:
             counting.reset_counts()
             resp = analyze_module._analyze_pipeline(req, settings, time.perf_counter())
@@ -514,7 +514,7 @@ class TestAnalyzePipeline:
         identity, _ = resolve_identity(req, getattr(settings, "session_hash_salt", ""))
         meta_key = identity + ":meta"
         cache_key = analyze_module._cache_key(req)
-        samples_key = f"zp:train:samples:{org}"
+        samples_key = f"falvex:train:samples:{org}"
         try:
             resp = analyze_module._analyze_pipeline(req, settings, time.perf_counter())
             assert resp.recommendation != Recommendation.ALLOW
@@ -541,7 +541,7 @@ class TestAnalyzePipeline:
         identity, _ = resolve_identity(req, getattr(settings, "session_hash_salt", ""))
         meta_key = identity + ":meta"
         cache_key = analyze_module._cache_key(req)
-        samples_key = f"zp:train:samples:{org}"
+        samples_key = f"falvex:train:samples:{org}"
         try:
             resp = analyze_module._analyze_pipeline(req, settings, time.perf_counter())
             assert resp.recommendation == Recommendation.ALLOW
@@ -646,7 +646,7 @@ class TestAnalyzePipeline:
             for req in requests:
                 identity, _ = resolve_identity(req, getattr(settings, "session_hash_salt", ""))
                 rot_key = (
-                    f"zp:sessrot:{org}:"
+                    f"falvex:sessrot:{org}:"
                     f"{session_module._short_hash(req.ip, salt=tracker.salt)}"
                 )
                 keys.extend([
@@ -655,7 +655,7 @@ class TestAnalyzePipeline:
                     rot_key,
                     analyze_module._cache_key(req),
                 ])
-            keys.append(f"zp:train:samples:{org}")
+            keys.append(f"falvex:train:samples:{org}")
             # unique keys only
             raw.delete(*sorted(set(keys)))
 

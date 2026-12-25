@@ -1,6 +1,6 @@
 # tests/test_learning_queue.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Safe background learning tests (Phase 7)
 #
 # Covers:

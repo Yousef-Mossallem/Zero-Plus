@@ -56,7 +56,7 @@
       "section": "readback",
       "name": "3 E2E organizations exist with expected names/slugs",
       "pass": true,
-      "detail": "[{\"id\":\"e2e-org-a\",\"name\":\"Zero Plus E2E — Behavior Enabled\",\"slug\":\"zero-plus-e2e-behavior-enabled\",\"plan\":\"pro\",\"isActive\":true},{\"id\":\"e2e-org-b\",\"name\":\"Zero Plus E2E — Behavior Disabled\",\"slug\":\"zero-plus-e2e-behavior-disabled\",\"plan\":\"pro\",\"isActive\":true},{\"id\":\"e2e-org-c\",\"name\":\"Zero Plus E2E — Insufficient Data\",\"slug\":\"zero-plus-e2e-insufficient-data\",\"plan\":\"free\",\"isActive\":true}]"
+      "detail": "[{\"id\":\"e2e-org-a\",\"name\":\"FALVEX E2E — Behavior Enabled\",\"slug\":\"falvex-e2e-behavior-enabled\",\"plan\":\"pro\",\"isActive\":true},{\"id\":\"e2e-org-b\",\"name\":\"FALVEX E2E — Behavior Disabled\",\"slug\":\"falvex-e2e-behavior-disabled\",\"plan\":\"pro\",\"isActive\":true},{\"id\":\"e2e-org-c\",\"name\":\"FALVEX E2E — Insufficient Data\",\"slug\":\"falvex-e2e-insufficient-data\",\"plan\":\"free\",\"isActive\":true}]"
     },
     {
       "section": "readback",
@@ -86,7 +86,7 @@
       "section": "readback",
       "name": "4 servers: A has 2 (alpha ORIGIN/ONLINE/PROTECT, beta GUARD/DEGRADED/MONITOR_ONLY), B 1, C 1",
       "pass": true,
-      "detail": "[{\"id\":\"e2e-srv-a-alpha\",\"org\":\"e2e-org-a\",\"domain\":\"alpha.e2e.zero-plus.test\",\"setupMode\":\"ORIGIN\",\"status\":\"ONLINE\",\"mode\":\"PROTECT\"},{\"id\":\"e2e-srv-a-beta\",\"org\":\"e2e-org-a\",\"domain\":\"beta.e2e.zero-plus.test\",\"setupMode\":\"GUARD\",\"status\":\"DEGRADED\",\"mode\":\"MONITOR_ONLY\"},{\"id\":\"e2e-srv-b-gamma\",\"org\":\"e2e-org-b\",\"domain\":\"gamma.e2e.zero-plus.test\",\"setupMode\":\"ORIGIN\",\"status\":\"ONLINE\",\"mode\":\"PROTECT\"},{\"id\":\"e2e-srv-c-delta\",\"org\":\"e2e-org-c\",\"domain\":\"delta.e2e.zero-plus.test\",\"setupMode\":\"GUARD\",\"status\":\"ONLINE\",\"mode\":\"PROTECT\"}]"
+      "detail": "[{\"id\":\"e2e-srv-a-alpha\",\"org\":\"e2e-org-a\",\"domain\":\"alpha.e2e.falvex.test\",\"setupMode\":\"ORIGIN\",\"status\":\"ONLINE\",\"mode\":\"PROTECT\"},{\"id\":\"e2e-srv-a-beta\",\"org\":\"e2e-org-a\",\"domain\":\"beta.e2e.falvex.test\",\"setupMode\":\"GUARD\",\"status\":\"DEGRADED\",\"mode\":\"MONITOR_ONLY\"},{\"id\":\"e2e-srv-b-gamma\",\"org\":\"e2e-org-b\",\"domain\":\"gamma.e2e.falvex.test\",\"setupMode\":\"ORIGIN\",\"status\":\"ONLINE\",\"mode\":\"PROTECT\"},{\"id\":\"e2e-srv-c-delta\",\"org\":\"e2e-org-c\",\"domain\":\"delta.e2e.falvex.test\",\"setupMode\":\"GUARD\",\"status\":\"ONLINE\",\"mode\":\"PROTECT\"}]"
     },
     {
       "section": "readback",
@@ -182,7 +182,7 @@
       "section": "integrity",
       "name": "Server domains are unique and owned by the expected organization",
       "pass": true,
-      "detail": "[{\"org\":\"e2e-org-a\",\"domain\":\"alpha.e2e.zero-plus.test\"},{\"org\":\"e2e-org-a\",\"domain\":\"beta.e2e.zero-plus.test\"},{\"org\":\"e2e-org-b\",\"domain\":\"gamma.e2e.zero-plus.test\"},{\"org\":\"e2e-org-c\",\"domain\":\"delta.e2e.zero-plus.test\"}]"
+      "detail": "[{\"org\":\"e2e-org-a\",\"domain\":\"alpha.e2e.falvex.test\"},{\"org\":\"e2e-org-a\",\"domain\":\"beta.e2e.falvex.test\"},{\"org\":\"e2e-org-b\",\"domain\":\"gamma.e2e.falvex.test\"},{\"org\":\"e2e-org-c\",\"domain\":\"delta.e2e.falvex.test\"}]"
     },
     {
       "section": "integrity",
@@ -212,7 +212,7 @@
       "section": "context",
       "name": "Org A context: organization name/servers/events/comparison",
       "pass": true,
-      "detail": "{\"org\":\"Zero Plus E2E — Behavior Enabled\",\"servers\":{\"total\":2,\"domains\":[\"alpha.e2e.zero-plus.test\",\"beta.e2e.zero-plus.test\"]},\"totalEvents\":25,\"byDecision\":{\"ALLOW\":5,\"MONITOR\":4,\"RATE_LIMIT\":4,\"CHALLENGE\":5,\"BLOCK\":7},\"comparison\":{\"current\":25,\"previous\":8,\"absoluteChange\":17,\"percentChange\":212.5,\"percentChangeUnavailableReason\":null},\"report\":{\"type\":\"PERIODIC\",\"language\":\"ar\",\"periodStart\":\"2026-12-04T00:00:00.000Z\",\"periodEnd\":\"2026-12-17T23:59:59.000Z\",\"previousPeriodStart\":\"2026-11-20T00:00:01.000Z\",\"previousPeriodEnd\":\"2026-12-04T00:00:00.000Z\",\"timezone\":\"UTC\",\"generatedAt\":\"2026-12-18T23:59:29.156Z\",\"serverFilter\":null,\"securityEventId\":null,\"knowledgeVersion\":null}}"
+      "detail": "{\"org\":\"FALVEX E2E — Behavior Enabled\",\"servers\":{\"total\":2,\"domains\":[\"alpha.e2e.falvex.test\",\"beta.e2e.falvex.test\"]},\"totalEvents\":25,\"byDecision\":{\"ALLOW\":5,\"MONITOR\":4,\"RATE_LIMIT\":4,\"CHALLENGE\":5,\"BLOCK\":7},\"comparison\":{\"current\":25,\"previous\":8,\"absoluteChange\":17,\"percentChange\":212.5,\"percentChangeUnavailableReason\":null},\"report\":{\"type\":\"PERIODIC\",\"language\":\"ar\",\"periodStart\":\"2026-12-04T00:00:00.000Z\",\"periodEnd\":\"2026-12-17T23:59:59.000Z\",\"previousPeriodStart\":\"2026-11-20T00:00:01.000Z\",\"previousPeriodEnd\":\"2026-12-04T00:00:00.000Z\",\"timezone\":\"UTC\",\"generatedAt\":\"2026-12-18T23:59:29.156Z\",\"serverFilter\":null,\"securityEventId\":null,\"knowledgeVersion\":null}}"
     },
     {
       "section": "context",
@@ -230,7 +230,7 @@
       "section": "context",
       "name": "Org B context: organization name/server/events/comparison",
       "pass": true,
-      "detail": "{\"org\":\"Zero Plus E2E — Behavior Disabled\",\"servers\":{\"total\":1,\"domains\":[\"gamma.e2e.zero-plus.test\"]},\"totalEvents\":10,\"byDecision\":{\"ALLOW\":2,\"MONITOR\":2,\"RATE_LIMIT\":1,\"CHALLENGE\":2,\"BLOCK\":3},\"comparison\":{\"current\":10,\"previous\":3,\"absoluteChange\":7,\"percentChange\":233.33,\"percentChangeUnavailableReason\":null}}"
+      "detail": "{\"org\":\"FALVEX E2E — Behavior Disabled\",\"servers\":{\"total\":1,\"domains\":[\"gamma.e2e.falvex.test\"]},\"totalEvents\":10,\"byDecision\":{\"ALLOW\":2,\"MONITOR\":2,\"RATE_LIMIT\":1,\"CHALLENGE\":2,\"BLOCK\":3},\"comparison\":{\"current\":10,\"previous\":3,\"absoluteChange\":7,\"percentChange\":233.33,\"percentChangeUnavailableReason\":null}}"
     },
     {
       "section": "context",
@@ -248,7 +248,7 @@
       "section": "context",
       "name": "Org C context: 0 events, 0 servers events, comparison previous 0 -> percentChange null",
       "pass": true,
-      "detail": "{\"org\":\"Zero Plus E2E — Insufficient Data\",\"totalEvents\":0,\"comparison\":{\"current\":0,\"previous\":0,\"absoluteChange\":0,\"percentChange\":null,\"percentChangeUnavailableReason\":\"PREVIOUS_PERIOD_ZERO\"},\"byDecision\":{\"ALLOW\":0,\"MONITOR\":0,\"RATE_LIMIT\":0,\"CHALLENGE\":0,\"BLOCK\":0}}"
+      "detail": "{\"org\":\"FALVEX E2E — Insufficient Data\",\"totalEvents\":0,\"comparison\":{\"current\":0,\"previous\":0,\"absoluteChange\":0,\"percentChange\":null,\"percentChangeUnavailableReason\":\"PREVIOUS_PERIOD_ZERO\"},\"byDecision\":{\"ALLOW\":0,\"MONITOR\":0,\"RATE_LIMIT\":0,\"CHALLENGE\":0,\"BLOCK\":0}}"
     },
     {
       "section": "context",
@@ -320,7 +320,7 @@
       "section": "context",
       "name": "Org A serverId=beta -> only beta server + 4 beta events; behavior INSUFFICIENT_DATA (no visits on beta)",
       "pass": true,
-      "detail": "{\"servers\":[\"beta.e2e.zero-plus.test\"],\"totalEvents\":4,\"byDecision\":{\"ALLOW\":0,\"MONITOR\":0,\"RATE_LIMIT\":1,\"CHALLENGE\":1,\"BLOCK\":2},\"behaviorState\":\"INSUFFICIENT_DATA\",\"serverFilter\":{\"serverId\":\"e2e-srv-a-beta\",\"domain\":\"beta.e2e.zero-plus.test\"}}"
+      "detail": "{\"servers\":[\"beta.e2e.falvex.test\"],\"totalEvents\":4,\"byDecision\":{\"ALLOW\":0,\"MONITOR\":0,\"RATE_LIMIT\":1,\"CHALLENGE\":1,\"BLOCK\":2},\"behaviorState\":\"INSUFFICIENT_DATA\",\"serverFilter\":{\"serverId\":\"e2e-srv-a-beta\",\"domain\":\"beta.e2e.falvex.test\"}}"
     },
     {
       "section": "isolation",

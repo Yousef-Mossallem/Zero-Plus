@@ -1,4 +1,4 @@
-# Restores the original .env files backed up before the Zero Plus Security Lab run.
+# Restores the original .env files backed up before the FALVEX Security Lab run.
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 $files = @(".env", "backend\.env", "gateway\.env", "ai-service\.env")

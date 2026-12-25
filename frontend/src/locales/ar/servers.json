@@ -228,7 +228,7 @@
     "agentDisabledSuccess": "تم إيقاف الـ Agent بنجاح",
     "disableFailed": "فشل إيقاف الـ Agent",
     "stopAgent": "إيقاف الـ Agent",
-    "enableGuardDesc": "فعّل النفق الآن لتأمين الاتصال عبر عميل Zero Plus Guard بدلاً من كشف الـ IP مباشرة.",
+    "enableGuardDesc": "فعّل النفق الآن لتأمين الاتصال عبر عميل FALVEX Guard بدلاً من كشف الـ IP مباشرة.",
     "enableGuardNow": "تفعيل Guard الآن",
     "tunnelUnstable": "غير مستقر (نبضة قديمة)",
     "tunnelDisconnected": "غير متصل"
@@ -296,7 +296,7 @@
   "form": {
     "addTitle": "إضافة سيرفر محمي",
     "editTitle": "تعديل السيرفر",
-    "addDesc": "ستمر حركة هذا النطاق عبر بوابة Zero Plus.",
+    "addDesc": "ستمر حركة هذا النطاق عبر بوابة FALVEX.",
     "editDesc": "تغيير النطاق يتطلب إثبات ملكية DNS مجدداً.",
     "save": "حفظ التغييرات",
     "add": "إضافة سيرفر",
@@ -379,7 +379,7 @@
   },
   "tunnel": {
     "modalTitle": "تفعيل حماية Guard / نفق الـ Agent",
-    "modalSubtitle": "ثبّت عميل الحماية (Zero Plus Guard) على سيرفرك لربط النفق مباشرة",
+    "modalSubtitle": "ثبّت عميل الحماية (FALVEX Guard) على سيرفرك لربط النفق مباشرة",
     "warningTitle": "تنبيه: التوكن يظهر لمرة واحدة فقط!",
     "warningDesc": "انسخ أمر التثبيت بالكامل وشغّله على خادمك الآن. في حال إغلاق النافذة وفقدان التوكن، ستحتاج إلى إعادة توليد توكن جديد.",
     "channelLabel": "صيغة أمر التثبيت",

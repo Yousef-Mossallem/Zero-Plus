@@ -1,7 +1,7 @@
 /**
  * gateway/src/behavior/client/tracker.source.js
  * ==================================================================
- * Zero Plus - Browser Behavior Telemetry Tracker
+ * FALVEX - Browser Behavior Telemetry Tracker
  * ------------------------------------------------------------------
  * Lightweight, privacy-preserving, fail-closed browser tracker aligned
  * with gateway/src/behavior/contract.ts (Step 37) and settings.ts (Step 36).
@@ -19,8 +19,8 @@
   "use strict";
 
   // Step 37 protocol constants (must match gateway/src/behavior/contract.ts)
-  var COOKIE_NAME = "__zp_tid";
-  var HEADER_NAME = "x-zp-tracking-id";
+  var COOKIE_NAME = "__falvex_tid";
+  var HEADER_NAME = "x-falvex-tracking-id";
   var PROTOCOL_VERSION = 1;
   var MAX_PAYLOAD_BYTES = 65536;
   var MAX_EVENTS_PER_BATCH = 100;
@@ -72,8 +72,8 @@
 
   var INIT_SYM =
     typeof Symbol === "function" && Symbol.for
-      ? Symbol.for("zp.behavior.tracker.active")
-      : "__zpBehaviorActive";
+      ? Symbol.for("falvex.behavior.tracker.active")
+      : "__falvexBehaviorActive";
 
   if (!win || !doc) return;
 
@@ -235,7 +235,7 @@
     if (!requireConsent) return true;
     try {
       if (cfg.consentGranted === true) return true;
-      if (win.__ZP_BEHAVIOR_CONSENT__ === true) return true;
+      if (win.__FALVEX_BEHAVIOR_CONSENT__ === true) return true;
     } catch (_) {
       return false;
     }
@@ -249,7 +249,7 @@
   function parseConfig() {
     var raw = null;
     try {
-      raw = win.__ZP_BEHAVIOR_CONFIG__;
+      raw = win.__FALVEX_BEHAVIOR_CONFIG__;
     } catch (_) {
       return null;
     }
@@ -471,7 +471,7 @@
 
   if (!hasRequiredConsent(cfg.raw, cfg.requireConsent)) return;
 
-  var trackingKeyPrefix = "__zp_" + cfg.trackingId;
+  var trackingKeyPrefix = "__falvex_" + cfg.trackingId;
   var stopStorageKey = trackingKeyPrefix + "_stopped";
   if (safeStorageGet("sessionStorage", stopStorageKey) === "1") {
     return;
@@ -1220,7 +1220,7 @@
   );
 
   // ------------------------------------------------------------------
-  // Same-Origin Fetch & XHR Header Injection (x-zp-tracking-id)
+  // Same-Origin Fetch & XHR Header Injection (x-falvex-tracking-id)
   // ------------------------------------------------------------------
 
   function isSameOriginHttpUrl(rawUrl) {
@@ -1238,8 +1238,8 @@
 
   var FETCH_SYM =
     typeof Symbol === "function" && Symbol.for
-      ? Symbol.for("zp.behavior.fetch.wrapped")
-      : "__zpFetchWrapped";
+      ? Symbol.for("falvex.behavior.fetch.wrapped")
+      : "__falvexFetchWrapped";
 
   try {
     if (typeof win.fetch === "function" && !win.fetch[FETCH_SYM]) {
@@ -1314,8 +1314,8 @@
 
   var XHR_SYM =
     typeof Symbol === "function" && Symbol.for
-      ? Symbol.for("zp.behavior.xhr.wrapped")
-      : "__zpXhrWrapped";
+      ? Symbol.for("falvex.behavior.xhr.wrapped")
+      : "__falvexXhrWrapped";
 
   try {
     if (

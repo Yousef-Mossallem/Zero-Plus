@@ -214,5 +214,5 @@ export default function Markdown({ source }: { source: string }) {
     );
   }
 
-  return <div className="zp-anim-fade-in">{out}</div>;
+  return <div className="falvex-anim-fade-in">{out}</div>;
 }

@@ -76,7 +76,7 @@ class TestProvisioningValidation:
 class TestBackwardCompatibility:
     def test_existing_settings_preserved(self):
         s = Settings(_env_file=None)
-        assert s.app_name == "zero-plus-ai"
+        assert s.app_name == "falvex-ai"
         assert s.model_store_path == "./models_store"
         assert s.default_org_size == "medium"
         assert s.redis_host == "127.0.0.1"

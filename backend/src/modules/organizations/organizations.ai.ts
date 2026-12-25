@@ -1,6 +1,6 @@
 // backend/src/modules/organizations/organizations.ai.ts
 // ==================================================================
-// Zero Plus - Organization AI Model Provisioning Guarantee (Step 73)
+// FALVEX - Organization AI Model Provisioning Guarantee (Step 73)
 // ------------------------------------------------------------------
 // دالة مركزية واحدة بتضمن إن الشركة اللي محتاجة موديل AI يتبعتلها طلب
 // تجهيز مرة واحدة بالظبط، من غير تكرار ومن غير ما تعطّل دورة حياة السيرفر.

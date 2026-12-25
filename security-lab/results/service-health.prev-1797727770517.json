@@ -1,6 +1,6 @@
 {
   "collectedAt": "2026-12-20T00:49:08.282Z",
-  "scope": "Local Zero Plus security lab only.",
+  "scope": "Local FALVEX security lab only.",
   "redis": {
     "ok": true,
     "ping": "PONG",
@@ -29,7 +29,7 @@
     "url": "http://127.0.0.1:5055/health",
     "body": {
       "status": "ok",
-      "service": "zero-plus-lab-origin",
+      "service": "falvex-lab-origin",
       "host": "127.0.0.1",
       "port": 5055,
       "trackingConfigured": false,
@@ -43,7 +43,7 @@
     "url": "http://127.0.0.1:8001/health",
     "body": {
       "status": "ok",
-      "service": "zero-plus-ai",
+      "service": "falvex-ai",
       "timestamp": "2026-12-20T00:49:05.634607+00:00"
     }
   },
@@ -54,7 +54,7 @@
     "url": "http://127.0.0.1:8001/ready",
     "body": {
       "status": "ready",
-      "service": "zero-plus-ai",
+      "service": "falvex-ai",
       "startup_complete": true,
       "timestamp": "2026-12-20T00:49:05.638453+00:00"
     }
@@ -66,7 +66,7 @@
     "url": "http://127.0.0.1:4000/health",
     "body": {
       "status": "ok",
-      "service": "zero-plus-backend",
+      "service": "falvex-backend",
       "timestamp": "2026-12-20T00:49:05.642Z"
     }
   },
@@ -77,7 +77,7 @@
     "url": "http://127.0.0.1:3000/health",
     "body": {
       "status": "ok",
-      "service": "zero-plus-gateway",
+      "service": "falvex-gateway",
       "redis": "connected",
       "uptime": 2106.0765382,
       "probesRunning": 0,
@@ -227,15 +227,15 @@
   },
   "organization": {
     "id": "1afbe8fe-327b-41ec-8552-e99690278086",
-    "name": "Zero Plus Security Lab",
-    "slug": "zero-plus-security-lab",
+    "name": "FALVEX Security Lab",
+    "slug": "falvex-security-lab",
     "sizeProfile": "medium",
     "aiModelStatus": "READY",
     "aiModelReadyAt": "2026-12-19T16:21:59.736Z"
   },
   "server": {
     "id": "a53640cf-efa0-490e-ac41-1d9739d58381",
-    "domain": "zero-plus-lab.test",
+    "domain": "falvex-lab.test",
     "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
     "status": "ONLINE",
     "mode": "PROTECT",
@@ -246,6 +246,6 @@
   },
   "nginxUpstream": {
     "containerStatus": "'healthy'",
-    "upstream": "zero_plus_gateway -> gateway:3000"
+    "upstream": "falvex_gateway -> gateway:3000"
   }
 }

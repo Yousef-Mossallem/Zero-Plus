@@ -1,7 +1,7 @@
 /**
  * backend/src/modules/auth/auth.service.ts
  * ==================================================================
- * Zero Plus - Auth Service
+ * FALVEX - Auth Service
  * WebAuthn / Passkeys + JWT بصلاحيات + قبول TeamInvite
  *
  * التوكن يحتوي: id · email · role · organizationId · permissions[] · passkeyId?
@@ -42,7 +42,7 @@ function getRpId(): string {
 }
 
 function getRpName(): string {
-  return process.env.WEBAUTHN_RP_NAME || "Zero Plus";
+  return process.env.WEBAUTHN_RP_NAME || "FALVEX";
 }
 
 function getOrigin(): string {
@@ -106,10 +106,10 @@ async function saveChallenge(
     return;
   }
   const g = globalThis as unknown as {
-    __zpChallenges?: Map<string, { exp: number; data: string }>;
+    __falvexChallenges?: Map<string, { exp: number; data: string }>;
   };
-  if (!g.__zpChallenges) g.__zpChallenges = new Map();
-  g.__zpChallenges.set(key, {
+  if (!g.__falvexChallenges) g.__falvexChallenges = new Map();
+  g.__falvexChallenges.set(key, {
     exp: Date.now() + ttlSec * 1000,
     data: payload,
   });
@@ -127,9 +127,9 @@ async function takeChallenge(
     return JSON.parse(raw) as ChallengeRecord;
   }
   const g = globalThis as unknown as {
-    __zpChallenges?: Map<string, { exp: number; data: string }>;
+    __falvexChallenges?: Map<string, { exp: number; data: string }>;
   };
-  const store = g.__zpChallenges;
+  const store = g.__falvexChallenges;
   if (!store) return null;
   const entry = store.get(key);
   store.delete(key);

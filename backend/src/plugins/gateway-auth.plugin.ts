@@ -1,6 +1,6 @@
 // backend/src/plugins/gateway-auth.plugin.ts
 // ==================================================================
-// Zero Plus - Gateway Auth Plugin
+// FALVEX - Gateway Auth Plugin
 // الـ Gateway بيثبت هويته للـ Backend بالـ Header:
 //   X-Gateway-Key: <GATEWAY_SECRET>
 //

@@ -19,7 +19,7 @@ import type { FastifyInstance } from "fastify";
 // ==================================================================
 
 const RUN_ID = randomUUID().slice(0, 8);
-const SLUG_PREFIX = `zp-py-e2e-${RUN_ID}-`;
+const SLUG_PREFIX = `falvex-py-e2e-${RUN_ID}-`;
 const ADMIN_KEY = `e2e-admin-key-${RUN_ID}`;
 
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
@@ -29,7 +29,7 @@ const pythonExe =
     ? join(aiServiceDir, ".venv", "Scripts", "python.exe")
     : join(aiServiceDir, ".venv", "bin", "python");
 const baseModelsDir = join(aiServiceDir, "models_store", "_base_models");
-const tempModelStore = mkdtempSync(join(tmpdir(), "zp-py-e2e-models-"));
+const tempModelStore = mkdtempSync(join(tmpdir(), "falvex-py-e2e-models-"));
 
 function getFreePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -115,7 +115,7 @@ describe("Real Backend <-> Python AI Service E2E Lifecycle", () => {
           pythonExe,
           [
             "-c",
-            `import sys; sys.path.insert(0, '.'); from app.persistence.redis_client import RedisClient; from app.config import Settings; r = RedisClient(Settings(_env_file=None));\nif r.connect():\n for oid in sys.argv[1:]: r.delete(f'zp:prov:state:{oid}', f'zp:prov:lock:{oid}', f'zp:train:samples:{oid}')\n r.close()`,
+            `import sys; sys.path.insert(0, '.'); from app.persistence.redis_client import RedisClient; from app.config import Settings; r = RedisClient(Settings(_env_file=None));\nif r.connect():\n for oid in sys.argv[1:]: r.delete(f'falvex:prov:state:{oid}', f'falvex:prov:lock:{oid}', f'falvex:train:samples:{oid}')\n r.close()`,
             ...createdOrgIds,
           ],
           { cwd: aiServiceDir, stdio: "ignore" },

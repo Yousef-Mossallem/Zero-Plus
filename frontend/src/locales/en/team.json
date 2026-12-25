@@ -40,7 +40,7 @@
     "privacyNote": "Your biometrics never leave this device. Only the public key is sent.",
     "accepting": "Waiting for passkey...",
     "acceptButton": "Accept Invite & Register Passkey",
-    "trustNote": "Protected by Zero Plus passwordless authentication",
+    "trustNote": "Protected by FALVEX passwordless authentication",
     "errors": {
       "webauthnCancelled": "Passkey verification was cancelled or timed out",
       "webauthnAlreadyRegistered": "This device is already registered",

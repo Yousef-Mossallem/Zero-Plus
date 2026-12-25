@@ -1,8 +1,8 @@
 {
-  "name": "zeroplus-frontend",
+  "name": "falvex-frontend",
   "version": "1.0.0",
   "private": true,
-  "description": "Zero Plus Security Platform - Frontend",
+  "description": "FALVEX Security Platform - Frontend",
   "type": "module",
   "scripts": {
     "dev": "vite",

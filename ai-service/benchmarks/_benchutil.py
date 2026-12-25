@@ -1,6 +1,6 @@
 # benchmarks/_benchutil.py
 # ============================================================
-# Zero Plus — AI Service benchmarks (shared helpers)
+# FALVEX — AI Service benchmarks (shared helpers)
 #
 # Measurement utilities only. No production code imports this module.
 # Latencies are measured with time.perf_counter() (monotonic, high resolution).

@@ -215,7 +215,7 @@ describe("gemini client — stable system instruction", () => {
     assert.equal(reportSystem, chatSystem);
     assert.equal(reportSystem, buildStableSystemInstruction(bundle));
 
-    const personalityIdx = reportSystem.indexOf("Zero Plus security assistant");
+    const personalityIdx = reportSystem.indexOf("FALVEX security assistant");
     const rulesHeaderIdx = reportSystem.indexOf(
       "## 2. Global Assistant Rules and Safety Constraints",
     );

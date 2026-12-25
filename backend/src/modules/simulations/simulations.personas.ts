@@ -1,5 +1,5 @@
 // ==================================================================
-// Zero Plus - Simulations Personas
+// FALVEX - Simulations Personas
 // ------------------------------------------------------------------
 // بناء طلب محاكاة واحد: IP / UA / JA / path / Sim-JS / Sim-AI / device
 // + برك IP تدعم Geo lookup حقيقي (ليس TEST-NET فقط)
@@ -34,7 +34,7 @@ export interface PersonaRequestPlan {
   ja3?: string;
   /** pass | fail | skip — يُحترم في Gateway مع توكن المحاكاة فقط */
   simJs?: "pass" | "fail" | "skip";
-  /** 0..1 يمر كـ X-ZP-Sim-AI */
+  /** 0..1 يمر كـ X-FALVEX-Sim-AI */
   aiScore: number;
   headers: Record<string, string>;
 }
@@ -358,25 +358,25 @@ export function buildPersonaRequest(
     Accept: "text/html,application/json;q=0.9,*/*;q=0.8",
     "X-Real-IP": entry.ip,
     "X-Forwarded-For": entry.ip,
-    "X-ZP-Simulation": input.tokenHeader,
-    "X-ZP-Sim-Run": input.runId,
-    "X-ZP-Sim-Persona": input.persona,
-    "X-ZP-Sim-AI": String(aiScore),
+    "X-FALVEX-Simulation": input.tokenHeader,
+    "X-FALVEX-Sim-Run": input.runId,
+    "X-FALVEX-Sim-Persona": input.persona,
+    "X-FALVEX-Sim-AI": String(aiScore),
     "X-Device-Fingerprint": deviceFingerprint,
   };
 
-  if (simJs) headers["X-ZP-Sim-JS"] = simJs;
+  if (simJs) headers["X-FALVEX-Sim-JS"] = simJs;
 
   // تلميح Geo اختياري — Gateway يقدر يقرأه فقط مع توكن محاكاة صالح
   if (entry.countryCode) {
-    headers["X-ZP-Sim-Country"] = entry.countryCode;
+    headers["X-FALVEX-Sim-Country"] = entry.countryCode;
   }
 
   if (input.enableJaHeaders !== false && ja4) {
     headers["X-JA4"] = ja4;
     if (ja3) headers["X-JA3"] = ja3;
     headers["X-Edge-Server"] =
-      input.edgeToken || process.env.ZP_EDGE_TOKEN || "zeroplus-edge";
+      input.edgeToken || process.env.FALVEX_EDGE_TOKEN || "falvex-edge";
   }
 
   return {
@@ -426,7 +426,7 @@ export function personaRepeatCount(
  * Kept as a local copy so the Backend never imports Gateway source.
  */
 export const SIM_BEHAVIOR_CONTRACT = Object.freeze({
-  cookieName: "__zp_tid",
+  cookieName: "__falvex_tid",
   protocolVersion: 1,
   maxPayloadBytes: 64 * 1024,
   maxEventsPerBatch: 100,

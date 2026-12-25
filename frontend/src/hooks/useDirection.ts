@@ -12,7 +12,7 @@ import { getLanguage } from "../i18n/languages";
 /** بيحمّل ملف خط اللغة مرة واحدة بس (لو اللغة ليها خط خاص) */
 function ensureFont(url?: string) {
   if (!url) return;
-  if (document.querySelector(`link[data-zp-font="${url}"]`)) return;
+  if (document.querySelector(`link[data-falvex-font="${url}"]`)) return;
 
   const link = document.createElement("link");
   link.rel = "stylesheet";

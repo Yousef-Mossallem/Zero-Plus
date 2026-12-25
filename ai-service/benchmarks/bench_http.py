@@ -1,6 +1,6 @@
 # benchmarks/bench_http.py
 # ============================================================
-# Zero Plus — AI Service HTTP load benchmark
+# FALVEX — AI Service HTTP load benchmark
 #
 # Measures the real /analyze endpoint over HTTP, independently of Gateway
 # and Backend. Reports client-observed latency AND the server-reported
@@ -319,7 +319,7 @@ try:
         rc = _redis.Redis(host="127.0.0.1", port=6379, db=args.redis_db, decode_responses=True)
         be_org = f"bench-{args.label}-behavior"
         provision(c, be_org, "medium")
-        rc.set(f"zp:behavior:state:{be_org}", json.dumps({
+        rc.set(f"falvex:behavior:state:{be_org}", json.dumps({
             "org_id": be_org, "training_status": "ready", "n_samples": 1000,
             "evaluated": True, "evaluation_passed": True, "rollout_mode": "shadow",
             "feature_version": 1, "model_version": "behavior-v1",

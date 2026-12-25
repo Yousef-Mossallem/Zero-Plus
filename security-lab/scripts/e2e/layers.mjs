@@ -1,6 +1,6 @@
 // security-lab/scripts/e2e/layers.mjs
 // ==================================================================
-// Layered test execution for the Zero Plus rebuild (never full suites):
+// Layered test execution for the FALVEX rebuild (never full suites):
 //
 //   Layer 0: static validation (validation.mjs — zero product traffic)
 //   Layer 1: targeted permanent component tests ONLY (specific files)

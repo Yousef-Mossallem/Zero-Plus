@@ -1,6 +1,6 @@
 // gateway/src/wireguard/peers.ts
 // ======================================================
-// ZERO PLUS GATEWAY — Low-Level WireGuard Peer Manager
+// FALVEX GATEWAY — Low-Level WireGuard Peer Manager
 // ======================================================
 //
 // Security model:

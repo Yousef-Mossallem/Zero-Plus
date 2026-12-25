@@ -403,7 +403,7 @@ describe("behavior before AI request construction", () => {
     const res = await app.inject({
       method: "GET",
       url: "/checkout",
-      headers: { host: TEST_HOST, cookie: "__zp_tid=abc" },
+      headers: { host: TEST_HOST, cookie: "__falvex_tid=abc" },
     });
 
     expect(res.statusCode).toBe(200);
@@ -418,7 +418,7 @@ describe("behavior before AI request construction", () => {
     await app.inject({
       method: "GET",
       url: "/checkout",
-      headers: { host: TEST_HOST, cookie: "__zp_tid=abc" },
+      headers: { host: TEST_HOST, cookie: "__falvex_tid=abc" },
     });
 
     expect(pipelineCalls).toHaveLength(1);
@@ -428,7 +428,7 @@ describe("behavior before AI request construction", () => {
     await app.inject({
       method: "GET",
       url: "/checkout",
-      headers: { host: TEST_HOST, cookie: "__zp_tid=abc" },
+      headers: { host: TEST_HOST, cookie: "__falvex_tid=abc" },
     });
 
     expect(aiBuilds.length).toBeGreaterThan(0);
@@ -452,7 +452,7 @@ describe("behavior before AI request construction", () => {
     await app.inject({
       method: "GET",
       url: "/checkout",
-      headers: { host: TEST_HOST, cookie: "__zp_tid=abc" },
+      headers: { host: TEST_HOST, cookie: "__falvex_tid=abc" },
     });
 
     const build = aiBuilds[0] as { behaviorData?: unknown };
@@ -467,7 +467,7 @@ describe("behavior before AI request construction", () => {
     const res = await app.inject({
       method: "GET",
       url: "/checkout",
-      headers: { host: TEST_HOST, cookie: "__zp_tid=abc" },
+      headers: { host: TEST_HOST, cookie: "__falvex_tid=abc" },
     });
 
     expect(res.statusCode).toBe(200);
@@ -483,7 +483,7 @@ describe("behavior before AI request construction", () => {
     const res = await app.inject({
       method: "GET",
       url: "/checkout",
-      headers: { host: TEST_HOST, cookie: "__zp_tid=abc" },
+      headers: { host: TEST_HOST, cookie: "__falvex_tid=abc" },
     });
 
     expect(res.statusCode).toBe(200);
@@ -520,7 +520,7 @@ describe("behavior before AI request construction", () => {
     const res = await app.inject({
       method: "GET",
       url: "/checkout",
-      headers: { host: disabledHost, cookie: "__zp_tid=abc" },
+      headers: { host: disabledHost, cookie: "__falvex_tid=abc" },
     });
 
     expect(res.statusCode).toBe(200);
@@ -535,7 +535,7 @@ describe("post-decision behavior handling", () => {
     await app.inject({
       method: "GET",
       url: "/checkout",
-      headers: { host: TEST_HOST, cookie: "__zp_tid=abc" },
+      headers: { host: TEST_HOST, cookie: "__falvex_tid=abc" },
     });
 
     // Allow the fire-and-forget post-decision work to run.
@@ -550,7 +550,7 @@ describe("post-decision behavior handling", () => {
     await app.inject({
       method: "GET",
       url: "/checkout",
-      headers: { host: TEST_HOST, cookie: "__zp_tid=abc" },
+      headers: { host: TEST_HOST, cookie: "__falvex_tid=abc" },
     });
 
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -568,7 +568,7 @@ describe("post-decision behavior handling", () => {
     await app.inject({
       method: "GET",
       url: "/checkout",
-      headers: { host: TEST_HOST, cookie: "__zp_tid=abc" },
+      headers: { host: TEST_HOST, cookie: "__falvex_tid=abc" },
     });
 
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -585,9 +585,9 @@ describe("simulation traffic isolation", () => {
       url: "/checkout",
       headers: {
         host: TEST_HOST,
-        cookie: "__zp_tid=abc",
-        "x-zp-simulation": makeSimulationToken(),
-        "x-zp-sim-run": SIM_RUN_ID,
+        cookie: "__falvex_tid=abc",
+        "x-falvex-simulation": makeSimulationToken(),
+        "x-falvex-sim-run": SIM_RUN_ID,
       },
     });
 
@@ -605,8 +605,8 @@ describe("simulation traffic isolation", () => {
       url: "/checkout",
       headers: {
         host: TEST_HOST,
-        "x-zp-simulation": makeSimulationToken(),
-        "x-zp-sim-run": SIM_RUN_ID,
+        "x-falvex-simulation": makeSimulationToken(),
+        "x-falvex-sim-run": SIM_RUN_ID,
       },
     });
 
@@ -616,10 +616,10 @@ describe("simulation traffic isolation", () => {
       : typeof raw === "string"
         ? [raw]
         : [];
-    expect(cookies.some((c) => String(c).startsWith("__Host-zp_did="))).toBe(
+    expect(cookies.some((c) => String(c).startsWith("__Host-falvex_did="))).toBe(
       false,
     );
-    expect(cookies.some((c) => String(c).startsWith("__Host-zp_sid="))).toBe(
+    expect(cookies.some((c) => String(c).startsWith("__Host-falvex_sid="))).toBe(
       false,
     );
   });
@@ -630,9 +630,9 @@ describe("simulation traffic isolation", () => {
       url: "/checkout",
       headers: {
         host: TEST_HOST,
-        cookie: "__zp_tid=abc",
-        "x-zp-simulation": "not.a-valid-token",
-        "x-zp-sim-run": SIM_RUN_ID,
+        cookie: "__falvex_tid=abc",
+        "x-falvex-simulation": "not.a-valid-token",
+        "x-falvex-sim-run": SIM_RUN_ID,
       },
     });
 

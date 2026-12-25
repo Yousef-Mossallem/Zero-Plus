@@ -1,6 +1,6 @@
 // security-lab/scripts/reset-test-state.mjs
 // ==================================================================
-// Test-scoped state reset for the Zero Plus security lab.
+// Test-scoped state reset for the FALVEX security lab.
 //
 // Clears ONLY the per-IP challenge-failure counters and per-visitor
 // session/challenge state for the lab organization and the lab client IPs.
@@ -55,9 +55,9 @@ function deleteIfLabScoped(key) {
   // Session keys are keyed by an opaque session digest, not an IP, so they
   // are matched by namespace + org only.
   const isSessionKey =
-    key.includes(`zp:sess:${ORG_ID}`) ||
-    key.includes(`zp:advfp:sess:${ORG_ID}`) ||
-    key.includes(`zp:sessrot:${ORG_ID}`);
+    key.includes(`falvex:sess:${ORG_ID}`) ||
+    key.includes(`falvex:advfp:sess:${ORG_ID}`) ||
+    key.includes(`falvex:sessrot:${ORG_ID}`);
   if (!matchesLabIp && !isSessionKey) return false;
   redis(`DEL "${key}"`);
   report.deletedKeys.push(key);
@@ -65,14 +65,14 @@ function deleteIfLabScoped(key) {
 }
 
 const patterns = [
-  `zp:chal:fail:${ORG_ID}:*`,
-  `zp:sess:${ORG_ID}:*`,
-  `zp:advfp:sess:${ORG_ID}:*`,
-  `zp:sessrot:${ORG_ID}:*`,
-  `zp:ai:prev:${ORG_ID}:*`,
-  `zp:ai:future:${ORG_ID}:*`,
-  `zp:rl:${ORG_ID}:*`,
-  `zp:rate:${ORG_ID}:*`,
+  `falvex:chal:fail:${ORG_ID}:*`,
+  `falvex:sess:${ORG_ID}:*`,
+  `falvex:advfp:sess:${ORG_ID}:*`,
+  `falvex:sessrot:${ORG_ID}:*`,
+  `falvex:ai:prev:${ORG_ID}:*`,
+  `falvex:ai:future:${ORG_ID}:*`,
+  `falvex:rl:${ORG_ID}:*`,
+  `falvex:rate:${ORG_ID}:*`,
 ];
 
 for (const p of patterns) {
@@ -80,7 +80,7 @@ for (const p of patterns) {
 }
 
 // Report what was deliberately preserved.
-for (const p of ["zp:prov:*", "zp:train:*", "zp:behavior:state:*", "zp:ban:sync*"]) {
+for (const p of ["falvex:prov:*", "falvex:train:*", "falvex:behavior:state:*", "falvex:ban:sync*"]) {
   report.preservedNamespaces.push({ pattern: p, keys: scan(p) });
 }
 

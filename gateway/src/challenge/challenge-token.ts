@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — challenge/challenge-token.ts
+// FALVEX GATEWAY — challenge/challenge-token.ts
 // ------------------------------------------------------
 // وظيفة الملف:
 //   إصدار والتحقق من "توكن تحدّي لمرة واحدة" (one-time / anti-replay)
@@ -33,8 +33,8 @@ import { config } from "../config";
 // ------------------------------------------------------
 
 const TOKEN_VERSION = 1 as const;
-const REDIS_PREFIX = "zp:chtok:";
-const REDIS_USED_PREFIX = "zp:chtok:used:";
+const REDIS_PREFIX = "falvex:chtok:";
+const REDIS_USED_PREFIX = "falvex:chtok:used:";
 
 /** افتراضي: دقيقتان لحل التحدي */
 export const DEFAULT_CHALLENGE_TOKEN_TTL_SEC = 120;
@@ -286,7 +286,7 @@ export async function issueChallengeTokenHeader(
   const issued = await issueChallengeToken(input);
   return {
     token: issued.token,
-    headerName: "x-zp-challenge-token",
+    headerName: "x-falvex-challenge-token",
     ttlSec: issued.ttlSec,
     jti: issued.payload.jti,
   };
@@ -533,7 +533,7 @@ export function extractTokenFromRequest(request: {
   body?: unknown;
 }): string | null {
   const h =
-    request.headers["x-zp-challenge-token"] ||
+    request.headers["x-falvex-challenge-token"] ||
     request.headers["x-challenge-token"];
   if (typeof h === "string" && h.trim()) return h.trim();
   if (Array.isArray(h) && h[0]) return h[0].trim();

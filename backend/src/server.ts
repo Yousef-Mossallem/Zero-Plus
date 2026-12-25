@@ -1,6 +1,6 @@
 // backend/src/server.ts
 // ==================================================================
-// Zero Plus - Server Entry Point
+// FALVEX - Server Entry Point
 // الملف اللي بيشغل السيرفر فعليًا
 // ==================================================================
 
@@ -51,7 +51,7 @@ async function start() {
 
     console.log(`
 ============================================================
-  Zero Plus Backend is running!
+  FALVEX Backend is running!
 ============================================================
   Local:    http://localhost:${PORT}
   Health:   http://localhost:${PORT}/health

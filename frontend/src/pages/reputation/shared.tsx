@@ -1,15 +1,16 @@
-// frontend/src/pages/reputation/shared.tsx — ثوابت وعناصر عرض مشتركة (ScorePips / BanBadge)
+// frontend/src/pages/reputation/shared.tsx
+// ثوابت وعناصر عرض مشتركة لموديول السمعة (Progressive Disclosure).
 
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
 import { Badge, type Tone } from "../../components/ui/kit";
 import {
-  type ReputationEntry,
+  type ReputationEntryPublic,
   type ScoreBand,
 } from "../../services/reputationService";
 import type { IpType } from "../../services/types";
 
-export const ACTION_ROLES = ["OWNER", "ADMIN", "ANALYST"];
+export const ACTION_ROLES = ["OWNER", "ADMIN", "ANALYST"] as const;
 
 export const IP_TYPES: IpType[] = [
   "RESIDENTIAL",
@@ -92,9 +93,64 @@ export const BAN_PRESETS = [
   },
 ];
 
+/** هل السجل Legacy IP-only؟ (لا يُعامل كـDevice Identity مكتملة) */
+export function isLegacyEntry(
+  entry: Pick<ReputationEntryPublic, "isLegacyIpOnly" | "identityType">,
+): boolean {
+  return entry.isLegacyIpOnly || entry.identityType === "LEGACY_IP";
+}
+
+/**
+ * قيمة الهوية المناسبة لنوعها. لا تُستخدم ipAddress أبدًا كبديل عن الهوية.
+ */
+export function identityDisplayValue(
+  entry: Pick<
+    ReputationEntryPublic,
+    | "identityType"
+    | "identityHash"
+    | "deviceId"
+    | "sessionId"
+    | "deviceFingerprint"
+  >,
+): string | null {
+  switch (entry.identityType) {
+    case "DEVICE_ID":
+      return entry.deviceId ?? entry.identityHash;
+    case "DEVICE_FINGERPRINT":
+      return entry.identityHash ?? entry.deviceFingerprint;
+    case "SESSION_ID":
+      return entry.identityHash ?? entry.sessionId;
+    default:
+      return entry.identityHash;
+  }
+}
+
+/** Ban Status الخام المخزن في الباك (مش Effective Ban) */
+export function hasStoredBan(
+  entry: Pick<ReputationEntryPublic, "banStatus">,
+): boolean {
+  return entry.banStatus !== "NONE";
+}
+
+/** فقط للعرض التوضيحي: هل انتهى وقت الحظر المؤقت المخزن؟ */
+export function isStoredTemporaryBanExpired(
+  entry: Pick<ReputationEntryPublic, "banStatus" | "bannedUntil">,
+): boolean {
+  if (entry.banStatus !== "TEMPORARY") return false;
+  if (!entry.bannedUntil) return false;
+  const ts = new Date(entry.bannedUntil).getTime();
+  return Number.isNaN(ts) || ts <= Date.now();
+}
+
 /** 10 مربعات صغيرة بتتلون حسب الدرجة (1-10) */
-export function ScorePips({ score, band }: { score: number; band: ScoreBand }) {
-  const color = BAND_META[band].hex;
+export function ScorePips({
+  score,
+  band: scoreBand,
+}: {
+  score: number;
+  band: ScoreBand;
+}) {
+  const color = BAND_META[scoreBand]?.hex ?? "#94A3B8";
   return (
     <div className="flex items-center gap-2.5">
       <div className="flex gap-0.5">
@@ -115,41 +171,26 @@ export function ScorePips({ score, band }: { score: number; band: ScoreBand }) {
   );
 }
 
-export function BanBadge({ entry }: { entry: ReputationEntry }) {
+/** عرض Ban Status الخام كما رجع من الـAPI بدون تحويله لـEffective State */
+export function BanBadge({
+  entry,
+}: {
+  entry: Pick<ReputationEntryPublic, "banStatus">;
+}) {
   const { t } = useTranslation("reputation");
-  // بنتأكد إن الحظر المؤقت لسه ساري (الباك ممكن يسيبه TEMPORARY بعد ما ينتهي)
-  const activeTemp =
-    entry.banStatus === "TEMPORARY" &&
-    entry.bannedUntil !== null &&
-    new Date(entry.bannedUntil).getTime() > Date.now();
-
-  if (entry.banStatus === "PERMANENT")
+  if (entry.banStatus === "PERMANENT") {
     return (
       <Badge tone="rose" dot>
-        {t("filters.perm")}
-      </Badge>
-    );
-  if (activeTemp) {
-    const mins = Math.max(
-      1,
-      Math.ceil((new Date(entry.bannedUntil!).getTime() - Date.now()) / 60_000),
-    );
-    const timeStr =
-      mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
-    return (
-      <Badge tone="amber" dot>
-        {t("table.tempLabel", { label: timeStr })}
+        {t("banStatus.PERMANENT")}
       </Badge>
     );
   }
-  return <Badge tone="emerald">{t("filters.notBanned")}</Badge>;
-}
-
-export function isCurrentlyBanned(entry: ReputationEntry): boolean {
-  if (entry.banStatus === "PERMANENT") return true;
-  return (
-    entry.banStatus === "TEMPORARY" &&
-    entry.bannedUntil !== null &&
-    new Date(entry.bannedUntil).getTime() > Date.now()
-  );
+  if (entry.banStatus === "TEMPORARY") {
+    return (
+      <Badge tone="amber" dot>
+        {t("banStatus.TEMPORARY")}
+      </Badge>
+    );
+  }
+  return <Badge tone="emerald">{t("banStatus.NONE")}</Badge>;
 }

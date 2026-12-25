@@ -1,6 +1,6 @@
 # app/training/retraining_scheduler.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Traffic-driven retraining scheduler
 #
 # Closes the loop that the admin API left open:
@@ -27,7 +27,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional
 
-logger = logging.getLogger("zero-plus-ai.retraining")
+logger = logging.getLogger("falvex-ai.retraining")
 
 _ACTIVE_STATUSES = ("requested", "training")
 

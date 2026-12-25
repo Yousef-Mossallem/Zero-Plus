@@ -48,7 +48,7 @@ from app.training.provisioning_worker import (
     provision_org_models,
 )
 
-_TEST_PREFIX = "zp:t70:"
+_TEST_PREFIX = "falvex:t70:"
 
 
 # =============================================================================
@@ -74,7 +74,7 @@ def _redis(settings: Optional[Settings] = None) -> RedisClient:
 
 def _cleanup_redis(r: RedisClient, org_ids: List[str]) -> None:
     for oid in org_ids:
-        r.delete(f"zp:prov:state:{oid}", f"zp:prov:lock:{oid}")
+        r.delete(f"falvex:prov:state:{oid}", f"falvex:prov:lock:{oid}")
 
 
 def _cleanup_store(store: ModelStore, org_ids: List[str]) -> None:
@@ -234,7 +234,7 @@ class TestNoTemplateProvisioning:
         5. Verify org eventually reaches READY.
         6. Verify resulting models are org-specific and loadable.
         """
-        tmp_root = tempfile.mkdtemp(prefix="zp_t70_notpl_")
+        tmp_root = tempfile.mkdtemp(prefix="falvex_t70_notpl_")
         tmp_models = os.path.join(tmp_root, "models_store")
         tmp_base = os.path.join(tmp_root, "base_models")
         os.makedirs(tmp_models, exist_ok=True)

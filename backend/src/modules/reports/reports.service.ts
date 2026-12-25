@@ -1,6 +1,6 @@
 // backend/src/modules/reports/reports.service.ts
 // ==================================================================
-// Zero Plus - Reports Service (Steps 89–90)
+// FALVEX - Reports Service (Steps 89–90)
 // ------------------------------------------------------------------
 // المسؤوليات:
 //   - إنشاء تقارير أمنية (PENDING → GENERATING → READY | FAILED)
@@ -105,7 +105,7 @@ const REPORT_MAX_REPUTATIONS = envInt("REPORT_MAX_REPUTATIONS", 500);
 const REPORT_MAX_CHALLENGES = envInt("REPORT_MAX_CHALLENGES", 500);
 const REPORT_MAX_SIMULATIONS = envInt("REPORT_MAX_SIMULATIONS", 50);
 
-export const REPORT_METADATA_SCHEMA_VERSION = "zero-plus-report-metadata@1";
+export const REPORT_METADATA_SCHEMA_VERSION = "falvex-report-metadata@1";
 export const REPORT_MIN_SECURITY_EVENTS = 1;
 
 /** Must match `reportGenerationConfig().maxOutputTokens` in gemini.client.ts. */

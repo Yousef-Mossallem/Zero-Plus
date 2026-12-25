@@ -1,6 +1,6 @@
 // backend/src/modules/servers/servers.gateway.ts
 // ==================================================================
-// Zero Plus - Servers Gateway Routes (X-Gateway-Key)
+// FALVEX - Servers Gateway Routes (X-Gateway-Key)
 // ------------------------------------------------------------------
 // prefix: /internal/gateway  (متسجل في app.ts)
 //

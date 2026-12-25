@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ==================================================================
-// Zero Plus Gateway - Browser Asset Build Script (Step 49)
+// FALVEX Gateway - Browser Asset Build Script (Step 49)
 // ------------------------------------------------------------------
 // Builds and minifies browser tracking scripts with size enforcement
 // ==================================================================
@@ -98,7 +98,7 @@ async function main() {
 
   // Create disable/cleanup script (simple inline script)
   console.log("Creating disable script...");
-  const disableScript = `(function(){try{var c='__zp_tid';document.cookie=c+'=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/;SameSite=Lax';try{localStorage.removeItem('zp_session')}catch(e){}try{sessionStorage.removeItem('zp_batch')}catch(e){}console.log('[ZP] Tracking disabled')}catch(e){}})();`;
+  const disableScript = `(function(){try{var c='__falvex_tid';document.cookie=c+'=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/;SameSite=Lax';try{localStorage.removeItem('falvex_session')}catch(e){}try{sessionStorage.removeItem('falvex_batch')}catch(e){}console.log('[FALVEX] Tracking disabled')}catch(e){}})();`;
 
   writeFileSync(join(OUTPUT_DIR, "disable.min.js"), disableScript, "utf8");
 

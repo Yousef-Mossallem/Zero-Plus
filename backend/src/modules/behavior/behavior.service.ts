@@ -1,6 +1,6 @@
 // backend/src/modules/behavior/behavior.service.ts
 // ==================================================================
-// Zero Plus - Behavior Analytics Service
+// FALVEX - Behavior Analytics Service
 // ------------------------------------------------------------------
 // Responsibilities:
 //   1. Atomic, idempotent ingestion of aggregated Behavior batches
@@ -342,9 +342,9 @@ function escapeJsonForInlineScript(value: unknown): string {
 /**
  * Gateway route that serves the tracker asset.
  * Must stay in sync with gateway/src/behavior/script.route.ts
- * (`SCRIPT_PATH_PREFIX` = "/_zp/behavior/script/").
+ * (`SCRIPT_PATH_PREFIX` = "/_falvex/behavior/script/").
  */
-const GATEWAY_TRACKER_SCRIPT_ROUTE = "/_zp/behavior/script";
+const GATEWAY_TRACKER_SCRIPT_ROUTE = "/_falvex/behavior/script";
 
 /**
  * Validates the configured Gateway tracker location.
@@ -352,7 +352,7 @@ const GATEWAY_TRACKER_SCRIPT_ROUTE = "/_zp/behavior/script";
  * BEHAVIOR_TRACKER_SCRIPT_URL is the PUBLIC, customer-facing Gateway location.
  * It may be configured either as a bare Gateway base URL
  * (`https://edge.example.com`) or as the complete script route prefix
- * (`https://edge.example.com/_zp/behavior/script`). It must never be an
+ * (`https://edge.example.com/_falvex/behavior/script`). It must never be an
  * internal Docker service URL or a customer website URL.
  */
 function validateScriptUrl(rawUrl: string | undefined): URL {
@@ -392,7 +392,7 @@ function validateScriptUrl(rawUrl: string | undefined): URL {
  *
  * The server-specific tracking ID is ALWAYS appended as the final path
  * segment, so the result matches the Gateway route
- * `GET /_zp/behavior/script/{trackingId}` exactly. The Gateway verifies that
+ * `GET /_falvex/behavior/script/{trackingId}` exactly. The Gateway verifies that
  * segment against the persisted Server.trackingId with a timing-safe compare,
  * so a URL without it can never return the active tracker.
  *
@@ -1378,7 +1378,7 @@ export class BehaviorService {
     const safeConfigJson = escapeJsonForInlineScript(config);
     const snippet = [
       `<script>`,
-      `window.__ZP_BEHAVIOR_CONFIG__ = ${safeConfigJson};`,
+      `window.__FALVEX_BEHAVIOR_CONFIG__ = ${safeConfigJson};`,
       `</script>`,
       `<script defer src="${escapeHtmlAttr(scriptUrl)}" data-tracking-id="${escapeHtmlAttr(server.trackingId)}" data-domain="${escapeHtmlAttr(server.domain)}"></script>`,
     ].join("\n");
@@ -1386,13 +1386,13 @@ export class BehaviorService {
     const instructions =
       server.setupMode === "GUARD"
         ? [
-            "Paste the script snippet before the closing </head> tag of your application served through the Zero Plus Guard tunnel.",
-            "Ensure your Agent tunnel is connected and DNS is routed through the Zero Plus Gateway so behavior batches can be forwarded.",
+            "Paste the script snippet before the closing </head> tag of your application served through the FALVEX Guard tunnel.",
+            "Ensure your Agent tunnel is connected and DNS is routed through the FALVEX Gateway so behavior batches can be forwarded.",
             "Enable Behavior Tracking in your organization Policy if it is currently disabled.",
           ]
         : [
             "Paste the script snippet before the closing </head> tag of your origin website.",
-            "Ensure DNS ownership and Gateway routing verification are completed so traffic flows through the Zero Plus Gateway.",
+            "Ensure DNS ownership and Gateway routing verification are completed so traffic flows through the FALVEX Gateway.",
             "Enable Behavior Tracking in your organization Policy if it is currently disabled.",
           ];
 

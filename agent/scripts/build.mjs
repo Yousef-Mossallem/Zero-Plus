@@ -2,12 +2,12 @@
 /**
  * scripts/build.mjs
  * ==================================================================
- * Production build & release packager for Zero-Plus Agent (zpagent).
+ * Production build & release packager for FALVEX Agent (falvex-agent).
  *
  * Outputs:
  *   - <outDir>/                 TypeScript build (index.js, ...) + bundle.mjs
  *   - <outDir>/release/         Self-contained release staging folder
- *                               (zpagent.mjs, configs, manifest + checksums)
+ *                               (falvex-agent.mjs, configs, manifest + checksums)
  *   - <outDir>/release/<bin>    Optional standalone single binary (--binary)
  *
  * Usage:
@@ -58,7 +58,7 @@ class BuildError extends Error {
 // ------------------------------------------------------------------
 
 function printHelp() {
-  console.log(`Zero-Plus Agent Build Script
+  console.log(`FALVEX Agent Build Script
 
 Usage:
   node scripts/build.mjs [options]
@@ -248,7 +248,7 @@ async function collectBuildMetadata(opts) {
   const pkg = await readJson(path.join(AGENT_ROOT, 'package.json'))
   const tsconfig = await readJson(path.join(AGENT_ROOT, 'tsconfig.json'))
 
-  let product = 'zpagent'
+  let product = 'falvex-agent'
   let agentVersion = pkg.version ?? '0.0.0'
   const versionTsPath = path.join(AGENT_ROOT, 'src', 'version.ts')
   if (existsSync(versionTsPath)) {
@@ -265,7 +265,7 @@ async function collectBuildMetadata(opts) {
   return {
     product,
     version: agentVersion,
-    packageName: pkg.name ?? 'zero-plus-agent',
+    packageName: pkg.name ?? 'falvex-agent',
     packageVersion: pkg.version ?? agentVersion,
     commit,
     buildDate,
@@ -344,7 +344,7 @@ async function loadEsbuild() {
 
 function createVersionInjectPlugin(meta) {
   return {
-    name: 'zpagent-version-metadata',
+    name: 'falvex-agent-version-metadata',
     setup(build) {
       build.onLoad({ filter: /[\\/]src[\\/]version\.ts$/ }, async (args) => {
         let source = await readFile(args.path, 'utf8')
@@ -374,8 +374,8 @@ async function bundleWithEsbuild(meta, opts) {
 
   const bannerLines = [
     `/* ${meta.product} ${meta.version} (commit=${meta.commit}, built=${meta.buildDate}) */`,
-    "import { createRequire as __zpCreateRequire } from 'node:module';",
-    'const require = __zpCreateRequire(import.meta.url);',
+    "import { createRequire as __falvexCreateRequire } from 'node:module';",
+    'const require = __falvexCreateRequire(import.meta.url);',
   ]
 
   console.log('[build] bundling with esbuild (ESM)...')
@@ -393,9 +393,9 @@ async function bundleWithEsbuild(meta, opts) {
     banner: { js: bannerLines.join('\n') },
     plugins: [createVersionInjectPlugin(meta)],
     define: {
-      'process.env.ZP_BUILD_VERSION': JSON.stringify(meta.version),
-      'process.env.ZP_BUILD_COMMIT': JSON.stringify(meta.commit),
-      'process.env.ZP_BUILD_DATE': JSON.stringify(meta.buildDate),
+      'process.env.FALVEX_BUILD_VERSION': JSON.stringify(meta.version),
+      'process.env.FALVEX_BUILD_COMMIT': JSON.stringify(meta.commit),
+      'process.env.FALVEX_BUILD_DATE': JSON.stringify(meta.buildDate),
     },
     external: Object.keys(pkg.optionalDependencies ?? {}),
   })
@@ -443,14 +443,14 @@ async function stageReleaseDirectory(meta, opts, bundleResult) {
   const stagedFiles = []
 
   // 1. Self-contained bundled entrypoint
-  const releaseEntry = path.join(releaseDir, 'zpagent.mjs')
+  const releaseEntry = path.join(releaseDir, 'falvex-agent.mjs')
   await copyFile(bundleResult.outfile, releaseEntry)
-  stagedFiles.push({ relPath: 'zpagent.mjs', absPath: releaseEntry })
+  stagedFiles.push({ relPath: 'falvex-agent.mjs', absPath: releaseEntry })
 
   if (bundleResult.sourcemapFile && existsSync(bundleResult.sourcemapFile)) {
-    const releaseMap = path.join(releaseDir, 'zpagent.mjs.map')
+    const releaseMap = path.join(releaseDir, 'falvex-agent.mjs.map')
     await copyFile(bundleResult.sourcemapFile, releaseMap)
-    stagedFiles.push({ relPath: 'zpagent.mjs.map', absPath: releaseMap })
+    stagedFiles.push({ relPath: 'falvex-agent.mjs.map', absPath: releaseMap })
   }
 
   // 2. Minimal release package.json for standalone execution
@@ -460,7 +460,7 @@ async function stageReleaseDirectory(meta, opts, bundleResult) {
     version: meta.version,
     private: true,
     type: 'module',
-    main: 'zpagent.mjs',
+    main: 'falvex-agent.mjs',
     engines: { node: '>=20.0.0' },
   }
   await writeFile(releasePkgPath, `${JSON.stringify(releasePkg, null, 2)}\n`, 'utf8')
@@ -469,7 +469,7 @@ async function stageReleaseDirectory(meta, opts, bundleResult) {
   // 3. Existing runtime/config/packaging assets (safe when optional files are absent)
   const optionalAssets = [
     ['configs/agent.example.env', 'configs/agent.example.env'],
-    ['packaging/linux/zpagent.service', 'packaging/linux/zpagent.service'],
+    ['packaging/linux/falvex-agent.service', 'packaging/linux/falvex-agent.service'],
   ]
   for (const [srcRel, destRel] of optionalAssets) {
     const copied = await copyOptionalAsset(srcRel, releaseDir, destRel)

@@ -1,6 +1,6 @@
 # app/training/provisioning_worker.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Organization Model Provisioning Worker
 #
 # Process-isolated training worker that provisions and trains
@@ -32,7 +32,7 @@ from app.training.initial_training import (
     resolve_org_size,
 )
 
-logger = logging.getLogger("zero-plus-ai.provisioning-worker")
+logger = logging.getLogger("falvex-ai.provisioning-worker")
 
 
 class ProvisioningStage(str, Enum):
@@ -137,7 +137,7 @@ def _snapshot_model_artifacts(store: ModelStore, org_id: str) -> Optional[Path]:
         return None
 
     try:
-        backup = Path(tempfile.mkdtemp(prefix="zp-model-backup-"))
+        backup = Path(tempfile.mkdtemp(prefix="falvex-model-backup-"))
     except OSError as exc:
         logger.warning("Could not create model backup dir org=%s: %s", org_id, exc)
         return None
@@ -508,7 +508,7 @@ def run_worker(org_id: str, size_profile: str, lock_token: str, force: bool = Fa
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Zero Plus provisioning worker")
+    parser = argparse.ArgumentParser(description="FALVEX provisioning worker")
     parser.add_argument("--org", required=True, help="Organization ID")
     parser.add_argument("--size", required=True, choices=["small", "medium", "large"],
                        help="Organization size profile")

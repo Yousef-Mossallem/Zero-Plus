@@ -58,7 +58,7 @@ export default function NotificationItem({
   return (
     <li
       style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}
-      className="zp-anim-fade-up relative flex gap-3 sm:gap-4"
+      className="falvex-anim-fade-up relative flex gap-3 sm:gap-4"
     >
       {/* عقدة التايم لاين */}
       <span

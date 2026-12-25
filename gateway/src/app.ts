@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — Fastify Application (كامل موصول + AI + Pipeline)
+// FALVEX GATEWAY — Fastify Application (كامل موصول + AI + Pipeline)
 // Host → Backend → [Simulation Auth] → (Ban ∥ AI-State) → Clearance → [Expired JS]
 // → Rate → [Light lane | Monitor shadow | Challenge-all fast path]
 // → Assess (IP-Rep ∥ Backend-Rep ∥ AI Phase 1) → Risk → Router → Policy
@@ -31,7 +31,7 @@
 // التحقق من المحاكاة (Simulation) — بعد معرفة org/server مباشرة:
 //   - authenticateSimulation مع الهيدرز + expectedOrganizationId
 //     + expectedServerId + expectedDomain
-//   - لو فشل التوكن ووُجد أي هيدر X-ZP-Sim-*: نتجاهل كل هيدرات X-ZP-Sim-*
+//   - لو فشل التوكن ووُجد أي هيدر X-FALVEX-Sim-*: نتجاهل كل هيدرات X-FALVEX-Sim-*
 //     (بنشيلها من الطلب كأنها غير موجودة)، فلا نثق بـ AI / JS / Country
 //   - لو نجح: toSimulationContext → ctx.simulation
 //   - محاكاة موثوقة + aiScore → بنستخدمها بدل نداء الـ AI الحقيقي
@@ -262,11 +262,11 @@ const MAX_CONCURRENT_PROBES = 2;
 
 /**
  * بادئة عدّاد فشل التحديات. المفتاح النهائي:
- *   zp:chal:fail:{orgId}:{identityType}:{identityHash}
+ *   falvex:chal:fail:{orgId}:{identityType}:{identityHash}
  * لا IP ولا JA3/JA4 في هذا المفتاح أبدًا — عنوان الشبكة ليس هوية زائر،
  * وبصمة TLS المشتركة لا يجوز أن تدمج أجهزة غير مرتبطة.
  */
-const CHALLENGE_FAIL_PREFIX = "zp:chal:fail:";
+const CHALLENGE_FAIL_PREFIX = "falvex:chal:fail:";
 const CHALLENGE_FAIL_TTL_SEC = 24 * 3600;
 
 /**
@@ -319,8 +319,8 @@ function envBool(name: string, fallback: boolean): boolean {
  * Namespace محجوز للـ Gateway نفسه. المطابقة على المسار بعد إزالة الـ query فقط،
  * بدون أي تطبيع إضافي، حتى لا يشمل الـ bypass مسارات غير مقصودة.
  */
-function isReservedZpPath(pathname: string): boolean {
-  return pathname === "/_zp" || pathname.startsWith("/_zp/");
+function isReservedFalvexPath(pathname: string): boolean {
+  return pathname === "/_falvex" || pathname.startsWith("/_falvex/");
 }
 
 /** ردّ قابل للتخزين العام — لا نضيف له Set-Cookie خاص بالزائر */
@@ -713,7 +713,7 @@ export interface GatewayRuntimeContext extends RequestContext {
   simulation: SimulationContext | null;
   /** true فقط بعد نجاح مصادقة المحاكاة — لا تُقبل من هيدر العميل */
   isSimulation: boolean;
-  /** true = وصلت هيدرات X-ZP-Sim-* والتوكن فشل، فاتشالت وانتجاهلت */
+  /** true = وصلت هيدرات X-FALVEX-Sim-* والتوكن فشل، فاتشالت وانتجاهلت */
   simulationRejected: boolean;
 
   // ----- الهوية (Layer 1 + Layer 2) -----
@@ -844,14 +844,14 @@ function challengeCtx(
 // بتتنفذ بعد معرفة org/server مباشرة:
 //   - authenticateSimulation(headers + expectedOrganizationId
 //     + expectedServerId + expectedDomain)
-//   - فشل التوكن + وجود هيدر X-ZP-Sim-* → نشيل كل هيدرات X-ZP-Sim-*
+//   - فشل التوكن + وجود هيدر X-FALVEX-Sim-* → نشيل كل هيدرات X-FALVEX-Sim-*
 //     من الطلب (كأنها مش موجودة). مفيش ثقة في AI / JS / Country
 //   - نجاح → toSimulationContext → ctx.simulation
 // ======================================================
 
-const SIM_HEADER_PREFIX = "x-zp-sim-";
+const SIM_HEADER_PREFIX = "x-falvex-sim-";
 
-/** هل الطلب فيه أي هيدر محاكاة X-ZP-Sim-* */
+/** هل الطلب فيه أي هيدر محاكاة X-FALVEX-Sim-* */
 function hasSimulationHeaders(request: FastifyRequest): boolean {
   for (const name of Object.keys(request.headers)) {
     if (name.toLowerCase().startsWith(SIM_HEADER_PREFIX)) return true;
@@ -860,7 +860,7 @@ function hasSimulationHeaders(request: FastifyRequest): boolean {
 }
 
 /**
- * يشيل كل X-ZP-Sim-* من الطلب (headers + raw.headers)
+ * يشيل كل X-FALVEX-Sim-* من الطلب (headers + raw.headers)
  * عشان أي مرحلة بعد كده (challenge / fingerprint / forward) متشوفهمش
  */
 function stripSimulationHeaders(request: FastifyRequest): number {
@@ -941,7 +941,7 @@ async function applySimulation(
           (auth as { reason?: string } | null)?.reason ??
           "simulation_auth_failed",
       },
-      "simulation auth failed — X-ZP-Sim-* headers ignored",
+      "simulation auth failed — X-FALVEX-Sim-* headers ignored",
     );
   }
 }
@@ -2716,11 +2716,11 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.decorateRequest("ctx", null as unknown as GatewayRuntimeContext);
 
-  // —— Namespace محجوز: أي مسار /_zp/ غير مسجَّل يردّ 404 محليًا.
+  // —— Namespace محجوز: أي مسار /_falvex/ غير مسجَّل يردّ 404 محليًا.
   // لا يصل أبدًا إلى الـ origin المحمي، ولا يدخل مسار الزوار المكلف.
   app.addHook("onRequest", async (request, reply) => {
     const pathname = request.url.split("?")[0] ?? "/";
-    if (!isReservedZpPath(pathname)) return;
+    if (!isReservedFalvexPath(pathname)) return;
     if (isRegisteredBehaviorRoute(request.method, pathname)) return;
 
     return reply.status(404).send({
@@ -2733,7 +2733,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   // —— Step 42: record behavior tracking cookie presence WITHOUT mutating
   // request.headers in place. Stripping happens at the upstream boundary
   // (forwardToOrigin.ts) so the origin still never observes tracking material,
-  // while ensureBehaviorAnalysis and post-decision hooks can read __zp_tid.
+  // while ensureBehaviorAnalysis and post-decision hooks can read __falvex_tid.
   app.addHook("onRequest", async (request) => {
     try {
       const headers = request.headers as StrippableHeaders;
@@ -2795,7 +2795,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       const identity = ctx?.identity;
       if (
         identity &&
-        !isReservedZpPath(request.url.split("?")[0] ?? "/") &&
+        !isReservedFalvexPath(request.url.split("?")[0] ?? "/") &&
         ctx?.isSimulation !== true &&
         !isPubliclyCacheable(reply)
       ) {
@@ -3117,7 +3117,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       await getRedis().ping();
       return {
         status: "ok",
-        service: "zero-plus-gateway",
+        service: "falvex-gateway",
         redis: "connected",
         uptime: process.uptime(),
         probesRunning: runningProbes.size,
@@ -3307,7 +3307,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       internal.get("/status", async () => ({
         success: true,
         data: {
-          service: "zero-plus-gateway",
+          service: "falvex-gateway",
           uptime: process.uptime(),
           probesRunning: runningProbes.size,
           maxConcurrentProbes: MAX_CONCURRENT_PROBES,
@@ -3472,7 +3472,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     };
 
     // 1.5) التحقق من المحاكاة — بعد معرفة org/server مباشرة
-    //      فشل التوكن + هيدر X-ZP-Sim-* → نتجاهل كل X-ZP-Sim-*
+    //      فشل التوكن + هيدر X-FALVEX-Sim-* → نتجاهل كل X-FALVEX-Sim-*
     //      نجاح → ctx.simulation (toSimulationContext)
     await applySimulation(request, ctx);
 

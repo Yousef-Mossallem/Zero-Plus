@@ -1,6 +1,6 @@
 // gateway/src/behavior/similarity.ts
 // ==================================================================
-// Zero Plus Gateway - Historical Behavioral Similarity (Step 45)
+// FALVEX Gateway - Historical Behavioral Similarity (Step 45)
 // ------------------------------------------------------------------
 // Maintains a privacy-preserving historical behavioral profile per
 // visitor, isolated per server, and compares an incoming behavior

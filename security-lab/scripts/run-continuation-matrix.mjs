@@ -112,8 +112,8 @@ async function fetchJson(url, init = {}) {
 function classifyDecision(res) {
   const h = res.headers || {};
   const status = res.status;
-  if (status === 200 && (res.body.includes("Zero Plus") || res.body.includes("<!DOCTYPE") || res.body.includes("<html"))) {
-    if (res.body.includes("__zp_js") || res.body.includes("Verifying") || h["x-zp-challenge"]) {
+  if (status === 200 && (res.body.includes("FALVEX") || res.body.includes("<!DOCTYPE") || res.body.includes("<html"))) {
+    if (res.body.includes("__falvex_js") || res.body.includes("Verifying") || h["x-falvex-challenge"]) {
       return { decision: "CHALLENGE", reason: "js_challenge_html" };
     }
     return { decision: "ALLOW", reason: "origin_200" };
@@ -203,12 +203,12 @@ async function main() {
   writeJson("service-health.json", serviceHealth);
 
   // 2) Redis Validation
-  const behKeys = redisScan("zp:behavior:*");
-  const provKeys = redisScan("zp:prov:*");
-  const trainKeys = redisScan("zp:train:*");
-  const chalKeys = redisScan(`zp:chal:*${ORG_ID}*`);
-  const banKeys = redisScan("zp:ban:*");
-  const redisCacheSample = redisScan("zp:cache:analyze:*");
+  const behKeys = redisScan("falvex:behavior:*");
+  const provKeys = redisScan("falvex:prov:*");
+  const trainKeys = redisScan("falvex:train:*");
+  const chalKeys = redisScan(`falvex:chal:*${ORG_ID}*`);
+  const banKeys = redisScan("falvex:ban:*");
+  const redisCacheSample = redisScan("falvex:cache:analyze:*");
   const keyTtls = {};
   for (const k of [...behKeys.slice(0, 5), ...provKeys.slice(0, 3), ...redisCacheSample.slice(0, 3)]) {
     keyTtls[k] = Number(redisCli(`TTL "${k}"`));
@@ -311,7 +311,7 @@ async function main() {
   const nginxLatencies = [];
   const gwDirectLatencies = [];
   const nginxChecks = [];
-  const fakeCookie = "foo=bar; __zp_tid=SHOULD_BE_STRIPPED_UPSTREAM";
+  const fakeCookie = "foo=bar; __falvex_tid=SHOULD_BE_STRIPPED_UPSTREAM";
   for (let i = 0; i < 15; i++) {
     const rN = await httpGet({
       port: 80,
@@ -346,7 +346,7 @@ async function main() {
     { id: "M01", name: "Normal legitimate visitor", path: "/catalog.html", ua: UA_BROWSER, cookie: "", expected: "ALLOW", label: "legitimate" },
     { id: "M02", name: "Legitimate sensitive-path request", path: "/login.html", ua: UA_BROWSER, cookie: "", expected: "ALLOW", label: "legitimate" },
     { id: "M03", name: "Checkout navigation", path: "/checkout.html", ua: UA_BROWSER, cookie: "", expected: "ALLOW", label: "legitimate" },
-    { id: "M04", name: "Missing/invalid tracking cookie", path: "/catalog.html", ua: UA_BROWSER, cookie: "__zp_tid=not-valid-base64-gzip!!!", expected: "ALLOW", label: "legitimate" },
+    { id: "M04", name: "Missing/invalid tracking cookie", path: "/catalog.html", ua: UA_BROWSER, cookie: "__falvex_tid=not-valid-base64-gzip!!!", expected: "ALLOW", label: "legitimate" },
     { id: "M05", name: "Automated UA (curl-like)", path: "/catalog.html", ua: "python-requests/2.31.0", cookie: "", expected: "ALLOW_OR_CHALLENGE", label: "suspicious" },
     { id: "M06", name: "Bot UA scanner probe", path: "/.env", ua: "sqlmap/1.7", cookie: "", expected: "BLOCK_OR_CHALLENGE", label: "suspicious" },
     { id: "M07", name: "Admin path probe", path: "/wp-admin/login.php", ua: "python-urllib/3.11", cookie: "", expected: "BLOCK_OR_CHALLENGE", label: "suspicious" },

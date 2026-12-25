@@ -1,6 +1,6 @@
 // gateway/src/behavior/timeline.ts
 // ==================================================================
-// Zero Plus Gateway - Behavior Page-Request Timeline
+// FALVEX Gateway - Behavior Page-Request Timeline
 // ------------------------------------------------------------------
 // Maintains Gateway-observed page-request timestamps per visitor,
 // independently of any client-reported behavior events.
@@ -38,7 +38,7 @@ export const BEHAVIOR_TIMELINE_MAX_TTL_SECONDS = 30 * 60;
 export const BEHAVIOR_TIMELINE_TTL_SECONDS = BEHAVIOR_TIMELINE_MAX_TTL_SECONDS;
 
 /** Path prefix owned by the Gateway itself. Never recorded. */
-export const BEHAVIOR_TIMELINE_RESERVED_PREFIX = "/_zp/";
+export const BEHAVIOR_TIMELINE_RESERVED_PREFIX = "/_falvex/";
 
 /** Stable hash width for visitor identities. */
 const VISITOR_ID_LENGTH = 32;
@@ -299,7 +299,7 @@ function hasStaticAssetExtension(pathname: string): boolean {
  *
  * Rules:
  *   - Only GET is eligible.
- *   - Gateway-owned `/_zp/` paths are never recorded.
+ *   - Gateway-owned `/_falvex/` paths are never recorded.
  *   - Known static-asset extensions are never recorded.
  *   - `Sec-Fetch-Dest` is authoritative when present: only `document` passes.
  *   - Without `Sec-Fetch-Dest`, `Accept` must advertise `text/html`.

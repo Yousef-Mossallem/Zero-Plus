@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — Configuration
+// FALVEX GATEWAY — Configuration
 // ملف الإعدادات المركزي لكل شيء في الـ Gateway
 // ======================================================
 //
@@ -71,7 +71,7 @@ const redis = {
   url: envString("REDIS_URL", "redis://localhost:6379"),
   maxRetriesPerRequest: envNumber("REDIS_MAX_RETRIES", 3),
   retryDelayMs: envNumber("REDIS_RETRY_DELAY_MS", 200),
-  keyPrefix: envString("REDIS_KEY_PREFIX", "zp:gw:"),
+  keyPrefix: envString("REDIS_KEY_PREFIX", "falvex:gw:"),
 };
 
 // ======================================================
@@ -82,7 +82,7 @@ const backend = {
   url: envString("BACKEND_URL", "http://localhost:4000"),
   internalSecret: envString(
     "GATEWAY_INTERNAL_SECRET",
-    "zp_gw_8f3a2c1e9b0d4f6a7c8e1b2d3f4a5c6e7b8d9f0a1c2e3b4d5f6a7c8e9b0d1f2",
+    "falvex_gw_8f3a2c1e9b0d4f6a7c8e1b2d3f4a5c6e7b8d9f0a1c2e3b4d5f6a7c8e9b0d1f2",
   ),
   timeoutMs: envNumber("BACKEND_TIMEOUT_MS", 5000),
 };
@@ -104,9 +104,9 @@ const ai = {
 
 const clearance = {
   enabled: envBoolean("CLEARANCE_ENABLED", true),
-  secret: envString("CLEARANCE_SECRET", "zeroplusgateway2024secretkey9999"),
+  secret: envString("CLEARANCE_SECRET", "falvexgateway2024secretkey9999"),
   ttlSeconds: envNumber("CLEARANCE_TTL_SECONDS", 1800),
-  cookieName: envString("CLEARANCE_COOKIE_NAME", "__zp_clearance"),
+  cookieName: envString("CLEARANCE_COOKIE_NAME", "__falvex_clearance"),
   httpOnly: envBoolean("CLEARANCE_HTTP_ONLY", true),
   secure: envBoolean("CLEARANCE_SECURE", server.isProd),
   sameSite: envString("CLEARANCE_SAME_SITE", "Lax") as
@@ -197,7 +197,7 @@ const simulation = {
   ),
 
   /**
-   * سر HMAC لتوكن X-ZP-Simulation
+   * سر HMAC لتوكن X-FALVEX-Simulation
    * الأولوية: SIMULATION_TOKEN_SECRET → GATEWAY_SECRET → GATEWAY_INTERNAL_SECRET
    */
   secret: envString(
@@ -206,7 +206,7 @@ const simulation = {
       "GATEWAY_SECRET",
       envString(
         "GATEWAY_INTERNAL_SECRET",
-        "zp_gw_8f3a2c1e9b0d4f6a7c8e1b2d3f4a5c6e7b8d9f0a1c2e3b4d5f6a7c8e9b0d1f2",
+        "falvex_gw_8f3a2c1e9b0d4f6a7c8e1b2d3f4a5c6e7b8d9f0a1c2e3b4d5f6a7c8e9b0d1f2",
       ),
     ),
   ),
@@ -215,29 +215,29 @@ const simulation = {
   clockSkewSec: envNumber("SIMULATION_CLOCK_SKEW_SEC", 30),
 
   /**
-   * السماح بهيدر X-ZP-Sim-AI كبديل مؤقت لدرجة الـ AI
+   * السماح بهيدر X-FALVEX-Sim-AI كبديل مؤقت لدرجة الـ AI
    * (فقط بعد توكن محاكاة صالح — منطق app/sim-auth)
    */
   allowSimAiHeader: envBoolean("SIMULATION_ALLOW_AI_HEADER", true),
 
   /**
-   * السماح بـ X-ZP-Sim-JS = pass|fail|skip بدل تحدي HTML
+   * السماح بـ X-FALVEX-Sim-JS = pass|fail|skip بدل تحدي HTML
    */
   allowSimJsDirective: envBoolean("SIMULATION_ALLOW_JS_DIRECTIVE", true),
 
   /**
-   * السماح بـ X-ZP-Sim-Country كـ fallback لو geo lookup فشل
+   * السماح بـ X-FALVEX-Sim-Country كـ fallback لو geo lookup فشل
    */
   allowSimCountryHint: envBoolean("SIMULATION_ALLOW_COUNTRY_HINT", true),
 
   /** أسماء الهيدرز (لو حابب توحّدها مع Nginx لاحقًا) */
   headers: {
-    token: envString("SIM_HEADER_TOKEN", "x-zp-simulation"),
-    runId: envString("SIM_HEADER_RUN", "x-zp-sim-run"),
-    js: envString("SIM_HEADER_JS", "x-zp-sim-js"),
-    ai: envString("SIM_HEADER_AI", "x-zp-sim-ai"),
-    persona: envString("SIM_HEADER_PERSONA", "x-zp-sim-persona"),
-    country: envString("SIM_HEADER_COUNTRY", "x-zp-sim-country"),
+    token: envString("SIM_HEADER_TOKEN", "x-falvex-simulation"),
+    runId: envString("SIM_HEADER_RUN", "x-falvex-sim-run"),
+    js: envString("SIM_HEADER_JS", "x-falvex-sim-js"),
+    ai: envString("SIM_HEADER_AI", "x-falvex-sim-ai"),
+    persona: envString("SIM_HEADER_PERSONA", "x-falvex-sim-persona"),
+    country: envString("SIM_HEADER_COUNTRY", "x-falvex-sim-country"),
   },
 };
 
@@ -264,7 +264,7 @@ const security = {
     "x-forwarded-for",
   ),
   /** توكن الحافة المتوقع في X-Edge-Server (محاكاة/إنتاج) */
-  edgeServerToken: envString("ZP_EDGE_TOKEN", "zeroplus-edge"),
+  edgeServerToken: envString("FALVEX_EDGE_TOKEN", "falvex-edge"),
 };
 
 // ======================================================
@@ -294,8 +294,8 @@ const tracking = {
   maxBatchSize: envNumber("BEHAVIOR_MAX_BATCH_SIZE", 100),
   reportIntervalMs: envNumber("BEHAVIOR_REPORT_INTERVAL_MS", 10_000),
   redisRetentionSeconds: envNumber("BEHAVIOR_REDIS_TTL_SECONDS", 86_400),
-  cookieName: envString("BEHAVIOR_TRACKING_COOKIE_NAME", "__zp_tid"),
-  headerName: envString("BEHAVIOR_TRACKING_HEADER_NAME", "x-zp-tracking-id"),
+  cookieName: envString("BEHAVIOR_TRACKING_COOKIE_NAME", "__falvex_tid"),
+  headerName: envString("BEHAVIOR_TRACKING_HEADER_NAME", "x-falvex-tracking-id"),
 };
 
 /**

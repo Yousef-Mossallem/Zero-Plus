@@ -53,6 +53,45 @@
       "currentActive": "Derzeit zum monatlichen KI-Budget Ihrer Organisation hinzugefügt.",
       "currentZero": "Derzeit ist kein zusätzliches Budget hinzugefügt (null).",
       "note": "Dieser Betrag wird auf das Standard-Monatskontingent für KI aufgeschlagen. Änderungen werden nach dem Speichern wirksam."
+    },
+    "behavior": {
+      "title": "Verhaltens-Tracking",
+      "desc": "Erfassen von Besucherverhalten konfigurieren und das Tracking-Skript installieren."
+    },
+    "resetSection": "Abschnitt zurücksetzen"
+  },
+  "behavior": {
+    "masterToggle": "Verhaltens-Tracking aktivieren",
+    "masterToggleHint": "Erfasst Verhaltenssignale von Besuchern gemäß den Einstellungen unten. Erfordert eine ausdrückliche rechtliche Bestätigung.",
+    "snippetTitle": "Tracking-Skript",
+    "snippetDesc": "Binden Sie dieses Skript auf Ihrer Website ein, um Verhaltens-Telemetrie zu senden.",
+    "reloadSnippet": "Skript neu laden",
+    "noServersForSnippet": "Fügen Sie zuerst einen Server hinzu, um das Tracking-Snippet anzuzeigen.",
+    "snippetUnavailable503": "Die Erstellung des Tracking-Skripts ist derzeit nicht verfügbar (BEHAVIOR_TRACKER_SCRIPT_URL ist nicht konfiguriert).",
+    "domainLabel": "Domain",
+    "trackingIdLabel": "Tracking-ID",
+    "scriptUrlLabel": "Skript-URL",
+    "snippetCodeLabel": "HTML-Snippet",
+    "instructionsTitle": "Einrichtungsanleitung",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "addPath": "Pfad hinzufügen",
+    "collectMouse": "Mausverhalten erfassen",
+    "collectMouseHint": "Optionale zusätzliche Verhaltensdaten; nicht erforderlich für das Basis-Tracking.",
+    "requireConsent": "Zustimmung des Besuchers verlangen",
+    "requireConsentHint": "Vor dem Erfassen von Daten auf die Zustimmung des Besuchers warten. Diese Option auf false zu setzen befreit Ihre Website nicht von gesetzlichen Zustimmungspflichten.",
+    "useBeacon": "sendBeacon verwenden",
+    "useBeaconHint": "Tracking-Daten zuverlässig über navigator.sendBeacon senden, sofern verfügbar.",
+    "legalModal": {
+      "title": "Rechtlicher Hinweis & Datenschutz",
+      "intro": "Bevor Sie Verhaltens-Tracking aktivieren, stellen Sie sicher, dass Ihr Unternehmen über die erforderliche Rechtsgrundlage zur Erfassung von Besucherdaten verfügt und dass Ihre Datenschutzerklärung klar erläutert, welche Daten zu welchem Zweck erfasst werden. Geltende Gesetze können vor Beginn des Trackings eine Zustimmung oder einen klaren Hinweis verlangen. Die Aktivierung dieser Funktion macht Ihre Website nicht automatisch rechtskonform.",
+      "p1": "Ihr Unternehmen ist dafür verantwortlich, dass die Datenerfassung geltenden Gesetzen und Vorschriften entspricht.",
+      "p2": "Ihr Unternehmen muss eine geeignete Datenschutzerklärung bereitstellen, die die Art der erfassten Daten und deren Zweck erläutert.",
+      "p3": "Stellen Sie sicher, dass eine Zustimmungs- oder Hinweismechanik für Besucher vorhanden ist, wenn dies gesetzlich vorgeschrieben ist.",
+      "p4": "Prüfen Sie die Einstellung „Zustimmung des Besuchers verlangen“; deren Deaktivierung ist keine Erlaubnis, gesetzliche Zustimmungspflichten zu umgehen.",
+      "p5": "Prüfen Sie die ausgeschlossenen Pfade, damit sensible Seiten nicht verfolgt werden.",
+      "p6": "FALVEX stellt technische Tracking- und Analysewerkzeuge bereit und entscheidet nicht über Ihre Rechtskonformität.",
+      "confirm": "Verstanden & Tracking aktivieren"
     }
   },
   "fields": {
@@ -98,7 +137,7 @@
     },
     "autoBanAfterFails": {
       "label": "Automatische Sperre nach Fehlern",
-      "hint": "Fehlgeschlagene erweiterte Prüfungen bis zur Sperre."
+      "hint": "Fehlgeschlagene erweiterte Prüfungen bis zur Sperre (0 deaktiviert die automatische Sperre)."
     },
     "temporaryBanMinutes": {
       "label": "Temporäre Sperrdauer",
@@ -107,6 +146,18 @@
     "permanentBanScore": {
       "label": "Permanenter Sperrwert",
       "hint": "Reputationswert (1–10), der eine permanente Sperre auslöst."
+    },
+    "behaviorRetentionDays": {
+      "label": "Aufbewahrungsdauer",
+      "hint": "Tage, an denen Verhaltensdaten vor der Bereinigung aufbewahrt werden."
+    },
+    "behaviorSampleRate": {
+      "label": "Stichprobenrate",
+      "hint": "Prozentsatz der erfassten Besuche (0 = keine, 100 = alle)."
+    },
+    "behaviorExcludedPaths": {
+      "label": "Ausgeschlossene Pfade",
+      "hint": "Pfade, die mit / beginnen und bei der Erfassung ausgeschlossen werden. Eine Änderung löscht bereits gespeicherte Daten nicht."
     },
     "aiAdditionalMonthlyBudgetUsd": {
       "label": "Zusätzliches Monatsbudget (USD)",
@@ -133,7 +184,13 @@
     "decimalPlaces": "Maximal {{count}} Dezimalstellen",
     "allowLeRate": "Muss ≤ dem Ratenbegrenzungswert sein",
     "rateLeChallenge": "Muss ≤ dem Challenge-Wert sein",
-    "hardGeSoft": "Die Rate des harten Limits darf nicht niedriger sein als die des weichen Limits"
+    "allowLeChallenge": "Muss ≤ dem Challenge-Wert sein",
+    "hardGeSoft": "Die Rate des harten Limits darf nicht niedriger sein als die des weichen Limits",
+    "pathLength": "Der Pfad muss zwischen 1 und 200 Zeichen lang sein",
+    "pathSlash": "Der Pfad muss mit / beginnen",
+    "pathChars": "Der Pfad darf keine Leerzeichen, ? oder # enthalten",
+    "pathDuplicate": "Der Pfad ist bereits in der Liste",
+    "pathMax": "Maximal 100 ausgeschlossene Pfade erlaubt"
   },
   "bar": {
     "unsaved_one": "{{count}} ungespeicherte Änderung",
@@ -154,7 +211,10 @@
   "resetModal": {
     "title": "Alle Richtlinien zurücksetzen?",
     "description": "Jede Einstellung wird auf ihren Standardwert zurückgesetzt. Dies wird sofort wirksam.",
-    "confirm": "Alles zurücksetzen"
+    "confirm": "Alles zurücksetzen",
+    "sectionTitle": "Einstellungen dieses Abschnitts zurücksetzen?",
+    "sectionDesc": "Die {{count}} Einstellungen in diesem Abschnitt werden auf ihre Standardwerte zurückgesetzt.",
+    "confirmSection": "Abschnitt zurücksetzen"
   },
   "lastChanges": {
     "title": "Zuletzt gespeicherte Änderungen",

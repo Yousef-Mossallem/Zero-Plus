@@ -1,6 +1,6 @@
 // frontend/src/components/Navbar.tsx
 // ==================================================================
-// Zero Plus - Navigation (Command Rail)
+// FALVEX - Navigation (Command Rail)
 // Signal Room edition: numbered sections, hairline rail, live status,
 // keyboard-first command palette. All routes/permissions unchanged.
 // ==================================================================
@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 
-import { ZeroLogo } from "./ZeroLogo";
+import { FalvexLogo } from "./FalvexLogo";
 import NotificationBell from "./NotificationBell";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { NAV_GROUPS, openCommandPalette } from "../router/navConfig";
@@ -82,14 +82,14 @@ export default function Navbar() {
           collapsed ? "justify-center px-2" : "gap-3 px-5",
         )}
       >
-        <ZeroLogo size={collapsed ? 28 : 30} />
+        <FalvexLogo size={collapsed ? 28 : 30} />
         {!collapsed && (
           <div className="min-w-0 flex-1">
             <p
               className="truncate font-display text-[18px] font-medium tracking-tight text-white"
               dir="ltr"
             >
-              Zero<span className="text-signal-400">Plus</span>
+              FAL<span className="text-signal-400">VEX</span>
             </p>
           </div>
         )}
@@ -292,9 +292,9 @@ export default function Navbar() {
       {/* ============================================================ */}
       <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-white/8 bg-ink-950/95 px-4 backdrop-blur-xl lg:hidden">
         <div className="flex items-center gap-2.5">
-          <ZeroLogo size={26} />
+          <FalvexLogo size={26} />
           <span className="text-sm font-bold text-white" dir="ltr">
-            Zero<span className="text-signal-400">Plus</span>
+            FAL<span className="text-signal-400">VEX</span>
           </span>
           <span className="ms-1 hidden items-center gap-1 font-mono text-[8px] uppercase tracking-widest text-slate-600 sm:flex">
             <span className="h-1 w-1 rounded-full bg-signal-400" />
@@ -333,9 +333,9 @@ export default function Navbar() {
           <aside className="absolute start-0 top-0 flex h-full w-[286px] flex-col border-e border-white/8 bg-ink-950 shadow-2xl">
             <div className="flex h-14 items-center justify-between border-b border-white/8 px-4">
               <div className="flex items-center gap-2.5">
-                <ZeroLogo size={26} />
+                <FalvexLogo size={26} />
                 <span className="text-sm font-bold text-white" dir="ltr">
-                  Zero<span className="text-signal-400">Plus</span>
+                  FAL<span className="text-signal-400">VEX</span>
                 </span>
               </div>
               <button

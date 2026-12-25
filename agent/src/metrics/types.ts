@@ -216,7 +216,7 @@ export type NetReadOptions = {
   interfaceName?: string;
   /**
    * واجهة نفق الـ Agent.
-   * الافتراضي داخل readAllNet هو wg0 (نفس ZP_WG_INTERFACE في config.ts).
+   * الافتراضي داخل readAllNet هو wg0 (نفس FALVEX_WG_INTERFACE في config.ts).
    * الـ collector يمرّر config.wgInterface عند الاختلاف.
    */
   tunnelInterface?: string;

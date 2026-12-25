@@ -142,7 +142,7 @@ export default function BehaviorTrendChart({
                 margin={{ top: 8, right: 12, left: -8, bottom: 0 }}
               >
                 <defs>
-                  <linearGradient id="zp-beh-trend" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="falvex-beh-trend" x1="0" y1="0" x2="0" y2="1">
                     <stop
                       offset="0%"
                       stopColor={activeMeta.color}
@@ -202,7 +202,7 @@ export default function BehaviorTrendChart({
                   dataKey={metric}
                   stroke={activeMeta.color}
                   strokeWidth={2}
-                  fill="url(#zp-beh-trend)"
+                  fill="url(#falvex-beh-trend)"
                   isAnimationActive={false}
                 />
               </AreaChart>

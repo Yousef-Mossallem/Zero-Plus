@@ -1,6 +1,6 @@
 // security-lab/scripts/e2e/matrix.mjs
 // ==================================================================
-// Scenario catalog for the Zero Plus full-system E2E lab.
+// Scenario catalog for the FALVEX full-system E2E lab.
 // Definitions live here; orchestration lives in runner.mjs.
 // All probe strings are inert canaries targeting the local fake origin only.
 // ==================================================================
@@ -281,9 +281,9 @@ export function buildOriginValidationScenarios(phase = "09") {
       path: "/api/support",
       body: {
         name: "E2E Visitor",
-        email: "visitor@zero-plus-lab.test",
+        email: "visitor@falvex-lab.test",
         topic: "product",
-        message: "Simulated support request from the local Zero Plus E2E suite.",
+        message: "Simulated support request from the local FALVEX E2E suite.",
       },
       description: "Dedicated support interaction forwarded to Origin",
     },
@@ -331,12 +331,12 @@ export function buildIdentityProbeDefinitions() {
     fingerprintFallback: {
       label: "device_fingerprint_fallback",
       path: "/api/products",
-      description: "zp_fp only (no DID/SID): unambiguous fingerprint fallback",
+      description: "falvex_fp only (no DID/SID): unambiguous fingerprint fallback",
     },
     ambiguousFingerprint: {
       label: "ambiguous_fingerprint",
       path: "/api/products",
-      description: "Two distinct DEVICE_IDs sharing one zp_fp must never be merged by fingerprint",
+      description: "Two distinct DEVICE_IDs sharing one falvex_fp must never be merged by fingerprint",
     },
     tlsOnly: {
       label: "tls_only_evidence",
@@ -354,7 +354,7 @@ export function buildIdentityProbeDefinitions() {
 /**
  * Phase 07 temporary identity ban probe sequence (excluded from confusion
  * matrix). F1/F2 submit malformed JS challenge proofs (hard failures that
- * increment zp:chal:fail:<orgId>:DEVICE_ID:<digest> and ban the DEVICE_ID at
+ * increment falvex:chal:fail:<orgId>:DEVICE_ID:<digest> and ban the DEVICE_ID at
  * autoBanAfterFails=2). Plain GETs would only issue open challenges and never
  * increment challenge-fail counters.
  */
@@ -364,8 +364,8 @@ export function buildIdentityBanScenarios(phase = "07") {
     id,
     phase,
     method: "POST",
-    path: "/.well-known/zeroplus/challenge/js",
-    headers: { "x-zp-challenge": "js" },
+    path: "/.well-known/falvex/challenge/js",
+    headers: { "x-falvex-challenge": "js" },
     body: { invalidProof: true, e2eMarker: suffix },
     category: "identity",
     level: "identity_ban",

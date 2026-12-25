@@ -132,7 +132,7 @@ export function scanForSecrets(serialized) {
     { name: "DATABASE_URL with credentials", re: /postgres(?:ql)?:\/\/[^:\s"']+:[^@\s"']+@/i },
     { name: "Redis URL with password", re: /redis:\/\/:[^@\s"']+@/i },
     { name: "Bearer credential", re: /"authorization"\s*:\s*"Bearer\s+[^"]+"/i },
-    { name: "raw device/session cookie value", re: /"(__Host-zp_did|__Host-zp_sid)"\s*:\s*"([A-Za-z0-9_-]{43})"/ },
+    { name: "raw device/session cookie value", re: /"(__Host-falvex_did|__Host-falvex_sid)"\s*:\s*"([A-Za-z0-9_-]{43})"/ },
     { name: "sensitive field populated", re: /"(?:jwtToken|ownerToken|gatewayKey|aiAdminKey|aiInternalToken|clearanceToken)"\s*:\s*"(?!\[REDACTED\])[^"]{4,}"/ },
   ];
   for (const p of patterns) {
@@ -519,7 +519,7 @@ export async function runLayer0Validation({ argv = [], processEnv = process.env 
       { trafficClass: "controlled" },
       { kind: "browser_nav", path: "/" },
       { kind: "browser_aux", resourceType: "script", path: "/app.js" },
-      { path: "/_zp/behavior/submit" },
+      { path: "/_falvex/behavior/submit" },
       { path: "/health" },
       { kind: "service_internal", path: "/internal/benchmark/records" },
       { kind: "mystery", path: "/weird" },
@@ -548,9 +548,9 @@ export async function runLayer0Validation({ argv = [], processEnv = process.env 
       ];
       const fakeCtx = {
         config: {
-          runId: "selftest", profile: "smoke", tenantMode: "create", serverDomain: "zero-plus-lab.test",
+          runId: "selftest", profile: "smoke", tenantMode: "create", serverDomain: "falvex-lab.test",
           backendUrl: "http://127.0.0.1:4000", gatewayUrl: "http://127.0.0.1:3000", aiUrl: "http://127.0.0.1:8001",
-          nginxUrl: "https://127.0.0.1", originUrl: "http://127.0.0.1:5055", publicBaseUrl: "https://zero-plus-lab.test",
+          nginxUrl: "https://127.0.0.1", originUrl: "http://127.0.0.1:5055", publicBaseUrl: "https://falvex-lab.test",
           aiProfile: "medium", clearanceModes: ["enabled", "disabled"], behaviorMode: "shadow",
           policyPropagationTimeoutMs: 30000, gatewayPolicyCacheTtlMs: 10000, requestBudget: 40, phases: ["04"],
           gatewayFileClearanceEnabled: true,
@@ -607,7 +607,7 @@ function nowIsoString() {
 
 export function runnerHelpText() {
   return [
-    "Zero Plus authoritative full-system E2E runner",
+    "FALVEX authoritative full-system E2E runner",
     "",
     "Usage: node scripts/e2e/runner.mjs [--profile smoke|standard|comprehensive] [--validate-config] [--layer 0|1|2|all|e2e]",
     "",

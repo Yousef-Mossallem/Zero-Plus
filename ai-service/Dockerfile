@@ -1,5 +1,5 @@
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Multi-stage Dockerfile for production
 # ============================================================
 
@@ -26,7 +26,7 @@ RUN pip install --upgrade pip \
 FROM python:3.13-slim AS runtime
 
 # non-root user
-RUN groupadd -r zpai && useradd -r -g zpai -d /app -s /sbin/nologin zpai
+RUN groupadd -r falvexai && useradd -r -g falvexai -d /app -s /sbin/nologin falvexai
 
 WORKDIR /app
 
@@ -34,14 +34,14 @@ WORKDIR /app
 COPY --from=builder /install /usr/local
 
 # copy application code
-COPY --chown=zpai:zpai app/ ./app/
+COPY --chown=falvexai:falvexai app/ ./app/
 # bootstrap_training.py is imported by app.main at startup, so it must ship
-COPY --chown=zpai:zpai scripts/ ./scripts/
+COPY --chown=falvexai:falvexai scripts/ ./scripts/
 
 # models are persisted to a volume, not baked in
-RUN mkdir -p /app/models_store && chown zpai:zpai /app/models_store
+RUN mkdir -p /app/models_store && chown falvexai:falvexai /app/models_store
 
-USER zpai
+USER falvexai
 
 # health-check every 30s — calls /health
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \

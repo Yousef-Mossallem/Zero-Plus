@@ -1,7 +1,7 @@
 /**
  * backend/src/modules/agents/agents.schema.ts
  * ==================================================================
- * Zero Plus - Agent Validation (Zod)
+ * FALVEX - Agent Validation (Zod)
  *
  * يغطي:
  *   1) تفعيل النفق من الداشبورد (enable-tunnel)

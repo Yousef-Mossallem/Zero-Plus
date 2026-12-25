@@ -3,7 +3,7 @@
  * scripts/gen-checksums.mjs
  * ==================================================================
  * Generates and verifies SHA-256 checksums (sha256sum-compatible) for
- * Zero-Plus Agent release artifacts in dist/release/ (bundles,
+ * FALVEX Agent release artifacts in dist/release/ (bundles,
  * standalone binaries, config templates, and packaging assets).
  *
  * Usage:
@@ -44,7 +44,7 @@ class ChecksumError extends Error {
 // ------------------------------------------------------------------
 
 function printHelp() {
-  console.log(`Zero-Plus Agent Release Checksum Tool
+  console.log(`FALVEX Agent Release Checksum Tool
 
 Usage:
   node scripts/gen-checksums.mjs [options]
@@ -219,8 +219,8 @@ async function resolveIncludedFiles(includes, releaseDir) {
 
 function sortTargets(targets) {
   const priority = (rel) => {
-    if (/^zpagent(?:-[a-z0-9_-]+)?(?:\.exe)?$/i.test(rel)) return 0
-    if (rel === 'zpagent.mjs' || rel === 'zpagent.mjs.map') return 1
+    if (/^falvex-agent(?:-[a-z0-9_-]+)?(?:\.exe)?$/i.test(rel)) return 0
+    if (rel === 'falvex-agent.mjs' || rel === 'falvex-agent.mjs.map') return 1
     if (rel === 'install.sh' || rel === 'install.ps1') return 2
     return 3
   }

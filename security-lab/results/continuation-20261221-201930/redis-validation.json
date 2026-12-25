@@ -8,20 +8,20 @@
     "behavior": {
       "count": 2,
       "keys": [
-        "zp:behavior:state:1afbe8fe-327b-41ec-8552-e99690278086",
-        "zp:behavior:samples:1afbe8fe-327b-41ec-8552-e99690278086"
+        "falvex:behavior:state:1afbe8fe-327b-41ec-8552-e99690278086",
+        "falvex:behavior:samples:1afbe8fe-327b-41ec-8552-e99690278086"
       ]
     },
     "provisioning": {
       "count": 1,
       "keys": [
-        "zp:prov:state:1afbe8fe-327b-41ec-8552-e99690278086"
+        "falvex:prov:state:1afbe8fe-327b-41ec-8552-e99690278086"
       ]
     },
     "training": {
       "count": 1,
       "keys": [
-        "zp:train:samples:1afbe8fe-327b-41ec-8552-e99690278086"
+        "falvex:train:samples:1afbe8fe-327b-41ec-8552-e99690278086"
       ]
     },
     "challenge": {
@@ -31,7 +31,7 @@
     "banSync": {
       "count": 1,
       "keys": [
-        "zp:ban:sync:serverTime"
+        "falvex:ban:sync:serverTime"
       ]
     },
     "analyzeCache": {
@@ -40,8 +40,8 @@
     }
   },
   "sampleTtlsSeconds": {
-    "zp:behavior:state:1afbe8fe-327b-41ec-8552-e99690278086": 2591963,
-    "zp:behavior:samples:1afbe8fe-327b-41ec-8552-e99690278086": 2591957,
-    "zp:prov:state:1afbe8fe-327b-41ec-8552-e99690278086": -1
+    "falvex:behavior:state:1afbe8fe-327b-41ec-8552-e99690278086": 2591963,
+    "falvex:behavior:samples:1afbe8fe-327b-41ec-8552-e99690278086": 2591957,
+    "falvex:prov:state:1afbe8fe-327b-41ec-8552-e99690278086": -1
   }
 }

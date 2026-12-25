@@ -1,6 +1,6 @@
 # app/models/behavior_detector.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Step 80 — Independent Behavior Anomaly Detector
 #
 # Purpose:
@@ -38,7 +38,7 @@ from app.features.behavior_features import (
 )
 from app.models.base_model import FeatureDict, ModelKind, ModelState
 
-logger = logging.getLogger("zero-plus-ai.behavior")
+logger = logging.getLogger("falvex-ai.behavior")
 
 # Input scaling markers stored in serialized artifacts.
 #   minmax01_v1: raw clamped vector -> [0, 1] using FEATURE_BOUNDS (current)

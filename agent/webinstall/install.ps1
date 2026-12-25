@@ -1,32 +1,32 @@
 <#
 .SYNOPSIS
-Zero Plus Agent (zpagent) Windows installer.
+FALVEX Agent (falvex-agent) Windows installer.
 
 .DESCRIPTION
-Installs Zero Plus Agent on Windows (PowerShell 5.1+ / 7+) in either:
-  - Standalone binary mode (zpagent-win32-x64.exe / zpagent-windows-amd64.exe / zpagent.exe)
-  - Standard bundle mode (zpagent.mjs executed via Node.js >= 20)
+Installs FALVEX Agent on Windows (PowerShell 5.1+ / 7+) in either:
+  - Standalone binary mode (falvex-agent-win32-x64.exe / falvex-agent-windows-amd64.exe / falvex-agent.exe)
+  - Standard bundle mode (falvex-agent.mjs executed via Node.js >= 20)
 Verifies SHA-256 checksums against checksums.txt when available, writes
-C:\ProgramData\ZeroPlus\agent.env with restricted ACLs, and registers a
+C:\ProgramData\Falvex\agent.env with restricted ACLs, and registers a
 Scheduled Task (default v1) or Windows Service.
 
 .EXAMPLE
-irm https://raw.githubusercontent.com/Zero-Plus/agent/main/webinstall/install.ps1 | iex
+irm https://raw.githubusercontent.com/FALVEX/agent/main/webinstall/install.ps1 | iex
 # Or parameterized:
 .\install.ps1 -ApiUrl "https://api.example.com" -Token "tok_..." -ServerId "srv_123"
 #>
 
 [CmdletBinding()]
 param(
-    [string]$Token = $(if ($env:ZP_AGENT_TOKEN) { $env:ZP_AGENT_TOKEN } else { $env:AGENT_TOKEN }),
-    [string]$ApiUrl = $(if ($env:ZP_API_URL) { $env:ZP_API_URL } elseif ($env:API_BASE_URL) { $env:API_BASE_URL } else { $env:API_URL }),
-    [string]$ServerId = $(if ($env:ZP_SERVER_ID) { $env:ZP_SERVER_ID } else { $env:SERVER_ID }),
-    [string]$Version = $(if ($env:ZP_VERSION) { $env:ZP_VERSION } else { 'latest' }),
-    [string]$Repo = $(if ($env:ZP_REPO) { $env:ZP_REPO } else { 'Zero-Plus/agent' }),
-    [string]$BaseUrl = $env:ZP_RELEASE_BASE_URL,
-    [string]$ChecksumsUrl = $env:ZP_CHECKSUMS_URL,
+    [string]$Token = $(if ($env:FALVEX_AGENT_TOKEN) { $env:FALVEX_AGENT_TOKEN } else { $env:AGENT_TOKEN }),
+    [string]$ApiUrl = $(if ($env:FALVEX_API_URL) { $env:FALVEX_API_URL } elseif ($env:API_BASE_URL) { $env:API_BASE_URL } else { $env:API_URL }),
+    [string]$ServerId = $(if ($env:FALVEX_SERVER_ID) { $env:FALVEX_SERVER_ID } else { $env:SERVER_ID }),
+    [string]$Version = $(if ($env:FALVEX_VERSION) { $env:FALVEX_VERSION } else { 'latest' }),
+    [string]$Repo = $(if ($env:FALVEX_REPO) { $env:FALVEX_REPO } else { 'FALVEX/agent' }),
+    [string]$BaseUrl = $env:FALVEX_RELEASE_BASE_URL,
+    [string]$ChecksumsUrl = $env:FALVEX_CHECKSUMS_URL,
     [ValidateSet('auto', 'binary', 'bundle')]
-    [string]$Mode = $(if ($env:ZP_MODE) { $env:ZP_MODE.ToLowerInvariant() } else { 'auto' }),
+    [string]$Mode = $(if ($env:FALVEX_MODE) { $env:FALVEX_MODE.ToLowerInvariant() } else { 'auto' }),
     [switch]$SkipChecksum,
     [switch]$UseScheduledTask,
     [switch]$UseWindowsService,
@@ -49,28 +49,28 @@ try {
 
 function Write-Info {
     param([string]$Message)
-    Write-Host "[zpagent-install] $Message"
+    Write-Host "[falvex-agent-install] $Message"
 }
 
 function Write-WarnMsg {
     param([string]$Message)
-    Write-Warning "[zpagent-install] $Message"
+    Write-Warning "[falvex-agent-install] $Message"
 }
 
 function Show-Help {
     @"
-Zero Plus Agent (zpagent) Windows Installer
+FALVEX Agent (falvex-agent) Windows Installer
 
 Required inputs (parameters or environment variables):
-  -Token <string>          Agent auth token        (env: ZP_AGENT_TOKEN)
-  -ApiUrl <url>            Control plane API URL   (env: ZP_API_URL)
-  -ServerId <string>       Server identifier       (env: ZP_SERVER_ID or SERVER_ID)
+  -Token <string>          Agent auth token        (env: FALVEX_AGENT_TOKEN)
+  -ApiUrl <url>            Control plane API URL   (env: FALVEX_API_URL)
+  -ServerId <string>       Server identifier       (env: FALVEX_SERVER_ID or SERVER_ID)
 
 Optional parameters:
   -Version <tag|latest>    Release tag or "latest" (default: latest)
-  -Repo <owner/repo>       GitHub repository       (default: Zero-Plus/agent)
-  -BaseUrl <url>           Custom release base URL (env: ZP_RELEASE_BASE_URL)
-  -ChecksumsUrl <url>      Custom checksums.txt URL(env: ZP_CHECKSUMS_URL)
+  -Repo <owner/repo>       GitHub repository       (default: FALVEX/agent)
+  -BaseUrl <url>           Custom release base URL (env: FALVEX_RELEASE_BASE_URL)
+  -ChecksumsUrl <url>      Custom checksums.txt URL(env: FALVEX_CHECKSUMS_URL)
   -Mode <auto|binary|bundle>
                            Install mode            (default: auto)
   -SkipChecksum            Skip SHA-256 verification against checksums.txt
@@ -96,9 +96,9 @@ function Assert-Administrator {
 
 function Assert-Inputs {
     $missing = @()
-    if ([string]::IsNullOrWhiteSpace($ApiUrl))   { $missing += 'ZP_API_URL (-ApiUrl)' }
-    if ([string]::IsNullOrWhiteSpace($Token))    { $missing += 'ZP_AGENT_TOKEN (-Token)' }
-    if ([string]::IsNullOrWhiteSpace($ServerId)) { $missing += 'SERVER_ID / ZP_SERVER_ID (-ServerId)' }
+    if ([string]::IsNullOrWhiteSpace($ApiUrl))   { $missing += 'FALVEX_API_URL (-ApiUrl)' }
+    if ([string]::IsNullOrWhiteSpace($Token))    { $missing += 'FALVEX_AGENT_TOKEN (-Token)' }
+    if ([string]::IsNullOrWhiteSpace($ServerId)) { $missing += 'SERVER_ID / FALVEX_SERVER_ID (-ServerId)' }
     if ($missing.Count -gt 0) {
         throw "Missing required configuration: $($missing -join ', '). Run with -Help for usage."
     }
@@ -139,7 +139,7 @@ function Get-ChecksumsMap {
     param([string]$ResolvedBaseUrl, [string]$TempDir)
 
     $map = @{}
-    if ($SkipChecksum -or ($env:ZP_SKIP_CHECKSUM -match '^(1|true|yes)$')) {
+    if ($SkipChecksum -or ($env:FALVEX_SKIP_CHECKSUM -match '^(1|true|yes)$')) {
         Write-Info "Checksum verification skipped."
         return $map
     }
@@ -204,9 +204,9 @@ function Assert-FileChecksum {
 function Get-WindowsBinaryCandidates {
     $arch = $env:PROCESSOR_ARCHITECTURE
     if ($arch -eq 'ARM64') {
-        return @('zpagent-win32-arm64.exe', 'zpagent-windows-arm64.exe', 'zpagent.exe')
+        return @('falvex-agent-win32-arm64.exe', 'falvex-agent-windows-arm64.exe', 'falvex-agent.exe')
     }
-    return @('zpagent-win32-x64.exe', 'zpagent-windows-amd64.exe', 'zpagent.exe')
+    return @('falvex-agent-win32-x64.exe', 'falvex-agent-windows-amd64.exe', 'falvex-agent.exe')
 }
 
 function Find-NodeGte20 {
@@ -240,39 +240,39 @@ function Write-AgentEnvFile {
         New-Item -ItemType Directory -Path $EnvDir -Force | Out-Null
     }
 
-    $hbPath = if ($env:ZP_HEARTBEAT_PATH) { $env:ZP_HEARTBEAT_PATH } else { '/internal/agent/heartbeat' }
-    $hbInt  = if ($env:ZP_HEARTBEAT_INTERVAL_SEC) { $env:ZP_HEARTBEAT_INTERVAL_SEC } else { '30' }
-    $httpTo = if ($env:ZP_HTTP_TIMEOUT_SEC) { $env:ZP_HTTP_TIMEOUT_SEC } else { '15' }
-    $tunEn  = if ($env:ZP_TUNNEL_ENABLED) { $env:ZP_TUNNEL_ENABLED } else { 'true' }
-    $harden = if ($env:ZP_HARDEN) { $env:ZP_HARDEN } else { 'false' }
-    $allowSsh = if ($env:ZP_HARDEN_ALLOW_SSH) { $env:ZP_HARDEN_ALLOW_SSH } else { 'true' }
-    $logLvl = if ($env:ZP_LOG_LEVEL) { $env:ZP_LOG_LEVEL } else { 'info' }
-    $logFmt = if ($env:ZP_LOG_FORMAT) { $env:ZP_LOG_FORMAT } else { 'text' }
+    $hbPath = if ($env:FALVEX_HEARTBEAT_PATH) { $env:FALVEX_HEARTBEAT_PATH } else { '/internal/agent/heartbeat' }
+    $hbInt  = if ($env:FALVEX_HEARTBEAT_INTERVAL_SEC) { $env:FALVEX_HEARTBEAT_INTERVAL_SEC } else { '30' }
+    $httpTo = if ($env:FALVEX_HTTP_TIMEOUT_SEC) { $env:FALVEX_HTTP_TIMEOUT_SEC } else { '15' }
+    $tunEn  = if ($env:FALVEX_TUNNEL_ENABLED) { $env:FALVEX_TUNNEL_ENABLED } else { 'true' }
+    $harden = if ($env:FALVEX_HARDEN) { $env:FALVEX_HARDEN } else { 'false' }
+    $allowSsh = if ($env:FALVEX_HARDEN_ALLOW_SSH) { $env:FALVEX_HARDEN_ALLOW_SSH } else { 'true' }
+    $logLvl = if ($env:FALVEX_LOG_LEVEL) { $env:FALVEX_LOG_LEVEL } else { 'info' }
+    $logFmt = if ($env:FALVEX_LOG_FORMAT) { $env:FALVEX_LOG_FORMAT } else { 'text' }
 
     $lines = New-Object System.Collections.Generic.List[string]
-    $lines.Add("# Zero Plus Agent configuration (managed by install.ps1)")
+    $lines.Add("# FALVEX Agent configuration (managed by install.ps1)")
     $lines.Add("# Created: $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))")
     $lines.Add("")
-    $lines.Add("ZP_API_URL=$(Format-EnvValue ($ApiUrl.Trim().TrimEnd('/')))")
-    $lines.Add("ZP_AGENT_TOKEN=$(Format-EnvValue ($Token.Trim()))")
-    $lines.Add("ZP_SERVER_ID=$(Format-EnvValue ($ServerId.Trim()))")
-    $lines.Add("ZP_HEARTBEAT_PATH=$(Format-EnvValue $hbPath)")
-    $lines.Add("ZP_HEARTBEAT_INTERVAL_SEC=$(Format-EnvValue $hbInt)")
-    $lines.Add("ZP_HTTP_TIMEOUT_SEC=$(Format-EnvValue $httpTo)")
-    $lines.Add("ZP_TUNNEL_ENABLED=$(Format-EnvValue $tunEn)")
-    $lines.Add("ZP_HARDEN=$(Format-EnvValue $harden)")
-    $lines.Add("ZP_HARDEN_ALLOW_SSH=$(Format-EnvValue $allowSsh)")
-    $lines.Add("ZP_LOG_LEVEL=$(Format-EnvValue $logLvl)")
-    $lines.Add("ZP_LOG_FORMAT=$(Format-EnvValue $logFmt)")
+    $lines.Add("FALVEX_API_URL=$(Format-EnvValue ($ApiUrl.Trim().TrimEnd('/')))")
+    $lines.Add("FALVEX_AGENT_TOKEN=$(Format-EnvValue ($Token.Trim()))")
+    $lines.Add("FALVEX_SERVER_ID=$(Format-EnvValue ($ServerId.Trim()))")
+    $lines.Add("FALVEX_HEARTBEAT_PATH=$(Format-EnvValue $hbPath)")
+    $lines.Add("FALVEX_HEARTBEAT_INTERVAL_SEC=$(Format-EnvValue $hbInt)")
+    $lines.Add("FALVEX_HTTP_TIMEOUT_SEC=$(Format-EnvValue $httpTo)")
+    $lines.Add("FALVEX_TUNNEL_ENABLED=$(Format-EnvValue $tunEn)")
+    $lines.Add("FALVEX_HARDEN=$(Format-EnvValue $harden)")
+    $lines.Add("FALVEX_HARDEN_ALLOW_SSH=$(Format-EnvValue $allowSsh)")
+    $lines.Add("FALVEX_LOG_LEVEL=$(Format-EnvValue $logLvl)")
+    $lines.Add("FALVEX_LOG_FORMAT=$(Format-EnvValue $logFmt)")
 
     $skipKeys = @(
-        'ZP_API_URL', 'ZP_AGENT_TOKEN', 'ZP_SERVER_ID', 'ZP_HEARTBEAT_PATH',
-        'ZP_HEARTBEAT_INTERVAL_SEC', 'ZP_HTTP_TIMEOUT_SEC', 'ZP_TUNNEL_ENABLED',
-        'ZP_HARDEN', 'ZP_HARDEN_ALLOW_SSH', 'ZP_LOG_LEVEL', 'ZP_LOG_FORMAT',
-        'ZP_VERSION', 'ZP_REPO', 'ZP_MODE', 'ZP_SKIP_CHECKSUM', 'ZP_NO_START',
-        'ZP_RELEASE_BASE_URL', 'ZP_CHECKSUMS_URL', 'ZP_ENV_FILE'
+        'FALVEX_API_URL', 'FALVEX_AGENT_TOKEN', 'FALVEX_SERVER_ID', 'FALVEX_HEARTBEAT_PATH',
+        'FALVEX_HEARTBEAT_INTERVAL_SEC', 'FALVEX_HTTP_TIMEOUT_SEC', 'FALVEX_TUNNEL_ENABLED',
+        'FALVEX_HARDEN', 'FALVEX_HARDEN_ALLOW_SSH', 'FALVEX_LOG_LEVEL', 'FALVEX_LOG_FORMAT',
+        'FALVEX_VERSION', 'FALVEX_REPO', 'FALVEX_MODE', 'FALVEX_SKIP_CHECKSUM', 'FALVEX_NO_START',
+        'FALVEX_RELEASE_BASE_URL', 'FALVEX_CHECKSUMS_URL', 'FALVEX_ENV_FILE'
     )
-    Get-ChildItem Env: | Where-Object { $_.Name -like 'ZP_*' -and ($skipKeys -notcontains $_.Name) } | Sort-Object Name | ForEach-Object {
+    Get-ChildItem Env: | Where-Object { $_.Name -like 'FALVEX_*' -and ($skipKeys -notcontains $_.Name) } | Sort-Object Name | ForEach-Object {
         if (-not [string]::IsNullOrWhiteSpace($_.Value)) {
             $lines.Add("$($_.Name)=$(Format-EnvValue $_.Value)")
         }
@@ -321,7 +321,7 @@ function Register-AgentScheduledTask {
         -Trigger $trigger `
         -Principal $principal `
         -Settings $settings `
-        -Description 'Zero Plus Agent (zpagent)' | Out-Null
+        -Description 'FALVEX Agent (falvex-agent)' | Out-Null
 
     Write-Info "Registered Scheduled Task '$TaskName' (AtStartup as SYSTEM)"
 
@@ -341,8 +341,8 @@ function Register-AgentWindowsService {
         throw "-UseWindowsService requires a native binary executable (not bundle mode)."
     }
 
-    # Ensure machine-level ZP_ENV_FILE points to ProgramData\ZeroPlus\agent.env for service startup
-    [Environment]::SetEnvironmentVariable('ZP_ENV_FILE', 'C:\ProgramData\ZeroPlus\agent.env', 'Machine')
+    # Ensure machine-level FALVEX_ENV_FILE points to ProgramData\Falvex\agent.env for service startup
+    [Environment]::SetEnvironmentVariable('FALVEX_ENV_FILE', 'C:\ProgramData\Falvex\agent.env', 'Machine')
 
     $svc = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
     if ($svc) {
@@ -357,8 +357,8 @@ function Register-AgentWindowsService {
     New-Service `
         -Name $ServiceName `
         -BinaryPathName "`"$BinaryExePath`"" `
-        -DisplayName 'Zero Plus Agent' `
-        -Description 'Zero Plus server monitoring & WireGuard tunnel agent' `
+        -DisplayName 'FALVEX Agent' `
+        -Description 'FALVEX server monitoring & WireGuard tunnel agent' `
         -StartupType Automatic | Out-Null
 
     & sc.exe failure $ServiceName reset= 86400 actions= restart/5000/restart/5000/restart/10000 | Out-Null
@@ -377,18 +377,18 @@ function Register-AgentWindowsService {
 Assert-Inputs
 Assert-Administrator
 
-$InstallDir = Join-Path $env:ProgramFiles 'ZeroPlus\Agent'
-$EnvDir     = Join-Path $env:ProgramData 'ZeroPlus'
+$InstallDir = Join-Path $env:ProgramFiles 'Falvex\Agent'
+$EnvDir     = Join-Path $env:ProgramData 'Falvex'
 $EnvFile    = Join-Path $EnvDir 'agent.env'
-$TaskName   = 'ZeroPlusAgent'
-$ServiceName = 'zpagent'
+$TaskName   = 'FalvexAgent'
+$ServiceName = 'falvex-agent'
 
-$TempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("zpagent-install-" + [Guid]::NewGuid().ToString('N'))
+$TempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("falvex-agent-install-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $TempDir -Force | Out-Null
 
 try {
     $resolvedBase = Get-ReleaseBaseUrl
-    Write-Info "Installing Zero Plus Agent (mode=$Mode, source=$resolvedBase)"
+    Write-Info "Installing FALVEX Agent (mode=$Mode, source=$resolvedBase)"
 
     $checksums = Get-ChecksumsMap -ResolvedBaseUrl $resolvedBase -TempDir $TempDir
     if (-not (Test-Path $InstallDir)) {
@@ -397,18 +397,18 @@ try {
 
     $installedBinaryPath = $null
     $installedKind = $null
-    $runnerCmdPath = Join-Path $InstallDir 'zpagent-run.cmd'
+    $runnerCmdPath = Join-Path $InstallDir 'falvex-agent-run.cmd'
 
     $tryBinary = ($Mode -eq 'binary') -or ($Mode -eq 'auto')
     if ($tryBinary) {
-        $binTmp = Join-Path $TempDir 'zpagent.exe'
+        $binTmp = Join-Path $TempDir 'falvex-agent.exe'
         foreach ($cand in (Get-WindowsBinaryCandidates)) {
             $url = "$resolvedBase/$cand"
             Write-Info "Checking binary artifact: $url"
             try {
                 Invoke-DownloadFile -Url $url -Destination $binTmp
                 Assert-FileChecksum -FilePath $binTmp -CandidateNames @($cand) -ChecksumsMap $checksums
-                $targetExe = Join-Path $InstallDir 'zpagent.exe'
+                $targetExe = Join-Path $InstallDir 'falvex-agent.exe'
                 Copy-Item -Path $binTmp -Destination $targetExe -Force
                 $installedBinaryPath = $targetExe
                 $installedKind = "binary ($cand)"
@@ -425,19 +425,19 @@ try {
 
     if (-not $installedBinaryPath) {
         if ($Mode -eq 'auto') {
-            Write-WarnMsg "No matching Windows binary found at $resolvedBase; falling back to standard zpagent.mjs bundle."
+            Write-WarnMsg "No matching Windows binary found at $resolvedBase; falling back to standard falvex-agent.mjs bundle."
         }
         $nodeBin = Find-NodeGte20
         if (-not $nodeBin) {
             throw "Bundle mode requires Node.js >= 20 on PATH (or use -Mode binary once binary releases are published)."
         }
 
-        $bundleTmp = Join-Path $TempDir 'zpagent.mjs'
-        $bundleUrl = "$resolvedBase/zpagent.mjs"
+        $bundleTmp = Join-Path $TempDir 'falvex-agent.mjs'
+        $bundleUrl = "$resolvedBase/falvex-agent.mjs"
         Write-Info "Downloading standard bundle: $bundleUrl"
         Invoke-DownloadFile -Url $bundleUrl -Destination $bundleTmp
-        Assert-FileChecksum -FilePath $bundleTmp -CandidateNames @('zpagent.mjs') -ChecksumsMap $checksums
-        Copy-Item -Path $bundleTmp -Destination (Join-Path $InstallDir 'zpagent.mjs') -Force
+        Assert-FileChecksum -FilePath $bundleTmp -CandidateNames @('falvex-agent.mjs') -ChecksumsMap $checksums
+        Copy-Item -Path $bundleTmp -Destination (Join-Path $InstallDir 'falvex-agent.mjs') -Force
 
         $pkgTmp = Join-Path $TempDir 'package.json'
         try {
@@ -448,18 +448,18 @@ try {
             # Optional asset
         }
 
-        $installedKind = "bundle ($InstallDir\zpagent.mjs via $nodeBin)"
+        $installedKind = "bundle ($InstallDir\falvex-agent.mjs via $nodeBin)"
         $runnerContent = @(
             '@echo off',
             'setlocal',
-            "set `"ZP_ENV_FILE=$EnvFile`"",
-            "`"$nodeBin`" `"$InstallDir\zpagent.mjs`" %*"
+            "set `"FALVEX_ENV_FILE=$EnvFile`"",
+            "`"$nodeBin`" `"$InstallDir\falvex-agent.mjs`" %*"
         )
     } else {
         $runnerContent = @(
             '@echo off',
             'setlocal',
-            "set `"ZP_ENV_FILE=$EnvFile`"",
+            "set `"FALVEX_ENV_FILE=$EnvFile`"",
             "`"$installedBinaryPath`" %*"
         )
     }

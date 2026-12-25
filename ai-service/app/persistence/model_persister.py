@@ -1,6 +1,6 @@
 # app/persistence/model_persister.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Background model persistence
 #
 # Responsibilities:
@@ -26,7 +26,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
-logger = logging.getLogger("zero-plus-ai.persister")
+logger = logging.getLogger("falvex-ai.persister")
 
 
 @dataclass
@@ -203,7 +203,7 @@ class ModelPersister:
             t = threading.Thread(
                 target=self._worker_loop,
                 args=(idx,),
-                name=f"zp-model-persister-{idx}",
+                name=f"falvex-model-persister-{idx}",
                 daemon=True,
             )
             self._threads.append(t)

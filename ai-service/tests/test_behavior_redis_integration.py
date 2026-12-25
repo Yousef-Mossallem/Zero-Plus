@@ -1,6 +1,6 @@
 # tests/test_behavior_redis_integration.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # REAL Redis integration tests for behavior training locks and state.
 #
 # These tests talk to the actual Redis instance configured for the AI
@@ -38,15 +38,15 @@ from app.training.behavior_training import (
     train_and_publish_organization_behavior_model,
 )
 
-_TEST_PREFIX = "zp:test:behavior-gap:"
+_TEST_PREFIX = "falvex:test:behavior-gap:"
 
 
 def _lock_key(org_id: str) -> str:
-    return f"zp:behavior:lock:{org_id}"
+    return f"falvex:behavior:lock:{org_id}"
 
 
 def _state_key(org_id: str) -> str:
-    return f"zp:behavior:state:{org_id}"
+    return f"falvex:behavior:state:{org_id}"
 
 
 @pytest.fixture(scope="module")

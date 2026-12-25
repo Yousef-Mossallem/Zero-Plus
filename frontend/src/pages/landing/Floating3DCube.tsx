@@ -1,6 +1,6 @@
 // frontend/src/pages/landing/Floating3DCube.tsx
 // ==================================================================
-// Zero Plus - Pure CSS 3D Glass Hypercube / Shield Node
+// FALVEX - Pure CSS 3D Glass Hypercube / Shield Node
 // مجسم مكعب زجاجي ثلاثي الأبعاد يدور بهدوء بأطراف مضيئة ناعمة
 // نظيف جداً وفخم ويعبر عن طبقة العزل الأمني (Isolation Layer)
 // ==================================================================
@@ -38,7 +38,7 @@ export default function Floating3DCube({
 
       {/* المكعب الـ 3D الدوار */}
       <div
-        className="zp-cube-3d relative"
+        className="falvex-cube-3d relative"
         style={{
           width: size,
           height: size,

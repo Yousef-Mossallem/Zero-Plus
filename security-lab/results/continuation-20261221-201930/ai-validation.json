@@ -7,7 +7,7 @@
     "ms": 120.445,
     "body": {
       "status": "ok",
-      "service": "zero-plus-ai",
+      "service": "falvex-ai",
       "timestamp": "2026-12-21T18:28:11.646522+00:00"
     }
   },
@@ -17,7 +17,7 @@
     "ms": 128.284,
     "body": {
       "status": "ready",
-      "service": "zero-plus-ai",
+      "service": "falvex-ai",
       "startup_complete": true,
       "timestamp": "2026-12-21T18:28:11.649330+00:00"
     }

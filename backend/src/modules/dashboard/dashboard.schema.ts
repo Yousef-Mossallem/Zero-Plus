@@ -1,6 +1,6 @@
 // backend/src/modules/dashboard/dashboard.schema.ts
 // ==================================================================
-// Zero Plus - Dashboard Validation Schemas
+// FALVEX - Dashboard Validation Schemas
 // ------------------------------------------------------------------
 // التحليلات GET فقط. الاستثناء الوحيد: إعدادات اللوحة (PATCH/DELETE).
 //

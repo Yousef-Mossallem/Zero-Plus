@@ -62,7 +62,7 @@
           "p99": 0.36559
         },
         "model_size": {
-          "zpm_blob_bytes": 48519,
+          "fvm_blob_bytes": 48519,
           "raw_state_pickle_bytes": 172563
         },
         "approx_ram_kb": 2.15,

@@ -1,6 +1,6 @@
 // gateway/src/behavior/pipeline.ts
 // ==================================================================
-// Zero Plus Gateway - Behavior Analytics Pipeline Orchestrator
+// FALVEX Gateway - Behavior Analytics Pipeline Orchestrator
 // ------------------------------------------------------------------
 // Orchestrates the existing behavior components into a single,
 // time-bounded, fail-open pipeline that runs alongside the security

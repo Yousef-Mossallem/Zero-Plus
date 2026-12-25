@@ -1,6 +1,6 @@
 ﻿// gateway/src/behavior/sanitizer.ts
 // ==================================================================
-// Zero Plus Gateway - Behavior Payload Sanitizer
+// FALVEX Gateway - Behavior Payload Sanitizer
 // ------------------------------------------------------------------
 // Sanitizes validated behavior batches for privacy and normalization.
 //

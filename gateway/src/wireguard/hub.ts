@@ -1,6 +1,6 @@
 // gateway/src/wireguard/hub.ts
 // ======================================================
-// ZERO PLUS GATEWAY — WireGuard Hub Lifecycle Manager
+// FALVEX GATEWAY — WireGuard Hub Lifecycle Manager
 // ======================================================
 //
 // Responsibilities:

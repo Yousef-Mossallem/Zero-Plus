@@ -1,6 +1,6 @@
 # app/api/admin.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Admin Provisioning API (Step 69)
 #
 # Authenticated endpoints for managing organization provisioning.
@@ -23,7 +23,7 @@ from app.config import Settings, get_settings
 from app.models.behavior_lifecycle import MIN_REAL_SAMPLES_FOR_READY
 from app.persistence.redis_client import ProvisioningStatus, get_redis
 
-logger = logging.getLogger("zero-plus-ai.admin")
+logger = logging.getLogger("falvex-ai.admin")
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -429,9 +429,9 @@ async def active_provisioning(
     org_ids: list[str] = []
     cursor = 0
     while True:
-        cursor, keys = client.scan(cursor, match="zp:prov:lock:*", count=100)
+        cursor, keys = client.scan(cursor, match="falvex:prov:lock:*", count=100)
         for key in keys:
-            org_id = str(key)[len("zp:prov:lock:"):]
+            org_id = str(key)[len("falvex:prov:lock:"):]
             if org_id and _provisioning_active(org_id):
                 org_ids.append(org_id)
         if cursor == 0:

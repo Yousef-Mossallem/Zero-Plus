@@ -1,6 +1,6 @@
 # app/schemas/response.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Response schemas (Phase 1 + Phase 2)
 # Complete, extensible, production-grade
 # ============================================================

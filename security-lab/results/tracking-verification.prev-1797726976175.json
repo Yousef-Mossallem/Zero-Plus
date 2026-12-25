@@ -1,7 +1,7 @@
 {
   "runId": "brk-1797726875645",
   "startedAt": "2026-12-20T00:34:35.645Z",
-  "host": "zero-plus-lab.test",
+  "host": "falvex-lab.test",
   "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
   "organizationId": "1afbe8fe-327b-41ec-8552-e99690278086",
   "serverId": "a53640cf-efa0-490e-ac41-1d9739d58381",
@@ -34,35 +34,35 @@
       "path": "/",
       "status": 403,
       "ms": 1882,
-      "finalUrl": "http://zero-plus-lab.test/"
+      "finalUrl": "http://falvex-lab.test/"
     },
     {
       "step": "catalog",
       "path": "/catalog.html",
       "status": 403,
       "ms": 1395,
-      "finalUrl": "http://zero-plus-lab.test/catalog.html"
+      "finalUrl": "http://falvex-lab.test/catalog.html"
     },
     {
       "step": "login",
       "path": "/login.html",
       "status": 403,
       "ms": 200,
-      "finalUrl": "http://zero-plus-lab.test/login.html"
+      "finalUrl": "http://falvex-lab.test/login.html"
     },
     {
       "step": "checkout",
       "path": "/checkout.html",
       "status": 403,
       "ms": 196,
-      "finalUrl": "http://zero-plus-lab.test/checkout.html"
+      "finalUrl": "http://falvex-lab.test/checkout.html"
     }
   ],
   "cookiePresent": false,
   "submitEndpointRequests": [],
   "gatewayHealth": {
     "status": "ok",
-    "service": "zero-plus-gateway",
+    "service": "falvex-gateway",
     "redis": "connected",
     "uptime": 1251.0112737,
     "probesRunning": 0,

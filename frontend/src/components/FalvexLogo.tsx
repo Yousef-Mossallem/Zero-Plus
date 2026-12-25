@@ -1,13 +1,9 @@
-// frontend/src/components/ZeroLogo.tsx
+// frontend/src/components/FalvexLogo.tsx
 // ==================================================================
-// ZeroPlus — الشعار الرسمي (Simple, Geometric, Enterprise-Grade)
-// تصميم هندسي نظيف: حرف "0" مقطوع بدقة عند الزاوية العلوية مع علامة "+"
-// بدون تعقيد أو فلاتر ضبابية — واضح ومقروء في كل المقاسات من 16px إلى 72px.
+// FALVEX — Official symbol (white eye mark)
 // ==================================================================
 
-import { useId } from "react";
-
-export interface ZeroLogoProps {
+export interface FalvexLogoProps {
   size?: number;
   className?: string;
   glow?: boolean;
@@ -15,68 +11,28 @@ export interface ZeroLogoProps {
   animated?: boolean;
 }
 
-export function ZeroLogo({
+export function FalvexLogo({
   size = 34,
   className = "",
   variant = "gradient",
-}: ZeroLogoProps) {
-  const rawId = useId();
-  const uid = rawId.replace(/:/g, "");
-  const gradId = `zp-brand-${uid}`;
-
-  const primaryFill =
-    variant === "gradient"
-      ? `url(#${gradId})`
-      : variant === "white"
-        ? "#FFFFFF"
-        : "#9AA0A6";
-
-  const plusFill =
-    variant === "gradient"
-      ? "#E8EAED"
-      : variant === "white"
-        ? "#FFFFFF"
-        : "#C4C7C5";
+}: FalvexLogoProps) {
+  const fill = variant === "mono" ? "#9AA0A6" : "#FFFFFF";
 
   return (
     <svg
-      viewBox="0 0 36 36"
+      viewBox="0 0 1200 800"
       width={size}
-      height={size}
+      height={(size * 800) / 1200}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       className={`shrink-0 select-none ${className}`}
     >
-      <defs>
-        <linearGradient
-          id={gradId}
-          x1="4"
-          y1="32"
-          x2="30"
-          y2="6"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#0E7490" />
-          <stop offset="100%" stopColor="#1967D2" />
-        </linearGradient>
-      </defs>
-
-      {/* Clean notched "0" ring (enterprise geometric monogram) */}
-      <path
-        d="M27.5 18.5C27.5 23.7467 23.2467 28 18 28C12.7533 28 8.5 23.7467 8.5 18.5C8.5 13.2533 12.7533 9 18 9C19.6 9 21.1 9.4 22.4 10.1"
-        stroke={primaryFill}
-        strokeWidth="4.2"
-        strokeLinecap="round"
-      />
-
-      {/* Crisp "+" mark interlocked at top-right */}
-      <path
-        d="M27 5.5V13.5M23 9.5H31"
-        stroke={plusFill}
-        strokeWidth="3.4"
-        strokeLinecap="round"
-      />
+      <g fill={fill}>
+        <path d="M106.96 349.29 C172.82 353.18 219.25 347.07 273.34 296.74 C369.75 207.04 464.14 145.75 597.87 145.75 C726.08 145.75 835.20 207.50 919.88 290.77 L1025.70 400.05 L940.89 487.83 C844.03 583.62 737.99 653.64 599.66 653.64 C504.55 653.64 411.51 618.20 338.11 558.89 C316.58 541.49 298.51 531.84 268.25 531.84 C244.06 531.84 223.18 539.52 198.98 542.25 L198.38 547.70 C217.02 567.50 237.49 585.57 257.50 603.89 C347.90 686.63 475.43 739.88 597.87 739.88 C748.95 739.88 866.21 678.59 994.37 554.59 L1134.70 411.53 C1142.17 404.09 1141.47 395.45 1134.31 388.70 L997.14 247.18 C889.30 135.70 756.67 60.12 597.87 60.12 C442.36 60.12 319.44 130.77 209.00 240.01 C208.80 240.22 92.58 356.48 106.96 349.29Z" />
+        <path d="M60.00 403.03 C185.65 413.71 251.75 399.95 367.37 316.97 C435.87 267.82 505.30 220.22 599.66 220.22 C684.20 220.22 765.17 270.02 795.98 340.93 L723.94 391.69 C704.28 340.89 661.60 305.88 600.26 305.88 C546.98 305.88 499.38 329.58 456.33 359.44 C377.80 413.92 279.36 488.82 175.09 488.82 C156.43 488.82 137.92 482.69 123.86 470.51 L60.03 406.02Z" />
+        <path d="M402.01 454.39 L475.66 406.62 C491.57 461.02 538.06 493.77 600.86 493.77 C649.89 493.77 697.83 470.22 738.65 443.04 C785.02 412.18 849.19 357.40 893.78 340.33 L953.17 401.43 C893.93 436.55 875.10 450.38 823.38 487.83 C758.10 535.08 687.62 579.01 597.87 579.01 C513.35 579.01 433.33 528.93 401.58 457.97Z" />
+      </g>
     </svg>
   );
 }

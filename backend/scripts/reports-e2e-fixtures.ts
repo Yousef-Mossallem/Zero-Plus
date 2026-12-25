@@ -1,8 +1,8 @@
 // backend/scripts/reports-e2e-fixtures.ts
 // Phase 3: creates three isolated, realistic E2E organizations:
-//   A) "Zero Plus E2E — Behavior Enabled"   (behavior tracking enabled, rich data)
-//   B) "Zero Plus E2E — Behavior Disabled"  (tracking disabled, behavior rows still exist)
-//   C) "Zero Plus E2E — Insufficient Data"  (no events, no behavior data)
+//   A) "FALVEX E2E — Behavior Enabled"   (behavior tracking enabled, rich data)
+//   B) "FALVEX E2E — Behavior Disabled"  (tracking disabled, behavior rows still exist)
+//   C) "FALVEX E2E — Insufficient Data"  (no events, no behavior data)
 //
 // Idempotent: removes ONLY the three E2E organizations (by id/slug) and
 // recreates them deterministically. Never touches any other organization.
@@ -289,7 +289,7 @@ const ORG_A_EVENTS: EvSpec[] = [
     confidence: 0.97,
     processingTimeMs: 6,
     userAgent: UA_IOS,
-    referer: "https://alpha.e2e.zero-plus.test/",
+    referer: "https://alpha.e2e.falvex.test/",
   },
   {
     id: "e2e-ev-a-007",
@@ -1365,7 +1365,7 @@ function buildServers(): Prisma.ServerUncheckedCreateInput[] {
   return [
     serverBase({
       id: "e2e-srv-a-alpha",
-      domain: "alpha.e2e.zero-plus.test",
+      domain: "alpha.e2e.falvex.test",
       organizationId: E2E_ORG_A.id,
       setupMode: "ORIGIN",
       originIp: "203.0.113.20",
@@ -1424,7 +1424,7 @@ function buildServers(): Prisma.ServerUncheckedCreateInput[] {
     }),
     serverBase({
       id: "e2e-srv-a-beta",
-      domain: "beta.e2e.zero-plus.test",
+      domain: "beta.e2e.falvex.test",
       organizationId: E2E_ORG_A.id,
       setupMode: "GUARD",
       originIp: null,
@@ -1483,7 +1483,7 @@ function buildServers(): Prisma.ServerUncheckedCreateInput[] {
     }),
     serverBase({
       id: "e2e-srv-b-gamma",
-      domain: "gamma.e2e.zero-plus.test",
+      domain: "gamma.e2e.falvex.test",
       organizationId: E2E_ORG_B.id,
       setupMode: "ORIGIN",
       originIp: "198.51.100.20",
@@ -1542,7 +1542,7 @@ function buildServers(): Prisma.ServerUncheckedCreateInput[] {
     }),
     serverBase({
       id: "e2e-srv-c-delta",
-      domain: "delta.e2e.zero-plus.test",
+      domain: "delta.e2e.falvex.test",
       organizationId: E2E_ORG_C.id,
       setupMode: "GUARD",
       originIp: null,

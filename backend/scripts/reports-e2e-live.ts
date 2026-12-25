@@ -1060,7 +1060,7 @@ async function main(): Promise<void> {
         hasReportContentProbe: sysCtx.includes(contentProbe),
         hasOrgStatisticsSection: sysCtx.includes("--- ORGANIZATION STATISTICS (JSON) ---"),
         containsOrgBName: sysCtx.includes(E2E_ORG_B.name),
-        containsOrgBDomain: sysCtx.includes("gamma.e2e.zero-plus.test"),
+        containsOrgBDomain: sysCtx.includes("gamma.e2e.falvex.test"),
         containsOrgAName: sysCtx.includes(E2E_ORG_A.name),
         systemContextChars: sysCtx.length,
       };

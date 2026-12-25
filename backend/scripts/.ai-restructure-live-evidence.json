@@ -16,7 +16,7 @@
     "userId": "audit-ai-user-1797690264774",
     "serverId": "audit-ai-srv-1797690264774",
     "policyId": "audit-ai-policy-1797690264774",
-    "userEmail": "audit-ai-owner-1797690264774@ai-audit.zero-plus.test"
+    "userEmail": "audit-ai-owner-1797690264774@ai-audit.falvex.test"
   },
   "checks": [
     {
@@ -59,7 +59,7 @@
       "section": "assistant",
       "name": "Arabic answer is in Arabic",
       "pass": true,
-      "detail": "تتمثل حماية **Zero Plus** في مواجهة الآثار المترتبة على هجمات التصيد الإلكتروني (Phishing) في حماية تطبيقك من استغلال ال…"
+      "detail": "تتمثل حماية **FALVEX** في مواجهة الآثار المترتبة على هجمات التصيد الإلكتروني (Phishing) في حماية تطبيقك من استغلال ال…"
     },
     {
       "section": "assistant",
@@ -212,12 +212,12 @@
     "error": null
   },
   "providerErrorProbe": {
-    "model": "zero-plus-missing-model-1797690264774",
+    "model": "falvex-missing-model-1797690264774",
     "httpStatus": 404,
     "error": {
       "code": 404,
       "status": "NOT_FOUND",
-      "message": "Model is not found: models/zero-plus-missing-model-1797690264774 for api version v1beta"
+      "message": "Model is not found: models/falvex-missing-model-1797690264774 for api version v1beta"
     }
   },
   "now": "2026-12-19T14:24:28.925Z",
@@ -278,7 +278,7 @@
         "finishReason": "STOP",
         "providerStatus": "SUCCEEDED"
       },
-      "textPreview": "تتمثل حماية **Zero Plus** في مواجهة الآثار المترتبة على هجمات التصيد الإلكتروني (Phishing) في حماية تطبيقك من استغلال البيانات المسروقة والأنشطة الآلية، وتتم عبر بوابة Gateway كالتالي:\n\n### 1. كيف تساهم منصة Zero Plus في الحماية؟\n\n* **منع محاولات تجربة البيانات الآلية (Credential Stuffing):** \n  إذا…",
+      "textPreview": "تتمثل حماية **FALVEX** في مواجهة الآثار المترتبة على هجمات التصيد الإلكتروني (Phishing) في حماية تطبيقك من استغلال البيانات المسروقة والأنشطة الآلية، وتتم عبر بوابة Gateway كالتالي:\n\n### 1. كيف تساهم منصة FALVEX في الحماية؟\n\n* **منع محاولات تجربة البيانات الآلية (Credential Stuffing):** \n  إذا…",
       "errorBody": null
     },
     "englishPageAware": {
@@ -358,7 +358,7 @@
       "chunkCount": 5,
       "firstDeltaAtMs": 14970,
       "completeAtMs": 15995,
-      "textPreview": "أول سؤال سألتني إياه في هذه المحادثة هو:\n\n> \"اشرح لي باختصار كيف يحمي Zero Plus الموقع من هجمات التصيد الإلكتروني؟\"",
+      "textPreview": "أول سؤال سألتني إياه في هذه المحادثة هو:\n\n> \"اشرح لي باختصار كيف يحمي FALVEX الموقع من هجمات التصيد الإلكتروني؟\"",
       "conversationDetail": {
         "success": true,
         "messageCount": 4,

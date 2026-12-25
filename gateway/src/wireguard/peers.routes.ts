@@ -1,6 +1,6 @@
 // gateway/src/wireguard/peers.routes.ts
 // ======================================================
-// ZERO PLUS GATEWAY — Internal WireGuard Peer API
+// FALVEX GATEWAY — Internal WireGuard Peer API
 // ======================================================
 //
 // Backend -> Gateway only. Never a public customer-facing API.

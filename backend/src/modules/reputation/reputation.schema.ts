@@ -1,6 +1,6 @@
 // backend/src/modules/reputation/reputation.schema.ts
 // ==================================================================
-// Zero Plus - Reputation Schemas (متطابق مع model ReputationEntry / ChallengeLog)
+// FALVEX - Reputation Schemas (متطابق مع model ReputationEntry / ChallengeLog)
 // ------------------------------------------------------------------
 // الفكرة: الـ Gateway ما بيقولش "زوّد السمعة 1". هو بيبعت أدلة (Signals)
 // بتوصف اللي حصل (نوعه وخطورته ومدى تأكده وكام مرة)، والباك هو اللي

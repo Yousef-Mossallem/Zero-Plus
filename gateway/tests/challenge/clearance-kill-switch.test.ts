@@ -351,7 +351,7 @@ describe("clearance verification boundary", () => {
     );
 
     const headerReq = fakeRequest({
-      headers: { "x-zp-clearance": token },
+      headers: { "x-falvex-clearance": token },
     });
     expect(clearance.verifyClearanceFromRequest(headerReq, opts).valid).toBe(
       true,
@@ -386,7 +386,7 @@ describe("clearance verification boundary", () => {
     ).toMatchObject({ valid: false, reason: "disabled" });
 
     const headerReq = fakeRequest({
-      headers: { "x-zp-clearance": token },
+      headers: { "x-falvex-clearance": token },
     });
     expect(
       clearance.verifyClearanceFromRequest(headerReq, opts),
@@ -533,7 +533,7 @@ describe("gateway app clearance kill switch", () => {
     ).toBe(false);
   });
 
-  it("does not accept the x-zp-clearance header as an alternative bypass when disabled", async () => {
+  it("does not accept the x-falvex-clearance header as an alternative bypass when disabled", async () => {
     h.policyOverrides.value = { challengeAllVisitors: true };
     const { token } = appClearance.issueClearanceToken({
       organizationId: ORG,
@@ -546,7 +546,7 @@ describe("gateway app clearance kill switch", () => {
       url: "/some/page",
       headers: {
         host: TEST_HOST,
-        "x-zp-clearance": token,
+        "x-falvex-clearance": token,
       },
     });
 
@@ -564,10 +564,10 @@ describe("gateway app clearance kill switch", () => {
 
     const res = await app.inject({
       method: "POST",
-      url: "/.well-known/zeroplus/challenge/js",
+      url: "/.well-known/falvex/challenge/js",
       headers: {
         host: TEST_HOST,
-        "x-zp-challenge": "js",
+        "x-falvex-challenge": "js",
       },
     });
 
@@ -590,10 +590,10 @@ describe("gateway app clearance kill switch", () => {
 
     const res = await app.inject({
       method: "POST",
-      url: "/.well-known/zeroplus/challenge/js",
+      url: "/.well-known/falvex/challenge/js",
       headers: {
         host: TEST_HOST,
-        "x-zp-challenge": "js",
+        "x-falvex-challenge": "js",
       },
     });
 

@@ -1,6 +1,6 @@
 // frontend/src/pages/PoliciesPage.tsx
 // ==================================================================
-// Zero Plus - Policies Page (Policy Fields + Additional AI Budget + Behavior Tracking Toggle/Snippet)
+// FALVEX - Policies Page (Policy Fields + Additional AI Budget + Behavior Tracking Toggle/Snippet)
 // مربوطة بـ backend/modules/policies & backend/modules/behavior
 //   GET   /policies/me                       → الإعدادات الحالية
 //   GET   /policies/defaults                 → القيم الافتراضية
@@ -300,7 +300,11 @@ export default function PoliciesPage() {
       applyMutationResult(res);
       setResetFields(undefined);
     } catch (err) {
-      toast.error(t("toast.resetFailed"), parseApiError(err).message);
+      const parsed = parseApiError(err);
+      if (Object.keys(parsed.fieldErrors).length > 0) {
+        setServerErrors(parsed.fieldErrors);
+      }
+      toast.error(t("toast.resetFailed"), parsed.message);
     } finally {
       setSaving(false);
     }
@@ -424,7 +428,7 @@ export default function PoliciesPage() {
       />
 
       {!canEdit && !loading && (
-        <div className="zp-anim-fade-up flex items-center gap-3 rounded-xl border border-white/8 bg-white/3 px-4 py-3 text-sm text-slate-400">
+        <div className="falvex-anim-fade-up flex items-center gap-3 rounded-xl border border-white/8 bg-white/3 px-4 py-3 text-sm text-slate-400">
           <Lock className="h-4 w-4 shrink-0 text-slate-500" />
           {t("page.readOnly")}
         </div>
@@ -737,7 +741,7 @@ export default function PoliciesPage() {
           {/* ============ شريط الحفظ ============ */}
           {canEdit && dirty && (
             <div className="sticky bottom-4 z-30 flex justify-center">
-              <div className="zp-anim-scale-in flex w-full max-w-xl items-center justify-between gap-4 rounded-2xl border border-amber-400/25 bg-[#0D1013]/95 px-5 py-3.5 shadow-2xl shadow-black/60 backdrop-blur-xl">
+              <div className="falvex-anim-scale-in flex w-full max-w-xl items-center justify-between gap-4 rounded-2xl border border-amber-400/25 bg-[#0D1013]/95 px-5 py-3.5 shadow-2xl shadow-black/60 backdrop-blur-xl">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-white">
                     {t("bar.unsaved", { count: dirtyCount })}

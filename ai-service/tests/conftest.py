@@ -1,6 +1,6 @@
 # tests/conftest.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Test isolation for the model store
 #
 # Several suites (test_step64_provisioning, test_step66_registry,
@@ -40,7 +40,7 @@ _SESSION_TMP: dict = {}
 @pytest.fixture(scope="session", autouse=True)
 def _isolated_store_dir():
     """Create one throwaway model-store directory for the whole session."""
-    with tempfile.TemporaryDirectory(prefix="zp-test-store-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="falvex-test-store-") as tmp:
         _SESSION_TMP["path"] = tmp
         try:
             yield Path(tmp)

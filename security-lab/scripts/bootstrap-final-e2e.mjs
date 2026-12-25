@@ -1,6 +1,6 @@
 // security-lab/scripts/bootstrap-final-e2e.mjs
 // ==================================================================
-// Real-API provisioning for the Zero Plus full-system E2E lab.
+// Real-API provisioning for the FALVEX full-system E2E lab.
 //
 // Creates a fresh organization + OWNER through the product's own WebAuthn
 // registration ceremony (POST /auth/register/start -> real Chromium
@@ -69,8 +69,8 @@ async function startFixtureServer(webauthnOrigin) {
     throw new Error(`Invalid E2E_WEBAUTHN_ORIGIN: ${webauthnOrigin}`);
   }
   const port = Number(parsed.port || (parsed.protocol === "https:" ? 443 : 80));
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>zero-plus-e2e-webauthn</title></head>
-<body><div id="app">zero-plus e2e webauthn fixture</div></body></html>`;
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>falvex-e2e-webauthn</title></head>
+<body><div id="app">falvex e2e webauthn fixture</div></body></html>`;
   const server = http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     res.end(html);
@@ -196,7 +196,7 @@ async function registerOrganizationWithWebAuthn({ config, organizationName, owne
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         email: ownerEmail,
-        deviceName: "Zero Plus E2E Virtual Authenticator",
+        deviceName: "FALVEX E2E Virtual Authenticator",
         credential,
       }),
     });
@@ -276,8 +276,8 @@ export async function provisionEnvironment({
 }) {
   const isPrimary = mode === "primary";
   const domain = (domainOverride || config.serverDomain).toLowerCase();
-  const organizationName = organizationNameOverride || (isPrimary ? config.orgName : `Zero Plus E2E Isolation ${config.runId}`);
-  const ownerEmail = ownerEmailOverride || (isPrimary ? config.ownerEmail : `isolation-${config.runId}@zero-plus-lab.test`);
+  const organizationName = organizationNameOverride || (isPrimary ? config.orgName : `FALVEX E2E Isolation ${config.runId}`);
+  const ownerEmail = ownerEmailOverride || (isPrimary ? config.ownerEmail : `isolation-${config.runId}@falvex-lab.test`);
   const ownerName = isPrimary ? config.ownerName : "E2E Isolation Owner";
   const steps = [];
 
@@ -407,7 +407,7 @@ export async function provisionEnvironment({
       method: "GET",
       hostHeader: domain,
       servername: domain,
-      headers: { "User-Agent": "zero-plus-e2e-bootstrap" },
+      headers: { "User-Agent": "falvex-e2e-bootstrap" },
     });
     let nginxService = null;
     try {
@@ -417,7 +417,7 @@ export async function provisionEnvironment({
     }
     steps.push({
       step: "nginx-gateway-entrypoint",
-      ok: nginxHealth.status === 200 && nginxService === "zero-plus-gateway",
+      ok: nginxHealth.status === 200 && nginxService === "falvex-gateway",
       detail: { httpStatus: nginxHealth.status, service: nginxService },
     });
 

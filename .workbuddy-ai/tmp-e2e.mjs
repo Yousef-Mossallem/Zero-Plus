@@ -1,5 +1,5 @@
 // ==================================================================
-// Real-browser end-to-end verification for Zero Plus tracking.
+// Real-browser end-to-end verification for FALVEX tracking.
 // Uses the EXACT snippet returned by the Backend, a real Chromium browser,
 // and the real Nginx -> Gateway -> Redis -> Backend -> DB pipeline.
 // ==================================================================
@@ -10,12 +10,12 @@ import http from "node:http";
 import https from "node:https";
 import { createRequire } from "node:module";
 
-const ROOT = "D:/yprojects/Zero-Plus";
+const ROOT = "D:/yprojects/FALVEX";
 const require = createRequire(path.join(ROOT, "security-lab/package.json"));
 const { chromium } = require("playwright");
 const { Client } = require(path.join(ROOT, "backend/node_modules/pg"));
 
-const LAB_HOST = "zero-plus-lab.test";
+const LAB_HOST = "falvex-lab.test";
 const BASE = `https://${LAB_HOST}`;
 const BACKEND = "http://127.0.0.1:4000";
 
@@ -102,7 +102,7 @@ const scriptResp = await nginxGet(scriptUrlObj.pathname + scriptUrlObj.search, s
 const scriptText = scriptResp.body.toString("utf8");
 
 // Invalid / unknown tracking id must be rejected safely (disable asset, not a crash).
-const badResp = await nginxGet("/_zp/behavior/script/this-id-does-not-exist", LAB_HOST);
+const badResp = await nginxGet("/_falvex/behavior/script/this-id-does-not-exist", LAB_HOST);
 
 report.phase1 = {
   snippetHttpStatus: snipRes.status,
@@ -116,7 +116,7 @@ report.phase1 = {
     bytes: scriptResp.body.length,
     isJavaScript: !scriptText.trimStart().startsWith("{"),
     containsTrackingId: scriptText.includes(TRACKING_ID),
-    containsSubmissionEndpoint: scriptText.includes("/_zp/behavior/submit"),
+    containsSubmissionEndpoint: scriptText.includes("/_falvex/behavior/submit"),
   },
   invalidId: {
     httpStatus: badResp.status,
@@ -125,8 +125,8 @@ report.phase1 = {
   },
   // The lab origin injects the tracker tag itself; assert the Backend
   // snippet resolves to exactly the same Gateway route.
-  originInjectedPath: `/_zp/behavior/script/${encodeURIComponent(TRACKING_ID)}`,
-  backendPathMatchesOriginRoute: scriptUrlObj.pathname === `/_zp/behavior/script/${encodeURIComponent(TRACKING_ID)}`,
+  originInjectedPath: `/_falvex/behavior/script/${encodeURIComponent(TRACKING_ID)}`,
+  backendPathMatchesOriginRoute: scriptUrlObj.pathname === `/_falvex/behavior/script/${encodeURIComponent(TRACKING_ID)}`,
 };
 
 // ---------- Phase 2: browser scenarios ----------
@@ -158,17 +158,17 @@ async function newScenario(name) {
   page.on("pageerror", (e) => s.consoleErrors.push(String(e)));
   page.on("request", (r) => {
     const c = r.headers()["cookie"];
-    if (c && c.includes("__zp_tid")) s.cookieRequests++;
-    if (r.url().includes("/_zp/behavior/submit")) {
+    if (c && c.includes("__falvex_tid")) s.cookieRequests++;
+    if (r.url().includes("/_falvex/behavior/submit")) {
       const body = r.postData() || "";
       s.beacons.push({ sent: true, bytes: body.length, decoded: decodePayload(body) });
     }
   });
   page.on("response", (r) => {
-    if (r.url().includes("/_zp/behavior/script")) {
+    if (r.url().includes("/_falvex/behavior/script")) {
       s.scriptResponses.push({ status: r.status(), ct: r.headers()["content-type"] });
     }
-    if (r.url().includes("/_zp/behavior/submit")) {
+    if (r.url().includes("/_falvex/behavior/submit")) {
       const last = s.beacons[s.beacons.length - 1];
       if (last && last.sent) { last.status = r.status(); last.sent = false; }
     }
@@ -213,7 +213,7 @@ const baselineDb = await dbState("baseline");
   await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
   await sleep(2500);
   s.trackerActive = await page.evaluate(() => {
-    const sym = typeof Symbol === "function" && Symbol.for ? Symbol.for("zp.behavior.tracker.active") : "__zpBehaviorActive";
+    const sym = typeof Symbol === "function" && Symbol.for ? Symbol.for("falvex.behavior.tracker.active") : "__falvexBehaviorActive";
     return window[sym] === true;
   });
   await page.mouse.move(200, 200);
@@ -254,13 +254,13 @@ const baselineDb = await dbState("baseline");
   await page.mouse.wheel(0, 500);
   await sleep(6000);
   const firstInit = await page.evaluate(() => {
-    const sym = typeof Symbol === "function" && Symbol.for ? Symbol.for("zp.behavior.tracker.active") : "__zpBehaviorActive";
+    const sym = typeof Symbol === "function" && Symbol.for ? Symbol.for("falvex.behavior.tracker.active") : "__falvexBehaviorActive";
     return window[sym] === true;
   });
   await page.reload({ waitUntil: "domcontentloaded" });
   await sleep(2500);
   const secondInit = await page.evaluate(() => {
-    const sym = typeof Symbol === "function" && Symbol.for ? Symbol.for("zp.behavior.tracker.active") : "__zpBehaviorActive";
+    const sym = typeof Symbol === "function" && Symbol.for ? Symbol.for("falvex.behavior.tracker.active") : "__falvexBehaviorActive";
     return window[sym] === true;
   });
   await page.mouse.wheel(0, 700);

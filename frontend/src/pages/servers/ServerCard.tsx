@@ -229,7 +229,7 @@ export function ServerCard({
             <div className="relative flex shrink-0 items-center justify-center text-cyan-300">
               <ServerIcon className="h-5 w-5" />
               {server.status === "ONLINE" && (
-                <span className="zp-anim-pulse-ring absolute -end-1 -top-1 h-2 w-2 rounded-full bg-emerald-400" />
+                <span className="falvex-anim-pulse-ring absolute -end-1 -top-1 h-2 w-2 rounded-full bg-emerald-400" />
               )}
             </div>
             <div className="min-w-0">
@@ -485,7 +485,7 @@ export function ServerCard({
             <div className="h-1.5 overflow-hidden rounded-full bg-white/8">
               {load !== null && (
                 <div
-                  className={cn("zp-anim-bar h-full rounded-full", loadTone)}
+                  className={cn("falvex-anim-bar h-full rounded-full", loadTone)}
                   style={{ width: `${Math.min(100, Math.max(0, load))}%` }}
                 />
               )}

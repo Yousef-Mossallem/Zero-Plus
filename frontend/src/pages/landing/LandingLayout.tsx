@@ -9,7 +9,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowUpRight, Menu, X, Mail, Phone, MapPin } from "lucide-react";
 
-import { ZeroLogo } from "../../components/ZeroLogo";
+import { FalvexLogo } from "../../components/FalvexLogo";
 import LanguageSwitcher from "../../components/LanguageSwitcher";
 import { toSupported } from "../../i18n/languages";
 import { landingPath, type LandingPage } from "../../router/paths";
@@ -68,9 +68,9 @@ function Logo({ to, large = false }: { to: string; large?: boolean }) {
     <Link
       to={to}
       className="group flex items-center gap-2.5"
-      aria-label="Zero Plus"
+      aria-label="FALVEX"
     >
-      <ZeroLogo
+      <FalvexLogo
         size={large ? 34 : 28}
         className="transition-transform duration-500 group-hover:rotate-[8deg]"
       />
@@ -80,7 +80,7 @@ function Logo({ to, large = false }: { to: string; large?: boolean }) {
         }`}
         dir="ltr"
       >
-        Zero<span className="text-signal-300">Plus</span>
+        FAL<span className="text-signal-300">VEX</span>
       </span>
     </Link>
   );
@@ -310,7 +310,7 @@ export default function LandingLayout({ children }: { children: ReactNode }) {
             </p>
             <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-600">
               Built for the edge ·{" "}
-              <span className="text-signal-400">ZP/OS 2.6</span>
+              <span className="text-signal-400">FALVEX/OS 2.6</span>
             </p>
           </div>
         </div>

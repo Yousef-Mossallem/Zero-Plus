@@ -166,8 +166,8 @@ async function main() {
   // ---- Nginx upstream health ----
   try {
     results.nginxUpstream = {
-      containerStatus: execSync("docker inspect -f '{{.State.Health.Status}}' zero-plus-nginx", { encoding: "utf8" }).trim(),
-      upstream: "zero_plus_gateway -> gateway:3000",
+      containerStatus: execSync("docker inspect -f '{{.State.Health.Status}}' falvex-nginx", { encoding: "utf8" }).trim(),
+      upstream: "falvex_gateway -> gateway:3000",
     };
   } catch (e) {
     results.nginxUpstream = { error: e.message };
@@ -175,7 +175,7 @@ async function main() {
 
   const report = {
     collectedAt: new Date().toISOString(),
-    scope: "Local Zero Plus security lab only.",
+    scope: "Local FALVEX security lab only.",
     ...results,
   };
 

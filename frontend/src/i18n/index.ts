@@ -57,7 +57,7 @@ void i18n
     detection: {
       order: ["path", "localStorage", "navigator"],
       lookupFromPathIndex: 0,
-      lookupLocalStorage: "zp-lang",
+      lookupLocalStorage: "falvex-lang",
       caches: ["localStorage"],
     },
 

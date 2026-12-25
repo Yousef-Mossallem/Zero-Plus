@@ -1,7 +1,7 @@
 /**
  * backend/src/plugins/jwt.plugin.ts
  * ==================================================================
- * Zero Plus - JWT Plugin (لوحة التحكم)
+ * FALVEX - JWT Plugin (لوحة التحكم)
  * الـ Gateway له plugin منفصل: gateway-auth.plugin.ts
  *
  * التوكن يحتوي:

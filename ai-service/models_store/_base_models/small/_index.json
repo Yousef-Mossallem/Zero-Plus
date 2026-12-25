@@ -1,20 +1,20 @@
 {
   "size": "small",
   "feature_version": "1.0.0",
-  "created_at": 1797723074.798766,
+  "created_at": 1798213569.5823522,
   "source": "synthetic_bootstrap",
   "models": {
     "anomaly": {
       "kind": "anomaly",
-      "n_learned": 1187,
-      "blob_size": 47789,
-      "hash": "5ad69fd88563ba04e760af5ef78379da679c0a44fadb3937c616d586c2086813"
+      "n_learned": 250,
+      "blob_size": 47510,
+      "hash": "07237d9cfdbb5e258d3485e437435e80110f3c90a16b6a97d87b272cf6190241"
     },
     "surge": {
       "kind": "surge",
       "n_learned": 1230,
-      "blob_size": 3721,
-      "hash": "c63611654d0674f91d3dd6e6aed4f4d1423f0eb8398a85ee814dd8c328f89e16"
+      "blob_size": 3720,
+      "hash": "8f969cef0e054d16d1ee053d65dd55f08cc506c7984a22f538acbba6f6bf2e07"
     }
   }
 }

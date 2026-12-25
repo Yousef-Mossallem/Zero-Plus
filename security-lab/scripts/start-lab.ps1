@@ -1,4 +1,4 @@
-# Starts the Zero Plus isolated local security lab services (expects Docker Desktop running).
+# Starts the FALVEX isolated local security lab services (expects Docker Desktop running).
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 

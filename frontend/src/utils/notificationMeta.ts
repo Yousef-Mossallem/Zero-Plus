@@ -1,6 +1,6 @@
 // frontend/src/utils/notificationMeta.ts
 // ==================================================================
-// Zero Plus - Notification Meta
+// FALVEX - Notification Meta
 // بيربط كل NotificationType (من Prisma/الباك) بأيقونة واسم ولون
 // ومعاه شدة الإشعار (severity 1-5) → لون التوست والـ Badge
 // الأنواع لازم تطابق enum NotificationType في schema.prisma

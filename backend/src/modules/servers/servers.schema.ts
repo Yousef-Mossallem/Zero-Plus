@@ -1,6 +1,6 @@
 // backend/src/modules/servers/servers.schema.ts
 // ==================================================================
-// Zero Plus - Servers Validation Schemas
+// FALVEX - Servers Validation Schemas
 // ------------------------------------------------------------------
 // مصدر الحقيقة لكل ما يخص السيرفرات المحمية، ومتطابق مع model Server
 // في schema.prisma (setupMode / originIp? / originPort / sslEnabled / mode ...).
@@ -225,8 +225,8 @@ const RESERVED_SUFFIXES = [
 ] as const;
 
 /**
- * نطاقات المنصة نفسها (مثلًا zeroplus.app) عشان شركة ما تسجلهاش.
- * في .env:  PLATFORM_DOMAINS=zeroplus.app,zeroplus.com
+ * نطاقات المنصة نفسها (مثلًا falvex.app) عشان شركة ما تسجلهاش.
+ * في .env:  PLATFORM_DOMAINS=falvex.app,falvex.com
  */
 function getPlatformDomains(): string[] {
   return (process.env.PLATFORM_DOMAINS ?? "")
@@ -851,8 +851,8 @@ export function hasHealthValues(report: GatewayHealthReport): boolean {
 // 12) إعدادات وتعليمات الـ DNS (ORIGIN فقط)
 // ==================================================================
 
-export const DNS_TXT_LABEL = "_zeroplus-verify";
-export const DNS_TXT_VALUE_PREFIX = "zeroplus-verify=";
+export const DNS_TXT_LABEL = "_falvex-verify";
+export const DNS_TXT_VALUE_PREFIX = "falvex-verify=";
 export const DNS_RECOMMENDED_TTL = 300;
 
 export interface DnsConfig {

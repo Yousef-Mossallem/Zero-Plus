@@ -3,17 +3,16 @@
     "title": "安全事件",
     "subtitle": "安全网关检测拦截的每一个请求，附带详细判定决策与归因。",
     "live": "实时",
-    "liveLabel": "每 10 秒自动刷新",
-    "refresh": "刷新"
+    "liveLabel": "有新事件时静默刷新，并每 10 秒自动刷新",
+    "refresh": "刷新",
+    "retry": "重试"
   },
   "stats": {
     "total": "事件总数",
     "matching": "符合当前筛选条件",
-    "allTime": "全量时间",
+    "allTime": "全部匹配事件",
     "avgRisk": "平均风险分",
-    "blocked": "已拦截",
-    "challenged": "已质询",
-    "share": "占全部事件的 {{pct}}%"
+    "avgRiskHint": "基于所有匹配筛选条件的事件，而非当前页"
   },
   "decision": {
     "all": "全部",
@@ -24,24 +23,53 @@
     "BLOCK": "拦截"
   },
   "filters": {
-    "search": "搜索 IP、请求路径、User Agent、请求 ID 或归因原因…",
+    "search": "搜索 IP、请求路径、User Agent、Referer、请求 ID 或归因原因…",
     "allServers": "全部服务器",
     "more": "更多筛选",
     "clear": "清除",
-    "method": "请求方法",
-    "ipType": "IP 类型",
-    "challenge": "质询状态",
-    "any": "不限",
-    "challenged": "已质询",
-    "notChallenged": "未质询",
+    "clearFilters": "清空筛选",
     "minRisk": "最低风险分",
     "maxRisk": "最高风险分",
-    "range": "0–100",
     "from": "起始时间",
     "to": "结束时间",
-    "repFilter": "按设备信誉记录筛选",
-    "removeRepFilter": "移除信誉筛选条件",
-    "clearFilters": "清空所有筛选"
+    "ipAddress": "IP 地址",
+    "ipAddressPlaceholder": "例如 203.0.113",
+    "country": "国家/地区代码",
+    "countryPlaceholder": "US",
+    "ipType": "IP 类型",
+    "method": "HTTP 方法",
+    "path": "请求路径",
+    "pathPlaceholder": "例如 /api/login",
+    "isChallenged": "是否已质询",
+    "challengePassed": "质询是否通过",
+    "any": "不限",
+    "yes": "是",
+    "no": "否",
+    "passed": "通过",
+    "failed": "未通过",
+    "reputationEntryId": "信誉记录 ID",
+    "reputationEntryPlaceholder": "rep_…",
+    "sortBy": "排序字段",
+    "sortOrder": "排序方向",
+    "errors": {
+      "riskRange": "请输入 0 到 100 之间的整数",
+      "riskOrder": "最低风险分必须小于或等于最高风险分",
+      "country": "请输入恰好两个字符",
+      "dateOrder": "起始时间必须早于或等于结束时间"
+    }
+  },
+  "sort": {
+    "fields": {
+      "createdAt": "时间",
+      "riskScore": "风险评分",
+      "ipAddress": "IP 地址",
+      "decision": "防御决策",
+      "serverId": "服务器"
+    },
+    "orders": {
+      "desc": "降序",
+      "asc": "升序"
+    }
   },
   "ipTypes": {
     "RESIDENTIAL": "家庭宽带",
@@ -64,55 +92,119 @@
     "passed": "通过",
     "failed": "未通过",
     "pending": "等待验证",
+    "notChallenged": "否",
     "empty": {
       "title": "未找到匹配的安全事件",
-      "description": "当前筛选条件下无记录。一旦安全网关开始处理网络流量，事件将实时呈现在此处。"
+      "description": "一旦安全网关开始处理网络流量，事件将实时呈现在此处。",
+      "search": {
+        "title": "没有符合搜索条件的事件",
+        "description": "请尝试其他关键词或清除筛选条件。"
+      },
+      "filters": {
+        "title": "没有符合当前筛选条件的事件",
+        "description": "请调整或清除当前筛选条件以查看更多事件。"
+      }
     }
   },
   "toast": {
     "loadFailed": "加载安全事件失败",
-    "copied": "已成功复制 {{label}}",
+    "copied": "已复制 {{label}}",
     "copyFailed": "复制失败",
-    "copyBlocked": "浏览器拒绝了剪贴板访问权限",
-    "detailsFailed": "加载事件详情失败"
+    "copyBlocked": "浏览器拒绝了剪贴板访问权限"
+  },
+  "errors": {
+    "unauthorizedTitle": "无权访问事件"
   },
   "drawer": {
     "title": "安全事件详情",
+    "loading": "正在加载事件详情…",
+    "notAvailable": "暂无数据",
+    "emptyValue": "空值",
+    "yes": "是",
+    "no": "否",
+    "copyLabel": "复制 {{label}}",
+    "showMore": "展开更多",
+    "showLess": "收起",
     "sections": {
-      "request": "请求元数据",
-      "network": "网络与地理分布",
-      "detection": "检测判定",
-      "signals": "防御特征与归因信号",
-      "reputation": "关联设备信誉"
+      "overview": "事件概览",
+      "request": "请求详情",
+      "risk": "风险与检测",
+      "network": "网络情报",
+      "challenge": "质询详情",
+      "identity": "设备与身份",
+      "reputation": "信誉记录",
+      "reasonDetails": "原始归因详情"
     },
     "fields": {
+      "id": "事件 ID",
+      "decision": "防御决策",
+      "riskScore": "风险评分",
+      "createdAt": "创建时间",
+      "organizationId": "组织 ID",
+      "serverId": "服务器 ID",
+      "serverDomain": "服务器域名",
+      "requestId": "请求 ID",
+      "reasonSummary": "归因摘要",
       "ipAddress": "IP 地址",
-      "method": "请求方法",
+      "host": "主机 (Host)",
       "path": "请求路径",
-      "server": "目标服务器",
-      "requestId": "请求标识 (Request ID)",
-      "referer": "来源页面 (Referer)",
-      "userAgent": "客户端标识 (User Agent)",
-      "country": "归属国家/地区",
-      "asn": "网络自治域 (ASN)",
-      "ipType": "IP 分类",
-      "stage": "命中防御阶段",
-      "processing": "处理时延",
-      "anomaly": "AI 异常指数",
-      "confidence": "AI 置信度",
-      "challenge": "质询结果",
-      "notChallenged": "未触发质询"
+      "method": "HTTP 方法",
+      "userAgent": "User Agent",
+      "referer": "Referer",
+      "processingTimeMs": "处理耗时",
+      "anomalyScore": "异常指数",
+      "confidence": "置信度",
+      "decidedAtStage": "决策阶段",
+      "surgeDetected": "检测到流量突增",
+      "pathSensitive": "敏感路径",
+      "reasonDetails": "归因详情",
+      "recommendation": "建议",
+      "countryCode": "国家/地区代码",
+      "asn": "ASN",
+      "ipType": "IP 类型",
+      "isChallenged": "已质询",
+      "challengeType": "质询类型",
+      "challengePassed": "质询通过",
+      "deviceId": "设备 ID",
+      "sessionId": "会话 ID",
+      "deviceFingerprint": "设备指纹",
+      "ja3Fingerprint": "JA3 指纹",
+      "ja4Fingerprint": "JA4 指纹",
+      "reputationEntryId": "信誉记录 ID",
+      "rep": {
+        "id": "信誉记录 ID",
+        "ipAddress": "IP 地址",
+        "score": "评分",
+        "banStatus": "封禁状态",
+        "ipType": "IP 类型",
+        "countryCode": "国家/地区代码",
+        "asn": "ASN",
+        "identityType": "身份类型",
+        "identityHash": "身份哈希",
+        "subjectKey": "主体键",
+        "deviceId": "设备 ID",
+        "sessionId": "会话 ID",
+        "deviceFingerprint": "设备指纹",
+        "isManualBan": "手动封禁",
+        "bannedUntil": "封禁至"
+      }
     },
-    "copyIp": "复制 IP",
     "rep": {
-      "score": "信誉分 {{score}}/10 · {{type}}",
-      "notBanned": "未被封禁",
-      "open": "在信誉库中打开",
-      "none": "该事件暂无关联的设备信誉档案。"
+      "none": "该事件暂无关联的信誉记录。",
+      "open": "在信誉库中打开"
     },
-    "banStatus": {
-      "TEMPORARY": "临时封禁",
-      "PERMANENT": "永久封禁"
+    "reason": {
+      "inBelow": "可在下方原始归因详情区域查看",
+      "copyJson": "复制 JSON",
+      "emptyObject": "空对象"
+    },
+    "errors": {
+      "notFoundTitle": "未找到事件",
+      "notFound": "该事件不存在或您无权访问。",
+      "unauthorizedTitle": "访问被拒绝",
+      "unauthorized": "您没有权限查看该事件。",
+      "loadTitle": "加载事件详情失败",
+      "retry": "重试"
     }
   }
 }

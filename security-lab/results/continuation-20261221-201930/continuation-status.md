@@ -1,19 +1,19 @@
-# Continuation Checkpoint — Zero Plus Integration Testing
+# Continuation Checkpoint — FALVEX Integration Testing
 
 - **Timestamp:** 2026-12-21T20:28+02:00
-- **Repository:** `D:\yprojects\Zero-Plus`
+- **Repository:** `D:\yprojects\FALVEX`
 - **Results Dir:** `security-lab/results/continuation-20261221-201930/`
 - **Org ID:** `1afbe8fe-327b-41ec-8552-e99690278086` (`medium`)
-- **Server ID:** `a53640cf-efa0-490e-ac41-1d9739d58381` (`zero-plus-lab.test` -> `127.0.0.1:5055`)
+- **Server ID:** `a53640cf-efa0-490e-ac41-1d9739d58381` (`falvex-lab.test` -> `127.0.0.1:5055`)
 - **Tracking ID:** `Edq82-0QGRR7OXMVO-rXFA`
 
 ## Recovered State
-- Docker already running: `zeroplus-redis` (healthy, `:6379`, PING=PONG), `zero-plus-nginx` (healthy, `:80/:443`), `zeroplus-postgres` (healthy, `:5432`, unused — Neon used).
+- Docker already running: `falvex-redis` (healthy, `:6379`, PING=PONG), `falvex-nginx` (healthy, `:80/:443`), `falvex-postgres` (healthy, `:5432`, unused — Neon used).
 - Direct TLS v1.3 (`authorized: true`) to Neon PostgreSQL pooler succeeded on this host; `DATABASE_TUNNEL_HOST` fallback preserved in `prisma.plugin.ts` and lab scripts.
 - Started missing services in order: Origin (`:5055`), AI (`:8001`), Backend (`:4000`), Gateway (`:3000`).
 
 ## Confirmed & Fixed Defects
-1. **P0-A (`gateway/src/app.ts:2630`)**: `onRequest` hook called `applyBehaviorTrackingStrip(request)`, mutating `request.headers` & `request.raw.headers` in place and deleting `__zp_tid` before `ensureBehaviorAnalysis` ran. **Fixed** by switching `onRequest` to non-mutating `hasBehaviorTrackingCookie()` and saving the raw cookie string in `behaviorRawCookieHeader` WeakMap. `forwardToOrigin.ts:221` continues stripping `__zp_tid` and the tracking header before upstream forwarding.
+1. **P0-A (`gateway/src/app.ts:2630`)**: `onRequest` hook called `applyBehaviorTrackingStrip(request)`, mutating `request.headers` & `request.raw.headers` in place and deleting `__falvex_tid` before `ensureBehaviorAnalysis` ran. **Fixed** by switching `onRequest` to non-mutating `hasBehaviorTrackingCookie()` and saving the raw cookie string in `behaviorRawCookieHeader` WeakMap. `forwardToOrigin.ts:221` continues stripping `__falvex_tid` and the tracking header before upstream forwarding.
 2. **P0-B (`gateway/src/app.ts:3562`)**: Clearance fast path returned and forwarded to origin without calling `ensureBehaviorAnalysis`. **Fixed** by adding `await ensureBehaviorAnalysis(ctx, request, backendPolicy)` inside `if (cleared.valid)`.
 3. **P1 (`ai-service/app/api/analyze.py:546`)**: `/analyze` Redis response cache returned stale `rollout_mode` even though the fresh `behavior_state` was already fetched in the same MGET. **Fixed** by comparing cached `resp.behavior.rollout_mode` against `behavior_state.rollout_mode.value` before serving a cache hit.
 4. **Lab script fix (`security-lab/scripts/tracking-delivery.mjs`)**: Replaced Windows-broken `curl -s --noproxy '*'` policy-propagation probe with native `node:http`.

@@ -8,7 +8,7 @@
   "reason": "No trained per-organization Behavior model artifact (behavior.joblib) exists and fewer than MIN_REAL_SAMPLES_FOR_READY (100) real behavior samples are buffered.",
   "missingPrerequisites": [
     "ai-service/models_store/org_1afbe8fe-327b-41ec-8552-e99690278086/behavior.joblib does not exist (only anomaly.joblib, surge.joblib, and _index.json exist).",
-    "pending_samples=7 in Redis zp:behavior:samples:1afbe8fe-327b-41ec-8552-e99690278086 (< MIN_REAL_SAMPLES_FOR_READY=100).",
+    "pending_samples=7 in Redis falvex:behavior:samples:1afbe8fe-327b-41ec-8552-e99690278086 (< MIN_REAL_SAMPLES_FOR_READY=100).",
     "POST /admin/behavior/{org_id}/rollout with mode='active' is refused with HTTP 409: 'Behavior model cannot be activated: training_status=none'.",
     "POST /admin/behavior/{org_id}/train returns HTTP 202 with status='skipped', reason='insufficient_samples:7'.",
     "No Backend-to-AI rollout propagation caller exists in backend/src/ or gateway/src/."

@@ -1,6 +1,6 @@
 // gateway/src/behavior/signals.ts
 // ==================================================================
-// Zero Plus Gateway - Behavior Signal Extraction & Scoring Engine
+// FALVEX Gateway - Behavior Signal Extraction & Scoring Engine
 // ------------------------------------------------------------------
 // Transforms validated behavior batches into measurable features,
 // evaluates them against the provisional thresholds, and produces a

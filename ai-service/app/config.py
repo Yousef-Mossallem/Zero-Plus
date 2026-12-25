@@ -1,6 +1,6 @@
 # app/config.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Central configuration (Pydantic Settings)
 # Reads from environment / .env and exposes typed settings
 # ============================================================
@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     )
 
     # ---------- Application ----------
-    app_name: str = Field(default="zero-plus-ai", description="Service name")
+    app_name: str = Field(default="falvex-ai", description="Service name")
     app_env: str = Field(default="development", description="development | staging | production")
     app_host: str = Field(default="0.0.0.0")
     app_port: int = Field(default=8001, ge=1, le=65535)

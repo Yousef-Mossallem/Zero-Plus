@@ -1,6 +1,6 @@
 // backend/src/modules/reports/reports.prompts.ts
 // ==================================================================
-// Zero Plus - Reports Prompt Templates (Step 88)
+// FALVEX - Reports Prompt Templates (Step 88)
 // ------------------------------------------------------------------
 // Centralizes every report-generation prompt template.
 //
@@ -32,7 +32,7 @@ import type {
 // Constants
 // ==================================================================
 
-export const REPORT_PROMPT_SCHEMA_VERSION = "zero-plus-report-prompt@1";
+export const REPORT_PROMPT_SCHEMA_VERSION = "falvex-report-prompt@1";
 
 export type ReportPromptSemanticType =
   | "PERIODIC"
@@ -86,7 +86,7 @@ export const STATISTICS_REPORT_TYPE: ReportType = "MARKETING_ANALYTICS";
  * client's `reportOutputSchema` / `REPORT_RESPONSE_SCHEMA`.
  */
 export const REPORT_PROMPT_OUTPUT_CONTRACT = Object.freeze({
-  responseSchemaVersion: "zero-plus-report-output@1",
+  responseSchemaVersion: "falvex-report-output@1",
   fields: Object.freeze(["content", "summary"] as const),
   contentFormat: "markdown" as const,
   summaryMaxChars: 500,
@@ -397,7 +397,7 @@ const SECTION_HEADINGS: Readonly<
   >
 > = Object.freeze({
   en: Object.freeze({
-    template: "--- ZERO PLUS REPORT PROMPT ---",
+    template: "--- FALVEX REPORT PROMPT ---",
     parameters: "--- REPORT PARAMETERS ---",
     language: "--- LANGUAGE ---",
     objective: "--- OBJECTIVE ---",
@@ -427,7 +427,7 @@ const SECTION_HEADINGS: Readonly<
     titleNoneValue: "not provided",
   }),
   ar: Object.freeze({
-    template: "--- قالب تقرير ZERO PLUS ---",
+    template: "--- قالب تقرير FALVEX ---",
     parameters: "--- معاملات التقرير ---",
     language: "--- اللغة ---",
     objective: "--- الهدف ---",
@@ -463,7 +463,7 @@ const SECTION_HEADINGS: Readonly<
 // ==================================================================
 
 const PERIODIC_TEMPLATE: ReportPromptTemplate = Object.freeze({
-  id: "zero-plus.report.periodic",
+  id: "falvex.report.periodic",
   version: "1.0.0",
   reportType: "PERIODIC",
   semanticType: "PERIODIC",
@@ -528,7 +528,7 @@ const PERIODIC_TEMPLATE: ReportPromptTemplate = Object.freeze({
 });
 
 const INCIDENT_TEMPLATE: ReportPromptTemplate = Object.freeze({
-  id: "zero-plus.report.incident",
+  id: "falvex.report.incident",
   version: "1.0.0",
   reportType: "INCIDENT",
   semanticType: "INCIDENT",
@@ -587,7 +587,7 @@ const INCIDENT_TEMPLATE: ReportPromptTemplate = Object.freeze({
 });
 
 const ON_DEMAND_TEMPLATE: ReportPromptTemplate = Object.freeze({
-  id: "zero-plus.report.on-demand",
+  id: "falvex.report.on-demand",
   version: "1.0.0",
   reportType: "ON_DEMAND",
   semanticType: "ON_DEMAND",
@@ -644,7 +644,7 @@ const ON_DEMAND_TEMPLATE: ReportPromptTemplate = Object.freeze({
 });
 
 const STATISTICS_TEMPLATE: ReportPromptTemplate = Object.freeze({
-  id: "zero-plus.report.statistics",
+  id: "falvex.report.statistics",
   version: "1.0.0",
   reportType: STATISTICS_REPORT_TYPE,
   semanticType: "STATISTICS",

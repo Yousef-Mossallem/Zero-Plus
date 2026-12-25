@@ -1,6 +1,6 @@
 // gateway/src/behavior/settings.ts
 // ==================================================================
-// Zero Plus Gateway - Behavior Settings Normalization
+// FALVEX Gateway - Behavior Settings Normalization
 // ------------------------------------------------------------------
 // Transforms raw Behavior policy values from Backend into a safe,
 // deterministic, fail-closed BehaviorSettings object.

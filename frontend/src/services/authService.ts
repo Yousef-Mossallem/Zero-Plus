@@ -1,6 +1,6 @@
 // frontend/src/services/authService.ts
 // ==================================================================
-// Zero Plus - Authentication Service (WebAuthn / Passkeys)
+// FALVEX - Authentication Service (WebAuthn / Passkeys)
 // ==================================================================
 //
 // يتوافق مع الباك:
@@ -176,9 +176,9 @@ export function getAuthErrorMessage(
 // Token keys — لازم تطابق api.ts interceptor
 // ==================================================================
 
-export const AUTH_TOKEN_KEY = "zp_token";
-const USER_KEY = "zp_user";
-const ORG_KEY = "zp_organization";
+export const AUTH_TOKEN_KEY = "falvex_token";
+const USER_KEY = "falvex_user";
+const ORG_KEY = "falvex_organization";
 
 export function saveToken(token: string): void {
   localStorage.setItem(AUTH_TOKEN_KEY, token);

@@ -8,7 +8,7 @@
  *   - حالة الرابط (up/down) وسرعة الكارت (Mbps) لو متاحة
  *   - استبعاد الواجهات الوهمية (lo / docker / veth / bridges …)
  *   - اختيار الواجهة العامّة من جدول التوجيه (default route) مش أول اسم
- *   - قراءة واجهة نفق الـ Agent (wg0 أو ZP_WG_INTERFACE) لوحدها
+ *   - قراءة واجهة نفق الـ Agent (wg0 أو FALVEX_WG_INTERFACE) لوحدها
  *   - تعليم counterReset لو عداد رجع أقل من القراءة السابقة
  *
  * مش مسؤوليته:
@@ -45,7 +45,7 @@ const execFileAsync = promisify(execFile);
 // ثوابت
 // ------------------------------------------------------------------
 
-/** نفس الافتراضي في config.ts → DEFAULTS.wgInterface / ZP_WG_INTERFACE */
+/** نفس الافتراضي في config.ts → DEFAULTS.wgInterface / FALVEX_WG_INTERFACE */
 const DEFAULT_TUNNEL_INTERFACE = "wg0";
 
 const SOURCE_TIMEOUT_MS = 8_000;
@@ -1206,7 +1206,7 @@ function buildSnapshot(
     warnings.push(`tunnel interface "${tunnelName}" not found`);
   } else if (tunnel.interfaceName && !nameIsVirtual(tunnel.interfaceName)) {
     warnings.push(
-      `tunnel interface "${tunnelName}" does not look like a tunnel NIC — check ZP_WG_INTERFACE`,
+      `tunnel interface "${tunnelName}" does not look like a tunnel NIC — check FALVEX_WG_INTERFACE`,
     );
   }
 

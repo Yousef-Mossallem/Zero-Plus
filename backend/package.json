@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/package",
   "name": "backend",
   "version": "1.0.0",
-  "description": "Zero Plus Backend API",
+  "description": "FALVEX Backend API",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",

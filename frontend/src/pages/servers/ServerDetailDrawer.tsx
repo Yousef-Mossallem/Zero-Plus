@@ -448,7 +448,7 @@ export default function ServerDetailDrawer({
                   <Skeleton className="mt-3 h-10 w-40" />
                 ) : s.safeRequestsPerSecond !== null ? (
                   <div className="mt-2 flex flex-wrap items-end gap-x-4 gap-y-2">
-                    <p className="zp-anim-fade-up text-4xl font-bold tracking-tight text-white">
+                    <p className="falvex-anim-fade-up text-4xl font-bold tracking-tight text-white">
                       {s.safeRequestsPerSecond.toLocaleString("en-US")}
                       <span className="ms-1.5 text-base font-medium text-slate-500">
                         req/s
@@ -682,7 +682,7 @@ export default function ServerDetailDrawer({
             <>
               {/* ---------- Actions ---------- */}
               {needsOwnership && (
-                <div className="zp-anim-fade-up flex gap-3 rounded-xl border border-amber-400/25 bg-amber-500/6 p-4">
+                <div className="falvex-anim-fade-up flex gap-3 rounded-xl border border-amber-400/25 bg-amber-500/6 p-4">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
                   <div className="text-sm">
                     <p className="font-medium text-amber-100">

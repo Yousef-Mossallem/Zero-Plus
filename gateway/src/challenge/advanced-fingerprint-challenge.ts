@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — challenge/advanced-fingerprint-challenge.ts
+// FALVEX GATEWAY — challenge/advanced-fingerprint-challenge.ts
 // ------------------------------------------------------
 // مسار الفحص المتقدم (Risk ~61–80) + challenge-token
 //
@@ -25,14 +25,14 @@ import {
 } from "./challenge-token";
 
 // ------------------------------------------------------
-const REDIS_FP_SESSION = "zp:advfp:sess:";
+const REDIS_FP_SESSION = "falvex:advfp:sess:";
 const SESSION_TTL_SEC = 3600;
 const TOKEN_TTL_SEC = 180;
 const FAIL_SCORE_THRESHOLD = 0.72;
 const REVIEW_SCORE_THRESHOLD = 0.42;
 
 export const ADVANCED_CHALLENGE_PATH =
-  "/.well-known/zeroplus/challenge/advanced";
+  "/.well-known/falvex/challenge/advanced";
 
 // ------------------------------------------------------
 export interface AdvancedChallengeContext {
@@ -704,7 +704,7 @@ export function isAdvancedChallengeResponse(request: FastifyRequest): boolean {
   const path = request.url.split("?")[0] || "";
   return (
     path === ADVANCED_CHALLENGE_PATH ||
-    request.headers["x-zp-challenge"] === "advanced"
+    request.headers["x-falvex-challenge"] === "advanced"
   );
 }
 
@@ -819,8 +819,8 @@ export async function handleAdvancedFingerprintChallenge(
     reply
       .status(401)
       .header("cache-control", "no-store")
-      .header("x-zp-challenge", "advanced")
-      .header("x-zp-challenge-token", result.challengeToken)
+      .header("x-falvex-challenge", "advanced")
+      .header("x-falvex-challenge-token", result.challengeToken)
       .send({
         success: false,
         error: "Advanced fingerprint proof required",

@@ -136,7 +136,7 @@ export default function ContactPage() {
               <Reveal key={item.key} delay={idx * 70}>
                 <Tilt3DCard maxTilt={4} className="rounded-2xl">
                   <div
-                    className={`${cardClass} zp-card-interactive flex items-center gap-3.5 p-5`}
+                    className={`${cardClass} falvex-card-interactive flex items-center gap-3.5 p-5`}
                   >
                     <Icon className="h-4 w-4 shrink-0 text-signal-300" />
                     <div className="min-w-0">
@@ -161,7 +161,7 @@ export default function ContactPage() {
 
         <Reveal delay={120} className="lg:col-span-3">
           <div
-            className={`${cardClass} zp-beam-line relative overflow-hidden p-7`}
+            className={`${cardClass} falvex-beam-line relative overflow-hidden p-7`}
           >
             <div className="absolute inset-x-0 top-0 h-px bg-signal-500" />
 

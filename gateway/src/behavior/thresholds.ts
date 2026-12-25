@@ -1,6 +1,6 @@
 // gateway/src/behavior/thresholds.ts
 // ==================================================================
-// Zero Plus Gateway - Behavior Detection Thresholds (PROVISIONAL)
+// FALVEX Gateway - Behavior Detection Thresholds (PROVISIONAL)
 // ------------------------------------------------------------------
 // Centralizes the provisional Behavior detection thresholds so no magic
 // numbers are scattered across future detection code.

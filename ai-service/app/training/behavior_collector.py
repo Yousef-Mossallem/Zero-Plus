@@ -1,6 +1,6 @@
 # app/training/behavior_collector.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Behavior observation buffer (Redis, per organization)
 #
 # Purpose:
@@ -28,9 +28,9 @@ from typing import Any, List, Optional, Tuple
 
 from app.features.behavior_features import validate_behavior_vector
 
-logger = logging.getLogger("zero-plus-ai.behavior_collector")
+logger = logging.getLogger("falvex-ai.behavior_collector")
 
-BEHAVIOR_SAMPLES_KEY_PREFIX = "zp:behavior:samples"
+BEHAVIOR_SAMPLES_KEY_PREFIX = "falvex:behavior:samples"
 
 DEFAULT_BUFFER_SIZE = 2000
 DEFAULT_BUFFER_TTL_SEC = 2_592_000  # 30 days

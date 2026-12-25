@@ -1,6 +1,6 @@
 // security-lab/scripts/e2e/helpers.mjs
 // ==================================================================
-// Shared helpers for the authoritative Zero Plus E2E runner and focused
+// Shared helpers for the authoritative FALVEX E2E runner and focused
 // lab scripts: HTTP clients, gateway benchmark matching, policy propagation
 // confirmation, browser instrumentation, ledger/accounting primitives,
 // scoped cleanup and read-only DB evidence.
@@ -228,14 +228,14 @@ export function classifyResponseBody(res) {
   const lower = text.toLowerCase();
   const isOriginContent =
     text.includes("Cloud Router Pro") ||
-    text.includes("Zero Plus Lab Store") ||
+    text.includes("FALVEX Lab Store") ||
     text.includes('"ok":true') ||
     text.includes('"status":"ok"') ||
-    String(headers["x-lab-origin"] || "").includes("zero-plus-fake-origin");
+    String(headers["x-lab-origin"] || "").includes("falvex-fake-origin");
   const looksLikeChallenge =
     (contentType.includes("text/html") || lower.includes("<html")) &&
-    (lower.includes("zeroplus/challenge") ||
-      lower.includes("zp_jspass") ||
+    (lower.includes("falvex/challenge") ||
+      lower.includes("falvex_jspass") ||
       lower.includes("javascript challenge") ||
       lower.includes("advanced fingerprint"));
   const gatewayErrorBody = text.includes('"success":false');
@@ -246,7 +246,7 @@ export function classifyResponseBody(res) {
     looksLikeChallenge,
     gatewayErrorBody,
     hasLabOriginHeader: Boolean(headers["x-lab-origin"]),
-    hasCorrelationHeader: Boolean(headers["x-zp-correlation-id"]),
+    hasCorrelationHeader: Boolean(headers["x-falvex-correlation-id"]),
   };
 }
 
@@ -650,7 +650,7 @@ const HEALTH_PATHS = new Set(["/health", "/ready", "/nginx-health", "/live", "/l
 /**
  * Map an auxiliary request to one of the 7 exact traffic categories.
  * Browser page-initiated non-scenario requests (document navigations and
- * page XHR/fetch calls that do not carry X-ZP-E2E-Request-Id, e.g. challenge
+ * page XHR/fetch calls that do not carry X-FALVEX-E2E-Request-Id, e.g. challenge
  * POSTs or page-initiated JSON loads) are grouped under "browser_nav".
  */
 export function classifyAuxTrafficClass({ trafficClass, kind, resourceType, path: p, headers = {} } = {}) {
@@ -658,8 +658,8 @@ export function classifyAuxTrafficClass({ trafficClass, kind, resourceType, path
   const pathname = String(p || "/").split("?")[0];
   const lowerHeaders = Object.fromEntries(Object.entries(headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
   if (
-    pathname.startsWith("/_zp/") ||
-    pathname.startsWith("/zp-tracker") ||
+    pathname.startsWith("/_falvex/") ||
+    pathname.startsWith("/falvex-tracker") ||
     pathname.includes("/behavior/submit")
   ) {
     return "tracking";
@@ -1117,12 +1117,12 @@ export async function launchLabBrowser(config, { automationControlled = false } 
 
 export function summarizeCookies(cookies) {
   const find = (name) => cookies.find((c) => c.name === name) || null;
-  const did = find("__Host-zp_did");
-  const sid = find("__Host-zp_sid");
-  const clearance = find("__zp_clearance");
-  const jspass = find("zp_jspass");
-  const tid = find("__zp_tid");
-  const zpFp = find("zp_fp");
+  const did = find("__Host-falvex_did");
+  const sid = find("__Host-falvex_sid");
+  const clearance = find("__falvex_clearance");
+  const jspass = find("falvex_jspass");
+  const tid = find("__falvex_tid");
+  const falvexFp = find("falvex_fp");
   return {
     deviceId: did
       ? {
@@ -1148,13 +1148,13 @@ export function summarizeCookies(cookies) {
       : { present: false },
     jspass: jspass ? { present: true, length: jspass.value.length } : { present: false },
     behaviorCookie: tid ? { present: true, length: tid.value.length } : { present: false },
-    deviceFingerprintCookie: zpFp ? { present: true, length: zpFp.value.length } : { present: false },
+    deviceFingerprintCookie: falvexFp ? { present: true, length: falvexFp.value.length } : { present: false },
   };
 }
 
 /**
  * Instrument a browser page: records every same-origin auxiliary request into
- * the ledger (scenario requests carrying X-ZP-E2E-Request-Id are skipped so
+ * the ledger (scenario requests carrying X-FALVEX-E2E-Request-Id are skipped so
  * they are never double-counted) and collects request/response evidence.
  */
 export function instrumentBrowserPage(page, { ledger, phase, identityLabel, publicHost, collector }) {
@@ -1179,7 +1179,7 @@ export function instrumentBrowserPage(page, { ledger, phase, identityLabel, publ
       });
     }
     const headers = request.headers();
-    if (headers["x-zp-e2e-request-id"]) return; // scenario request tracked explicitly
+    if (headers["x-falvex-e2e-request-id"]) return; // scenario request tracked explicitly
     const entry = ledger.recordAux({
       phase,
       identityLabel,
@@ -1214,7 +1214,7 @@ export function instrumentBrowserPage(page, { ledger, phase, identityLabel, publ
         looksLikeChallenge: false,
         gatewayErrorBody: false,
         hasLabOriginHeader: Boolean(h["x-lab-origin"]),
-        hasCorrelationHeader: Boolean(h["x-zp-correlation-id"]),
+        hasCorrelationHeader: Boolean(h["x-falvex-correlation-id"]),
         bodyLength: null,
       };
       entry.originServed = Boolean(h["x-lab-origin"]) || null;
@@ -1266,9 +1266,9 @@ export async function browserFetchScenario(page, entry, config, { body } = {}) {
     path: entry.path,
     method: entry.method || "GET",
     headers: {
-      "X-ZP-E2E-Request-Id": entry.requestId,
-      "X-ZP-Correlation-Id": entry.requestId,
-      "X-ZP-Test-Scenario": entry.scenarioId || "unclassified",
+      "X-FALVEX-E2E-Request-Id": entry.requestId,
+      "X-FALVEX-Correlation-Id": entry.requestId,
+      "X-FALVEX-Test-Scenario": entry.scenarioId || "unclassified",
       Accept: "application/json,text/html;q=0.9,*/*;q=0.8",
     },
     body: body !== undefined ? body : undefined,
@@ -1311,17 +1311,17 @@ export async function browserFetchScenario(page, entry, config, { body } = {}) {
         contentType,
         jsonPreview,
         hasLabOriginHeader: Boolean(res.headers.get("x-lab-origin")),
-        hasCorrelationHeader: Boolean(res.headers.get("x-zp-correlation-id")),
+        hasCorrelationHeader: Boolean(res.headers.get("x-falvex-correlation-id")),
         isOriginContent:
           text.includes("Cloud Router Pro") ||
-          text.includes("Zero Plus Lab Store") ||
+          text.includes("FALVEX Lab Store") ||
           text.includes('"ok":true') ||
           text.includes('"status":"ok"') ||
           Boolean(res.headers.get("x-lab-origin")),
         looksLikeChallenge:
           (contentType.includes("text/html") || lower.includes("<html")) &&
-          (lower.includes("zeroplus/challenge") ||
-            lower.includes("zp_jspass") ||
+          (lower.includes("falvex/challenge") ||
+            lower.includes("falvex_jspass") ||
             lower.includes("javascript challenge") ||
             lower.includes("advanced fingerprint")),
         gatewayErrorBody: text.includes('"success":false'),
@@ -1376,9 +1376,9 @@ export async function rawLabRequest(config, http, entry, { headers = {}, body, h
     headers: {
       "User-Agent": REAL_UA,
       Accept: "application/json,text/html;q=0.9,*/*;q=0.8",
-      "X-ZP-E2E-Request-Id": entry.requestId,
-      "X-ZP-Correlation-Id": entry.requestId,
-      "X-ZP-Test-Scenario": entry.scenarioId || "unclassified",
+      "X-FALVEX-E2E-Request-Id": entry.requestId,
+      "X-FALVEX-Correlation-Id": entry.requestId,
+      "X-FALVEX-Test-Scenario": entry.scenarioId || "unclassified",
       ...headers,
     },
     body,
@@ -1398,8 +1398,8 @@ export async function rawLabRequest(config, http, entry, { headers = {}, body, h
   }
   entry.rateLimitHeaders = extractRateLimitHeaders(res.headers);
   entry.bodyFields = safeBodyFields(parsedJson);
-  entry.setClearanceNonEmpty = (res.setCookies || []).some((c) => /^__zp_clearance=[^;]+/.test(c));
-  entry.setClearanceAny = (res.setCookies || []).some((c) => c.startsWith("__zp_clearance="));
+  entry.setClearanceNonEmpty = (res.setCookies || []).some((c) => /^__falvex_clearance=[^;]+/.test(c));
+  entry.setClearanceAny = (res.setCookies || []).some((c) => c.startsWith("__falvex_clearance="));
   entry.response = {
     contentType: cls.contentType || null,
     bodyLength: cls.bodyLength,
@@ -1433,9 +1433,9 @@ export async function rawGatewayRequest(
   const finalHeaders = {
     "User-Agent": REAL_UA,
     Accept: "application/json,text/html;q=0.9,*/*;q=0.8",
-    "X-ZP-E2E-Request-Id": entry.requestId,
-    "X-ZP-Correlation-Id": entry.requestId,
-    "X-ZP-Test-Scenario": entry.scenarioId || "unclassified",
+    "X-FALVEX-E2E-Request-Id": entry.requestId,
+    "X-FALVEX-Correlation-Id": entry.requestId,
+    "X-FALVEX-Test-Scenario": entry.scenarioId || "unclassified",
     ...headers,
   };
   if (sourceIp) {
@@ -1467,8 +1467,8 @@ export async function rawGatewayRequest(
   entry.networkError = res.error || null;
   entry.rateLimitHeaders = extractRateLimitHeaders(res.headers);
   entry.bodyFields = safeBodyFields(parsedJson);
-  entry.setClearanceNonEmpty = (res.setCookies || []).some((c) => /^__zp_clearance=[^;]+/.test(c));
-  entry.setClearanceAny = (res.setCookies || []).some((c) => c.startsWith("__zp_clearance="));
+  entry.setClearanceNonEmpty = (res.setCookies || []).some((c) => /^__falvex_clearance=[^;]+/.test(c));
+  entry.setClearanceAny = (res.setCookies || []).some((c) => c.startsWith("__falvex_clearance="));
   entry.response = {
     contentType: cls.contentType || null,
     bodyLength: cls.bodyLength,
@@ -1495,7 +1495,7 @@ export function redisCli(container, args) {
   }).trim();
 }
 
-export function snapshotRedisKeys(container, pattern = "zp:*") {
+export function snapshotRedisKeys(container, pattern = "falvex:*") {
   try {
     const out = redisCli(container, ["--scan", "--pattern", pattern]);
     return out
@@ -1516,26 +1516,26 @@ export function cleanupExactRunKeys(container, { beforeKeys, orgId }) {
   if (!Array.isArray(beforeKeys) || !orgId) {
     return { performed: false, reason: "missing_before_snapshot_or_org", deletedKeys: [] };
   }
-  const after = snapshotRedisKeys(container, "zp:*");
+  const after = snapshotRedisKeys(container, "falvex:*");
   if (!after) return { performed: false, reason: "redis_unavailable", deletedKeys: [] };
   const beforeSet = new Set(beforeKeys);
   const orgPattern = new RegExp(orgId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const safePrefixes = [
-    "zp:ban:device:",
-    "zp:ban:session:",
-    "zp:ban:ip:",
-    "zp:ban:dev:",
-    "zp:chal:fail:",
-    "zp:rl:soft:",
-    "zp:rl:hard:",
-    "zp:id:fp:",
-    "zp:gw:",
-    "zp:behavior:",
+    "falvex:ban:device:",
+    "falvex:ban:session:",
+    "falvex:ban:ip:",
+    "falvex:ban:dev:",
+    "falvex:chal:fail:",
+    "falvex:rl:soft:",
+    "falvex:rl:hard:",
+    "falvex:id:fp:",
+    "falvex:gw:",
+    "falvex:behavior:",
   ];
   const candidates = after.filter(
     (k) =>
       !beforeSet.has(k) &&
-      k !== `zp:ban:index:${orgId}` &&
+      k !== `falvex:ban:index:${orgId}` &&
       orgPattern.test(k) &&
       safePrefixes.some((p) => k.startsWith(p)),
   );
@@ -1544,9 +1544,9 @@ export function cleanupExactRunKeys(container, { beforeKeys, orgId }) {
   for (const key of candidates) {
     try {
       redisCli(container, ["DEL", key]);
-      if (key.startsWith("zp:ban:")) {
+      if (key.startsWith("falvex:ban:")) {
         try {
-          redisCli(container, ["SREM", `zp:ban:index:${orgId}`, key]);
+          redisCli(container, ["SREM", `falvex:ban:index:${orgId}`, key]);
         } catch {
           /* best-effort index member removal */
         }
@@ -1572,7 +1572,7 @@ export function cleanupExactRunKeys(container, { beforeKeys, orgId }) {
  * Immediately clean up exact org-scoped keys created by a synthetic probe
  * subphase (e.g. rate-limit/IP-ban on a synthetic TEST-NET IP or challenge
  * fail counters for a run-generated DEVICE_ID). Never uses FLUSHALL/FLUSHDB
- * or wildcard DEL, never deletes `zp:ban:index:<orgId>` (only SREMs deleted
+ * or wildcard DEL, never deletes `falvex:ban:index:<orgId>` (only SREMs deleted
  * members). Every candidate key must provably contain `orgId`.
  */
 export function cleanupScopedRedisKeys(container, { orgId, exactKeys = [], prefixes = [] } = {}) {
@@ -1581,23 +1581,23 @@ export function cleanupScopedRedisKeys(container, { orgId, exactKeys = [], prefi
   }
   const deleted = [];
   const failed = [];
-  const targets = new Set(exactKeys.filter((k) => typeof k === "string" && k.includes(orgId) && k !== `zp:ban:index:${orgId}`));
+  const targets = new Set(exactKeys.filter((k) => typeof k === "string" && k.includes(orgId) && k !== `falvex:ban:index:${orgId}`));
   for (const prefix of prefixes) {
-    if (typeof prefix !== "string" || !prefix.startsWith("zp:") || !prefix.includes(orgId)) continue;
+    if (typeof prefix !== "string" || !prefix.startsWith("falvex:") || !prefix.includes(orgId)) continue;
     try {
       const found = snapshotRedisKeys(container, `${prefix}*`) || [];
       for (const k of found.slice(0, 5000)) {
-        if (k.includes(orgId) && k !== `zp:ban:index:${orgId}`) targets.add(k);
+        if (k.includes(orgId) && k !== `falvex:ban:index:${orgId}`) targets.add(k);
       }
     } catch (err) {
       failed.push({ prefix, error: String(err?.message || err) });
     }
   }
-  const indexKey = `zp:ban:index:${orgId}`;
+  const indexKey = `falvex:ban:index:${orgId}`;
   for (const key of targets) {
     try {
       redisCli(container, ["DEL", key]);
-      if (key.startsWith("zp:ban:")) {
+      if (key.startsWith("falvex:ban:")) {
         try {
           redisCli(container, ["SREM", indexKey, key]);
         } catch {
@@ -1771,7 +1771,7 @@ export function mintOwnerToken({ ownerId, organizationId, email, jwtSecret }) {
     const body = Buffer.from(
       JSON.stringify({
         id: ownerId,
-        email: email || "e2e-owner@zero-plus-lab.test",
+        email: email || "e2e-owner@falvex-lab.test",
         role: "OWNER",
         organizationId,
         permissions: cachedPermissionCatalog,

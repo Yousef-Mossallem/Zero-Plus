@@ -1,6 +1,6 @@
 # app/api/health.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Health & readiness endpoints
 # ============================================================
 
@@ -22,7 +22,7 @@ async def health() -> Dict[str, Any]:
     """
     return {
         "status": "ok",
-        "service": "zero-plus-ai",
+        "service": "falvex-ai",
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -39,7 +39,7 @@ async def ready(request: Request) -> JSONResponse:
 
     body = {
         "status": "ready" if startup_complete else "starting",
-        "service": "zero-plus-ai",
+        "service": "falvex-ai",
         "startup_complete": startup_complete,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }

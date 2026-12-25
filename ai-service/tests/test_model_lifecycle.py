@@ -1,10 +1,10 @@
 # tests/test_model_lifecycle.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Model lifecycle tests (Phases 4-5)
 #
 # Covers:
-#   • fast serializer (ZPM formats) + legacy joblib compatibility
+#   • fast serializer (FVM formats) + legacy joblib compatibility
 #   • RAM-first registry: startup preload, metadata validation, negative cache
 #   • no per-request disk reads on cache hits
 #   • background persistence: dirty tracking, dedupe, bounded queue,
@@ -135,7 +135,7 @@ class TestSerialization:
             )
 
     def test_legacy_joblib_blob_still_loads(self, tmp_path):
-        payload = {"format": "zero-plus-model-v1", "meta": {"n_learned": 3}, "algorithm": {}}
+        payload = {"format": "falvex-model-v1", "meta": {"n_learned": 3}, "algorithm": {}}
         legacy_path = tmp_path / "legacy.joblib"
         joblib.dump(payload, legacy_path, compress=1)
         raw = legacy_path.read_bytes()
@@ -180,7 +180,7 @@ class TestSerialization:
         # Write old-style joblib artifact + meta + index
         odir = store.org_dir(org_id)
         odir.mkdir(parents=True, exist_ok=True)
-        payload = {"format": "zero-plus-model-v1", "meta": {}, "algorithm": {}}
+        payload = {"format": "falvex-model-v1", "meta": {}, "algorithm": {}}
         blob = odir / "anomaly.joblib"
         joblib.dump(payload, blob, compress=1)
         assert store.load_payload(org_id, ModelKind.ANOMALY) == payload
@@ -425,7 +425,7 @@ class TestBackgroundPersistence:
 
             assert _wait_until(lambda: bundle.saved_seq >= bundle.dirty_seq, timeout=5.0)
             assert len(writes) >= 2
-            assert all(w["thread"].startswith("zp-model-persister") for w in writes)
+            assert all(w["thread"].startswith("falvex-model-persister") for w in writes)
         finally:
             registry.close()
 

@@ -1,6 +1,6 @@
 // backend/src/modules/reports/knowledge.loader.ts
 // ==================================================================
-// Zero Plus - Reports / Assistant Knowledge Loader (Step 85)
+// FALVEX - Reports / Assistant Knowledge Loader (Step 85)
 // ------------------------------------------------------------------
 // Loads the approved Markdown knowledge documents from an explicit,
 // deterministic manifest. It is independent from Reports/Chat
@@ -506,7 +506,7 @@ function computeKnowledgeVersion(
   documents: readonly KnowledgeDocument[],
 ): string {
   const hash = createHash("sha256");
-  hash.update("zero-plus-knowledge-v1\0");
+  hash.update("falvex-knowledge-v1\0");
 
   for (const doc of documents) {
     hash.update(`id:${Buffer.byteLength(doc.id, "utf8")}:${doc.id}\0`);

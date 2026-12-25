@@ -1,5 +1,5 @@
 // ==================================================================
-// Zero Plus - Step 78.5 — Behavior-only calibration harness
+// FALVEX - Step 78.5 — Behavior-only calibration harness
 // ------------------------------------------------------------------
 // Runs the six simulation personas through the REAL Gateway evaluation
 // path (decoder -> sanitizer -> features -> signals -> risk -> policy).

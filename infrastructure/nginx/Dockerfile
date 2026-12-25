@@ -1,5 +1,5 @@
 # ======================================================
-# Zero Plus Nginx — build with SSL fingerprint (JA3/JA4)
+# FALVEX Nginx — build with SSL fingerprint (JA3/JA4)
 #
 # Version pinning (authoritative):
 #   • nginx 1.30.0        — matches the deployed runtime image and the

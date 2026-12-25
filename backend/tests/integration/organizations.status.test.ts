@@ -27,7 +27,7 @@ import type {
 } from "../../src/lib/ai.client.js";
 
 const RUN_ID = randomUUID().slice(0, 8);
-const SLUG_PREFIX = `zp-org-api-${RUN_ID}-`;
+const SLUG_PREFIX = `falvex-org-api-${RUN_ID}-`;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

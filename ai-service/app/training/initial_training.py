@@ -1,6 +1,6 @@
 # app/training/initial_training.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Initial training / warm-start for new organization models
 #
 # يشتغل في حالتين:
@@ -59,7 +59,7 @@ from app.training.datasets import (
     stable_rng,
 )
 
-logger = logging.getLogger("zero-plus-ai.training")
+logger = logging.getLogger("falvex-ai.training")
 
 SAVE_EVERY = 500   # احفظ كل كام عينة في الـ CLI mode
 
@@ -371,7 +371,7 @@ def _cli_train(org_id: str, samples: int, size: str, fast: bool) -> None:
 
     print(f"""
 ╔{'═'*58}╗
-║{'  ZERO PLUS — Bootstrap Training (CLI)':^58}║
+║{'  FALVEX — Bootstrap Training (CLI)':^58}║
 ╚{'═'*58}╝
   org      = {org_id}
   size     = {org_size.value}
@@ -494,9 +494,9 @@ def _count_active_training_locks(redis) -> int:
         active = 0
         cursor = 0
         while True:
-            cursor, keys = client.scan(cursor, match="zp:prov:lock:*", count=100)
+            cursor, keys = client.scan(cursor, match="falvex:prov:lock:*", count=100)
             for key in keys:
-                org_id = str(key)[len("zp:prov:lock:"):]
+                org_id = str(key)[len("falvex:prov:lock:"):]
                 state = redis.get_provisioning_state(org_id) or {}
                 if state.get("status") in active_statuses:
                     active += 1
@@ -603,7 +603,7 @@ def trigger_provisioning_async(
                 logger.info("Provisioning already running org=%s status=%s", org_id, status)
                 return ProvisioningDispatch(False, DISPATCH_ALREADY_RUNNING, status=status)
             logger.warning("Clearing orphaned provisioning lock org=%s status=%s", org_id, status)
-            redis.delete(f"zp:prov:lock:{org_id}")
+            redis.delete(f"falvex:prov:lock:{org_id}")
 
         max_concurrent = getattr(settings, "max_concurrent_training", 1)
         active_count = _count_active_training_locks(redis)
@@ -686,7 +686,7 @@ def trigger_provisioning_async(
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(
-        description="Zero Plus — bootstrap a new org model"
+        description="FALVEX — bootstrap a new org model"
     )
     p.add_argument("--org",     required=True,
                    help="org_id (same as in /analyze)")

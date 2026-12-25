@@ -31,9 +31,9 @@
     "saved_at": 1797877745.8656564,
     "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
     "kind": "surge",
-    "format": "zero-plus-model-v1"
+    "format": "falvex-model-v1"
   },
-  "blob_path": "D:\\yprojects\\Zero-Plus\\ai-service\\models_store\\org_1afbe8fe-327b-41ec-8552-e99690278086\\surge.joblib",
+  "blob_path": "D:\\yprojects\\FALVEX\\ai-service\\models_store\\org_1afbe8fe-327b-41ec-8552-e99690278086\\surge.joblib",
   "blob_size": 3412,
   "blob_hash": "f681727303ea37e3484ee2d4644b5165f9c86fed9c71b9ea4be1193b7f4061e9"
 }

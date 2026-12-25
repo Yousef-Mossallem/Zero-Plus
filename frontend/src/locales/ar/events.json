@@ -3,17 +3,16 @@
     "title": "الأحداث الأمنية",
     "subtitle": "كل طلب فحصته البوابة، مع القرار وأسبابه.",
     "live": "مباشر",
-    "liveLabel": "تحديث تلقائي كل 10 ثوانٍ",
-    "refresh": "تحديث"
+    "liveLabel": "تحديث صامت عند وصول حدث جديد وكل 10 ثوانٍ",
+    "refresh": "تحديث",
+    "retry": "إعادة المحاولة"
   },
   "stats": {
     "total": "إجمالي الأحداث",
     "matching": "مطابقة للفلاتر الحالية",
-    "allTime": "كل الفترات",
-    "avgRisk": "متوسط الخطورة",
-    "blocked": "المحظور",
-    "challenged": "الخاضع للتحدي",
-    "share": "{{pct}}% من الأحداث"
+    "allTime": "كل الأحداث المطابقة",
+    "avgRisk": "متوسط درجة الخطورة",
+    "avgRiskHint": "لكل الأحداث المطابقة للفلاتر، وليس الصفحة الحالية فقط"
   },
   "decision": {
     "all": "الكل",
@@ -24,24 +23,53 @@
     "BLOCK": "حظر"
   },
   "filters": {
-    "search": "ابحث في IP أو المسار أو User Agent أو معرّف الطلب أو السبب…",
+    "search": "ابحث في IP أو المسار أو User Agent أو Referer أو معرّف الطلب أو السبب…",
     "allServers": "كل السيرفرات",
-    "more": "المزيد",
+    "more": "فلاتر إضافية",
     "clear": "مسح",
-    "method": "الطريقة",
-    "ipType": "نوع IP",
-    "challenge": "التحدي",
-    "any": "أي",
-    "challenged": "خاضع للتحدي",
-    "notChallenged": "بدون تحدٍّ",
+    "clearFilters": "مسح الفلاتر",
     "minRisk": "أدنى خطورة",
     "maxRisk": "أعلى خطورة",
-    "range": "0–100",
     "from": "من",
     "to": "إلى",
-    "repFilter": "مفلتر حسب سجل السمعة",
-    "removeRepFilter": "إزالة فلتر السمعة",
-    "clearFilters": "مسح الفلاتر"
+    "ipAddress": "عنوان IP",
+    "ipAddressPlaceholder": "مثال: 203.0.113",
+    "country": "كود الدولة",
+    "countryPlaceholder": "US",
+    "ipType": "نوع IP",
+    "method": "طريقة HTTP",
+    "path": "المسار",
+    "pathPlaceholder": "مثال: /api/login",
+    "isChallenged": "هل خضع للتحدي",
+    "challengePassed": "اجتياز التحدي",
+    "any": "أي",
+    "yes": "نعم",
+    "no": "لا",
+    "passed": "اجتاز",
+    "failed": "فشل",
+    "reputationEntryId": "معرّف سجل السمعة",
+    "reputationEntryPlaceholder": "rep_…",
+    "sortBy": "الترتيب حسب",
+    "sortOrder": "اتجاه الترتيب",
+    "errors": {
+      "riskRange": "أدخل رقمًا صحيحًا بين 0 و100",
+      "riskOrder": "أدنى خطورة يجب أن يكون أقل من أو يساوي أعلى خطورة",
+      "country": "أدخل حرفين بالضبط",
+      "dateOrder": "تاريخ البداية يجب أن يكون قبل أو يساوي تاريخ النهاية"
+    }
+  },
+  "sort": {
+    "fields": {
+      "createdAt": "الوقت",
+      "riskScore": "درجة الخطورة",
+      "ipAddress": "عنوان IP",
+      "decision": "القرار",
+      "serverId": "السيرفر"
+    },
+    "orders": {
+      "desc": "تنازلي",
+      "asc": "تصاعدي"
+    }
   },
   "ipTypes": {
     "RESIDENTIAL": "سكني",
@@ -64,55 +92,119 @@
     "passed": "اجتاز",
     "failed": "فشل",
     "pending": "قيد الانتظار",
+    "notChallenged": "لا",
     "empty": {
       "title": "لا توجد أحداث أمنية",
-      "description": "لا شيء يطابق الفلاتر الحالية. تظهر الأحداث هنا بمجرد أن تبدأ البوابة بمعالجة الحركة."
+      "description": "تظهر الأحداث هنا بمجرد أن تبدأ البوابة بمعالجة الحركة.",
+      "search": {
+        "title": "لا توجد أحداث تطابق البحث",
+        "description": "جرّب نص بحث مختلفًا أو امسح الفلاتر."
+      },
+      "filters": {
+        "title": "لا توجد أحداث تطابق هذه الفلاتر",
+        "description": "عدّل الفلاتر النشطة أو امسحها لعرض المزيد من الأحداث."
+      }
     }
   },
   "toast": {
     "loadFailed": "تعذّر تحميل الأحداث الأمنية",
     "copied": "تم نسخ {{label}}",
     "copyFailed": "فشل النسخ",
-    "copyBlocked": "حظر المتصفح الوصول إلى الحافظة",
-    "detailsFailed": "تعذّر تحميل تفاصيل الحدث"
+    "copyBlocked": "حظر المتصفح الوصول إلى الحافظة"
+  },
+  "errors": {
+    "unauthorizedTitle": "ليس لديك صلاحية الوصول إلى الأحداث"
   },
   "drawer": {
     "title": "تفاصيل الحدث",
+    "loading": "جارٍ تحميل تفاصيل الحدث…",
+    "notAvailable": "غير متوفر",
+    "emptyValue": "قيمة فارغة",
+    "yes": "نعم",
+    "no": "لا",
+    "copyLabel": "نسخ {{label}}",
+    "showMore": "عرض المزيد",
+    "showLess": "عرض أقل",
     "sections": {
-      "request": "الطلب",
-      "network": "الشبكة",
-      "detection": "الكشف",
-      "signals": "الإشارات وتفاصيل السبب",
-      "reputation": "سمعة الجهاز"
+      "overview": "نظرة عامة على الحدث",
+      "request": "تفاصيل الطلب",
+      "risk": "الخطورة والكشف",
+      "network": "معلومات الشبكة",
+      "challenge": "التحدي",
+      "identity": "الجهاز والهوية",
+      "reputation": "السمعة",
+      "reasonDetails": "تفاصيل السبب الخام"
     },
     "fields": {
-      "ipAddress": "عنوان IP",
-      "method": "الطريقة",
-      "path": "المسار",
-      "server": "السيرفر",
+      "id": "معرّف الحدث",
+      "decision": "القرار",
+      "riskScore": "درجة الخطورة",
+      "createdAt": "وقت الإنشاء",
+      "organizationId": "معرّف المؤسسة",
+      "serverId": "معرّف السيرفر",
+      "serverDomain": "نطاق السيرفر",
       "requestId": "معرّف الطلب",
-      "referer": "المُحيل (Referer)",
+      "reasonSummary": "ملخص السبب",
+      "ipAddress": "عنوان IP",
+      "host": "المضيف (Host)",
+      "path": "المسار",
+      "method": "طريقة HTTP",
       "userAgent": "User Agent",
-      "country": "الدولة",
+      "referer": "Referer",
+      "processingTimeMs": "زمن المعالجة",
+      "anomalyScore": "درجة الشذوذ",
+      "confidence": "الثقة",
+      "decidedAtStage": "مرحلة اتخاذ القرار",
+      "surgeDetected": "رصد ارتفاع مفاجئ",
+      "pathSensitive": "مسار حساس",
+      "reasonDetails": "تفاصيل السبب",
+      "recommendation": "التوصية",
+      "countryCode": "كود الدولة",
       "asn": "ASN",
       "ipType": "نوع IP",
-      "stage": "مرحلة القرار",
-      "processing": "زمن المعالجة",
-      "anomaly": "درجة الشذوذ (AI)",
-      "confidence": "ثقة الذكاء الاصطناعي",
-      "challenge": "التحدي",
-      "notChallenged": "بدون تحدٍّ"
+      "isChallenged": "خضع للتحدي",
+      "challengeType": "نوع التحدي",
+      "challengePassed": "اجتياز التحدي",
+      "deviceId": "معرّف الجهاز",
+      "sessionId": "معرّف الجلسة",
+      "deviceFingerprint": "بصمة الجهاز",
+      "ja3Fingerprint": "بصمة JA3",
+      "ja4Fingerprint": "بصمة JA4",
+      "reputationEntryId": "معرّف سجل السمعة",
+      "rep": {
+        "id": "معرّف سجل السمعة",
+        "ipAddress": "عنوان IP",
+        "score": "الدرجة",
+        "banStatus": "حالة الحظر",
+        "ipType": "نوع IP",
+        "countryCode": "كود الدولة",
+        "asn": "ASN",
+        "identityType": "نوع الهوية",
+        "identityHash": "بصمة الهوية",
+        "subjectKey": "مفتاح الموضوع",
+        "deviceId": "معرّف الجهاز",
+        "sessionId": "معرّف الجلسة",
+        "deviceFingerprint": "بصمة الجهاز",
+        "isManualBan": "حظر يدوي",
+        "bannedUntil": "محظور حتى"
+      }
     },
-    "copyIp": "نسخ IP",
     "rep": {
-      "score": "الدرجة {{score}}/10 · {{type}}",
-      "notBanned": "غير محظور",
-      "open": "فتح في السمعة",
-      "none": "لا يوجد سجل سمعة مرتبط بهذا الحدث."
+      "none": "لا يوجد سجل سمعة مرتبط بهذا الحدث.",
+      "open": "فتح في صفحة السمعة"
     },
-    "banStatus": {
-      "TEMPORARY": "مؤقت",
-      "PERMANENT": "دائم"
+    "reason": {
+      "inBelow": "متاح في قسم تفاصيل السبب الخام أدناه",
+      "copyJson": "نسخ JSON",
+      "emptyObject": "كائن فارغ"
+    },
+    "errors": {
+      "notFoundTitle": "الحدث غير موجود",
+      "notFound": "هذا الحدث غير موجود أو ليس لديك صلاحية الوصول إليه.",
+      "unauthorizedTitle": "صلاحية غير كافية",
+      "unauthorized": "ليس لديك صلاحية لعرض هذا الحدث.",
+      "loadTitle": "تعذّر تحميل تفاصيل الحدث",
+      "retry": "إعادة المحاولة"
     }
   }
 }

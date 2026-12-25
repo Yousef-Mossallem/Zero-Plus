@@ -1,6 +1,6 @@
 // frontend/src/services/socket.ts
 // ==================================================================
-// Zero Plus - Socket.IO Client (اتصال واحد مشترك لكل التطبيق)
+// FALVEX - Socket.IO Client (اتصال واحد مشترك لكل التطبيق)
 // بيتصل بـ backend/plugins/socket.plugin.ts
 //   - التوثيق: handshake auth.token (نفس JWT بتاع الـ HTTP)
 //   - فتح/قفل الاتصال بيعمله useNotificationsLive (مش authStore)
@@ -54,7 +54,7 @@ let currentToken = "";
 
 function getStoredToken(): string {
   try {
-    return localStorage.getItem("zp_token") || "";
+    return localStorage.getItem("falvex_token") || "";
   } catch {
     return "";
   }

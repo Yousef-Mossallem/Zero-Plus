@@ -226,8 +226,8 @@ class TestTrafficCollector:
         settings = _settings(tmp_path)
         redis = FakeRedis()
         record_sample(redis, ORG, _features(settings, 1)[0], settings=settings)
-        redis.lists[f"zp:train:samples:{ORG}"].insert(0, "{not json")
-        redis.lists[f"zp:train:samples:{ORG}"].insert(0, '{"a": "text"}')
+        redis.lists[f"falvex:train:samples:{ORG}"].insert(0, "{not json")
+        redis.lists[f"falvex:train:samples:{ORG}"].insert(0, '{"a": "text"}')
 
         samples = read_samples(redis, ORG)
         assert len(samples) == 1

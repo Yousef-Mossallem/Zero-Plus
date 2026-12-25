@@ -1,5 +1,5 @@
 // ==================================================================
-// Zero Plus - Simulations Worker
+// FALVEX - Simulations Worker
 // ------------------------------------------------------------------
 // يرسل ترافيك HTTP حقيقي إلى الـ Gateway حسب SimulationRun:
 //   - برك IP (شرعي ~40 / هجوم ~100)
@@ -321,19 +321,19 @@ function buildRequest(params: {
     Accept: "text/html,application/json;q=0.9,*/*;q=0.8",
     "X-Real-IP": ip,
     "X-Forwarded-For": ip,
-    "X-ZP-Simulation": tokenHeader,
-    "X-ZP-Sim-Run": runId,
-    "X-ZP-Sim-Persona": persona,
-    "X-ZP-Sim-AI": ai.toFixed(3),
+    "X-FALVEX-Simulation": tokenHeader,
+    "X-FALVEX-Sim-Run": runId,
+    "X-FALVEX-Sim-Persona": persona,
+    "X-FALVEX-Sim-AI": ai.toFixed(3),
     "X-Device-Fingerprint": fp,
   };
 
-  if (simJs) headers["X-ZP-Sim-JS"] = simJs;
+  if (simJs) headers["X-FALVEX-Sim-JS"] = simJs;
 
   if (params.enableJa && ja4) {
     headers["X-JA4"] = ja4;
     if (ja3) headers["X-JA3"] = ja3;
-    headers["X-Edge-Server"] = process.env.ZP_EDGE_TOKEN || "zeroplus-edge";
+    headers["X-Edge-Server"] = process.env.FALVEX_EDGE_TOKEN || "falvex-edge";
   }
 
   return { method, path, headers, persona };
@@ -366,7 +366,7 @@ function classifyStatus(status: number): {
 function gatewayBaseUrl(): string {
   return (
     process.env.GATEWAY_URL ||
-    process.env.ZERO_PLUS_GATEWAY_URL ||
+    process.env.FALVEX_GATEWAY_URL ||
     "http://yousef.com:3000"
   ).replace(/\/$/, "");
 }

@@ -1,8 +1,8 @@
-# Zero Plus — Final Continuation Integration Report
+# FALVEX — Final Continuation Integration Report
 
 - **Date:** 2026-12-21
 - **Run Directory:** `security-lab/results/continuation-20261221-201930/`
-- **Repository:** `D:\yprojects\Zero-Plus`
+- **Repository:** `D:\yprojects\FALVEX`
 - **Mode:** Controlled Continuation (all prior work preserved)
 
 ---
@@ -11,7 +11,7 @@
 
 - **All 7 lab services started/verified healthy:** Redis (`PONG`), Neon PostgreSQL (direct TLSv1.3 `authorized: true`), Lab Origin (`:5055`), AI Service (`:8001`), Backend (`:4000`), Gateway (`:3000`), and Nginx (`:80`).
 - **Two P0 Gateway tracking defects confirmed and fixed:**
-  1. `gateway/src/app.ts:2630` — `onRequest` hook called `applyBehaviorTrackingStrip()` and deleted `__zp_tid` **in place** before `ensureBehaviorAnalysis` ran.
+  1. `gateway/src/app.ts:2630` — `onRequest` hook called `applyBehaviorTrackingStrip()` and deleted `__falvex_tid` **in place** before `ensureBehaviorAnalysis` ran.
   2. `gateway/src/app.ts:3562` — clearance fast path forwarded cleared requests without calling `ensureBehaviorAnalysis`.
 - **Real browser Behavior event delivery is now PROVEN end-to-end:** Chromium → Nginx → Gateway (clearance fast path, `behaviorOutcome: "valid"`) → Redis → Backend → Neon PostgreSQL `BehaviorIngestBatch` `3298db0c-b8ac-4666-adf1-db9ebf92f4b0` (**1/1 = 100.00%** batch delivery; `daily=1, pages=1, clicks=1`).
 - **Stale `rollout_mode` cache defect confirmed and fixed:** `ai-service/app/api/analyze.py:546` now validates cached `resp.behavior.rollout_mode` against the fresh `behavior_state` fetched in the same Redis `MGET` (zero extra round trips). Verified live: `shadow` immediately returns `status: "not_ready", rollout_mode: "shadow"`.
@@ -30,15 +30,15 @@ Recovered from `git status`, `git diff --ignore-cr-at-eol --stat`, `security-lab
 
 | Service | Address / Container | Status | Evidence |
 |---|---|---|---|
-| Redis | `zeroplus-redis` (`:6379`) | PASS | Already running, `PING=PONG`, `DBSIZE=38` (no flush executed) |
-| Nginx | `zero-plus-nginx` (`:80/:443`) | PASS | Already running, `GET /nginx-health` → `200 nginx-ok` |
+| Redis | `falvex-redis` (`:6379`) | PASS | Already running, `PING=PONG`, `DBSIZE=38` (no flush executed) |
+| Nginx | `falvex-nginx` (`:80/:443`) | PASS | Already running, `GET /nginx-health` → `200 nginx-ok` |
 | Lab Origin | `127.0.0.1:5055` | PASS | Started, `GET /health` → `200 ok` |
 | AI Service | `127.0.0.1:8001` | PASS | Started (restarted after `analyze.py` fix), `/health` & `/ready` → `200` |
 | Backend | `127.0.0.1:4000` | PASS | Started, `GET /health` → `200 ok` |
 | Gateway | `127.0.0.1:3000` | PASS | Started (restarted after `app.ts` fix), `/health` & `/ready` → `200` (`redis: connected`) |
 | Neon PostgreSQL | `ep-silent-sunset-b4ertlwj-pooler.c-6.us-east-2.aws.neon.tech:5432` | PASS | Connected via Prisma, verified real queries |
 
-Note: `zeroplus-postgres` (`:5432`) was already running in Docker and was **not** used.
+Note: `falvex-postgres` (`:5432`) was already running in Docker and was **not** used.
 
 ---
 
@@ -53,8 +53,8 @@ Note: `zeroplus-postgres` (`:5432`) was already running in Docker and was **not*
 
 ## 5. Existing Test Organization and IDs
 
-- **Organization ID:** `1afbe8fe-327b-41ec-8552-e99690278086` (`Zero Plus Security Lab`, `sizeProfile: medium`)
-- **Server ID:** `a53640cf-efa0-490e-ac41-1d9739d58381` (`zero-plus-lab.test` → `127.0.0.1:5055`)
+- **Organization ID:** `1afbe8fe-327b-41ec-8552-e99690278086` (`FALVEX Security Lab`, `sizeProfile: medium`)
+- **Server ID:** `a53640cf-efa0-490e-ac41-1d9739d58381` (`falvex-lab.test` → `127.0.0.1:5055`)
 - **Tracking ID:** `Edq82-0QGRR7OXMVO-rXFA`
 
 ---
@@ -77,8 +77,8 @@ Note: `zeroplus-postgres` (`:5432`) was already running in Docker and was **not*
 
 ## 7. Real Browser Tracking Execution
 
-- Executed via Playwright Chromium (`tracking-delivery.mjs`) against `http://zero-plus-lab.test` (Nginx `:80`).
-- Tracker config present (`enabled: true`, `trackingId: Edq82-0QGRR7OXMVO-rXFA`, `sampleRate: 100`), script tag `/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA`, `consoleErrors: []`.
+- Executed via Playwright Chromium (`tracking-delivery.mjs`) against `http://falvex-lab.test` (Nginx `:80`).
+- Tracker config present (`enabled: true`, `trackingId: Edq82-0QGRR7OXMVO-rXFA`, `sampleRate: 100`), script tag `/_falvex/behavior/script/Edq82-0QGRR7OXMVO-rXFA`, `consoleErrors: []`.
 - Real navigation (`/`, `/catalog.html`, `/login.html`, `/checkout.html`, `/`, `/catalog.html`) with mouse movement, wheel scrolling, and clicks.
 - All 6 navigations returned HTTP `200`.
 
@@ -88,13 +88,13 @@ Note: `zeroplus-postgres` (`:5432`) was already running in Docker and was **not*
 
 | Metric | Pre-Fix (`deliv-1797877432932` / historical) | Post-Fix (`deliv-1797877577439`) |
 |---|---:|---:|
-| Requests carrying `__zp_tid` | 1 | 1 |
+| Requests carrying `__falvex_tid` | 1 | 1 |
 | Gateway `behaviorOutcome` | `missing` (stripped) / `timed_out` (19.78ms > 15ms) | **`valid`** (`behaviorMs: 18.941ms`) |
 | Gateway `deliveredBatches` | 0 | **1** |
 | Gateway `pendingBatches` | 0 | 0 |
 | Gateway `failedRetryableBatches` | 0 | 0 |
 | Gateway `droppedInvalidBatches` | 0 | 0 |
-| Redis `zp:behavior:*` keys | 2 (`state`, `samples`) | 2 (`state`, `samples`) |
+| Redis `falvex:behavior:*` keys | 2 (`state`, `samples`) | 2 (`state`, `samples`) |
 | Backend `BehaviorIngestBatch` | 0 | **1** (`3298db0c-b8ac-4666-adf1-db9ebf92f4b0`) |
 | Backend `daily / pages / clicks / transitions` | 0 / 0 / 0 / 0 | **1 / 1 / 1 / 0** |
 | **Batch Delivery Rate** | **0.00% (0/1)** | **100.00% (1/1)** |
@@ -106,8 +106,8 @@ Correlation log from Gateway (`task-103.log`):
 
 ## 9. Gateway Cookie/Headers Findings
 
-- **Root cause (P0-A):** `gateway/src/app.ts:2630` called `applyBehaviorTrackingStrip(request)` inside `onRequest`, mutating `request.headers` and `request.raw.headers` in place and stripping `__zp_tid` before `ensureBehaviorAnalysis` (line 1599) and `onResponse` (line 2876) read it.
-- **Fix:** Switched `onRequest` to non-mutating `hasBehaviorTrackingCookie()` and stored raw `Cookie` header in `behaviorRawCookieHeader` WeakMap. `gateway/src/proxy/forwardToOrigin.ts:221` **still** runs `applyBehaviorTrackingStrip(request)` before copying headers upstream, so origin never observes `__zp_tid`.
+- **Root cause (P0-A):** `gateway/src/app.ts:2630` called `applyBehaviorTrackingStrip(request)` inside `onRequest`, mutating `request.headers` and `request.raw.headers` in place and stripping `__falvex_tid` before `ensureBehaviorAnalysis` (line 1599) and `onResponse` (line 2876) read it.
+- **Fix:** Switched `onRequest` to non-mutating `hasBehaviorTrackingCookie()` and stored raw `Cookie` header in `behaviorRawCookieHeader` WeakMap. `gateway/src/proxy/forwardToOrigin.ts:221` **still** runs `applyBehaviorTrackingStrip(request)` before copying headers upstream, so origin never observes `__falvex_tid`.
 - **Regression verified:** `tests/integration/step51-origin-forwarding-integration.test.ts` (15/15 passed) + `tests/integration/step58-behavior-pre-ai.test.ts` (13/13 passed).
 
 ---
@@ -124,7 +124,7 @@ Correlation log from Gateway (`task-103.log`):
 
 | ID | Severity | Component | Root Cause | Status |
 |---|---|---|---|---|
-| P0-A | P0 | `gateway/src/app.ts:2630` | `onRequest` stripped `__zp_tid` in place before behavior pipeline | **FIXED & VERIFIED** |
+| P0-A | P0 | `gateway/src/app.ts:2630` | `onRequest` stripped `__falvex_tid` in place before behavior pipeline | **FIXED & VERIFIED** |
 | P0-B | P0 | `gateway/src/app.ts:3562` | Clearance fast path skipped `ensureBehaviorAnalysis` | **FIXED & VERIFIED** |
 | P1-A | P1 | `ai-service/app/api/analyze.py:546` | Cache hit ignored fresh `behavior_state.rollout_mode` | **FIXED & VERIFIED** |
 | P1-B | P1 | `gateway/src/behavior/pipeline.ts:76` | `BEHAVIOR_PIPELINE_BUDGET_MS=15` occasionally times out cold/first Docker-Redis runs (`19.78ms`) | **OPEN (documented)** |
@@ -135,9 +135,9 @@ Correlation log from Gateway (`task-103.log`):
 
 ## 12. `rollout_mode` Root Cause
 
-- Authoritative source: AI service Redis key `zp:behavior:state:<org_id>` (default `"disabled"`).
+- Authoritative source: AI service Redis key `falvex:behavior:state:<org_id>` (default `"disabled"`).
 - Zero callers of `/admin/behavior/{org_id}/rollout` exist anywhere in `backend/src/` or `gateway/src/`; Gateway only reads `rollout_mode` from `/analyze` responses for logging (`gateway/src/services/ai.client.ts:450,673`, `event-logger.ts:460`).
-- Stale ~10s `rollout_mode` was caused by `ai-service/app/api/analyze.py:546` returning cached `zp:cache:analyze:...` without comparing against the fresh `behavior_state` returned by the same `MGET`. **Fixed and verified live.**
+- Stale ~10s `rollout_mode` was caused by `ai-service/app/api/analyze.py:546` returning cached `falvex:cache:analyze:...` without comparing against the fresh `behavior_state` returned by the same `MGET`. **Fixed and verified live.**
 
 ---
 
@@ -198,8 +198,8 @@ See `policy-matrix.json` (`n=10` executed, Active scenario blocked by missing mo
 ## 19. Redis Integration
 
 - `PING` = `PONG`, `DBSIZE` = `38`, no global flush executed.
-- Lab-scoped reset cleared stale `172.18.0.1` auto-ban (`failedChecksCount: 2, banStatus: "TEMPORARY"` → `0, "NONE"`) while preserving `zp:prov:*`, `zp:train:*`, `zp:behavior:state:*`, `zp:ban:sync*`.
-- TTLs verified: `zp:behavior:state:*` ≈ `2,591,963s` (30d), `zp:behavior:samples:*` ≈ `2,591,957s` (30d), `zp:prov:state:*` = `-1` (persistent).
+- Lab-scoped reset cleared stale `172.18.0.1` auto-ban (`failedChecksCount: 2, banStatus: "TEMPORARY"` → `0, "NONE"`) while preserving `falvex:prov:*`, `falvex:train:*`, `falvex:behavior:state:*`, `falvex:ban:sync*`.
+- TTLs verified: `falvex:behavior:state:*` ≈ `2,591,963s` (30d), `falvex:behavior:samples:*` ≈ `2,591,957s` (30d), `falvex:prov:state:*` = `-1` (persistent).
 
 ---
 

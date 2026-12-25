@@ -1,6 +1,6 @@
 // backend/src/core/policy.engine.ts
 // ==================================================================
-// Zero Plus - Policy Engine (pure)
+// FALVEX - Policy Engine (pure)
 // ------------------------------------------------------------------
 // الدوسيه: Signals → Detection → AI → Risk Engine → Policy → Decision
 // الملف ده هو خانة "Policy": ياخد Risk Score وسياق الطلب، ويرجّع

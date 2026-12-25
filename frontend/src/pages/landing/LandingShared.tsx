@@ -1,6 +1,6 @@
 // frontend/src/pages/landing/LandingShared.tsx
 // ==================================================================
-// Zero Plus — landing primitives
+// FALVEX — landing primitives
 // One motion language: a short blur-settle. No ripples, no floats.
 // ==================================================================
 
@@ -80,7 +80,7 @@ interface PageHeroProps {
 export function PageHero({
   title,
   description,
-  eyebrow = "Zero Plus",
+  eyebrow = "FALVEX",
 }: PageHeroProps) {
   return (
     <section className="mx-auto max-w-5xl px-6 pb-10 pt-16 sm:pt-24">

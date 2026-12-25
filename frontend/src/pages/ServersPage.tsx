@@ -1,6 +1,6 @@
 // frontend/src/pages/ServersPage.tsx
 // ==================================================================
-// Zero Plus - Servers Page
+// FALVEX - Servers Page
 // Manage protected servers (wired to backend/modules/servers)
 //
 //   GET    /servers                 → list + pagination + summary (count per status)
@@ -696,7 +696,7 @@ export default function ServersPage() {
 
       {/* ---------- Attention: servers that need a look ---------- */}
       {summary && attention > 0 && status === "" && (
-        <div className="zp-anim-fade-up flex flex-col gap-3 rounded-2xl border border-rose-500/25 bg-rose-500/6 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="falvex-anim-fade-up flex flex-col gap-3 rounded-2xl border border-rose-500/25 bg-rose-500/6 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <AlertTriangle className="h-5 w-5 shrink-0 text-rose-300" />
             <p className="text-sm text-rose-100">
@@ -762,7 +762,7 @@ export default function ServersPage() {
                 <div
                   key={s}
                   title={`${t(`status.${s}` as never)}: ${n}`}
-                  className={cn("zp-anim-bar h-full", STATUS_BAR[s])}
+                  className={cn("falvex-anim-bar h-full", STATUS_BAR[s])}
                   style={{ width: `${(n / total) * 100}%` }}
                 />
               ) : null;

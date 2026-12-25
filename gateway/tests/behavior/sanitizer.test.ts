@@ -19,7 +19,7 @@ const VALID_TIMESTAMP = "2026-12-07T12:00:00.000Z";
 
 const BASE_BATCH: BehaviorClientBatchPayload = {
   version: BEHAVIOR_PROTOCOL_VERSION,
-  trackingId: "zp_test_123",
+  trackingId: "falvex_test_123",
   sessionId: "sess_abc_456",
   seq: 1,
   modality: "mouse",

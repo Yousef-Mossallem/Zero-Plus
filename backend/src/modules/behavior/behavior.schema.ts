@@ -1,6 +1,6 @@
 // backend/src/modules/behavior/behavior.schema.ts
 // ==================================================================
-// Zero Plus - Behavior Analytics Validation Schemas
+// FALVEX - Behavior Analytics Validation Schemas
 // ------------------------------------------------------------------
 // Aggregated Behavior Analytics contracts aligned with:
 //   - model Server (trackingId, behaviorLastSeenAt)

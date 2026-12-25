@@ -1,12 +1,12 @@
 // ======================================================
-// ZERO PLUS GATEWAY — detection/identity.ts
+// FALVEX GATEWAY — detection/identity.ts
 // ------------------------------------------------------
 // طبقتان من الهوية المستقلة عن الـ IP:
 //
-//   Layer 1 — Persistent Device Identity  (__Host-zp_did)
+//   Layer 1 — Persistent Device Identity  (__Host-falvex_did)
 //     معرّف عشوائي ثابت للـ browser installation، يفضل ثابت عبر تغيير الـ IP.
 //
-//   Layer 2 — Session Identity            (__Host-zp_sid)
+//   Layer 2 — Session Identity            (__Host-falvex_sid)
 //     معرّف عشوائي قصير العمر للـ browser session الحالية.
 //
 // قواعد أساسية:
@@ -22,8 +22,8 @@ import { createHash, randomBytes } from "node:crypto";
 // ثوابت
 // ------------------------------------------------------
 
-export const DEVICE_ID_COOKIE_NAME = "__Host-zp_did" as const;
-export const SESSION_ID_COOKIE_NAME = "__Host-zp_sid" as const;
+export const DEVICE_ID_COOKIE_NAME = "__Host-falvex_did" as const;
+export const SESSION_ID_COOKIE_NAME = "__Host-falvex_sid" as const;
 
 /** 32 bytes = 256 bits of entropy. */
 export const IDENTITY_TOKEN_BYTES = 32;

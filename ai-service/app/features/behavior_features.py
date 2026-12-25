@@ -1,6 +1,6 @@
 # app/features/behavior_features.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Step 79 — Behavior Feature Vector
 #
 # Purpose:
@@ -27,7 +27,7 @@ import logging
 import math
 from typing import Any, Dict, List, Optional, Tuple
 
-logger = logging.getLogger("zero-plus-ai.behavior_features")
+logger = logging.getLogger("falvex-ai.behavior_features")
 
 
 # =============================================================================

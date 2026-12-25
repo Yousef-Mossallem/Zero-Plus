@@ -1,6 +1,6 @@
 // security-lab/scripts/e2e/runner.mjs
 // ==================================================================
-// ZERO PLUS — ONE AUTHORITATIVE FULL-SYSTEM E2E ENTRYPOINT
+// FALVEX — ONE AUTHORITATIVE FULL-SYSTEM E2E ENTRYPOINT
 //
 //   Test Browser / Client -> Nginx (TLS) -> Gateway -> Backend / AI -> Origin
 //
@@ -254,14 +254,14 @@ async function navigateUntilAllowed(page, url, { attempts = 3, waitMs = 2500 } =
           .evaluate(() => {
             const text = document.body ? document.body.innerText : "";
             const hasStore =
-              text.includes("Zero Plus Lab Store") ||
+              text.includes("FALVEX Lab Store") ||
               text.includes("Product Catalog") ||
               text.includes("Simulated Checkout") ||
               text.includes("Simulated Login") ||
               Boolean(document.querySelector("#product-grid, #product-detail, #checkout-btn, #login-form, #load-products"));
             const html = document.documentElement ? document.documentElement.innerHTML : "";
             const hasChallengeScript =
-              html.includes("zeroplus/challenge") || html.includes("zp_jspass") || html.includes("javascript challenge");
+              html.includes("falvex/challenge") || html.includes("falvex_jspass") || html.includes("javascript challenge");
             return { hasStore, hasChallengeScript, title: document.title || "", url: location.href };
           })
           .catch(() => ({ hasStore: false, hasChallengeScript: false, title: "", url: "" }));
@@ -362,9 +362,9 @@ async function matchPhase(ctx, phase, { includeDirect = false } = {}) {
 
 /**
  * Controlled scenario batch. Uses stateless Node HTTPS through Nginx with a
- * fresh random __Host-zp_did / __Host-zp_sid cookie pair per batch and NEVER a
- * __zp_clearance cookie: browser contexts that solve a JS challenge would
- * otherwise receive __zp_clearance and every later browser fetch would take
+ * fresh random __Host-falvex_did / __Host-falvex_sid cookie pair per batch and NEVER a
+ * __falvex_clearance cookie: browser contexts that solve a JS challenge would
+ * otherwise receive __falvex_clearance and every later browser fetch would take
  * the Gateway clearance fast path (ALLOW), contaminating detection scenarios.
  */
 async function runBrowserScenarioSet(ctx, { phase, scenarios, identityLabel, phasePolicy, resetBenchmark = true }) {
@@ -373,7 +373,7 @@ async function runBrowserScenarioSet(ctx, { phase, scenarios, identityLabel, pha
   const clearedBefore = healthBefore.gateway?.clearedFastPath ?? null;
   const did = randomIdentityToken();
   const sid = randomIdentityToken();
-  const cookieHeader = `__Host-zp_did=${did}; __Host-zp_sid=${sid}`;
+  const cookieHeader = `__Host-falvex_did=${did}; __Host-falvex_sid=${sid}`;
   const results = [];
   let budgetExhausted = false;
   for (const sc of scenarios) {
@@ -398,7 +398,7 @@ async function runBrowserScenarioSet(ctx, { phase, scenarios, identityLabel, pha
         phasePolicy,
       });
       entry.notes.push(
-        "Stateless Node HTTPS through Nginx with fresh __Host-zp_did/__Host-zp_sid cookies and no __zp_clearance cookie (clearance fast-path isolation).",
+        "Stateless Node HTTPS through Nginx with fresh __Host-falvex_did/__Host-falvex_sid cookies and no __falvex_clearance cookie (clearance fast-path isolation).",
       );
       await rawLabRequest(ctx.config, ctx.http, entry, {
         headers: { Cookie: cookieHeader, ...(sc.headers || {}) },
@@ -538,12 +538,12 @@ function randomIdentityToken() {
 }
 
 function findTrackerRequests(collector, trackingId) {
-  const trackerReqs = collector.requests.filter((r) => r.pathname.startsWith("/_zp/behavior/script/"));
-  const trackerResps = collector.responses.filter((r) => r.pathname.startsWith("/_zp/behavior/script/"));
-  const expectedPath = `/_zp/behavior/script/${encodeURIComponent(trackingId)}`;
+  const trackerReqs = collector.requests.filter((r) => r.pathname.startsWith("/_falvex/behavior/script/"));
+  const trackerResps = collector.responses.filter((r) => r.pathname.startsWith("/_falvex/behavior/script/"));
+  const expectedPath = `/_falvex/behavior/script/${encodeURIComponent(trackingId)}`;
   const expectedResp = trackerResps.find((r) => r.pathname === expectedPath) || null;
   const staleIds = trackerReqs
-    .map((r) => decodeURIComponent(r.pathname.slice("/_zp/behavior/script/".length)))
+    .map((r) => decodeURIComponent(r.pathname.slice("/_falvex/behavior/script/".length)))
     .filter((id) => id !== trackingId);
   return {
     requests: trackerReqs,
@@ -558,7 +558,7 @@ function findTrackerRequests(collector, trackingId) {
 async function configureOriginTracking(ctx, phase) {
   const res = await ctx.http.fetchJson(`${ctx.config.originUrl}/__lab/runtime-config`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Lab-Control": "zero-plus-e2e" },
+    headers: { "Content-Type": "application/json", "X-Lab-Control": "falvex-e2e" },
     body: { trackingId: ctx.trackingId },
   });
   const ok = res.ok;
@@ -636,7 +636,7 @@ async function phase01(ctx) {
     method: "GET",
     hostHeader: ctx.config.serverDomain,
     servername: ctx.config.serverDomain,
-    headers: { "User-Agent": "zero-plus-e2e-topology" },
+    headers: { "User-Agent": "falvex-e2e-topology" },
   });
   let nginxGatewayService = null;
   try {
@@ -648,7 +648,7 @@ async function phase01(ctx) {
     method: "GET",
     hostHeader: ctx.config.serverDomain,
     servername: ctx.config.serverDomain,
-    headers: { "User-Agent": "zero-plus-e2e-topology" },
+    headers: { "User-Agent": "falvex-e2e-topology" },
   }).catch(() => ({ status: 0, bodyText: "", error: "request failed" }));
 
   // Optional DB connectivity check (read-only SELECT 1).
@@ -675,7 +675,7 @@ async function phase01(ctx) {
     gateway: gatewayHealth.ok,
     ai: aiHealth.ok,
     origin: originHealthOk,
-    nginxToGateway: nginxToGatewayRes.status === 200 && nginxGatewayService === "zero-plus-gateway",
+    nginxToGateway: nginxToGatewayRes.status === 200 && nginxGatewayService === "falvex-gateway",
   };
   const allCriticalOk = Object.values(critical).every(Boolean);
 
@@ -707,7 +707,7 @@ async function phase01(ctx) {
         toGateway: {
           httpStatus: nginxToGatewayRes.status,
           service: nginxGatewayService,
-          reachedGateway: nginxToGatewayRes.status === 200 && nginxGatewayService === "zero-plus-gateway",
+          reachedGateway: nginxToGatewayRes.status === 200 && nginxGatewayService === "falvex-gateway",
         },
         nginxHealth: { httpStatus: nginxHealthRes.status, body: String(nginxHealthRes.bodyText || "").slice(0, 120) },
       },
@@ -748,7 +748,7 @@ async function phase01(ctx) {
 
   // Snapshot Redis keys before any traffic for optional exact cleanup.
   if (ctx.config.cleanupTestState) {
-    ctx.redisBeforeKeys = snapshotRedisKeys(ctx.config.redisContainer, "zp:*");
+    ctx.redisBeforeKeys = snapshotRedisKeys(ctx.config.redisContainer, "falvex:*");
     if (!ctx.redisBeforeKeys) {
       addLimitation(ctx, "01", "Redis snapshot unavailable; scoped cleanup will be skipped.");
     }
@@ -955,7 +955,7 @@ async function phase02(ctx) {
   let isolation = { available: false, reason: "DISABLED" };
   if (ctx.config.orgIsolationCheck) {
     const label = `isolation-${ctx.config.runId.toLowerCase().replace(/[^a-z0-9-]/g, "-")}`.slice(0, 60);
-    const isoDomain = `${label}.zero-plus-lab.test`;
+    const isoDomain = `${label}.falvex-lab.test`;
     try {
       const iso = await provisionEnvironment({
         config: ctx.config,
@@ -965,8 +965,8 @@ async function phase02(ctx) {
         log: (m) => console.log(m),
         mode: "isolation",
         domainOverride: isoDomain,
-        organizationNameOverride: `Zero Plus E2E Isolation ${ctx.config.runId}`,
-        ownerEmailOverride: `isolation-${ctx.config.runId}@zero-plus-lab.test`,
+        organizationNameOverride: `FALVEX E2E Isolation ${ctx.config.runId}`,
+        ownerEmailOverride: `isolation-${ctx.config.runId}@falvex-lab.test`,
         provisionAi: false,
       });
       ctx.isolation = {
@@ -1063,11 +1063,11 @@ async function phase03(ctx) {
 
     const domInfo = await page
       .evaluate(() => {
-        const meta = document.querySelector('meta[name="zp-tracking-id"]');
-        const scripts = Array.from(document.querySelectorAll('script[data-zp-tracker]'));
+        const meta = document.querySelector('meta[name="falvex-tracking-id"]');
+        const scripts = Array.from(document.querySelectorAll('script[data-falvex-tracker]'));
         return {
           metaContent: meta ? meta.getAttribute("content") || "" : null,
-          loaderPresent: Boolean(document.querySelector('script[src*="zp-tracker-loader.js"]')),
+          loaderPresent: Boolean(document.querySelector('script[src*="falvex-tracker-loader.js"]')),
           trackerScripts: scripts.map((s) => ({ src: s.src, async: s.async })),
           title: document.title || "",
         };
@@ -1150,12 +1150,12 @@ async function phase03(ctx) {
       // Loading/error/success states: empty message triggers the error state,
       // then a valid message triggers the success state.
       await page.fill("#support-name", "E2E Visitor");
-      await page.fill("#support-email", "visitor@zero-plus-lab.test");
+      await page.fill("#support-email", "visitor@falvex-lab.test");
       await page.fill("#support-message", "");
       await page.click('#support-form button[type="submit"]');
       await page.waitForTimeout(350);
       const errorState = await page.locator("#support-status").getAttribute("data-state").catch(() => null);
-      await page.fill("#support-message", "Simulated support request from the local Zero Plus E2E suite.");
+      await page.fill("#support-message", "Simulated support request from the local FALVEX E2E suite.");
       await page.click('#support-form button[type="submit"]');
       await page.waitForTimeout(600);
       const successState = await page.locator("#support-status").getAttribute("data-state").catch(() => null);
@@ -1178,10 +1178,10 @@ async function phase03(ctx) {
 
     const cookiesFinal = await context.cookies();
     const cookieSummaryFinal = summarizeCookiesSafe(cookiesFinal);
-    const behaviorCookie = cookieValue(cookiesFinal, "__zp_tid");
+    const behaviorCookie = cookieValue(cookiesFinal, "__falvex_tid");
     const tracker = findTrackerRequests(collector, ctx.trackingId);
-    const loaderReqs = collector.responses.filter((r) => r.pathname === "/zp-tracker-loader.js");
-    const submitReqs = collector.responses.filter((r) => r.pathname === "/_zp/behavior/submit");
+    const loaderReqs = collector.responses.filter((r) => r.pathname === "/falvex-tracker-loader.js");
+    const submitReqs = collector.responses.filter((r) => r.pathname === "/_falvex/behavior/submit");
     const submit2xx = submitReqs.filter((r) => r.status >= 200 && r.status < 300);
 
     const healthAfter = await ctx.gateway.health();
@@ -1713,10 +1713,10 @@ async function detectClearanceRuntime(ctx, policyConfirmed) {
     const clearedAfter = healthAfter.gateway?.clearedFastPath ?? null;
     const clearedDelta =
       typeof clearedBefore === "number" && typeof clearedAfter === "number" ? clearedAfter - clearedBefore : null;
-    const clearanceCookie = cookieValue(cookiesFinal, "__zp_clearance") || cookieValue(cookiesAfterHome, "__zp_clearance");
-    const jspass = cookieValue(cookiesFinal, "zp_jspass") || cookieValue(cookiesAfterHome, "zp_jspass");
-    const challengeRequests = collector.requests.filter((r) => r.pathname.startsWith("/.well-known/zeroplus/challenge"));
-    const challengeResponses = collector.responses.filter((r) => r.pathname.startsWith("/.well-known/zeroplus/challenge") || r.status === 401);
+    const clearanceCookie = cookieValue(cookiesFinal, "__falvex_clearance") || cookieValue(cookiesAfterHome, "__falvex_clearance");
+    const jspass = cookieValue(cookiesFinal, "falvex_jspass") || cookieValue(cookiesAfterHome, "falvex_jspass");
+    const challengeRequests = collector.requests.filter((r) => r.pathname.startsWith("/.well-known/falvex/challenge"));
+    const challengeResponses = collector.responses.filter((r) => r.pathname.startsWith("/.well-known/falvex/challenge") || r.status === 401);
 
     let runtimeMode = "unknown";
     if (clearanceCookie || (typeof clearedDelta === "number" && clearedDelta > 0)) {
@@ -1800,13 +1800,13 @@ async function runClearanceEnabledChecks(ctx, policySnap) {
         /* recorded via null */
       }
     }
-    const clearanceCookie = cookieValue(cookies, "__zp_clearance");
+    const clearanceCookie = cookieValue(cookies, "__falvex_clearance");
     validToken = clearanceCookie || null;
     checks.clearanceCookieIssued = Boolean(clearanceCookie);
     checks.challengeIssued =
       collector.responses.some((r) => r.status === 401) ||
-      collector.requests.some((r) => r.pathname.startsWith("/.well-known/zeroplus/challenge"));
-    checks.challengeSolved = Boolean(cookieValue(cookies, "zp_jspass")) || Boolean(clearanceCookie);
+      collector.requests.some((r) => r.pathname.startsWith("/.well-known/falvex/challenge"));
+    checks.challengeSolved = Boolean(cookieValue(cookies, "falvex_jspass")) || Boolean(clearanceCookie);
     checks.followUpAllowed = followStatus === 200 && followOrigin;
     checks.nav = nav;
     checks.followUpStatus = followStatus;
@@ -1819,7 +1819,7 @@ async function runClearanceEnabledChecks(ctx, policySnap) {
         phase: "06",
         scenarioId: "P06-CLR-VALID",
         path: "/api/products",
-        headers: { Cookie: `__zp_clearance=${validToken}` },
+        headers: { Cookie: `__falvex_clearance=${validToken}` },
         identityLabel: "clearance-valid-token",
         note: "valid clearance token from enabled-mode browser context",
       });
@@ -1837,7 +1837,7 @@ async function runClearanceEnabledChecks(ctx, policySnap) {
         phase: "06",
         scenarioId: "P06-CLR-TAMPERED",
         path: "/api/products",
-        headers: { Cookie: `__zp_clearance=${tampered}` },
+        headers: { Cookie: `__falvex_clearance=${tampered}` },
         identityLabel: "clearance-tampered-token",
         note: "tampered clearance token must not take the fast path",
       });
@@ -1914,8 +1914,8 @@ async function runClearanceDisabledChecks(ctx, policySnap) {
     }
     checks.nav = nav;
     checks.browserCookies = summarizeCookiesSafe(cookies);
-    checks.noClearanceCookieIssued = !cookies.some((c) => c.name === "__zp_clearance");
-    checks.challengeMarkerPresent = cookies.some((c) => c.name === "zp_jspass");
+    checks.noClearanceCookieIssued = !cookies.some((c) => c.name === "__falvex_clearance");
+    checks.challengeMarkerPresent = cookies.some((c) => c.name === "falvex_jspass");
 
     const oldToken = ctx.lastValidClearanceToken || null;
     // 1) Old valid token (if available from a prior enabled run/state) as cookie.
@@ -1926,7 +1926,7 @@ async function runClearanceDisabledChecks(ctx, policySnap) {
         phase: "06",
         scenarioId: "P06-CLR-OLD-TOKEN-COOKIE",
         path: "/api/products",
-        headers: { Cookie: `__zp_clearance=${oldToken}` },
+        headers: { Cookie: `__falvex_clearance=${oldToken}` },
         identityLabel: "clearance-old-token-cookie",
         note: "old valid clearance token cookie in disabled mode must not bypass inspection",
       });
@@ -1947,7 +1947,7 @@ async function runClearanceDisabledChecks(ctx, policySnap) {
         phase: "06",
         scenarioId: "P06-CLR-INVALID-COOKIE",
         path: "/api/products",
-        headers: { Cookie: "__zp_clearance=invalid-lab-token" },
+        headers: { Cookie: "__falvex_clearance=invalid-lab-token" },
         identityLabel: "clearance-invalid-cookie",
       });
       const h2 = await ctx.gateway.health();
@@ -1966,9 +1966,9 @@ async function runClearanceDisabledChecks(ctx, policySnap) {
         phase: "06",
         scenarioId: "P06-CLR-HEADER",
         path: "/api/products",
-        headers: { "x-zp-clearance": headerToken },
+        headers: { "x-falvex-clearance": headerToken },
         identityLabel: "clearance-header",
-        note: "x-zp-clearance header must not bypass inspection when clearance is disabled",
+        note: "x-falvex-clearance header must not bypass inspection when clearance is disabled",
       });
       const h2 = await ctx.gateway.health();
       const a1 = h2.gateway?.clearedFastPath ?? null;
@@ -1977,7 +1977,7 @@ async function runClearanceDisabledChecks(ctx, policySnap) {
       checks.headerBypassRejected = d1 != null ? d1 === 0 : null;
     }
 
-    // 4) Challenge-stage marker (zp_jspass) must not act as a clearance bypass.
+    // 4) Challenge-stage marker (falvex_jspass) must not act as a clearance bypass.
     {
       const h1 = await ctx.gateway.health();
       const b1 = h1.gateway?.clearedFastPath ?? null;
@@ -1985,7 +1985,7 @@ async function runClearanceDisabledChecks(ctx, policySnap) {
         phase: "06",
         scenarioId: "P06-CLR-JSPASS",
         path: "/api/products",
-        headers: { Cookie: "zp_jspass=invalid-lab-marker" },
+        headers: { Cookie: "falvex_jspass=invalid-lab-marker" },
         identityLabel: "clearance-jspass-marker",
         note: "JS challenge-stage marker must not grant a clearance fast-path bypass when clearance is disabled",
       });
@@ -2003,7 +2003,7 @@ async function runClearanceDisabledChecks(ctx, policySnap) {
     checks.clearedFastPathDelta =
       typeof clearedBefore === "number" && typeof clearedAfter === "number" ? clearedAfter - clearedBefore : null;
     checks.clearedFastPathDeltaZero = checks.clearedFastPathDelta === 0;
-    checks.challengeRequestsObserved = collector.requests.filter((r) => r.pathname.startsWith("/.well-known/zeroplus/challenge")).length;
+    checks.challengeRequestsObserved = collector.requests.filter((r) => r.pathname.startsWith("/.well-known/falvex/challenge")).length;
 
     await matchPhase(ctx, "06");
     const phaseEntries = ctx.ledger.byPhase("06").filter((e) => e.scenarioId && e.scenarioId.startsWith("P06-CLR-"));
@@ -2091,7 +2091,7 @@ async function phase07(ctx) {
         await ctx.gateway.resetBenchmark();
         const nav = await navigateUntilAllowed(page, `${ctx.config.publicBaseUrl}/`);
         const cookiesBefore = await context.cookies();
-        const didBefore = cookieValue(cookiesBefore, "__Host-zp_did");
+        const didBefore = cookieValue(cookiesBefore, "__Host-falvex_did");
         for (let i = 1; i <= plan.identityBrowserRequests; i += 1) {
           const scenarioId = `P07-${label}-REQ-${i}`;
           registerPlanned(ctx, {
@@ -2123,7 +2123,7 @@ async function phase07(ctx) {
         }
         await page.waitForTimeout(800);
         const cookiesAfter = await context.cookies();
-        const didAfter = cookieValue(cookiesAfter, "__Host-zp_did");
+        const didAfter = cookieValue(cookiesAfter, "__Host-falvex_did");
         const summary = summarizeCookiesSafe(cookiesAfter);
         browserRuns.push({
           label,
@@ -2171,43 +2171,43 @@ async function phase07(ctx) {
     {
       key: "deviceId",
       scenarioId: "P07-RAW-DEVICE-1",
-      cookie: `__Host-zp_did=${did1}; __Host-zp_sid=${sid1}`,
+      cookie: `__Host-falvex_did=${did1}; __Host-falvex_sid=${sid1}`,
       identityLabel: "raw-device-id-1",
     },
     {
       key: "deviceId",
       scenarioId: "P07-RAW-DEVICE-2",
-      cookie: `__Host-zp_did=${did1}; __Host-zp_sid=${sid2}`,
+      cookie: `__Host-falvex_did=${did1}; __Host-falvex_sid=${sid2}`,
       identityLabel: "raw-device-id-1-new-session",
     },
     {
       key: "sessionId",
       scenarioId: "P07-RAW-SESSION-ONLY",
-      cookie: `__Host-zp_sid=${sid1}`,
+      cookie: `__Host-falvex_sid=${sid1}`,
       identityLabel: "raw-session-only",
     },
     {
       key: "distinctDevice",
       scenarioId: "P07-RAW-DEVICE-2-ONLY",
-      cookie: `__Host-zp_did=${did2}; __Host-zp_sid=${sid2}`,
+      cookie: `__Host-falvex_did=${did2}; __Host-falvex_sid=${sid2}`,
       identityLabel: "raw-device-id-2",
     },
     {
       key: "fingerprintFallback",
       scenarioId: "P07-RAW-FP-ONLY",
-      cookie: `zp_fp=${fp1}`,
+      cookie: `falvex_fp=${fp1}`,
       identityLabel: "raw-fingerprint-only",
     },
     {
       key: "ambiguousFingerprint",
       scenarioId: "P07-RAW-FP-AMBIG-1",
-      cookie: `__Host-zp_did=${did1}; __Host-zp_sid=${sid1}; zp_fp=${fp1}`,
+      cookie: `__Host-falvex_did=${did1}; __Host-falvex_sid=${sid1}; falvex_fp=${fp1}`,
       identityLabel: "raw-ambiguous-fp-device-1",
     },
     {
       key: "ambiguousFingerprint",
       scenarioId: "P07-RAW-FP-AMBIG-2",
-      cookie: `__Host-zp_did=${did2}; __Host-zp_sid=${sid2}; zp_fp=${fp1}`,
+      cookie: `__Host-falvex_did=${did2}; __Host-falvex_sid=${sid2}; falvex_fp=${fp1}`,
       identityLabel: "raw-ambiguous-fp-device-2",
     },
     {
@@ -2350,10 +2350,10 @@ async function phase07(ctx) {
         };
         let redisCleanup = null;
         try {
-          await sendBanProbe(defs[0], `__Host-zp_did=${bannedDid}; __Host-zp_sid=${bannedSid}`);
-          await sendBanProbe(defs[1], `__Host-zp_did=${bannedDid}; __Host-zp_sid=${bannedSid}`);
-          await sendBanProbe(defs[2], `__Host-zp_did=${bannedDid}; __Host-zp_sid=${bannedSid}`);
-          await sendBanProbe(defs[3], `__Host-zp_did=${controlDid}; __Host-zp_sid=${controlSid}`);
+          await sendBanProbe(defs[0], `__Host-falvex_did=${bannedDid}; __Host-falvex_sid=${bannedSid}`);
+          await sendBanProbe(defs[1], `__Host-falvex_did=${bannedDid}; __Host-falvex_sid=${bannedSid}`);
+          await sendBanProbe(defs[2], `__Host-falvex_did=${bannedDid}; __Host-falvex_sid=${bannedSid}`);
+          await sendBanProbe(defs[3], `__Host-falvex_did=${controlDid}; __Host-falvex_sid=${controlSid}`);
           await sleep(800);
           await matchPhase(ctx, "07");
           for (const s of seq) {
@@ -2393,11 +2393,11 @@ async function phase07(ctx) {
             redisCleanup = cleanupScopedRedisKeys(ctx.config.redisContainer, {
               orgId: ctx.org.id,
               exactKeys: [
-                `zp:chal:fail:${ctx.org.id}:DEVICE_ID:${sha256Hex(bannedDid)}`,
-                `zp:ban:device:${ctx.org.id}:${sha256Hex(bannedDid)}`,
-                `zp:ban:session:${ctx.org.id}:${sha256Hex(bannedSid)}`,
+                `falvex:chal:fail:${ctx.org.id}:DEVICE_ID:${sha256Hex(bannedDid)}`,
+                `falvex:ban:device:${ctx.org.id}:${sha256Hex(bannedDid)}`,
+                `falvex:ban:session:${ctx.org.id}:${sha256Hex(bannedSid)}`,
               ],
-              prefixes: [`zp:ban:dev:${ctx.org.id}:`],
+              prefixes: [`falvex:ban:dev:${ctx.org.id}:`],
             });
           } catch (cleanupErr) {
             redisCleanup = { performed: false, error: String(cleanupErr?.message || cleanupErr) };
@@ -2454,7 +2454,7 @@ async function phase07(ctx) {
     note: "All run state is keyed by the provisioned organization/server; server resolution is organization-scoped.",
   };
   try {
-    const other = await ctx.backend.resolvePolicy(`nonexistent-${ctx.config.runId}.zero-plus-lab.test`);
+    const other = await ctx.backend.resolvePolicy(`nonexistent-${ctx.config.runId}.falvex-lab.test`);
     isolation.nonexistentHostRejected = other.status === 404;
   } catch {
     isolation.nonexistentHostRejected = null;
@@ -2529,7 +2529,7 @@ async function phase07(ctx) {
         phase: "07",
         scenarioId: "P07-ISO-ORG-A",
         path: "/api/products",
-        headers: { Cookie: `__Host-zp_did=${bannedDidForIsolation}; __Host-zp_sid=${randomIdentityToken()}` },
+        headers: { Cookie: `__Host-falvex_did=${bannedDidForIsolation}; __Host-falvex_sid=${randomIdentityToken()}` },
         identityLabel: "isolation-primary-org",
         hostDomain: ctx.isolation.domain,
         expectedClass: "legitimate",
@@ -2548,7 +2548,7 @@ async function phase07(ctx) {
         phase: "07",
         scenarioId: "P07-ISO-ORG-B",
         path: "/api/products",
-        headers: { Cookie: `__Host-zp_did=${randomIdentityToken()}; __Host-zp_sid=${randomIdentityToken()}` },
+        headers: { Cookie: `__Host-falvex_did=${randomIdentityToken()}; __Host-falvex_sid=${randomIdentityToken()}` },
         identityLabel: "isolation-other-identity",
         hostDomain: ctx.isolation.domain,
         expectedClass: "legitimate",
@@ -2845,8 +2845,8 @@ async function phase08(ctx) {
         const nav = await navigateUntilAllowed(page, `${ctx.config.publicBaseUrl}/`);
         await page.waitForTimeout(1200);
         const cookies = await context.cookies();
-        const challengeReqs = collector.requests.filter((r) => r.pathname.startsWith("/.well-known/zeroplus/challenge"));
-        const challengeResps = collector.responses.filter((r) => r.pathname.startsWith("/.well-known/zeroplus/challenge") || r.status === 401);
+        const challengeReqs = collector.requests.filter((r) => r.pathname.startsWith("/.well-known/falvex/challenge"));
+        const challengeResps = collector.responses.filter((r) => r.pathname.startsWith("/.well-known/falvex/challenge") || r.status === 401);
         let followStatus = null;
         let followOrigin = false;
         try {
@@ -2861,11 +2861,11 @@ async function phase08(ctx) {
           nav,
           challengeIssued: challengeResps.length > 0 || nav.status === 401,
           proofPosted: challengeReqs.length > 0,
-          jspassIssued: Boolean(cookieValue(cookies, "zp_jspass")),
-          clearanceIssued: Boolean(cookieValue(cookies, "__zp_clearance")),
+          jspassIssued: Boolean(cookieValue(cookies, "falvex_jspass")),
+          clearanceIssued: Boolean(cookieValue(cookies, "__falvex_clearance")),
           followUpStatus: followStatus,
           followUpOriginContent: followOrigin,
-          solved: Boolean(cookieValue(cookies, "zp_jspass") || cookieValue(cookies, "__zp_clearance")),
+          solved: Boolean(cookieValue(cookies, "falvex_jspass") || cookieValue(cookies, "__falvex_clearance")),
           cookies: summarizeCookiesSafe(cookies),
         };
       } finally {
@@ -2900,10 +2900,10 @@ async function phase08(ctx) {
         automationChecks = {
           navStatus: autoNav,
           navigatorWebdriver: webdriverValue,
-          jspassIssued: autoCookies.some((c) => c.name === "zp_jspass"),
-          clearanceIssued: autoCookies.some((c) => c.name === "__zp_clearance"),
-          rejected: !autoCookies.some((c) => c.name === "zp_jspass") && !autoCookies.some((c) => c.name === "__zp_clearance"),
-          challengeResponses: autoCollector.responses.filter((r) => r.status === 401 || r.pathname.includes("/.well-known/zeroplus/challenge")).slice(0, 5),
+          jspassIssued: autoCookies.some((c) => c.name === "falvex_jspass"),
+          clearanceIssued: autoCookies.some((c) => c.name === "__falvex_clearance"),
+          rejected: !autoCookies.some((c) => c.name === "falvex_jspass") && !autoCookies.some((c) => c.name === "__falvex_clearance"),
+          challengeResponses: autoCollector.responses.filter((r) => r.status === 401 || r.pathname.includes("/.well-known/falvex/challenge")).slice(0, 5),
         };
         await autoContext.close().catch(() => {});
       } catch (err) {
@@ -3013,7 +3013,7 @@ async function phase09(ctx) {
     method: "GET",
     hostHeader: ctx.config.serverDomain,
     servername: ctx.config.serverDomain,
-    headers: { "User-Agent": "zero-plus-e2e-origin-validation" },
+    headers: { "User-Agent": "falvex-e2e-origin-validation" },
   });
   let gwService = null;
   try {
@@ -3024,7 +3024,7 @@ async function phase09(ctx) {
   const nginxToGateway = {
     httpStatus: gwHealthViaNginx.status,
     service: gwService,
-    ok: gwHealthViaNginx.status === 200 && gwService === "zero-plus-gateway",
+    ok: gwHealthViaNginx.status === 200 && gwService === "falvex-gateway",
   };
 
   const profileDef = ctx.config.profileDefinition;
@@ -3060,18 +3060,18 @@ async function phase09(ctx) {
     const echoJson = echo?.jsonPreview || null;
     const forwardedHeadersPresent =
       echoJson?.forwardedHeadersPresent ||
-      (echoJson && ("xZeroPlusProtected" in echoJson || "xZeroPlusRequestId" in echoJson || "xForwardedFor" in echoJson)
+      (echoJson && ("xFalvexProtected" in echoJson || "xFalvexRequestId" in echoJson || "xForwardedFor" in echoJson)
         ? {
-            xZeroPlusProtected: echoJson.xZeroPlusProtected,
-            xZeroPlusRequestId: echoJson.xZeroPlusRequestId,
+            xFalvexProtected: echoJson.xFalvexProtected,
+            xFalvexRequestId: echoJson.xFalvexRequestId,
             xForwardedFor: echoJson.xForwardedFor,
           }
         : null);
     forwarding = {
       echoScenario: echo || null,
       forwardedHeadersPresent,
-      xZeroPlusProtected: Boolean(forwardedHeadersPresent?.xZeroPlusProtected),
-      xZeroPlusRequestId: Boolean(forwardedHeadersPresent?.xZeroPlusRequestId),
+      xFalvexProtected: Boolean(forwardedHeadersPresent?.xFalvexProtected),
+      xFalvexRequestId: Boolean(forwardedHeadersPresent?.xFalvexRequestId),
       xForwardedFor: Boolean(forwardedHeadersPresent?.xForwardedFor),
       note: "Origin /api/echo-headers reports headers that arrived at the fake origin through Nginx -> Gateway.",
     };
@@ -3130,7 +3130,7 @@ async function phase09(ctx) {
     if (!nginxToGateway.ok) failures.push("NGINX_TO_GATEWAY_FAILED");
     const badOrigin = scenarioResults.filter((r) => r.httpStatus !== 200 || r.originServed !== true || r.decision !== "ALLOW");
     if (badOrigin.length) failures.push("ORIGIN_PROBE_NOT_ALLOWED_OR_NOT_SERVED");
-    if (!forwarding.xZeroPlusProtected || !forwarding.xZeroPlusRequestId || !forwarding.xForwardedFor) {
+    if (!forwarding.xFalvexProtected || !forwarding.xFalvexRequestId || !forwarding.xForwardedFor) {
       failures.push("FORWARDED_HEADERS_MISSING");
     }
     if (!correlation.allMatched) failures.push("CORRELATION_NOT_MATCHED");
@@ -3161,7 +3161,7 @@ async function phase09(ctx) {
       status,
       blockedReason: failures[0] || null,
       classification: status === "FAIL" ? "product_defect" : null,
-      summary: `Origin validation: nginxToGateway=${nginxToGateway.ok}, origin probes=${scenarioResults.length}, forwardedHeaders=${Boolean(forwarding.xZeroPlusProtected && forwarding.xZeroPlusRequestId && forwarding.xForwardedFor)}, matched=${correlation.matched}/${correlation.scenarioEntries}.`,
+      summary: `Origin validation: nginxToGateway=${nginxToGateway.ok}, origin probes=${scenarioResults.length}, forwardedHeaders=${Boolean(forwarding.xFalvexProtected && forwarding.xFalvexRequestId && forwarding.xForwardedFor)}, matched=${correlation.matched}/${correlation.scenarioEntries}.`,
       details: { failures, correlation },
     };
   }
@@ -3231,7 +3231,7 @@ async function phase08Destructive(ctx) {
       const clearedBefore = healthBefore.gateway?.clearedFastPath ?? null;
       const did = randomIdentityToken();
       const sid = randomIdentityToken();
-      const cookieHeader = `__Host-zp_did=${did}; __Host-zp_sid=${sid}`;
+      const cookieHeader = `__Host-falvex_did=${did}; __Host-falvex_sid=${sid}`;
       const sourceIp = "192.0.2.10";
       const allScenarios = buildRateLimitScenarios("08", { count: rlCount, hardLimit: rlHard });
       const scenarios = profileDef ? selectRateLimitScenarios(allScenarios, profileDef) : allScenarios;
@@ -3277,19 +3277,19 @@ async function phase08Destructive(ctx) {
           redisCleanup = cleanupScopedRedisKeys(ctx.config.redisContainer, {
             orgId: ctx.org.id,
             exactKeys: [
-              `zp:rl:soft:ip:${ctx.org.id}:${sourceIp}`,
-              `zp:rl:hard:ip:${ctx.org.id}:${sourceIp}`,
-              `zp:ban:ip:${ctx.org.id}:${sourceIp}`,
-              `zp:rl:soft:dev:${ctx.org.id}:${sha256Hex(did)}`,
-              `zp:rl:hard:dev:${ctx.org.id}:${sha256Hex(did)}`,
-              `zp:ban:dev:${ctx.org.id}:${sha256Hex(did)}`,
-              `zp:ban:device:${ctx.org.id}:${sha256Hex(did)}`,
-              `zp:ban:session:${ctx.org.id}:${sha256Hex(sid)}`,
+              `falvex:rl:soft:ip:${ctx.org.id}:${sourceIp}`,
+              `falvex:rl:hard:ip:${ctx.org.id}:${sourceIp}`,
+              `falvex:ban:ip:${ctx.org.id}:${sourceIp}`,
+              `falvex:rl:soft:dev:${ctx.org.id}:${sha256Hex(did)}`,
+              `falvex:rl:hard:dev:${ctx.org.id}:${sha256Hex(did)}`,
+              `falvex:ban:dev:${ctx.org.id}:${sha256Hex(did)}`,
+              `falvex:ban:device:${ctx.org.id}:${sha256Hex(did)}`,
+              `falvex:ban:session:${ctx.org.id}:${sha256Hex(sid)}`,
             ],
             prefixes: [
-              `zp:ban:ip:${ctx.org.id}:${sourceIp}`,
-              `zp:rl:soft:ip:${ctx.org.id}:${sourceIp}`,
-              `zp:rl:hard:ip:${ctx.org.id}:${sourceIp}`,
+              `falvex:ban:ip:${ctx.org.id}:${sourceIp}`,
+              `falvex:rl:soft:ip:${ctx.org.id}:${sourceIp}`,
+              `falvex:rl:hard:ip:${ctx.org.id}:${sourceIp}`,
             ],
           });
         } catch (cleanupErr) {
@@ -3400,7 +3400,7 @@ async function phase08Destructive(ctx) {
               kind: "scenario",
               path: sc.path,
               method: sc.method,
-              headers: { Cookie: `__Host-zp_did=${did}; __Host-zp_sid=${sid}` },
+              headers: { Cookie: `__Host-falvex_did=${did}; __Host-falvex_sid=${sid}` },
               body: sc.body,
               sourceIp,
               identityLabel: freshAfter ? "ip-ban-fresh-identity" : "ip-ban-probe",
@@ -3427,17 +3427,17 @@ async function phase08Destructive(ctx) {
         await matchPhase(ctx, "08", { includeDirect: true });
       } finally {
         const exactKeys = [
-          `zp:ban:ip:${ctx.org.id}:${sourceIp}`,
-          `zp:rl:soft:ip:${ctx.org.id}:${sourceIp}`,
-          `zp:rl:hard:ip:${ctx.org.id}:${sourceIp}`,
+          `falvex:ban:ip:${ctx.org.id}:${sourceIp}`,
+          `falvex:rl:soft:ip:${ctx.org.id}:${sourceIp}`,
+          `falvex:rl:hard:ip:${ctx.org.id}:${sourceIp}`,
         ];
         for (const { did, sid } of identities) {
           exactKeys.push(
-            `zp:rl:soft:dev:${ctx.org.id}:${sha256Hex(did)}`,
-            `zp:rl:hard:dev:${ctx.org.id}:${sha256Hex(did)}`,
-            `zp:ban:dev:${ctx.org.id}:${sha256Hex(did)}`,
-            `zp:ban:device:${ctx.org.id}:${sha256Hex(did)}`,
-            `zp:ban:session:${ctx.org.id}:${sha256Hex(sid)}`,
+            `falvex:rl:soft:dev:${ctx.org.id}:${sha256Hex(did)}`,
+            `falvex:rl:hard:dev:${ctx.org.id}:${sha256Hex(did)}`,
+            `falvex:ban:dev:${ctx.org.id}:${sha256Hex(did)}`,
+            `falvex:ban:device:${ctx.org.id}:${sha256Hex(did)}`,
+            `falvex:ban:session:${ctx.org.id}:${sha256Hex(sid)}`,
           );
         }
         try {
@@ -3445,9 +3445,9 @@ async function phase08Destructive(ctx) {
             orgId: ctx.org.id,
             exactKeys,
             prefixes: [
-              `zp:ban:ip:${ctx.org.id}:${sourceIp}`,
-              `zp:rl:soft:ip:${ctx.org.id}:${sourceIp}`,
-              `zp:rl:hard:ip:${ctx.org.id}:${sourceIp}`,
+              `falvex:ban:ip:${ctx.org.id}:${sourceIp}`,
+              `falvex:rl:soft:ip:${ctx.org.id}:${sourceIp}`,
+              `falvex:rl:hard:ip:${ctx.org.id}:${sourceIp}`,
             ],
           });
         } catch (cleanupErr) {

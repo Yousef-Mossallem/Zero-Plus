@@ -1,5 +1,5 @@
 // ==================================================================
-// Zero Plus - Step 78.1 / 78.2 / 78.6 — Behavior persona generation
+// FALVEX - Step 78.1 / 78.2 / 78.6 — Behavior persona generation
 // ------------------------------------------------------------------
 // Verifies the six simulation personas produce deterministic, bounded,
 // contract-valid synthetic sessions with the intended characteristics.

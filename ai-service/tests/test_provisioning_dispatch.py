@@ -33,7 +33,7 @@ from app.models.model_registry import ModelRegistry
 from app.persistence.model_store import ModelStore
 from app.persistence.redis_client import ProvisioningStatus, RedisClient
 
-_TEST_PREFIX = "zp:dispatch-test:"
+_TEST_PREFIX = "falvex:dispatch-test:"
 _ADMIN_KEY = "test-admin-key-dispatch"
 
 
@@ -51,7 +51,7 @@ def _redis() -> RedisClient:
 def _cleanup(redis: RedisClient, org_ids) -> None:
     store = ModelStore(settings=get_settings())
     for oid in org_ids:
-        redis.delete(f"zp:prov:state:{oid}", f"zp:prov:lock:{oid}")
+        redis.delete(f"falvex:prov:state:{oid}", f"falvex:prov:lock:{oid}")
         store.delete(oid)
 
 
@@ -498,7 +498,7 @@ class TestStatus:
         org_id = _unique_org("legacy")
         try:
             redis.set_json(
-                f"zp:prov:state:{org_id}",
+                f"falvex:prov:state:{org_id}",
                 {"status": "copying_template", "updated_at": time.time(), "attempts": 1},
             )
             resp = client.get(f"/admin/provision/{org_id}/status", headers=_headers())
@@ -513,7 +513,7 @@ class TestStatus:
         org_id = _unique_org("bogus")
         try:
             redis.set_json(
-                f"zp:prov:state:{org_id}",
+                f"falvex:prov:state:{org_id}",
                 {"status": "something-else", "updated_at": time.time(), "attempts": 0},
             )
             resp = client.get(f"/admin/provision/{org_id}/status", headers=_headers())
@@ -711,7 +711,7 @@ class TestRetrainingEndToEnd:
         finally:
             settings.default_org_size = orig_default_size
             close_registry()
-            redis.delete(f"zp:train:samples:{org_id}")
+            redis.delete(f"falvex:train:samples:{org_id}")
             _cleanup(redis, [org_id])
             redis.close()
 
@@ -817,7 +817,7 @@ class TestRetrainingEndToEnd:
             settings.retraining_cooldown_sec = orig_cooldown
             settings.ai_internal_token = orig_token
             close_registry()
-            redis.delete(f"zp:train:samples:{org_a}", f"zp:train:samples:{org_b}")
+            redis.delete(f"falvex:train:samples:{org_a}", f"falvex:train:samples:{org_b}")
             _cleanup(redis, [org_a, org_b])
             redis.close()
 

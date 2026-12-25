@@ -13,7 +13,7 @@
 - Nginx → Gateway connectivity: **WORKING**
 - Rate limiting: **VERIFIED**
 - Access log privacy: **VERIFIED** (no sensitive data leakage)
-- Docker networking: **CORRECTED** (zeroplus-network external)
+- Docker networking: **CORRECTED** (falvex-network external)
 - Behavior environment forwarding: **CORRECTED**
 - JA3/JA4 variables: **CORRECTED** ($http_ssl_ja3/$http_ssl_ja4)
 - Configuration reproducibility: **DOCUMENTED** (known limitation)
@@ -28,14 +28,14 @@
 
 **Changes Made:**
 - Added `large_client_header_buffers 4 16k` for Gateway cookies
-- Added dedicated `limit_req_zone zp_ingest` for behavior ingestion (2 r/s, burst 20)
+- Added dedicated `limit_req_zone falvex_ingest` for behavior ingestion (2 r/s, burst 20)
 - Corrected JA3/JA4 variable names: `$http_ssl_ja3` / `$http_ssl_ja4`
 - Defined `$edge_ja4` / `$edge_ja3` map for safe empty-string fallback
 
 **Verified:**
 - ✅ Log format contains NO sensitive data (cookie, auth, body)
 - ✅ Rate limit zones correctly scoped
-- ✅ Upstream `zero_plus_gateway` resolves `gateway:3000`
+- ✅ Upstream `falvex_gateway` resolves `gateway:3000`
 - ✅ Syntax: `nginx -t` passes
 
 **Issues Found:** None
@@ -47,23 +47,23 @@
 **Status:** ✅ PASS
 
 **Changes Made:**
-- Added dedicated `location = /_zp/behavior/submit` with:
+- Added dedicated `location = /_falvex/behavior/submit` with:
   - `client_max_body_size 12k` (derived from Gateway's 8 KiB bodyLimit)
-  - `limit_req zone=zp_ingest burst=20 nodelay`
+  - `limit_req zone=falvex_ingest burst=20 nodelay`
   - `proxy_no_cache 1; proxy_cache_bypass 1` (never serve from shared cache)
-- Added `location ^~ /_zp/` for all other Gateway-owned routes
+- Added `location ^~ /_falvex/` for all other Gateway-owned routes
   - `limit_req zone=general burst=50 nodelay` (not the strict ingestion limit)
   - `proxy_no_cache 1; proxy_cache_bypass 1`
 - Configured sibling locations (not nested) to avoid Nginx 404
-- Set `X-Edge-Server: "zero-plus-nginx"` as trust proof
+- Set `X-Edge-Server: "falvex-nginx"` as trust proof
 - Forward `X-JA4`, `X-JA3`, `X-TLS-Version`, `X-TLS-Cipher` from real TLS handshake
 
 **Verified:**
-- ✅ Nginx routes `/_zp/behavior/submit` to Gateway (204 response)
-- ✅ Nginx routes `/_zp/*` to Gateway (404 for unregistered routes)
+- ✅ Nginx routes `/_falvex/behavior/submit` to Gateway (204 response)
+- ✅ Nginx routes `/_falvex/*` to Gateway (404 for unregistered routes)
 - ✅ Rate limiting works (20 accepted, 5 rate-limited in burst test)
 - ✅ Body size limit enforced (oversized payloads rejected)
-- ✅ No shared caching for `/_zp/` routes
+- ✅ No shared caching for `/_falvex/` routes
 - ✅ Correct proxy headers set
 
 **Issues Found:** None
@@ -75,7 +75,7 @@
 **Status:** ✅ PASS (CORRECTED)
 
 **Changes Made:**
-- Gateway service now joins `zeroplus-network` (bridge driver)
+- Gateway service now joins `falvex-network` (bridge driver)
 - Added missing behavior environment variables:
   ```yaml
   BEHAVIOR_TRACKING_ENABLED: ${BEHAVIOR_TRACKING_ENABLED:-true}
@@ -85,7 +85,7 @@
   ```
 
 **Verified:**
-- ✅ Gateway container is on `zeroplus-network`
+- ✅ Gateway container is on `falvex-network`
 - ✅ Behavior variables reach Gateway container
 - ✅ Gateway can be resolved by Docker DNS as `gateway:3000`
 
@@ -98,7 +98,7 @@
 **Status:** ✅ PASS (CORRECTED)
 
 **Changes Made:**
-- Nginx now joins external `zeroplus-network` (name: `zero-plus_zeroplus-network`)
+- Nginx now joins external `falvex-network` (name: `falvex_falvex-network`)
 - Configuration mounted read-only:
   ```yaml
   - ./nginx.conf:/etc/nginx/nginx.conf:ro
@@ -136,7 +136,7 @@
 
 **Recommendation:**
 - If reproducible image building is required:
-  1. Investigate the currently running image provenance (`docker inspect zero-plus-nginx:local`)
+  1. Investigate the currently running image provenance (`docker inspect falvex-nginx:local`)
   2. Determine if the module was built from an alternative source
   3. Update Dockerfile to reference a working nginx-ssl-fingerprint repository or fork
   4. Do NOT remove JA3/JA4 functionality as a shortcut
@@ -166,7 +166,7 @@
 **Verified:**
 - ✅ Generates 4096-bit RSA self-signed certificate
 - ✅ Sets correct permissions (privkey: 600, fullchain: 644)
-- ✅ Includes SANs for localhost, *.localhost, *.zeroplus.local, 127.0.0.1
+- ✅ Includes SANs for localhost, *.localhost, *.falvex.local, 127.0.0.1
 
 **Issues Found:** None
 
@@ -286,13 +286,13 @@
 **Status:** ✅ PASS
 
 **Test Results:**
-- Sent 25 rapid requests to `/_zp/behavior/submit`
+- Sent 25 rapid requests to `/_falvex/behavior/submit`
 - **Result:** 20 accepted (204), 5 rate-limited (429)
 - Burst allowance of 20 requests verified
 - Base rate of 2 r/s enforced
 
 **Zone Configuration:**
-- `limit_req_zone $binary_remote_addr zone=zp_ingest:10m rate=2r/s;`
+- `limit_req_zone $binary_remote_addr zone=falvex_ingest:10m rate=2r/s;`
 - Keyed on `$binary_remote_addr` (real client IP, not spoofable XFF)
 - Cannot be bypassed by forging `X-Forwarded-For`
 
@@ -313,7 +313,7 @@
 - Every proxied request returned 502 Bad Gateway
 
 **Correction:**
-- Nginx now joins `zeroplus-network` (external)
+- Nginx now joins `falvex-network` (external)
 - Docker DNS resolves `gateway` to the Gateway container's IP
 - Upstream `server gateway:3000` now reaches the actual Gateway service
 
@@ -333,8 +333,8 @@
 
 **Verified:**
 - ✅ Gateway registers behavior routes:
-  - `GET/HEAD /_zp/behavior/script/:trackingId`
-  - `POST /_zp/behavior/submit`
+  - `GET/HEAD /_falvex/behavior/script/:trackingId`
+  - `POST /_falvex/behavior/submit`
 - ✅ Routes are registered via `registerBehaviorScriptRoutes()` in `app.ts`
 - ✅ Submission endpoint accepts `text/plain` bodies up to 8 KiB (Gateway limit)
 - ✅ Script endpoint serves tracker or disable script based on tracking ID validation
@@ -423,7 +423,7 @@
 | SSL key exclusion (.dockerignore) | ✅ PASS | ssl/* excluded |
 | Forged payload rejection | ✅ PASS | All invalid cases return 204 |
 | Nginx configuration syntax | ✅ PASS | `nginx -t` passes |
-| Docker networking (zeroplus-network) | ✅ PASS | Gateway reachable |
+| Docker networking (falvex-network) | ✅ PASS | Gateway reachable |
 | Behavior environment forwarding | ✅ PASS | Variables present in container |
 | JA3/JA4 variable names | ✅ PASS | $http_ssl_ja3/$http_ssl_ja4 |
 | Fail-safe behavior (Backend down) | ✅ PASS | Gateway returns 204 |

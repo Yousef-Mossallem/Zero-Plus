@@ -1,6 +1,6 @@
 # tests/behavior_it_setup.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Helper for the Gateway → AI integration test.
 #
 # Prepares ONE throwaway test organization with a ready behavior model in
@@ -72,14 +72,14 @@ def teardown(org_id: str) -> None:
     if client is not None:
         # Org-scoped keys created by this test only.
         for key in (
-            f"zp:behavior:state:{org_id}",
-            f"zp:behavior:lock:{org_id}",
+            f"falvex:behavior:state:{org_id}",
+            f"falvex:behavior:lock:{org_id}",
         ):
             removed += client.delete(key)
 
         cursor = 0
         while True:
-            cursor, keys = client.scan(cursor, match=f"zp:sess:{org_id}:*", count=100)
+            cursor, keys = client.scan(cursor, match=f"falvex:sess:{org_id}:*", count=100)
             if keys:
                 removed += client.delete(*keys)
             if cursor == 0:
@@ -87,7 +87,7 @@ def teardown(org_id: str) -> None:
 
         cursor = 0
         while True:
-            cursor, keys = client.scan(cursor, match="zp:cache:analyze:*", count=100)
+            cursor, keys = client.scan(cursor, match="falvex:cache:analyze:*", count=100)
             stale = []
             for key in keys:
                 try:

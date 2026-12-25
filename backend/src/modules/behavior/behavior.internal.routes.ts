@@ -1,6 +1,6 @@
 // backend/src/modules/behavior/behavior.internal.routes.ts
 // ==================================================================
-// Zero Plus - Behavior Internal Routes (Gateway -> Backend)
+// FALVEX - Behavior Internal Routes (Gateway -> Backend)
 // ------------------------------------------------------------------
 // prefix: /internal/gateway/behavior  (registered in app.ts)
 //

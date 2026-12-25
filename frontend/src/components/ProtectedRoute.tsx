@@ -1,6 +1,6 @@
 // frontend/src/components/ProtectedRoute.tsx
 // ==================================================================
-// Zero Plus - Protected Route
+// FALVEX - Protected Route
 // بيحمي أي صفحة محتاجة تسجيل دخول
 //
 // BYPASS_AUTH:
@@ -18,13 +18,14 @@ import {
   selectIsInitialized,
   selectIsLoading,
 } from "../store/authStore";
+import { DEV_BYPASS_AUTH } from "../utils/devAuthBypass";
 
 // ==================================================================
 // وضع التطوير — لا تفعّله في الإنتاج
+// (import.meta.env.DEV = false في أي build، فالـ bypass بيتشال وقت البناء)
 // ==================================================================
 
-const BYPASS_AUTH =
-  import.meta.env.DEV && import.meta.env.VITE_BYPASS_AUTH === "true";
+const BYPASS_AUTH = DEV_BYPASS_AUTH;
 
 // ==================================================================
 // Props

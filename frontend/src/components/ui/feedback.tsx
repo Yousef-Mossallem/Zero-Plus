@@ -20,7 +20,7 @@ import type { IconType } from "./tones";
 // ==================================================================
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("zp-skeleton rounded-md", className)} />;
+  return <div className={cn("falvex-skeleton rounded-md", className)} />;
 }
 
 export function EmptyState({
@@ -35,7 +35,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="zp-anim-fade-in flex flex-col items-center justify-center px-6 py-16 text-center">
+    <div className="falvex-anim-fade-in flex flex-col items-center justify-center px-6 py-16 text-center">
       <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/4 text-slate-500 ring-1 ring-white/8">
         <Icon className="h-7 w-7" />
       </div>
@@ -49,20 +49,22 @@ export function EmptyState({
 }
 
 export function ErrorState({
+  title,
   message,
   onRetry,
 }: {
+  title?: string;
   message: string;
   onRetry?: () => void;
 }) {
   const { t } = useTranslation("common");
   return (
-    <div className="zp-anim-fade-in flex flex-col items-center justify-center px-6 py-16 text-center">
+    <div className="falvex-anim-fade-in flex flex-col items-center justify-center px-6 py-16 text-center">
       <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-400 ring-1 ring-rose-500/20">
         <AlertCircle className="h-7 w-7" />
       </div>
       <p className="mt-4 text-base font-semibold text-white">
-        {t("ui.somethingWrong", "Something went wrong")}
+        {title ?? t("ui.somethingWrong", "Something went wrong")}
       </p>
       <p dir="auto" className="mt-1 max-w-md text-sm text-slate-400">
         {message}

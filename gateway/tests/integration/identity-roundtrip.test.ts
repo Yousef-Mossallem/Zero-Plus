@@ -298,7 +298,7 @@ describe("identity round-trip", () => {
     const res = await app.inject({
       method: "GET",
       url: "/page",
-      headers: { host: TEST_HOST, "x-zp-device-id": spoof },
+      headers: { host: TEST_HOST, "x-falvex-device-id": spoof },
     });
 
     const cookies = setCookies(res);
@@ -471,11 +471,11 @@ describe("cookie security attributes", () => {
       headers: {
         host: TRACKING_OFF_HOST,
         "x-forwarded-proto": "https",
-        cookie: "__zp_tid=abc123",
+        cookie: "__falvex_tid=abc123",
       },
     });
 
-    const deletion = setCookies(res).find((c) => c.startsWith("__zp_tid="));
+    const deletion = setCookies(res).find((c) => c.startsWith("__falvex_tid="));
     expect(deletion).toBeDefined();
     expect(deletion).toContain("Secure");
     expect(deletion).toContain("Max-Age=0");
@@ -485,10 +485,10 @@ describe("cookie security attributes", () => {
     const res = await app.inject({
       method: "GET",
       url: "/page",
-      headers: { host: TRACKING_OFF_HOST, cookie: "__zp_tid=abc123" },
+      headers: { host: TRACKING_OFF_HOST, cookie: "__falvex_tid=abc123" },
     });
 
-    const deletion = setCookies(res).find((c) => c.startsWith("__zp_tid="));
+    const deletion = setCookies(res).find((c) => c.startsWith("__falvex_tid="));
     expect(deletion).toBeDefined();
     expect(deletion).not.toContain("Secure");
   });
@@ -497,11 +497,11 @@ describe("cookie security attributes", () => {
     const res = await app.inject({
       method: "GET",
       url: "/page",
-      headers: { host: TEST_HOST, cookie: "__zp_tid=abc123" },
+      headers: { host: TEST_HOST, cookie: "__falvex_tid=abc123" },
     });
 
     expect(
-      setCookies(res).find((c) => c.startsWith("__zp_tid=")),
+      setCookies(res).find((c) => c.startsWith("__falvex_tid=")),
     ).toBeUndefined();
   });
 });

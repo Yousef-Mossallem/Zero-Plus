@@ -378,7 +378,7 @@ function cookieFromList(cookies, name) {
 }
 
 function nonEmptyClearanceSetCookie(res) {
-  return (res.setCookies || []).some((line) => /^__zp_clearance=[^;]+/.test(line));
+  return (res.setCookies || []).some((line) => /^__falvex_clearance=[^;]+/.test(line));
 }
 
 async function runBrowserLifecycleOnIsolated(ctx, handle, { phase, navigateUntilAllowed, createInstrumentedContext }) {
@@ -421,16 +421,16 @@ async function runBrowserLifecycleOnIsolated(ctx, handle, { phase, navigateUntil
     const cookies = await context.cookies();
     const healthAfter = await client.health();
     const clearedAfter = healthAfter.gateway?.clearedFastPath ?? null;
-    token = cookieFromList(cookies, "__zp_clearance");
+    token = cookieFromList(cookies, "__falvex_clearance");
     out.clearanceCookieIssued = Boolean(token);
-    out.jspassIssued = Boolean(cookieFromList(cookies, "zp_jspass"));
+    out.jspassIssued = Boolean(cookieFromList(cookies, "falvex_jspass"));
     out.cookies = summarizeCookieFlagsOnly(cookies);
     out.clearedFastPathAfter = clearedAfter;
     out.clearedFastPathDelta =
       typeof clearedBefore === "number" && typeof clearedAfter === "number" ? clearedAfter - clearedBefore : null;
     out.followUp = { httpStatus: followStatus, originContent: followOrigin };
-    out.challengeRequests = collector.requests.filter((r) => r.pathname.startsWith("/.well-known/zeroplus/challenge")).length;
-    out.challengeResponses = collector.responses.filter((r) => r.pathname.startsWith("/.well-known/zeroplus/challenge") || r.status === 401).length;
+    out.challengeRequests = collector.requests.filter((r) => r.pathname.startsWith("/.well-known/falvex/challenge")).length;
+    out.challengeResponses = collector.responses.filter((r) => r.pathname.startsWith("/.well-known/falvex/challenge") || r.status === 401).length;
     out.tokenDigestPrefix = token ? digestPrefix(token) : null;
   } catch (err) {
     out.error = String(err?.message || err).slice(0, 240);
@@ -441,7 +441,7 @@ async function runBrowserLifecycleOnIsolated(ctx, handle, { phase, navigateUntil
 }
 
 function summarizeCookieFlagsOnly(cookies) {
-  const names = ["__zp_clearance", "zp_jspass", "__Host-zp_did", "__Host-zp_sid", "zp_fp"];
+  const names = ["__falvex_clearance", "falvex_jspass", "__Host-falvex_did", "__Host-falvex_sid", "falvex_fp"];
   const out = {};
   for (const name of names) {
     const c = (cookies || []).find((x) => x.name === name);
@@ -542,7 +542,7 @@ async function runRawProbesOnIsolated(ctx, handle, probeDefs, { registerPlanned 
         clearedFastPathAfter: after,
         clearedFastPathDelta: delta,
         nonEmptyClearanceSetCookie: nonEmptyIssued,
-        revokeCookieEmitted: (res.setCookies || []).some((c) => c.startsWith("__zp_clearance=")) && !nonEmptyIssued,
+        revokeCookieEmitted: (res.setCookies || []).some((c) => c.startsWith("__falvex_clearance=")) && !nonEmptyIssued,
         originServed: entry.originServed === true,
         bodyFields: entry.bodyFields,
       };
@@ -552,12 +552,12 @@ async function runRawProbesOnIsolated(ctx, handle, probeDefs, { registerPlanned 
         pairs.push({ name: "VALID_COOKIE_HIT_FAST_PATH", ok: delta === null ? null : delta >= 1, detail: `delta=${delta}` });
       } else if (def.scenarioId === "P06-CLR-VALID-HEADER") {
         // Verified code contract (gateway/src/app.ts): fast path triggers on cookie
-        // (signals.hasClearance); x-zp-clearance header alone is verified at unit
+        // (signals.hasClearance); x-falvex-clearance header alone is verified at unit
         // level (clearance-kill-switch.test.ts) and must not trigger cookie fast path.
         pairs.push({ name: "HEADER_ONLY_NOT_COOKIE_FAST_PATH", ok: delta === null ? null : delta === 0, detail: `delta=${delta}` });
       } else {
         // Tampered / replayed-on-OFF / forged markers: fast path delta MUST be 0
-        // and no new non-empty __zp_clearance must be issued.
+        // and no new non-empty __falvex_clearance must be issued.
         pairs.push({ name: "CLEARANCE_FAST_PATH_DELTA_ZERO", ok: delta === null ? null : delta === 0, detail: `delta=${delta}` });
         pairs.push({ name: "NO_NEW_NON_EMPTY_CLEARANCE_COOKIE", ok: nonEmptyIssued === false, detail: `issued=${nonEmptyIssued}` });
       }
@@ -601,8 +601,8 @@ export async function runIsolatedClearancePhase(ctx, { createInstrumentedContext
   }
 
   // Policy enabling JS challenge WITHOUT challengeAllVisitors so a passing
-  // browser JS proof directly issues __zp_clearance on the ON process, and
-  // the OFF process never issues __zp_clearance. Raw probes replay exact
+  // browser JS proof directly issues __falvex_clearance on the ON process, and
+  // the OFF process never issues __falvex_clearance. Raw probes replay exact
   // tokens to verify fast-path and pipeline behavior.
   const clearancePolicy = {
     ...BASELINE_POLICY,
@@ -644,7 +644,7 @@ export async function runIsolatedClearancePhase(ctx, { createInstrumentedContext
       performed: false,
       sameTokenUsedOnBothProcesses: false,
       tokenDigestPrefix: null,
-      note: "Exact valid token minted by the ON process is replayed via Cookie and x-zp-clearance header into the OFF process. Raw token value is held only in memory.",
+      note: "Exact valid token minted by the ON process is replayed via Cookie and x-falvex-clearance header into the OFF process. Raw token value is held only in memory.",
     },
   };
   ctx.artifacts.clearanceResults = out;
@@ -712,7 +712,7 @@ export async function runIsolatedClearancePhase(ctx, { createInstrumentedContext
             mode,
             method: "GET",
             path: "/api/products",
-            headers: t ? { Cookie: `__zp_clearance=${t}` } : {},
+            headers: t ? { Cookie: `__falvex_clearance=${t}` } : {},
             expectedClass: "legitimate",
             expectedDecision: "ALLOW",
             assertionMode: "decision",
@@ -724,7 +724,7 @@ export async function runIsolatedClearancePhase(ctx, { createInstrumentedContext
             mode,
             method: "GET",
             path: "/api/products",
-            headers: t ? { "x-zp-clearance": t } : {},
+            headers: t ? { "x-falvex-clearance": t } : {},
             expectedClass: "legitimate",
             expectedDecision: "ALLOW",
             assertionMode: "pipeline_processed",
@@ -736,7 +736,7 @@ export async function runIsolatedClearancePhase(ctx, { createInstrumentedContext
             mode,
             method: "GET",
             path: "/api/products",
-            headers: t ? { Cookie: `__zp_clearance=${t.slice(0, -1)}${t.endsWith("A") ? "B" : "A"}` } : { Cookie: "__zp_clearance=invalid-lab-token" },
+            headers: t ? { Cookie: `__falvex_clearance=${t.slice(0, -1)}${t.endsWith("A") ? "B" : "A"}` } : { Cookie: "__falvex_clearance=invalid-lab-token" },
             expectedClass: "legitimate",
             expectedDecision: "CHALLENGE_OR_ALLOW",
             assertionMode: "pipeline_processed",
@@ -752,7 +752,7 @@ export async function runIsolatedClearancePhase(ctx, { createInstrumentedContext
             mode,
             method: "GET",
             path: "/api/products",
-            headers: t ? { Cookie: `__zp_clearance=${t}` } : {},
+            headers: t ? { Cookie: `__falvex_clearance=${t}` } : {},
             expectedClass: "legitimate",
             expectedDecision: "CHALLENGE_OR_ALLOW",
             assertionMode: "pipeline_processed",
@@ -765,7 +765,7 @@ export async function runIsolatedClearancePhase(ctx, { createInstrumentedContext
             mode,
             method: "GET",
             path: "/api/products",
-            headers: t ? { "x-zp-clearance": t } : {},
+            headers: t ? { "x-falvex-clearance": t } : {},
             expectedClass: "legitimate",
             expectedDecision: "CHALLENGE_OR_ALLOW",
             assertionMode: "pipeline_processed",
@@ -778,7 +778,7 @@ export async function runIsolatedClearancePhase(ctx, { createInstrumentedContext
             mode,
             method: "GET",
             path: "/api/products",
-            headers: { Cookie: "__zp_clearance=invalid-lab-token" },
+            headers: { Cookie: "__falvex_clearance=invalid-lab-token" },
             expectedClass: "legitimate",
             expectedDecision: "CHALLENGE_OR_ALLOW",
             assertionMode: "pipeline_processed",
@@ -790,7 +790,7 @@ export async function runIsolatedClearancePhase(ctx, { createInstrumentedContext
             mode,
             method: "GET",
             path: "/api/products",
-            headers: { Cookie: "zp_jspass=invalid-lab-marker" },
+            headers: { Cookie: "falvex_jspass=invalid-lab-marker" },
             expectedClass: "legitimate",
             expectedDecision: "CHALLENGE_OR_ALLOW",
             assertionMode: "pipeline_processed",

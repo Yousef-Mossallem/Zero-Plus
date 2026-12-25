@@ -8,6 +8,7 @@
 // ==================================================================
 
 import { describe, it, expect } from "vitest";
+import { fileURLToPath } from "node:url";
 import { BEHAVIOR_SIMILARITY_COMMIT_ELIGIBLE_DECISIONS } from "../similarity.js";
 
 describe("Simulation Isolation - Similarity", () => {
@@ -29,7 +30,7 @@ describe("Simulation Isolation - Similarity", () => {
 
   it("should guard similarity commit with !ctx.isSimulation in app.ts", async () => {
     const { readFileSync } = await import("fs");
-    const appPath = new URL("../../app.ts", import.meta.url).pathname.slice(1);
+    const appPath = fileURLToPath(new URL("../../app.ts", import.meta.url));
     const content = readFileSync(appPath, "utf-8");
 
     // Find the commitPipelineSimilarityWithContext call
@@ -50,10 +51,9 @@ describe("Simulation Isolation - Reputation", () => {
   it("should guard reputation mirroring with isSimulation check", async () => {
     // This is a source code verification test
     const { readFileSync } = await import("fs");
-    const eventLoggerPath = new URL(
-      "../../logging/event-logger.ts",
-      import.meta.url,
-    ).pathname.slice(1); // Remove leading slash on Windows
+    const eventLoggerPath = fileURLToPath(
+      new URL("../../logging/event-logger.ts", import.meta.url),
+    );
 
     const content = readFileSync(eventLoggerPath, "utf-8");
 
@@ -75,7 +75,7 @@ describe("Simulation Isolation - Reputation", () => {
 
   it("should pass isSimulation from ctx to event logger", async () => {
     const { readFileSync } = await import("fs");
-    const appPath = new URL("../../app.ts", import.meta.url).pathname.slice(1);
+    const appPath = fileURLToPath(new URL("../../app.ts", import.meta.url));
     const content = readFileSync(appPath, "utf-8");
 
     // Verify isSimulation is passed to logFromGatewayContext

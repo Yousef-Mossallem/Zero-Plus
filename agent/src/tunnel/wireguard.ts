@@ -1568,7 +1568,7 @@ export class WireGuardController {
       if (process.platform === "win32") {
         p = path.join(
           process.env.ProgramData ?? "C:\\ProgramData",
-          "ZeroPlus",
+          "Falvex",
           `${iface}.conf`,
         );
       } else if (process.platform === "darwin") {

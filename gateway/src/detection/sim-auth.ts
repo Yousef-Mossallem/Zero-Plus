@@ -1,17 +1,17 @@
 // ==================================================================
-// ZERO PLUS GATEWAY — detection/sim-auth.ts
+// FALVEX GATEWAY — detection/sim-auth.ts
 // ------------------------------------------------------------------
 // التحقق من توكن المحاكاة الصادر من الـ Backend
 //
 // الشكل (متوافق مع backend simulations.token.ts):
-//   X-ZP-Simulation: <base64url(payloadJson)>.<base64url(hmacSha256)>
-//   X-ZP-Sim-Run:    <runId>
+//   X-FALVEX-Simulation: <base64url(payloadJson)>.<base64url(hmacSha256)>
+//   X-FALVEX-Sim-Run:    <runId>
 //
 // هيدرز بعد توكن صالح فقط:
-//   X-ZP-Sim-JS:       pass | fail | skip
-//   X-ZP-Sim-AI:       0..1
-//   X-ZP-Sim-Persona:  legit_ok | ...
-//   X-ZP-Sim-Country:  ISO-3166 alpha-2
+//   X-FALVEX-Sim-JS:       pass | fail | skip
+//   X-FALVEX-Sim-AI:       0..1
+//   X-FALVEX-Sim-Persona:  legit_ok | ...
+//   X-FALVEX-Sim-Country:  ISO-3166 alpha-2
 //
 // بدون توقيع صحيح → لا تُعامل كمحاكاة أبدًا.
 // ==================================================================
@@ -112,12 +112,12 @@ export interface VerifySimulationInput {
 // Headers
 // ==================================================================
 
-export const HEADER_SIM_TOKEN = "x-zp-simulation";
-export const HEADER_SIM_RUN = "x-zp-sim-run";
-export const HEADER_SIM_JS = "x-zp-sim-js";
-export const HEADER_SIM_AI = "x-zp-sim-ai";
-export const HEADER_SIM_PERSONA = "x-zp-sim-persona";
-export const HEADER_SIM_COUNTRY = "x-zp-sim-country";
+export const HEADER_SIM_TOKEN = "x-falvex-simulation";
+export const HEADER_SIM_RUN = "x-falvex-sim-run";
+export const HEADER_SIM_JS = "x-falvex-sim-js";
+export const HEADER_SIM_AI = "x-falvex-sim-ai";
+export const HEADER_SIM_PERSONA = "x-falvex-sim-persona";
+export const HEADER_SIM_COUNTRY = "x-falvex-sim-country";
 
 // ==================================================================
 // Local revoke (optional)

@@ -1,6 +1,6 @@
 # tests/test_persistence_snapshot.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Persistence snapshot / concurrency tests
 #
 # Covers the guarantees introduced by the A1 + A2/A3 fixes:
@@ -108,7 +108,7 @@ def test_snapshot_is_detached_from_live_model():
     """A captured snapshot must not change when the live model keeps learning."""
     det = _anomaly("org-snap")
     store_payload = {
-        "format": "zero-plus-model-v1",
+        "format": "falvex-model-v1",
         "meta": det.meta.to_dict(),
         "feature_keys": None,
         "algorithm": det._get_algorithm_state(),
@@ -129,7 +129,7 @@ def test_snapshot_survives_round_trip():
     """Encoding a detached snapshot must still produce a loadable model."""
     det = _anomaly("org-rt")
     payload = {
-        "format": "zero-plus-model-v1",
+        "format": "falvex-model-v1",
         "meta": det.meta.to_dict(),
         "feature_keys": None,
         "algorithm": det._get_algorithm_state(),
@@ -148,7 +148,7 @@ def test_snapshot_survives_round_trip():
 def test_yield_callback_is_invoked_per_tree():
     det = _anomaly("org-yield")
     payload = {
-        "format": "zero-plus-model-v1",
+        "format": "falvex-model-v1",
         "meta": det.meta.to_dict(),
         "feature_keys": None,
         "algorithm": det._get_algorithm_state(),
@@ -167,7 +167,7 @@ def test_yield_callback_is_invoked_per_tree():
 def test_serialize_payload_accepts_prebuilt_snapshot():
     det = _anomaly("org-prebuilt")
     payload = {
-        "format": "zero-plus-model-v1",
+        "format": "falvex-model-v1",
         "meta": det.meta.to_dict(),
         "feature_keys": None,
         "algorithm": det._get_algorithm_state(),

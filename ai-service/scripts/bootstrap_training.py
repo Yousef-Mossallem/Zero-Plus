@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # scripts/bootstrap_training.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Base Template Bootstrap Script (Step 65)
 #
 # Generates the three base model templates: small, medium, large
@@ -46,7 +46,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
-logger = logging.getLogger("zero-plus-ai.bootstrap")
+logger = logging.getLogger("falvex-ai.bootstrap")
 
 
 def generate_template(
@@ -159,14 +159,14 @@ def generate_template(
             "saved_at": time.time(),
             "org_id": template_id,
             "kind": "anomaly",
-            "format": "zero-plus-model-v1",
+            "format": "falvex-model-v1",
             "is_template": True,
         }
         surge_state["_store"] = {
             "saved_at": time.time(),
             "org_id": template_id,
             "kind": "surge",
-            "format": "zero-plus-model-v1",
+            "format": "falvex-model-v1",
             "is_template": True,
         }
         
@@ -338,7 +338,7 @@ def main() -> int:
     Returns 0 on success, non-zero on failure.
     """
     parser = argparse.ArgumentParser(
-        description="Generate Zero Plus base model templates"
+        description="Generate FALVEX base model templates"
     )
     parser.add_argument(
         "--size",
@@ -368,7 +368,7 @@ def main() -> int:
     store = ModelStore(settings=settings)
 
     logger.info("╔{'═'*60}╗")
-    logger.info("║ Zero Plus — Base Template Bootstrap".ljust(61) + "║")
+    logger.info("║ FALVEX — Base Template Bootstrap".ljust(61) + "║")
     logger.info("╚{'═'*60}╝")
     logger.info("")
     logger.info("Base models directory: %s", settings.base_models_dir_resolved)

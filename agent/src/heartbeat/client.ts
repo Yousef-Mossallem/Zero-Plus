@@ -306,7 +306,7 @@ export async function sendHeartbeat(
       ok: false,
       status: null,
       errorCode: "NETWORK",
-      message: "ZP_API_URL is empty",
+      message: "FALVEX_API_URL is empty",
       durationMs: 0,
     };
   }
@@ -315,7 +315,7 @@ export async function sendHeartbeat(
       ok: false,
       status: null,
       errorCode: "UNAUTHORIZED",
-      message: "ZP_AGENT_TOKEN is empty",
+      message: "FALVEX_AGENT_TOKEN is empty",
       durationMs: 0,
     };
   }
@@ -372,7 +372,7 @@ export async function sendHeartbeat(
   const timeoutMs = (config.httpTimeoutSec || 15) * 1000;
 
   if (config.tlsInsecure) {
-    log.warn("TLS certificate verification disabled (ZP_TLS_INSECURE)");
+    log.warn("TLS certificate verification disabled (FALVEX_TLS_INSECURE)");
   }
 
   let attempt = 0;

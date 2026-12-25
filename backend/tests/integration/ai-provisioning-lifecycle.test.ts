@@ -15,7 +15,7 @@ import type { FastifyInstance } from "fastify";
 // ==================================================================
 
 const RUN_ID = randomUUID().slice(0, 8);
-const SLUG_PREFIX = `zp-t74-${RUN_ID}-`;
+const SLUG_PREFIX = `falvex-t74-${RUN_ID}-`;
 const DOMAIN_PREFIX = `t74-${RUN_ID}-`;
 const ADMIN_KEY = "lifecycle-test-admin-key";
 const GATEWAY_IP = "203.0.113.10";

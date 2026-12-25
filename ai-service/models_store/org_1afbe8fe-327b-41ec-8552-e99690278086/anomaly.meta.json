@@ -35,9 +35,9 @@
     "saved_at": 1797877745.8651736,
     "org_id": "1afbe8fe-327b-41ec-8552-e99690278086",
     "kind": "anomaly",
-    "format": "zero-plus-model-v1"
+    "format": "falvex-model-v1"
   },
-  "blob_path": "D:\\yprojects\\Zero-Plus\\ai-service\\models_store\\org_1afbe8fe-327b-41ec-8552-e99690278086\\anomaly.joblib",
+  "blob_path": "D:\\yprojects\\FALVEX\\ai-service\\models_store\\org_1afbe8fe-327b-41ec-8552-e99690278086\\anomaly.joblib",
   "blob_size": 49767,
   "blob_hash": "fa1c2791e6ca135a331213d3fb82a274a39e2f543d8be67b8004857340784c69"
 }

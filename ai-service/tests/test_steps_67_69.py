@@ -23,7 +23,7 @@ from app.persistence.model_store import ModelStore
 from app.persistence.redis_client import RedisClient, ProvisioningStatus
 from app.training.initial_training import bootstrap_org_models
 
-_TEST_PREFIX = "zp:t6789:"
+_TEST_PREFIX = "falvex:t6789:"
 
 
 def _settings() -> Settings:
@@ -39,11 +39,11 @@ def _redis() -> RedisClient:
 
 def _cleanup_redis(r: RedisClient, org_ids: list[str]) -> None:
     for oid in org_ids:
-        r.delete(f"zp:prov:state:{oid}", f"zp:prov:lock:{oid}")
+        r.delete(f"falvex:prov:state:{oid}", f"falvex:prov:lock:{oid}")
         client = r._ensure()
         if client is not None:
             try:
-                client.lrem("zp:prov:queue", 0, oid)
+                client.lrem("falvex:prov:queue", 0, oid)
             except Exception:
                 pass
 
@@ -104,7 +104,7 @@ class TestStep67Recovery:
         org_id = f"{_TEST_PREFIX}recover-abandoned"
         try:
             r.set_provisioning_state(org_id, ProvisioningStatus.TRAINING)
-            assert not r.exists(f"zp:prov:lock:{org_id}")
+            assert not r.exists(f"falvex:prov:lock:{org_id}")
 
             from app.persistence.redis_client import init_redis
             init_redis(_settings())

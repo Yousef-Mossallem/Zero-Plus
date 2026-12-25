@@ -1,6 +1,6 @@
 // backend/src/lib/ai-usage.ts
 // ==================================================================
-// Zero Plus - Shared AI Usage Accounting & Monthly USD Budget
+// FALVEX - Shared AI Usage Accounting & Monthly USD Budget
 // ------------------------------------------------------------------
 // Central, minimal accounting layer shared by:
 //   - General AI Assistant (ASSISTANT_CHAT)

@@ -1,6 +1,6 @@
 // backend/src/modules/reports/reports.context.ts
 // ==================================================================
-// Zero Plus - Reports Context Builder (Step 87)
+// FALVEX - Reports Context Builder (Step 87)
 // ------------------------------------------------------------------
 // Builds a compact, deterministic, aggregated, organization-scoped
 // context for a report. This module:
@@ -34,7 +34,7 @@ import { estimateTokens } from "./knowledge.loader.js";
 // Constants
 // ==================================================================
 
-export const REPORT_CONTEXT_SCHEMA_VERSION = "zero-plus-report-context@1";
+export const REPORT_CONTEXT_SCHEMA_VERSION = "falvex-report-context@1";
 export const REPORT_CONTEXT_TIMEZONE = "UTC" as const;
 
 export const DEFAULT_REPORT_CONTEXT_MAX_TOKENS = 12_000;

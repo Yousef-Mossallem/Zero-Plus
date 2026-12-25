@@ -1,6 +1,6 @@
 // backend/src/modules/organizations/organizations.service.ts
 // ==================================================================
-// Zero Plus - Organizations Service
+// FALVEX - Organizations Service
 // ==================================================================
 
 import type { FastifyInstance } from "fastify";

@@ -1,4 +1,4 @@
-# Zero Plus — Isolated Local Security Lab
+# FALVEX — Isolated Local Security Lab
 
 Local end-to-end validation lab for the request path
 **Nginx (TLS) → Gateway → Backend / AI Service → Fake Origin**, plus a
@@ -115,7 +115,7 @@ environment or `--profile`):
 | `E2E_RUN_ID` | auto `YYYYMMDDHHMMSS-<hex>` | Results directory name; allowed `A-Z a-z 0-9 . _ -` |
 | `E2E_TENANT_MODE` | `create` | `create` provisions a fresh org + server; `reuse` requires explicit IDs |
 | `E2E_ORG_ID` / `E2E_SERVER_ID` | — | Required / optional in `reuse` mode; never guessed or hardcoded |
-| `E2E_SERVER_DOMAIN` | `zero-plus-lab.test` | Public lab hostname (`.test/.localhost/.invalid` or `localhost`) |
+| `E2E_SERVER_DOMAIN` | `falvex-lab.test` | Public lab hostname (`.test/.localhost/.invalid` or `localhost`) |
 | `E2E_AI_PROFILE` | `medium` | `small | medium | large`; `small` has no `behavior.joblib` |
 | `E2E_CLEARANCE_MODES` | `both` (profile modes) | `enabled | disabled | both`; each mode runs on its own isolated runner-owned Gateway process (no Gateway restart required) |
 | `E2E_BEHAVIOR_MODE` | `shadow` | `disabled | shadow | active | both` (`active` only when model is ready) |
@@ -131,7 +131,7 @@ environment or `--profile`):
 | `E2E_AI_PROVISION_TIMEOUT_MS` | `180000` | Bound for AI model provisioning in phase 02 |
 | `E2E_REQUEST_BUDGET` | profile budget (`40` / `140` / `240`) | Maximum controlled requests; cannot exceed the profile's `maxControlledRequests`; only `controlled` traffic spends budget |
 | `E2E_PHASES` | all | Optional comma-separated phase subset, e.g. `01,02,08`; excluded phases are reported `NOT_RUN` |
-| `E2E_REDIS_CONTAINER` | `zeroplus-redis` | Redis container used for read-only key snapshots and scoped cleanup |
+| `E2E_REDIS_CONTAINER` | `falvex-redis` | Redis container used for read-only key snapshots and scoped cleanup |
 | `E2E_CLEANUP_TEST_STATE` | `false` | Delete only exact run-created temporary Redis keys |
 | `E2E_CLEANUP_CREATED_TENANT` | `false` | Remove only the run-created tenant's generated model directory |
 | `E2E_RETAIN_RESULTS` / `E2E_RETAIN_STATE` | `true` | Keep the run package / private run state file |
@@ -149,7 +149,7 @@ resolved configuration (without secrets) is stored in `run-manifest.json`.
 | `03` | Local storefront + browser tracking journey: loader, script delivery for the current trackingId, DID/SID cookies, telemetry generation, Gateway submit, backend `BehaviorIngestBatch` persistence verified by count delta (`backendPersistedVerified`); journeys cover catalog navigation/filter/search, product, cart, login, checkout and support form with loading/error/success states |
 | `04` | Clean baseline traffic with behavior tracking disabled: profile-selected legitimate + inert malicious scenarios, unique request IDs, Gateway benchmark correlation |
 | `05` | Behavior tracking/AI: model readiness, shadow rollout, bounded training, shadow invariance (behavior must not change ALLOW/BLOCK/CHALLENGE outcomes for identical scenarios), never claims detection when the model is unavailable; `NOT_RUN` when `E2E_BEHAVIOR_MODE=disabled` |
-| `06` | Clearance ON/OFF on two independent runner-owned Gateway processes (`enabled` and `disabled`), each started on a free loopback port with explicit `CLEARANCE_ENABLED` and verified effective config handshake; enabled path checks issuance, valid token cookie + `x-zp-clearance` header fast path, tampered token; disabled path checks no cookie issuance, no bypass from a token issued by the enabled process, no `clearedFastPath` increment; cross-process token replay probes; profile-excluded modes are `SKIPPED` |
+| `06` | Clearance ON/OFF on two independent runner-owned Gateway processes (`enabled` and `disabled`), each started on a free loopback port with explicit `CLEARANCE_ENABLED` and verified effective config handshake; enabled path checks issuance, valid token cookie + `x-falvex-clearance` header fast path, tampered token; disabled path checks no cookie issuance, no bypass from a token issued by the enabled process, no `clearedFastPath` increment; cross-process token replay probes; profile-excluded modes are `SKIPPED` |
 | `07` | Identity-based reputation: DID/SID stability across browser contexts, fingerprint only as unambiguous fallback, TLS-only/missing-identity handling, no IP-as-device attribution, temporary identity ban (profile-gated), org isolation (profile-gated) with captured/restored isolation policy and scoped Redis cleanup in `finally` |
 | `08` | Policy strict/permissive matrix (profile-gated), JS challenge lifecycle (profile-gated), advanced fingerprint/automation challenge, then (after phase `09`) the destructive subphases: rate limiting on synthetic client IP `192.0.2.10` and IP-level protection on `198.51.100.20` with a fresh-identity shared-IP probe and scoped Redis cleanup; excluded variants/subphases are `SKIPPED` |
 | `09` | Nginx/Origin forwarding integrity: public host routing, original context, forwarded headers (`forwardedHeadersPresent`), status codes, correlation, observational blocked probe |
@@ -202,7 +202,7 @@ sent for a policy change, the runner:
   user process, and never kills by port lookup.
 - **Scoped cleanup:** when `E2E_CLEANUP_TEST_STATE=true`, cleanup deletes only
   exact run-created temporary Redis keys/prefixes containing the run's org id;
-  it preserves `zp:ban:index:<orgId>` and removes deleted ban keys from the
+  it preserves `falvex:ban:index:<orgId>` and removes deleted ban keys from the
   index. Synthetic-IP rate-limit/IP-ban keys and probe-identity keys are
   cleaned in `finally`. Generated per-org model directories under
   `ai-service/models_store/org_<id>` are removed only for tenants created by
@@ -273,7 +273,7 @@ Metrics separation:
   no real accounts, payments or customer data.
 - APIs: `/api/products`, `/api/search`, `/api/login`, `/api/checkout`,
   `/api/support`, `/api/echo-headers`, `/health`. `/api/echo-headers` returns
-  nested `forwardedHeadersPresent: { xZeroPlusProtected, xZeroPlusRequestId,
+  nested `forwardedHeadersPresent: { xFalvexProtected, xFalvexRequestId,
   xForwardedFor }` (plus flat keys). `/api/support` validates JSON, name,
   email and message (`INVALID_JSON`, `NAME_REQUIRED`, `INVALID_EMAIL`,
   `MESSAGE_REQUIRED` → 400) and returns a simulated ticket
@@ -285,11 +285,11 @@ Metrics separation:
   `data-state="loading|success|error"`; primary controls carry stable
   `data-testid` attributes and IDs used by the runner journeys.
 - Lab-only control endpoint: `POST /__lab/runtime-config` with header
-  `X-Lab-Control: zero-plus-e2e` sets the active trackingId at runtime so no
+  `X-Lab-Control: falvex-e2e` sets the active trackingId at runtime so no
   historical tracking id is ever baked into the pages.
-- `public/zp-tracker-loader.js` reads `<meta name="zp-tracking-id">`, injects at
+- `public/falvex-tracker-loader.js` reads `<meta name="falvex-tracking-id">`, injects at
   most one tracker script, supports an optional configured public endpoint via
-  `<meta name="zp-tracker-base">` / `window.ZP_TRACKER_BASE`, never assumes
+  `<meta name="falvex-tracker-base">` / `window.FALVEX_TRACKER_BASE`, never assumes
   same-domain or localhost, and reports script-load failures non-fatally.
 
 Run it locally with:

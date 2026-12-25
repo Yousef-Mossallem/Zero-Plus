@@ -1,6 +1,6 @@
 // security-lab/scripts/e2e/env.mjs
 // ==================================================================
-// Environment-driven configuration for the Zero Plus full-system E2E lab.
+// Environment-driven configuration for the FALVEX full-system E2E lab.
 //
 // Resolution order:
 //   1. security-lab/.env (optional, gitignored)
@@ -166,7 +166,7 @@ export function createConfig({ processEnv = process.env, profile: profileOverrid
 
   const orgId = String(env.E2E_ORG_ID ?? "").trim() || null;
   const serverId = String(env.E2E_SERVER_ID ?? "").trim() || null;
-  const serverDomain = (String(env.E2E_SERVER_DOMAIN ?? "zero-plus-lab.test").trim() || "zero-plus-lab.test").toLowerCase();
+  const serverDomain = (String(env.E2E_SERVER_DOMAIN ?? "falvex-lab.test").trim() || "falvex-lab.test").toLowerCase();
 
   if (tenantMode === "reuse" && !orgId) {
     errors.push("E2E_TENANT_MODE=reuse requires E2E_ORG_ID (the organization will never be guessed).");
@@ -407,11 +407,11 @@ export function createConfig({ processEnv = process.env, profile: profileOverrid
     verbose,
     webauthnOrigin,
     webauthnRpId,
-    ownerEmail: String(env.E2E_OWNER_EMAIL ?? "").trim() || `e2e-owner-${runId}@zero-plus-lab.test`,
+    ownerEmail: String(env.E2E_OWNER_EMAIL ?? "").trim() || `e2e-owner-${runId}@falvex-lab.test`,
     ownerName: String(env.E2E_OWNER_NAME ?? "").trim() || "E2E Owner",
-    orgName: String(env.E2E_ORG_NAME ?? "").trim() || `Zero Plus E2E ${runId}`,
+    orgName: String(env.E2E_ORG_NAME ?? "").trim() || `FALVEX E2E ${runId}`,
     ownerId,
-    redisContainer: String(env.E2E_REDIS_CONTAINER ?? "zeroplus-redis").trim() || "zeroplus-redis",
+    redisContainer: String(env.E2E_REDIS_CONTAINER ?? "falvex-redis").trim() || "falvex-redis",
     // Lab fixture gateway file value: recorded only as a hint. Runtime evidence
     // from Phase 06 is authoritative.
     gatewayFileClearanceEnabled: clearanceFileSetting,

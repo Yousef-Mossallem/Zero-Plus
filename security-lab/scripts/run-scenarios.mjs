@@ -85,7 +85,7 @@ async function flushRedisRateLimitsAndBans() {
   // Remove only transient test keys belonging to the current lab organization.
   if (!ORG_ID) return;
   try {
-    const keys = redisScan("zp:gw:*").filter(
+    const keys = redisScan("falvex:gw:*").filter(
       (k) => k.includes(ORG_ID) && /rl:|rate:|ban:|chal:/i.test(k),
     );
     for (const k of keys) {
@@ -113,8 +113,8 @@ async function sendScenarioRequest(scenario, idx, syntheticIp) {
     "Accept-Language": "en-US,en;q=0.9",
     "X-Forwarded-For": syntheticIp,
     "X-Real-IP": syntheticIp,
-    "X-ZP-Test-Scenario": scenario.id,
-    "X-ZP-Correlation-Id": corrId,
+    "X-FALVEX-Test-Scenario": scenario.id,
+    "X-FALVEX-Correlation-Id": corrId,
   };
   if (bodyStr !== null) {
     headers["Content-Type"] = "application/json";

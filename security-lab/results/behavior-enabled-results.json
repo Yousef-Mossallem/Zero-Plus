@@ -3,7 +3,7 @@
   "timestamp": "2026-12-19T16:26:10.598Z",
   "behaviorPhase": "enabled",
   "via": "nginx->gateway->origin",
-  "domain": "zero-plus-lab.test",
+  "domain": "falvex-lab.test",
   "samplesPerScenario": 5,
   "totalBenchmarkRecords": 98,
   "accuracy": {

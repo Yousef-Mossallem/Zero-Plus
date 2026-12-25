@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — challenge/js-challenge.ts
+// FALVEX GATEWAY — challenge/js-challenge.ts
 // ------------------------------------------------------
 // تحدّي JS صامت + challenge-token (مرة واحدة / HMAC / Redis)
 //
@@ -11,7 +11,7 @@
 //
 // انتهاء المدة (بدون الاعتماد على طلب جديد من الزائر):
 //   - markChallengeOpen عند الإصدار: يكتب السجل + يضيف المفتاح في فهرس
-//     مرتب بوقت الانتهاء (ZSET: zp:chal:exp)
+//     مرتب بوقت الانتهاء (ZSET: falvex:chal:exp)
 //   - claimExpiredOpenChallenges: يستدعيه تايمر في app.ts كل ~10 ثواني،
 //     يجيب كل التحديات المنتهية ويحجزها (مرة واحدة لكل تحدي)
 //   - checkAndConsumeExpiredOpenChallenge: المسار القديم على الطلبات التالية،
@@ -24,7 +24,7 @@
 // فرع المحاكاة الموثوق (Simulation Lab):
 //   - app.ts هو اللي يتحقق من توكن المحاكاة، ويمرّر القرار جاهز في
 //     ctx.simulation = { trusted, js: 'pass' | 'fail' | 'skip' }
-//   - الملف ده مبيقراش أي هيدر (X-ZP-Sim-JS أو غيره) بنفسه أبداً
+//   - الملف ده مبيقراش أي هيدر (X-FALVEX-Sim-JS أو غيره) بنفسه أبداً
 //   - بيشتغل قبل أي إصدار HTML / توكن / Redis، فمفيش صفحة تحدي ولا pending
 //
 //     js = 'pass' → phase 'passed'  / passed=true  (app يصدر clearance زي النجاح الحقيقي)
@@ -57,9 +57,9 @@ const MIN_SOLVE_MS = 80;
 const MAX_SOLVE_MS = 90_000;
 /** حد أدنى بين إعادة إصدار تحدي لنفس IP (ضد السبام) */
 const REISSUE_COOLDOWN_MS = Number(process.env.JS_CHALLENGE_REISSUE_MS ?? 1500);
-const OPEN_KEY_PREFIX = "zp:chal:open:";
+const OPEN_KEY_PREFIX = "falvex:chal:open:";
 /** فهرس مرتب بوقت الانتهاء (score = expAt بالـ ms، member = مفتاح التحدي المفتوح) */
-const EXP_INDEX_KEY = "zp:chal:exp";
+const EXP_INDEX_KEY = "falvex:chal:exp";
 /** هامش بعد انتهاء التحدي عشان الـ sweeper / checkExpired يلحق يقرأ المفتاح */
 const OPEN_GRACE_SEC = 90;
 /** أقصى عدد تحديات منتهية يتحجزوا في دورة sweeper واحدة */
@@ -83,7 +83,7 @@ else
 end
 `;
 
-export const EXPECTED_API_PATH = "/.well-known/zeroplus/challenge/js";
+export const EXPECTED_API_PATH = "/.well-known/falvex/challenge/js";
 
 export interface JsChallengePolicySlice {
   enableJsChallenge?: boolean;
@@ -97,7 +97,7 @@ export type JsSimulationDirective = "pass" | "fail" | "skip";
 /**
  * سياق المحاكاة الموثوقة.
  * - trusted: app.ts اتأكد من توكن المحاكاة (بدون ده الفرع كله بيتجاهل)
- * - js: pass | fail | skip (قيمة X-ZP-Sim-JS بعد ما app يتحقق منها)
+ * - js: pass | fail | skip (قيمة X-FALVEX-Sim-JS بعد ما app يتحقق منها)
  * - runId: معرّف الـ Run للتتبع فقط (اختياري)
  */
 export interface JsChallengeSimulationContext {
@@ -656,7 +656,7 @@ var ROUNDS=${rounds};
 var URL=${JSON.stringify(postUrl)};
 var CTOK=${JSON.stringify(challengeToken)};
 var t0=Date.now();
-function canvasHash(){try{var c=document.createElement("canvas");c.width=240;c.height=60;var g=c.getContext("2d");if(!g)return "none";g.textBaseline="top";g.font="14px Arial";g.fillStyle="#f60";g.fillRect(0,0,240,60);g.fillStyle="#069";g.fillText("zp:"+CID.slice(0,8),4,4);g.fillStyle="rgba(0,12,255,0.4)";g.fillText(navigator.userAgent.slice(0,24),4,28);return String(c.toDataURL().length)+":"+c.toDataURL().slice(-32);}catch(e){return "err";}}
+function canvasHash(){try{var c=document.createElement("canvas");c.width=240;c.height=60;var g=c.getContext("2d");if(!g)return "none";g.textBaseline="top";g.font="14px Arial";g.fillStyle="#f60";g.fillRect(0,0,240,60);g.fillStyle="#069";g.fillText("falvex:"+CID.slice(0,8),4,4);g.fillStyle="rgba(0,12,255,0.4)";g.fillText(navigator.userAgent.slice(0,24),4,28);return String(c.toDataURL().length)+":"+c.toDataURL().slice(-32);}catch(e){return "err";}}
 function webglInfo(){try{var c=document.createElement("canvas");var gl=c.getContext("webgl")||c.getContext("experimental-webgl");if(!gl)return{vendor:"",renderer:"",ok:false};var d=gl.getExtension("WEBGL_debug_renderer_info");return{vendor:d?String(gl.getParameter(d.UNMASKED_VENDOR_WEBGL)):"",renderer:d?String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)):"",ok:true};}catch(e){return{vendor:"",renderer:"",ok:false};}}
 function audioHash(){return new Promise(function(res){try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return res("noac");var ctx=new AC();var o=ctx.createOscillator();var a=ctx.createAnalyser();var g=ctx.createGain();o.type="triangle";o.frequency.value=1e4;g.gain.value=0;o.connect(a);a.connect(g);g.connect(ctx.destination);o.start(0);setTimeout(function(){var arr=new Float32Array(a.frequencyBinCount);a.getFloatFrequencyData(arr);o.stop();ctx.close();var s=0;for(var i=0;i<arr.length;i+=16)s+=Math.abs(arr[i]||0);res(String(s.toFixed(3)));},40);}catch(e){res("err");}});}
 function mathChaos(){var x=0;for(var i=0;i<2500;i++)x+=Math.sin(i)*Math.tan(i%9+0.1);return x;}
@@ -707,8 +707,8 @@ setTimeout(function(){
       method:"POST",
       headers:{
         "content-type":"application/json",
-        "x-zp-challenge":"js",
-        "x-zp-challenge-token":CTOK
+        "x-falvex-challenge":"js",
+        "x-falvex-challenge-token":CTOK
       },
       body:JSON.stringify(payload),
       credentials:"same-origin",
@@ -817,11 +817,11 @@ export function isJsChallengeResponse(request: FastifyRequest): boolean {
   const path = request.url.split("?")[0] || "";
   if (
     path === EXPECTED_API_PATH ||
-    path.endsWith("/.well-known/zeroplus/challenge/js")
+    path.endsWith("/.well-known/falvex/challenge/js")
   ) {
     return request.method === "POST";
   }
-  if (request.headers["x-zp-challenge"] === "js" && request.method === "POST") {
+  if (request.headers["x-falvex-challenge"] === "js" && request.method === "POST") {
     return true;
   }
   return false;
@@ -918,10 +918,10 @@ export async function issueJsChallenge(
     .status(401)
     .header("content-type", "text/html; charset=utf-8")
     .header("cache-control", "no-store")
-    .header("x-zp-challenge", "js")
-    .header("x-zp-challenge-id", challengeId)
-    .header("x-zp-challenge-token", issued.token)
-    .header("x-zp-challenge-ttl", String(ttlSec))
+    .header("x-falvex-challenge", "js")
+    .header("x-falvex-challenge-id", challengeId)
+    .header("x-falvex-challenge-token", issued.token)
+    .header("x-falvex-challenge-ttl", String(ttlSec))
     .send(html);
 
   return {

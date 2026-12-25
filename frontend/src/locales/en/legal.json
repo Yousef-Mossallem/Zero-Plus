@@ -17,11 +17,11 @@
 
   "privacy": {
     "label": "Privacy Policy",
-    "intro": "ZeroPlus takes your privacy seriously. This policy explains every piece of data we collect, why we collect it, who can see it, and what rights you have over it. If anything is unclear, email us at privacy@zeroplus.io.",
+    "intro": "FALVEX takes your privacy seriously. This policy explains every piece of data we collect, why we collect it, who can see it, and what rights you have over it. If anything is unclear, email us at privacy@falvex.io.",
     "sections": [
       {
         "heading": "1. Who We Are",
-        "body": "ZeroPlus is a Layer 7 Web Application Firewall and security gateway operated by ZeroPlus Technologies. Our registered contact for privacy matters is privacy@zeroplus.io."
+        "body": "FALVEX is a Layer 7 Web Application Firewall and security gateway operated by FALVEX Technologies. Our registered contact for privacy matters is privacy@falvex.io."
       },
       {
         "heading": "2. Data We Collect",
@@ -37,7 +37,7 @@
       {
         "heading": "3. How We Use Your Data",
         "points": [
-          "Operate and deliver the ZeroPlus security gateway service.",
+          "Operate and deliver the FALVEX security gateway service.",
           "Detect, block, and log malicious traffic in real time.",
           "Generate security alerts, reports, and AI-powered summaries for your dashboard.",
           "Send transactional emails — team invitations and security alerts — via Resend.",
@@ -48,7 +48,7 @@
       },
       {
         "heading": "4. Federated Threat Intelligence (Anonymized)",
-        "body": "When a confirmed attack is detected, ZeroPlus extracts only the attacker's device fingerprint hash — stripped of IP address, payload, and all identifying information — and adds it to a shared threat library so other ZeroPlus customers are pre-hardened against the same attack pattern. No personal data, no traffic content, and no organization identity is ever included in this sharing."
+        "body": "When a confirmed attack is detected, FALVEX extracts only the attacker's device fingerprint hash — stripped of IP address, payload, and all identifying information — and adds it to a shared threat library so other FALVEX customers are pre-hardened against the same attack pattern. No personal data, no traffic content, and no organization identity is ever included in this sharing."
       },
       {
         "heading": "5. Data Sharing — Our Partners",
@@ -72,11 +72,11 @@
       {
         "heading": "7. Your Rights",
         "points": [
-          "Access: request a full export of your account data at any time via the dashboard or by emailing privacy@zeroplus.io.",
+          "Access: request a full export of your account data at any time via the dashboard or by emailing privacy@falvex.io.",
           "Correction: update inaccurate data directly in your dashboard settings.",
           "Deletion: delete your account and all associated data from your dashboard. We will purge data within 30 days.",
           "Portability: request your data in machine-readable format.",
-          "Objection: object to any processing activity by emailing privacy@zeroplus.io.",
+          "Objection: object to any processing activity by emailing privacy@falvex.io.",
           "Complaint: lodge a complaint with your local data protection authority at any time.",
           "Response time: we respond to all privacy requests within 30 days."
         ]
@@ -99,11 +99,11 @@
 
   "refund": {
     "label": "Refund Policy",
-    "intro": "ZeroPlus subscriptions are processed by Paddle.com, our Merchant of Record. All refund requests are handled directly by Paddle through their self-service portal. The terms below define when a refund may be issued.",
+    "intro": "FALVEX subscriptions are processed by Paddle.com, our Merchant of Record. All refund requests are handled directly by Paddle through their self-service portal. The terms below define when a refund may be issued.",
     "sections": [
       {
         "heading": "Merchant of Record Disclosure",
-        "body": "Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all ZeroPlus orders. Paddle provides all customer service for purchases and handles all returns and refunds on our behalf. To initiate any payment-related request, visit paddle.net."
+        "body": "Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all FALVEX orders. Paddle provides all customer service for purchases and handles all returns and refunds on our behalf. To initiate any payment-related request, visit paddle.net."
       },
       {
         "heading": "14-Day Refund Window",
@@ -129,14 +129,14 @@
       },
       {
         "heading": "Cancellation",
-        "body": "You can cancel your subscription at any time from your ZeroPlus dashboard. Cancellation prevents future billing cycles. It does not automatically trigger a refund for the current period unless your request falls within the 14-day window described above."
+        "body": "You can cancel your subscription at any time from your FALVEX dashboard. Cancellation prevents future billing cycles. It does not automatically trigger a refund for the current period unless your request falls within the 14-day window described above."
       },
       {
         "heading": "Questions",
         "points": [
           "Payment and refund issues: paddle.net",
-          "Product support: support@zeroplus.io",
-          "Billing disputes: legal@zeroplus.io"
+          "Product support: support@falvex.io",
+          "Billing disputes: legal@falvex.io"
         ]
       }
     ]
@@ -144,18 +144,18 @@
 
   "terms": {
     "label": "Terms of Service",
-    "intro": "By accessing or using ZeroPlus, you agree to be bound by these Terms of Service. Please read them carefully. If you do not agree, you must not use the service.",
+    "intro": "By accessing or using FALVEX, you agree to be bound by these Terms of Service. Please read them carefully. If you do not agree, you must not use the service.",
     "sections": [
       {
         "heading": "1. Agreement",
-        "body": "These Terms form a legally binding agreement between you (or the organization you represent) and ZeroPlus Technologies. Your continued use of the service constitutes ongoing acceptance of any updates to these Terms."
+        "body": "These Terms form a legally binding agreement between you (or the organization you represent) and FALVEX Technologies. Your continued use of the service constitutes ongoing acceptance of any updates to these Terms."
       },
       {
         "heading": "2. Merchant of Record",
         "body": "Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle provides all customer service inquiries and handles returns. For all payment and billing matters, contact Paddle at paddle.net."
       },
       {
-        "heading": "3. What ZeroPlus Provides",
+        "heading": "3. What FALVEX Provides",
         "points": [
           "A Layer 7 Web Application Firewall (WAF) and traffic gateway for your domains.",
           "AI-powered threat detection, device fingerprinting, and real-time traffic analysis.",
@@ -166,7 +166,7 @@
       },
       {
         "heading": "4. Acceptable Use",
-        "body": "You agree NOT to use ZeroPlus to:",
+        "body": "You agree NOT to use FALVEX to:",
         "points": [
           "Host, distribute, or protect illegal content, services, or activities under any applicable law.",
           "Conduct attacks, port scans, or any offensive security operation against third-party systems through our infrastructure.",
@@ -180,7 +180,7 @@
         "heading": "5. Your Responsibilities",
         "points": [
           "Provide accurate account, billing, and server configuration data.",
-          "Configure DNS correctly so traffic routes through ZeroPlus as instructed.",
+          "Configure DNS correctly so traffic routes through FALVEX as instructed.",
           "Restrict direct access to your origin server to prevent bypass of our protection.",
           "Manage your team members and their permission levels responsibly.",
           "Keep your passkey device secure and report any suspected unauthorized access immediately."
@@ -188,7 +188,7 @@
       },
       {
         "heading": "6. Data & Privacy",
-        "body": "Your use of ZeroPlus is also governed by our Privacy Policy, which is incorporated into these Terms by reference. We process your traffic data solely to provide and improve the security service. We never sell your data."
+        "body": "Your use of FALVEX is also governed by our Privacy Policy, which is incorporated into these Terms by reference. We process your traffic data solely to provide and improve the security service. We never sell your data."
       },
       {
         "heading": "7. Availability & SLA",
@@ -197,10 +197,10 @@
       {
         "heading": "8. Limitation of Liability",
         "points": [
-          "ZeroPlus is provided 'as is' without warranty of any kind, express or implied.",
+          "FALVEX is provided 'as is' without warranty of any kind, express or implied.",
           "We are not liable for security breaches that bypass our protection through zero-day exploits or misconfigured origin servers.",
           "We are not liable for data loss on your origin server or for indirect, consequential, or punitive damages.",
-          "Our maximum aggregate liability for any claim arising from your use of ZeroPlus is limited to the total amount you paid to Paddle in the 3 months preceding the claim."
+          "Our maximum aggregate liability for any claim arising from your use of FALVEX is limited to the total amount you paid to Paddle in the 3 months preceding the claim."
         ]
       },
       {
@@ -214,9 +214,9 @@
       {
         "heading": "11. Contact",
         "points": [
-          "Legal & compliance: legal@zeroplus.io",
-          "Product support: support@zeroplus.io",
-          "Security disclosures: security@zeroplus.io",
+          "Legal & compliance: legal@falvex.io",
+          "Product support: support@falvex.io",
+          "Security disclosures: security@falvex.io",
           "Payment & billing: paddle.net"
         ]
       }

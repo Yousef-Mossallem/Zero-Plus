@@ -72,7 +72,7 @@ describe("Step 50 — Behavior Script Route", () => {
   });
 
   describe("Reserved path detection (Step 51 integration)", () => {
-    function isReservedZeroPlusPath(urlPath: string): boolean {
+    function isReservedFalvexPath(urlPath: string): boolean {
       if (!urlPath || typeof urlPath !== "string") return false;
 
       let path = urlPath;
@@ -94,7 +94,7 @@ describe("Step 50 — Behavior Script Route", () => {
       }
 
       for (const p of pathsToCheck) {
-        if (p === "/_zp" || p.startsWith("/_zp/")) {
+        if (p === "/_falvex" || p.startsWith("/_falvex/")) {
           return true;
         }
       }
@@ -102,38 +102,38 @@ describe("Step 50 — Behavior Script Route", () => {
       return false;
     }
 
-    it("should detect /_zp/", () => {
-      expect(isReservedZeroPlusPath("/_zp/")).toBe(true);
+    it("should detect /_falvex/", () => {
+      expect(isReservedFalvexPath("/_falvex/")).toBe(true);
     });
 
-    it("should detect /_zp/anything", () => {
-      expect(isReservedZeroPlusPath("/_zp/behavior/script/abc")).toBe(true);
-      expect(isReservedZeroPlusPath("/_zp/unknown/path")).toBe(true);
+    it("should detect /_falvex/anything", () => {
+      expect(isReservedFalvexPath("/_falvex/behavior/script/abc")).toBe(true);
+      expect(isReservedFalvexPath("/_falvex/unknown/path")).toBe(true);
     });
 
-    it("should detect /_zp without trailing slash", () => {
-      expect(isReservedZeroPlusPath("/_zp")).toBe(true);
+    it("should detect /_falvex without trailing slash", () => {
+      expect(isReservedFalvexPath("/_falvex")).toBe(true);
     });
 
     it("should not match ordinary paths", () => {
-      expect(isReservedZeroPlusPath("/ordinary-page")).toBe(false);
-      expect(isReservedZeroPlusPath("/page_zp")).toBe(false);
-      expect(isReservedZeroPlusPath("/_zpfoo")).toBe(false); // No slash after _zp
+      expect(isReservedFalvexPath("/ordinary-page")).toBe(false);
+      expect(isReservedFalvexPath("/page_falvex")).toBe(false);
+      expect(isReservedFalvexPath("/_falvexfoo")).toBe(false); // No slash after _falvex
     });
 
     it("should handle query strings", () => {
-      expect(isReservedZeroPlusPath("/_zp/test?foo=bar")).toBe(true);
-      expect(isReservedZeroPlusPath("/page?zp=test")).toBe(false);
+      expect(isReservedFalvexPath("/_falvex/test?foo=bar")).toBe(true);
+      expect(isReservedFalvexPath("/page?falvex=test")).toBe(false);
     });
 
     it("should handle URL encoding", () => {
-      expect(isReservedZeroPlusPath("/%5F%7A%70/")).toBe(true); // /_zp/ encoded
-      expect(isReservedZeroPlusPath("/%5f%7a%70/")).toBe(true); // lowercase
+      expect(isReservedFalvexPath("/%5F%66%61%6C%76%65%78/")).toBe(true); // /_falvex/ encoded
+      expect(isReservedFalvexPath("/%5f%66%61%6c%76%65%78/")).toBe(true); // lowercase
     });
 
     it("should handle malformed encoding", () => {
-      // After decodeURIComponent fails, check raw path - still catches /_zp prefix
-      expect(isReservedZeroPlusPath("/_zp/test%")).toBe(true);
+      // After decodeURIComponent fails, check raw path - still catches /_falvex prefix
+      expect(isReservedFalvexPath("/_falvex/test%")).toBe(true);
     });
   });
 

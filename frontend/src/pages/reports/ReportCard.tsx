@@ -47,7 +47,7 @@ export default function ReportCard({
       type="button"
       onClick={onOpen}
       style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
-      className="zp-anim-fade-up group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/8 bg-white/3 p-5 text-left shadow-xl shadow-black/30 backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-cyan-400/30 hover:bg-white/5"
+      className="falvex-anim-fade-up group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/8 bg-white/3 p-5 text-left shadow-xl shadow-black/30 backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-cyan-400/30 hover:bg-white/5"
     >
       <div
         className={cn(
@@ -99,7 +99,7 @@ export default function ReportCard({
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-white/6">
           <div
-            className="zp-anim-bar h-full rounded-full bg-linear-to-r from-cyan-400 to-rose-400"
+            className="falvex-anim-bar h-full rounded-full bg-linear-to-r from-cyan-400 to-rose-400"
             style={{ width: `${Math.max(ratio * 100, ratio > 0 ? 3 : 0)}%` }}
           />
         </div>

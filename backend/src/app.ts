@@ -1,6 +1,6 @@
 // backend/src/app.ts
 // ==================================================================
-// Zero Plus - Fastify Application Builder
+// FALVEX - Fastify Application Builder
 // هنا بنجمع كل الـ Plugins والـ Modules مع بعض
 //
 // Modules:
@@ -162,7 +162,7 @@ export async function buildApp() {
   }
 
   // Simulation → Gateway
-  if (!process.env.GATEWAY_URL && !process.env.ZERO_PLUS_GATEWAY_URL) {
+  if (!process.env.GATEWAY_URL && !process.env.FALVEX_GATEWAY_URL) {
     app.log.warn(
       "GATEWAY_URL مش مضبوط: Simulation Worker هيستخدم http://127.0.0.1:3000",
     );
@@ -245,7 +245,7 @@ export async function buildApp() {
   app.get("/health", async () => {
     return {
       status: "ok",
-      service: "zero-plus-backend",
+      service: "falvex-backend",
       timestamp: new Date().toISOString(),
     };
   });

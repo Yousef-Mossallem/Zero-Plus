@@ -22,24 +22,24 @@
   "organizations": {
     "A": {
       "id": "e2e-org-a",
-      "name": "Zero Plus E2E — Behavior Enabled",
-      "slug": "zero-plus-e2e-behavior-enabled",
+      "name": "FALVEX E2E — Behavior Enabled",
+      "slug": "falvex-e2e-behavior-enabled",
       "ownerId": "e2e-user-a-owner",
-      "ownerEmail": "owner.behavior-enabled@e2e.zero-plus.test"
+      "ownerEmail": "owner.behavior-enabled@e2e.falvex.test"
     },
     "B": {
       "id": "e2e-org-b",
-      "name": "Zero Plus E2E — Behavior Disabled",
-      "slug": "zero-plus-e2e-behavior-disabled",
+      "name": "FALVEX E2E — Behavior Disabled",
+      "slug": "falvex-e2e-behavior-disabled",
       "ownerId": "e2e-user-b-owner",
-      "ownerEmail": "owner.behavior-disabled@e2e.zero-plus.test"
+      "ownerEmail": "owner.behavior-disabled@e2e.falvex.test"
     },
     "C": {
       "id": "e2e-org-c",
-      "name": "Zero Plus E2E — Insufficient Data",
-      "slug": "zero-plus-e2e-insufficient-data",
+      "name": "FALVEX E2E — Insufficient Data",
+      "slug": "falvex-e2e-insufficient-data",
       "ownerId": "e2e-user-c-owner",
-      "ownerEmail": "owner.insufficient-data@e2e.zero-plus.test"
+      "ownerEmail": "owner.insufficient-data@e2e.falvex.test"
     }
   },
   "expected": {

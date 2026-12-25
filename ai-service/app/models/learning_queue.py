@@ -1,6 +1,6 @@
 # app/models/learning_queue.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Safe background online learning
 #
 # Moves online learning off the /analyze request path:
@@ -28,7 +28,7 @@ from typing import Any, Callable, Dict, Mapping, Optional, Tuple
 
 from app.training.behavior_training import is_simulation_request
 
-logger = logging.getLogger("zero-plus-ai.learning")
+logger = logging.getLogger("falvex-ai.learning")
 
 # Hard cap on feature vector width accepted for learning (safety bound).
 MAX_LEARNING_FEATURES = 512
@@ -356,7 +356,7 @@ class LearningQueue:
             t = threading.Thread(
                 target=self._worker_loop,
                 args=(idx,),
-                name=f"zp-learner-{idx}",
+                name=f"falvex-learner-{idx}",
                 daemon=True,
             )
             self._threads.append(t)

@@ -1,6 +1,6 @@
 # benchmarks/bench_components.py
 # ============================================================
-# Zero Plus — AI Service component (stage-level) benchmark
+# FALVEX — AI Service component (stage-level) benchmark
 #
 # Measures each stage of the /analyze pipeline in-process, directly against
 # the real modules, the real Redis server and the real model artifacts:
@@ -286,7 +286,7 @@ if behavior_template.exists():
 # 2) Redis round trip reference
 # =============================================================================
 ref: Dict[str, List[float]] = {"ping": [], "get_missing": [], "setex": [], "pipeline_rpush_ltrim_expire": []}
-probe_key = f"zp:bench:probe:{args.label}"
+probe_key = f"falvex:bench:probe:{args.label}"
 for _ in range(N):
     ref["ping"].append(ms(redis._ensure().ping))
     ref["get_missing"].append(ms(redis._ensure().get, probe_key + "-missing"))

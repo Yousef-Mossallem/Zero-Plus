@@ -7,7 +7,7 @@ const { URL } = require("node:url");
 const HOST = process.env.LAB_ORIGIN_HOST || "127.0.0.1";
 const PORT = Number(process.env.LAB_ORIGIN_PORT || 5055);
 const PUBLIC_DIR = path.resolve(__dirname, "public");
-const LAB_CONTROL_TOKEN = "zero-plus-e2e";
+const LAB_CONTROL_TOKEN = "falvex-e2e";
 const TRACKING_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 
 // Tracking id is resolved at request time: the E2E runner provisions a fresh
@@ -33,7 +33,7 @@ const PRODUCTS = [
     accent: "#2563eb",
     summary: "Wi-Fi 7 lab router with isolated guest VLANs and simple edge routing.",
     description:
-      "A synthetic demonstration router used only inside the Zero Plus local lab storefront. It ships with three isolated VLANs, local-only management, and no real network capabilities.",
+      "A synthetic demonstration router used only inside the FALVEX local lab storefront. It ships with three isolated VLANs, local-only management, and no real network capabilities.",
     features: ["Wi-Fi 7 dual band", "3 isolated VLANs", "Local-only admin panel"],
   },
   {
@@ -116,19 +116,19 @@ function injectTrackerIfHtml(content, contentType) {
     // Keep the lab fixture's declared tracking id in sync with the freshly
     // provisioned server so the loader never requests a stale tracking id.
     html = html.replace(
-      /<meta\s+name="zp-tracking-id"\s+content="[^"]*"\s*\/?>/i,
-      `<meta name="zp-tracking-id" content="${trackingId}">`,
+      /<meta\s+name="falvex-tracking-id"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="falvex-tracking-id" content="${trackingId}">`,
     );
   }
   if (!trackingId) return Buffer.from(html, "utf8");
-  if (html.includes("/_zp/behavior/script/")) {
+  if (html.includes("/_falvex/behavior/script/")) {
     return Buffer.from(html, "utf8");
   }
   // Only inject directly when the page does not use the lab loader fixture.
-  if (html.includes("/zp-tracker-loader.js")) {
+  if (html.includes("/falvex-tracker-loader.js")) {
     return Buffer.from(html, "utf8");
   }
-  const scriptTag = `<script src="/_zp/behavior/script/${encodeURIComponent(trackingId)}" async></script>`;
+  const scriptTag = `<script src="/_falvex/behavior/script/${encodeURIComponent(trackingId)}" async></script>`;
   return Buffer.from(
     html.includes("</body>")
       ? html.replace("</body>", `  ${scriptTag}\n</body>`)
@@ -142,7 +142,7 @@ function sendJson(res, statusCode, payload) {
   res.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": Buffer.byteLength(body),
-    "X-Lab-Origin": "zero-plus-fake-origin",
+    "X-Lab-Origin": "falvex-fake-origin",
     "Cache-Control": "no-store",
   });
   res.end(body);
@@ -176,18 +176,18 @@ const server = http.createServer(async (req, res) => {
   const pathname = reqUrl.pathname;
 
   // Lab fixture: simulate the site's first-party device-identity cookie.
-  // The Gateway reads `zp_fp` (header or cookie) as the visitor device
+  // The Gateway reads `falvex_fp` (header or cookie) as the visitor device
   // fingerprint; without it every lab visitor from 127.0.0.1 collapses to one
   // identity. Each fresh browser context gets its own opaque lab fp id.
-  if (!/(?:^|;\s*)zp_fp=/.test(req.headers.cookie || "")) {
+  if (!/(?:^|;\s*)falvex_fp=/.test(req.headers.cookie || "")) {
     const visitorFp = `labfp_${crypto.randomBytes(10).toString("hex")}`;
-    res.setHeader("Set-Cookie", `zp_fp=${visitorFp}; Path=/; Max-Age=86400; SameSite=Lax`);
+    res.setHeader("Set-Cookie", `falvex_fp=${visitorFp}; Path=/; Max-Age=86400; SameSite=Lax`);
   }
 
   if (pathname === "/health") {
     return sendJson(res, 200, {
       status: "ok",
-      service: "zero-plus-lab-origin",
+      service: "falvex-lab-origin",
       host: HOST,
       port: PORT,
       trackingConfigured: Boolean(activeTrackingId()),
@@ -244,8 +244,8 @@ const server = http.createServer(async (req, res) => {
       count: items.length,
       items,
       forwardedHeadersPresent: {
-        xZeroPlusProtected: req.headers["x-zeroplus-protected"] || null,
-        xZeroPlusRequestId: req.headers["x-zeroplus-request-id"] || null,
+        xFalvexProtected: req.headers["x-falvex-protected"] || null,
+        xFalvexRequestId: req.headers["x-falvex-request-id"] || null,
         xForwardedFor: req.headers["x-forwarded-for"] || null,
       },
     });
@@ -294,15 +294,15 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/api/echo-headers") {
     const forwardedHeadersPresent = {
-      xZeroPlusProtected: req.headers["x-zeroplus-protected"] || null,
-      xZeroPlusRequestId: req.headers["x-zeroplus-request-id"] || null,
+      xFalvexProtected: req.headers["x-falvex-protected"] || null,
+      xFalvexRequestId: req.headers["x-falvex-request-id"] || null,
       xForwardedFor: req.headers["x-forwarded-for"] || null,
     };
     return sendJson(res, 200, {
       ok: true,
       method: req.method,
       path: pathname,
-      hasTrackingCookie: String(req.headers.cookie || "").includes("__zp_tid"),
+      hasTrackingCookie: String(req.headers.cookie || "").includes("__falvex_tid"),
       ...forwardedHeadersPresent,
       forwardedHeadersPresent,
     });
@@ -359,7 +359,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, {
       "Content-Type": contentType,
       "Content-Length": body.length,
-      "X-Lab-Origin": "zero-plus-fake-origin",
+      "X-Lab-Origin": "falvex-fake-origin",
       "Cache-Control":
         ext === ".css" || ext === ".js" ? "public, max-age=300" : "no-store",
     });
@@ -371,6 +371,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(
-    `[LabOrigin] Zero Plus fake origin listening on http://${HOST}:${PORT} (private local lab only)`,
+    `[LabOrigin] FALVEX fake origin listening on http://${HOST}:${PORT} (private local lab only)`,
   );
 });

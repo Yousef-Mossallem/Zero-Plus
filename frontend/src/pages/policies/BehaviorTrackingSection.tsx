@@ -154,10 +154,8 @@ export default function BehaviorTrackingSection({
   const handleConfirmEnable = async () => {
     const ok = await onToggleTracking(true);
     if (ok) {
+      // The effect above fetches the snippet when policy.enableBehaviorTracking becomes true.
       setWarningOpen(false);
-      if (selectedServerId) {
-        void fetchSnippet(selectedServerId);
-      }
     }
   };
 

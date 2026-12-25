@@ -98,7 +98,7 @@ describe("gemini client — optional File Search", () => {
     const body = parseJsonBody(generateCalls(calls)[0]!);
     assert.equal(body.tools, undefined);
     const prefix = systemInstructionText(body);
-    assert.ok(prefix.includes("Zero Plus protects websites from bots"));
+    assert.ok(prefix.includes("FALVEX protects websites from bots"));
     // File Search documents are never duplicated into the stable prefix.
     assert.ok(!prefix.includes("Dashboard guide."));
     assert.ok(!prefix.includes("Report guide."));
@@ -131,7 +131,7 @@ describe("gemini client — optional File Search", () => {
     const creates = storeCreateCalls(calls);
     assert.equal(creates.length, 1);
     assert.deepEqual(parseJsonBody(creates[0]!), {
-      displayName: `zero-plus-knowledge-${"a".repeat(12)}`,
+      displayName: `falvex-knowledge-${"a".repeat(12)}`,
     });
 
     const uploads = uploadCalls(calls);
@@ -143,7 +143,7 @@ describe("gemini client — optional File Search", () => {
       );
       assert.match(
         upload.headers["content-type"] ?? "",
-        /^multipart\/related; boundary=zero-plus-knowledge-boundary$/,
+        /^multipart\/related; boundary=falvex-knowledge-boundary$/,
       );
     }
     // Manifest order preserved: pages before reports.
@@ -157,7 +157,7 @@ describe("gemini client — optional File Search", () => {
     assert.ok(secondUpload.includes('"key":"document_id","stringValue":"reports"'));
     assert.ok(secondUpload.includes('"displayName":"reports.md"'));
     assert.ok(secondUpload.includes("# Reports\nReport guide."));
-    assert.ok(firstUpload.indexOf("--zero-plus-knowledge-boundary--") > 0);
+    assert.ok(firstUpload.indexOf("--falvex-knowledge-boundary--") > 0);
 
     const body = parseJsonBody(generateCalls(calls)[0]!);
     assert.deepEqual(body.tools, [

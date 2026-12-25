@@ -1,6 +1,6 @@
 // backend/src/modules/events/events.service.ts
 // ==================================================================
-// Zero Plus - Security Events Service
+// FALVEX - Security Events Service
 // بعد إنشاء الحدث: بث لحظي للـ Dashboard عبر Socket.IO
 // ==================================================================
 

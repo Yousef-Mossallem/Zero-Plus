@@ -1,4 +1,4 @@
-# live_test_session.py  — run from D:\yprojects\Zero-Plus\ai-service
+# live_test_session.py  — run from D:\yprojects\FALVEX\ai-service
 import uuid
 from app.schemas.request import AnalyzeRequest
 from app.features.feature_extractor import extract_features

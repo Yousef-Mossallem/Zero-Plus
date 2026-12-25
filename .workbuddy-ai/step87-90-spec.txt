@@ -3,10 +3,10 @@
 Saturday, December 19, 2026 at 01:16:09 GMT+2
 </current_time>
 </system-reminder>
-<user_query>@long-text:"# ZERO PLU..." <long_text_quote># ZERO PLUS — REPORTS MODULE FINAL IMPLEMENTATION
+<user_query>@long-text:"# ZERO PLU..." <long_text_quote># FALVEX — REPORTS MODULE FINAL IMPLEMENTATION
 ## Steps 87–90 | Context Builder, Prompt Templates, Report Pipeline, Routes, Permissions & Real End-to-End Verification
 
-You are working inside the existing Zero Plus backend.
+You are working inside the existing FALVEX backend.
 
 Your task is to complete the Reports module by implementing Steps 87, 88, 89, and 90, then thoroughly verify the entire Reports module, including its existing Step 85 and Step 86 implementations.
 
@@ -1291,7 +1291,7 @@ Create one clearly identifiable test organization.
 
 Use a distinctive name such as:
 
-`ZERO_PLUS_REPORTS_E2E_TEST`
+`FALVEX_REPORTS_E2E_TEST`
 
 Use a deterministic unique slug or another idempotency mechanism.
 

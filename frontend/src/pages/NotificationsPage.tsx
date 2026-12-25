@@ -1,6 +1,6 @@
 // frontend/src/pages/NotificationsPage.tsx
 // ==================================================================
-// Zero Plus - Notifications Page
+// FALVEX - Notifications Page
 // صفحة الإشعارات الكاملة (مربوطة بـ backend/modules/notifications + Socket.IO)
 //
 //   - التاريخ:   GET /notifications (فلاتر + pagination) عن طريق الـ store
@@ -262,7 +262,7 @@ export default function NotificationsPage() {
                   {t("page.unreadOnly")}
                 </p>
                 {!loaded && loading ? (
-                  <div className="zp-skeleton mt-1 h-8 w-12 rounded-md" />
+                  <div className="falvex-skeleton mt-1 h-8 w-12 rounded-md" />
                 ) : (
                   <p className="text-3xl font-bold tracking-tight text-white">
                     {formatNumber(unreadCount)}

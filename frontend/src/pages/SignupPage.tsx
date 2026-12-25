@@ -1,6 +1,6 @@
 // frontend/src/pages/SignupPage.tsx
 // ==================================================================
-// Zero Plus - Signup Page
+// FALVEX - Signup Page
 // WebAuthn / Passkeys — نفس التصميم، منطق جديد
 // ==================================================================
 
@@ -22,7 +22,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import type { RegisterStartRequest } from "../services/authService";
 import { useAuthStore } from "../store/authStore";
-import { ZeroLogo } from "../components/ZeroLogo";
+import { FalvexLogo } from "../components/FalvexLogo";
 import GeminiAura from "./landing/GeminiAura";
 
 // ==================================================================
@@ -186,10 +186,10 @@ export default function SignupPage() {
         {/* Left Panel */}
         <div className="hidden flex-1 flex-col justify-between p-12 lg:flex xl:p-16">
           <div className="flex items-center gap-3">
-            <ZeroLogo size={36} glow />
+            <FalvexLogo size={36} glow />
             <div>
               <span className="text-xl font-bold tracking-tight text-white">
-                Zero<span className="text-signal-400">Plus</span>
+                FAL<span className="text-signal-400">VEX</span>
               </span>
               <p className="font-mono text-[9px] font-medium uppercase tracking-[0.24em] text-slate-500">
                 Adaptive Security Gateway
@@ -210,7 +210,7 @@ export default function SignupPage() {
                 </span>
               </h1>
               <p className="text-base leading-relaxed text-slate-400">
-                Zero Plus stands between the internet and your servers.
+                FALVEX stands between the internet and your servers.
                 Intelligent detection, silent challenges, and real-time
                 visibility — sign up with your fingerprint or face. No password
                 stored on our servers.
@@ -244,13 +244,13 @@ export default function SignupPage() {
         <div className="flex flex-1 items-center justify-center p-6 sm:p-10 lg:p-12">
           <div className="w-full max-w-110">
             <div className="mb-8 flex items-center gap-3 lg:hidden">
-              <ZeroLogo size={30} />
+              <FalvexLogo size={30} />
               <span className="text-lg font-bold text-white">
-                Zero<span className="text-signal-400">Plus</span>
+                FAL<span className="text-signal-400">VEX</span>
               </span>
             </div>
 
-            <div className="zp-panel relative overflow-hidden p-6 sm:p-8">
+            <div className="falvex-panel relative overflow-hidden p-6 sm:p-8">
               <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-signal-400/80 to-transparent" />
 
               <div className="mb-8 space-y-2">

@@ -1,14 +1,14 @@
-// security-lab/origin/public/zp-tracker-loader.js
+// security-lab/origin/public/falvex-tracker-loader.js
 // Lab fixture only — simulates how a real customer site integrates the
-// Zero Plus behavior tracker: a <meta name="zp-tracking-id"> in <head> plus a
+// FALVEX behavior tracker: a <meta name="falvex-tracking-id"> in <head> plus a
 // tracking script served by the protected site.
 //
 // Design rules for this fixture:
 // - Never hardcode a tracking id; read it from the page meta tag that the
 //   lab origin keeps in sync with the currently provisioned server.
 // - Never assume the tracker is on the same origin: an optional
-//   <meta name="zp-tracker-base" content="https://public.example"> (or
-//   window.ZP_TRACKER_BASE) can point at the configured public endpoint.
+//   <meta name="falvex-tracker-base" content="https://public.example"> (or
+//   window.FALVEX_TRACKER_BASE) can point at the configured public endpoint.
 //   Without it, resolve against the current document origin, never localhost.
 // - Inject at most one tracker script per page, even if the loader is loaded
 //   twice, and surface load failures without breaking the storefront.
@@ -16,10 +16,10 @@
 (function () {
   "use strict";
 
-  if (window.__ZP_TRACKER_LOADER__) return;
-  window.__ZP_TRACKER_LOADER__ = { version: 1, injected: false, trackingId: null };
+  if (window.__FALVEX_TRACKER_LOADER__) return;
+  window.__FALVEX_TRACKER_LOADER__ = { version: 1, injected: false, trackingId: null };
 
-  var SCRIPT_PATH_PREFIX = "/_zp/behavior/script/";
+  var SCRIPT_PATH_PREFIX = "/_falvex/behavior/script/";
   var TRACKING_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 
   function readMeta(name) {
@@ -30,9 +30,9 @@
 
   function resolveTrackerUrl(trackingId) {
     var base =
-      readMeta("zp-tracker-base") ||
-      (document.documentElement && document.documentElement.getAttribute("data-zp-tracker-base")) ||
-      (typeof window.ZP_TRACKER_BASE === "string" ? window.ZP_TRACKER_BASE : "");
+      readMeta("falvex-tracker-base") ||
+      (document.documentElement && document.documentElement.getAttribute("data-falvex-tracker-base")) ||
+      (typeof window.FALVEX_TRACKER_BASE === "string" ? window.FALVEX_TRACKER_BASE : "");
     var relative = SCRIPT_PATH_PREFIX + encodeURIComponent(trackingId);
     if (base) {
       try {
@@ -45,8 +45,8 @@
   }
 
   function hasExistingTracker() {
-    if (document.querySelector("script[data-zp-tracker]")) return true;
-    if (window.__ZP_BEHAVIOR_CONFIG__) return true;
+    if (document.querySelector("script[data-falvex-tracker]")) return true;
+    if (window.__FALVEX_BEHAVIOR_CONFIG__) return true;
     var scripts = document.querySelectorAll("script[src]");
     for (var i = 0; i < scripts.length; i++) {
       var src = scripts[i].getAttribute("src") || "";
@@ -56,17 +56,17 @@
   }
 
   function reportError(reason) {
-    window.__ZP_TRACKER_LOAD_ERROR__ = reason;
+    window.__FALVEX_TRACKER_LOAD_ERROR__ = reason;
     try {
       document.dispatchEvent(
-        new CustomEvent("zp:tracker-error", { detail: { reason: String(reason) } }),
+        new CustomEvent("falvex:tracker-error", { detail: { reason: String(reason) } }),
       );
     } catch (err) {
       // CustomEvent is unavailable in very old browsers; failure is non-fatal.
     }
   }
 
-  var trackingId = readMeta("zp-tracking-id");
+  var trackingId = readMeta("falvex-tracking-id");
   if (!trackingId) {
     // No tracking id configured for this page: stay silent, do not guess one.
     return;
@@ -77,25 +77,25 @@
   }
   if (hasExistingTracker()) return;
 
-  var loaderState = window.__ZP_TRACKER_LOADER__;
+  var loaderState = window.__FALVEX_TRACKER_LOADER__;
   loaderState.injected = true;
   loaderState.trackingId = trackingId;
 
   var script = document.createElement("script");
   script.src = resolveTrackerUrl(trackingId);
   script.async = true;
-  script.setAttribute("data-zp-tracker", "1");
-  script.setAttribute("data-zp-tracking-id", trackingId);
+  script.setAttribute("data-falvex-tracker", "1");
+  script.setAttribute("data-falvex-tracking-id", trackingId);
   script.addEventListener("load", function () {
-    script.setAttribute("data-zp-tracker-loaded", "1");
+    script.setAttribute("data-falvex-tracker-loaded", "1");
     try {
-      document.dispatchEvent(new CustomEvent("zp:tracker-loaded"));
+      document.dispatchEvent(new CustomEvent("falvex:tracker-loaded"));
     } catch (err) {
       // Non-fatal.
     }
   });
   script.addEventListener("error", function () {
-    script.setAttribute("data-zp-tracker-error", "1");
+    script.setAttribute("data-falvex-tracker-error", "1");
     reportError("tracker_script_load_failed");
   });
 

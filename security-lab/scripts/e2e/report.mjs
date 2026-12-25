@@ -1,6 +1,6 @@
 // security-lab/scripts/e2e/report.mjs
 // ==================================================================
-// Reporting & metrics for the one authoritative Zero Plus E2E runner.
+// Reporting & metrics for the one authoritative FALVEX E2E runner.
 //
 // Truthfulness rules enforced here:
 //   - Decisions come ONLY from matched Gateway benchmark records (never HTTP
@@ -385,7 +385,7 @@ export function computeEnforcementResults(ctx) {
 
 export function classifyReconciliationRecord(r) {
   const p = String(r?.path || r?.pathname || "/").split("?")[0];
-  if (p.startsWith("/_zp/") || p.includes("/behavior/submit") || p.startsWith("/zp-tracker")) return "tracking";
+  if (p.startsWith("/_falvex/") || p.includes("/behavior/submit") || p.startsWith("/falvex-tracker")) return "tracking";
   if (["/health", "/ready", "/nginx-health"].includes(p)) return "health";
   if (p.startsWith("/internal/")) return "service_internal";
   if (/\.(css|js|png|jpg|svg|ico|woff2?|map)$/.test(p)) return "asset";
@@ -453,7 +453,7 @@ export function computeRequestAccounting(ctx) {
       kind: "gateway_benchmark_without_ledger_request",
       count: unmatchedBenchByCategory.unmatched,
       explanation:
-        "Gateway emitted benchmark records without a matching client-ledger correlationId (e.g. browser challenge POSTs not carrying X-ZP-Correlation-Id on initial auto-solve, or traffic from another local client on shared Gateway). Investigated by scenario label; totals are not forced to match.",
+        "Gateway emitted benchmark records without a matching client-ledger correlationId (e.g. browser challenge POSTs not carrying X-FALVEX-Correlation-Id on initial auto-solve, or traffic from another local client on shared Gateway). Investigated by scenario label; totals are not forced to match.",
     });
   }
   const controlledUnmatched = controlled.filter((e) => !e.benchmarkMatch?.matched && e.dispatched !== false);
@@ -946,7 +946,7 @@ function renderMarkdown(ctx, artifacts, metricsBundle) {
   const tracking = artifacts["tracking-verification.json"];
   const events = artifacts["events-metrics.json"];
 
-  push(`# ZERO PLUS — FULL E2E REPORT`);
+  push(`# FALVEX — FULL E2E REPORT`);
   push("");
   push(`- **Run ID:** \`${ctx.config.runId}\``);
   push(`- **Profile:** \`${ctx.config.profile || "custom"}\` (${ctx.config.profileDefinition?.description || "custom phase selection"})`);

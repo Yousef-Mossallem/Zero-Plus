@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — detection/rate-limiter.ts
+// FALVEX GATEWAY — detection/rate-limiter.ts
 // ------------------------------------------------------
 // Soft limit  = rateLimitRequests / rateLimitWindowSec   (افتراضي 30 / 60)
 // Hard limit  = maxRequestsPerIp / maxRequestsWindowSec (افتراضي 300 / 60)
@@ -81,16 +81,16 @@ export interface RateLimitResult {
 // ------------------------------------------------------
 
 function keySoftIp(orgId: string, ip: string) {
-  return `zp:rl:soft:ip:${orgId}:${ip}`;
+  return `falvex:rl:soft:ip:${orgId}:${ip}`;
 }
 function keyHardIp(orgId: string, ip: string) {
-  return `zp:rl:hard:ip:${orgId}:${ip}`;
+  return `falvex:rl:hard:ip:${orgId}:${ip}`;
 }
 function keySoftDev(orgId: string, fp: string) {
-  return `zp:rl:soft:dev:${orgId}:${fp}`;
+  return `falvex:rl:soft:dev:${orgId}:${fp}`;
 }
 function keyHardDev(orgId: string, fp: string) {
-  return `zp:rl:hard:dev:${orgId}:${fp}`;
+  return `falvex:rl:hard:dev:${orgId}:${fp}`;
 }
 
 // ------------------------------------------------------

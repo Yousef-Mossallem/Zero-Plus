@@ -2,18 +2,18 @@
   "createdAt": "2026-12-19T16:22:06.917Z",
   "organization": {
     "id": "1afbe8fe-327b-41ec-8552-e99690278086",
-    "name": "Zero Plus Security Lab",
-    "slug": "zero-plus-security-lab",
+    "name": "FALVEX Security Lab",
+    "slug": "falvex-security-lab",
     "sizeProfile": "medium"
   },
   "owner": {
     "id": "b12c10d5-42c6-4855-b876-b1e6fec77a4a",
-    "email": "lab-owner@zero-plus-lab.test",
+    "email": "lab-owner@falvex-lab.test",
     "role": "OWNER"
   },
   "server": {
     "id": "a53640cf-efa0-490e-ac41-1d9739d58381",
-    "domain": "zero-plus-lab.test",
+    "domain": "falvex-lab.test",
     "setupMode": "ORIGIN",
     "originIp": "127.0.0.1",
     "originPort": 5055,
@@ -65,7 +65,7 @@
     "isOriginResponse": false
   },
   "labPaths": {
-    "trackingScriptUrl": "http://127.0.0.1/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
+    "trackingScriptUrl": "http://127.0.0.1/_falvex/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
     "gatewayDirectUrl": "http://127.0.0.1:3000",
     "nginxUrl": "http://127.0.0.1",
     "backendUrl": "http://127.0.0.1:4000",

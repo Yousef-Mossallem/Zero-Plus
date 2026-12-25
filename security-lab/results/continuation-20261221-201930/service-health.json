@@ -28,7 +28,7 @@
     "ms": 149.665,
     "body": {
       "status": "ok",
-      "service": "zero-plus-lab-origin",
+      "service": "falvex-lab-origin",
       "host": "127.0.0.1",
       "port": 5055,
       "trackingConfigured": false,
@@ -41,7 +41,7 @@
     "ms": 120.445,
     "body": {
       "status": "ok",
-      "service": "zero-plus-ai",
+      "service": "falvex-ai",
       "timestamp": "2026-12-21T18:28:11.646522+00:00"
     }
   },
@@ -51,7 +51,7 @@
     "ms": 128.284,
     "body": {
       "status": "ready",
-      "service": "zero-plus-ai",
+      "service": "falvex-ai",
       "startup_complete": true,
       "timestamp": "2026-12-21T18:28:11.649330+00:00"
     }
@@ -62,7 +62,7 @@
     "ms": 122.968,
     "body": {
       "status": "ok",
-      "service": "zero-plus-backend",
+      "service": "falvex-backend",
       "timestamp": "2026-12-21T18:28:11.648Z"
     }
   },
@@ -72,7 +72,7 @@
     "ms": 140.537,
     "body": {
       "status": "ok",
-      "service": "zero-plus-gateway",
+      "service": "falvex-gateway",
       "redis": "connected",
       "uptime": 296.8109947,
       "probesRunning": 0,

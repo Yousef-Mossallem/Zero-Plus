@@ -474,7 +474,7 @@ async function runScenario(
   const res = await app.inject({
     method: "GET",
     url: "/checkout",
-    headers: { host, cookie: "__zp_tid=shadow-visitor", ...extraHeaders },
+    headers: { host, cookie: "__falvex_tid=shadow-visitor", ...extraHeaders },
   });
 
   const { flushEventLogger } = await import("../../src/logging/event-logger");
@@ -781,8 +781,8 @@ describe("simulation traffic never contaminates real behavior data", () => {
       {},
       { kind: "ok", behavior: shadowBehavior(0.4) },
       {
-        "x-zp-simulation": makeSimulationToken(host),
-        "x-zp-sim-run": SIM_RUN_ID,
+        "x-falvex-simulation": makeSimulationToken(host),
+        "x-falvex-sim-run": SIM_RUN_ID,
       },
     );
 

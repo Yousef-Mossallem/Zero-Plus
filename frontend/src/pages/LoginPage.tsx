@@ -1,6 +1,6 @@
 // frontend/src/pages/LoginPage.tsx
 // ==================================================================
-// Zero Plus - Login Page (WebAuthn / Passkeys)
+// FALVEX - Login Page (WebAuthn / Passkeys)
 // Professional • Modern • Strong Visual Identity
 // ==================================================================
 //
@@ -30,7 +30,7 @@ import {
 import { useAuthStore } from "../store/authStore";
 import type { LoginRequest } from "../services/authService";
 import LanguageSwitcher from "../components/LanguageSwitcher";
-import { ZeroLogo } from "../components/ZeroLogo";
+import { FalvexLogo } from "../components/FalvexLogo";
 import GeminiAura from "./landing/GeminiAura";
 
 // ==================================================================
@@ -191,13 +191,13 @@ export default function LoginPage() {
         <div className="hidden flex-col justify-between border-e border-white/8 p-10 lg:flex xl:p-14">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <ZeroLogo size={36} glow />
+              <FalvexLogo size={36} glow />
               <div>
                 <span
                   className="text-lg font-bold tracking-tight text-white"
                   dir="ltr"
                 >
-                  Zero<span className="text-signal-400">Plus</span>
+                  FAL<span className="text-signal-400">VEX</span>
                 </span>
                 <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-slate-500">
                   {t("brand.tagline")}
@@ -205,7 +205,7 @@ export default function LoginPage() {
               </div>
             </div>
             <span className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600">
-              <span className="h-1.5 w-1.5 bg-signal-400 zp-signal-blink" />
+              <span className="h-1.5 w-1.5 bg-signal-400 falvex-signal-blink" />
               secure channel
             </span>
           </div>
@@ -269,9 +269,9 @@ export default function LoginPage() {
             {/* Mobile brand */}
             <div className="mb-8 flex items-center justify-between lg:hidden">
               <div className="flex items-center gap-2.5">
-                <ZeroLogo size={30} />
+                <FalvexLogo size={30} />
                 <span className="text-lg font-bold text-white" dir="ltr">
-                  Zero<span className="text-signal-400">Plus</span>
+                  FAL<span className="text-signal-400">VEX</span>
                 </span>
               </div>
               <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600">
@@ -279,14 +279,14 @@ export default function LoginPage() {
               </span>
             </div>
 
-            <div className="zp-panel relative overflow-hidden">
+            <div className="falvex-panel relative overflow-hidden">
               <div className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-signal-400/80 to-transparent" />
 
               {/* Terminal header */}
               <div className="flex items-center justify-between border-b border-white/8 px-6 py-3">
                 <span className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">
-                  <span className="h-1.5 w-1.5 bg-signal-400 zp-signal-blink" />
-                  zp / auth
+                  <span className="h-1.5 w-1.5 bg-signal-400 falvex-signal-blink" />
+                  falvex / auth
                 </span>
                 <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600">
                   tls 1.3

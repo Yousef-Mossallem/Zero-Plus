@@ -1,17 +1,17 @@
 /**
  * backend/src/lib/email.ts
  * ==================================================================
- * Zero Plus - Email service (Resend)
+ * FALVEX - Email service (Resend)
  *
  * الاستخدام الحالي:
  *   - دعوات أعضاء الفريق (TeamInvite)
  *   - لاحقًا: إشعارات اختيارية
  *
  * التطوير بدون دومين:
- *   RESEND_FROM_EMAIL="Zero Plus <onboarding@resend.dev>"
+ *   RESEND_FROM_EMAIL="FALVEX <onboarding@resend.dev>"
  *
- * بعد شراء وتوثيق zero-plus.site:
- *   RESEND_FROM_EMAIL="Zero Plus <noreply@zero-plus.site>"
+ * بعد شراء وتوثيق falvex.site:
+ *   RESEND_FROM_EMAIL="FALVEX <noreply@falvex.site>"
  * ==================================================================
  */
 
@@ -29,13 +29,13 @@ function getResendApiKey(): string | null {
 /**
  * العنوان الظاهر للمستلم
  * أمثلة:
- *   Zero Plus <onboarding@resend.dev>
- *   Zero Plus <noreply@zero-plus.site>
- *   noreply@zero-plus.site
+ *   FALVEX <onboarding@resend.dev>
+ *   FALVEX <noreply@falvex.site>
+ *   noreply@falvex.site
  */
 function getFromAddress(): string {
   return (
-    process.env.RESEND_FROM_EMAIL?.trim() || "Zero Plus <onboarding@resend.dev>"
+    process.env.RESEND_FROM_EMAIL?.trim() || "FALVEX <onboarding@resend.dev>"
   );
 }
 
@@ -128,7 +128,7 @@ function teamInviteHtml(params: {
         <table role="presentation" width="100%" style="max-width:560px;background:#121a2b;border-radius:16px;border:1px solid #243049;overflow:hidden;">
           <tr>
             <td style="padding:28px 28px 8px 28px;">
-              <div style="font-size:13px;letter-spacing:0.08em;color:#7dd3fc;font-weight:600;">ZERO PLUS</div>
+              <div style="font-size:13px;letter-spacing:0.08em;color:#7dd3fc;font-weight:600;">FALVEX</div>
               <h1 style="margin:12px 0 0 0;font-size:22px;line-height:1.35;color:#ffffff;">
                 تمت دعوتك للانضمام
               </h1>
@@ -140,7 +140,7 @@ function teamInviteHtml(params: {
                 <strong style="color:#fff;">${inviter}</strong>
                 يدعوك للانضمام إلى منظمة
                 <strong style="color:#fff;">${org}</strong>
-                على Zero Plus.
+                على FALVEX.
               </p>
               <p style="margin:0 0 12px 0;">
                 الدور المقترح:
@@ -184,7 +184,7 @@ function teamInviteText(params: {
   expiresInHours: number;
 }): string {
   return [
-    `دعوة للانضمام إلى ${params.organizationName} على Zero Plus`,
+    `دعوة للانضمام إلى ${params.organizationName} على FALVEX`,
     ``,
     `${params.inviterName} يدعوك للانضمام.`,
     `الدور: ${params.role}`,
@@ -260,7 +260,7 @@ export async function sendEmail(options: {
 
 /**
  * يبني رابط قبول الدعوة في الفرونت
- * مثال: https://app.zero-plus.site/accept-invite/<token>
+ * مثال: https://app.falvex.site/accept-invite/<token>
  */
 export function buildTeamInviteAcceptUrl(inviteToken: string): string {
   return `${getAppUrl()}/accept-invite/${encodeURIComponent(inviteToken)}`;
@@ -276,7 +276,7 @@ export async function sendTeamInviteEmail(
   const expiresInHours = params.expiresInHours ?? 72;
   const acceptUrl = buildTeamInviteAcceptUrl(params.inviteToken);
 
-  const subject = `دعوة للانضمام إلى ${params.organizationName} — Zero Plus`;
+  const subject = `دعوة للانضمام إلى ${params.organizationName} — FALVEX`;
 
   const html = teamInviteHtml({
     organizationName: params.organizationName,

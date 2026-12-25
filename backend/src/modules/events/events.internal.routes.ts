@@ -1,6 +1,6 @@
 // backend/src/modules/events/events.internal.routes.ts
 // ==================================================================
-// Zero Plus - Events Internal Routes (Gateway → Backend)
+// FALVEX - Events Internal Routes (Gateway → Backend)
 // ------------------------------------------------------------------
 // POST /internal/gateway/events          إنشاء حدث واحد
 // POST /internal/gateway/events/batch    إنشاء مجموعة أحداث (حتى 100)

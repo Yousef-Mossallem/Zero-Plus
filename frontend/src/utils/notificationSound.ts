@@ -1,6 +1,6 @@
 // frontend/src/utils/notificationSound.ts
 // ==================================================================
-// Zero Plus - Notification Sound (Web Audio API)
+// FALVEX - Notification Sound (Web Audio API)
 // نبضة خفيفة بدون أي ملف صوت خارجي.
 // المتصفحات بتمنع الصوت قبل أول تفاعل من المستخدم (Autoplay Policy)،
 // فـ unlockAudio() بتستنى أول click/keypress وتفعّل الـ AudioContext.

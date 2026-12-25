@@ -224,7 +224,7 @@
     "agentDisabledSuccess": "Agent disabled successfully",
     "disableFailed": "Failed to disable the Agent",
     "stopAgent": "Disable Agent",
-    "enableGuardDesc": "Enable the tunnel to secure the connection through the Zero Plus Guard agent instead of exposing the origin IP.",
+    "enableGuardDesc": "Enable the tunnel to secure the connection through the FALVEX Guard agent instead of exposing the origin IP.",
     "enableGuardNow": "Enable Guard now",
     "tunnelUnstable": "Unstable (stale heartbeat)",
     "tunnelDisconnected": "Disconnected"
@@ -292,7 +292,7 @@
   "form": {
     "addTitle": "Add protected server",
     "editTitle": "Edit server",
-    "addDesc": "Traffic for this domain will pass through the Zero Plus Gateway.",
+    "addDesc": "Traffic for this domain will pass through the FALVEX Gateway.",
     "editDesc": "Changing the domain requires verifying DNS ownership again.",
     "save": "Save changes",
     "add": "Add server",
@@ -375,7 +375,7 @@
   },
   "tunnel": {
     "modalTitle": "Enable Guard / Agent Tunnel",
-    "modalSubtitle": "Install the Zero Plus Guard agent on your server to connect the tunnel directly",
+    "modalSubtitle": "Install the FALVEX Guard agent on your server to connect the tunnel directly",
     "warningTitle": "Warning: The token is displayed only once!",
     "warningDesc": "Copy the full install command and run it on your server now. If you close this modal and lose the token, you will need to rotate and generate a new token.",
     "channelLabel": "Install Format",

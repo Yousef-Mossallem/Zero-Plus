@@ -1,6 +1,6 @@
 # app/features/session_tracker.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Session tracker — behaviour memory + drift across requests
 # Redis-backed, fail-open, fast, multi-signal identity
 # ============================================================
@@ -22,7 +22,7 @@ from app.config import Settings, get_settings
 from app.persistence.redis_client import RedisClient, get_redis
 from app.schemas.request import AnalyzeRequest
 
-logger = logging.getLogger("zero-plus-ai.session")
+logger = logging.getLogger("falvex-ai.session")
 
 
 # =============================================================================
@@ -31,7 +31,7 @@ logger = logging.getLogger("zero-plus-ai.session")
 
 SCHEMA_VERSION = 2            # bump when the stored layout changes -> history restarts
 META_SUFFIX = ":meta"
-ROTATION_PREFIX = "zp:sessrot"
+ROTATION_PREFIX = "falvex:sessrot"
 MAX_FEATURE_DIMS = 256        # safety cap on vector width
 
 DEFAULT_MIN_HISTORY = 3       # entries needed before drift is fully trusted
@@ -125,25 +125,25 @@ def resolve_identity(req: AnalyzeRequest, salt: Optional[str] = None) -> Tuple[s
 
     session_id = _clean(req.session_id)
     if session_id:
-        return f"zp:sess:{org}:sid:{_short_hash(session_id, salt=salt)}", "sid"
+        return f"falvex:sess:{org}:sid:{_short_hash(session_id, salt=salt)}", "sid"
 
     device_fp = _clean(req.device_fp)
     if not device_fp and req.fingerprint_auth is not None:
         device_fp = _clean(req.fingerprint_auth.device_fp)
     if device_fp:
-        return f"zp:sess:{org}:dfp:{_short_hash(device_fp, salt=salt)}", "dfp"
+        return f"falvex:sess:{org}:dfp:{_short_hash(device_fp, salt=salt)}", "dfp"
 
     ja4 = _clean(req.ja4)
     if not ja4 and req.fingerprint_auth is not None:
         ja4 = _clean(req.fingerprint_auth.ja4)
     ip = _clean(req.ip)
     if ja4 and ip:
-        return f"zp:sess:{org}:ja4ip:{_short_hash(ja4 + '|' + ip, salt=salt)}", "ja4ip"
+        return f"falvex:sess:{org}:ja4ip:{_short_hash(ja4 + '|' + ip, salt=salt)}", "ja4ip"
 
     if ip:
-        return f"zp:sess:{org}:ip:{_short_hash(ip, salt=salt)}", "ip"
+        return f"falvex:sess:{org}:ip:{_short_hash(ip, salt=salt)}", "ip"
 
-    return f"zp:sess:{org}:org:default", "org"
+    return f"falvex:sess:{org}:org:default", "org"
 
 
 def build_identity_key(req: AnalyzeRequest) -> str:
@@ -359,7 +359,7 @@ def compute_drift_score(
 # Feature keys are append-only: new features are added at the END, so old
 # vectors (shorter) are still valid when padded with zeros.
 #
-# Rotation key: zp:sessrot:{org}:{hash(ip)}
+# Rotation key: falvex:sessrot:{org}:{hash(ip)}
 #   List of identity keys recently seen from this IP (distinct, capped).
 #
 

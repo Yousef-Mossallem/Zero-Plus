@@ -1,12 +1,12 @@
 // ======================================================
-// ZERO PLUS GATEWAY — Forward To Origin
+// FALVEX GATEWAY — Forward To Origin
 // تمرير الطلبات المسموح بها للسيرفر الأصلي
 // ======================================================
 //
 // المسؤوليات:
 // 1. تحديد عنوان السيرفر الأصلي (Redis cache أولاً → Backend ثانياً)
 // 2. تنظيف الـ Headers قبل التمرير (شيل الـ Headers الداخلية)
-// 3. إضافة Headers الخاصة بالـ Gateway (X-Forwarded-For, X-ZeroPlus-*)
+// 3. إضافة Headers الخاصة بالـ Gateway (X-Forwarded-For, X-Falvex-*)
 // 4. تمرير الطلب (method + headers + body) للـ Origin
 // 5. تمرير الرد كامل للزائر (status + headers + body)
 // 6. معالجة أخطاء الـ Origin (timeout, refused, 5xx)
@@ -71,7 +71,7 @@ export interface OriginInfo {
 const HEADERS_TO_STRIP_UPSTREAM = new Set([
   // مفاتيح داخلية
   "x-gateway-key",
-  "x-zeroplus-probe",
+  "x-falvex-probe",
   "x-org-id",
 
   // Fingerprints بتبقى من Nginx → Gateway فقط
@@ -259,11 +259,11 @@ function buildUpstreamHeaders(
       ? (request.headers.host ?? origin.domain)
       : origin.domain;
 
-  // X-ZeroPlus-Request-ID: للتتبع
-  headers["x-zeroplus-request-id"] = request.id;
+  // X-Falvex-Request-ID: للتتبع
+  headers["x-falvex-request-id"] = request.id;
 
-  // X-ZeroPlus-Protected: علامة إن الطلب عدّى الـ Gateway
-  headers["x-zeroplus-protected"] = "1";
+  // X-Falvex-Protected: علامة إن الطلب عدّى الـ Gateway
+  headers["x-falvex-protected"] = "1";
 
   return headers;
 }
@@ -495,9 +495,9 @@ export async function forwardToOrigin(
 ): Promise<ForwardResult> {
   const host = ctx.signals.host ?? (request.headers.host || "").split(":")[0];
 
-  // Step 51: Prevent unknown /_zp/ paths from reaching origin
+  // Step 51: Prevent unknown /_falvex/ paths from reaching origin
   const path = request.url;
-  if (isReservedZeroPlusPath(path)) {
+  if (isReservedFalvexPath(path)) {
     if (!reply.sent) {
       reply.status(404).send({
         error: "Not Found",
@@ -511,7 +511,7 @@ export async function forwardToOrigin(
       originHealthy: false,
       responseTimeMs: 0,
       responseSizeBytes: 0,
-      error: "Reserved /_zp/ path blocked from origin forwarding",
+      error: "Reserved /_falvex/ path blocked from origin forwarding",
     };
   }
 
@@ -612,10 +612,10 @@ export { resolveOrigin };
 // ======================================================
 
 /**
- * Checks if a path is under the reserved /_zp/ namespace.
+ * Checks if a path is under the reserved /_falvex/ namespace.
  * Handles URL encoding and malformed paths safely.
  */
-function isReservedZeroPlusPath(urlPath: string): boolean {
+function isReservedFalvexPath(urlPath: string): boolean {
   if (!urlPath || typeof urlPath !== "string") return false;
 
   // Extract path before query string or fragment
@@ -641,8 +641,8 @@ function isReservedZeroPlusPath(urlPath: string): boolean {
   }
 
   for (const p of pathsToCheck) {
-    // Match /_zp/ prefix exactly (not /ordinary_zp or /_zpfoo)
-    if (p === "/_zp" || p.startsWith("/_zp/")) {
+    // Match /_falvex/ prefix exactly (not /ordinary_falvex or /_falvexfoo)
+    if (p === "/_falvex" || p.startsWith("/_falvex/")) {
       return true;
     }
   }

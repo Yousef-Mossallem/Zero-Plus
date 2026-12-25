@@ -1,6 +1,6 @@
 // backend/src/modules/policies/policies.schema.ts
 // ==================================================================
-// Zero Plus - Policies Validation Schemas
+// FALVEX - Policies Validation Schemas
 // ------------------------------------------------------------------
 // مصدر الحقيقة الوحيد لحقول الـ Policy (متطابق مع model Policy في schema.prisma)
 //

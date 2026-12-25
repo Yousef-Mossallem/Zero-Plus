@@ -202,8 +202,8 @@ function createMockEnvironment(opts: MockEnvOptions = {}) {
   const randomVals = opts.randomValues ?? [0.1];
 
   const winObj: Record<string, unknown> = {
-    __ZP_BEHAVIOR_CONFIG__: opts.config,
-    __ZP_BEHAVIOR_CONSENT__: opts.consentGlobal,
+    __FALVEX_BEHAVIOR_CONFIG__: opts.config,
+    __FALVEX_BEHAVIOR_CONSENT__: opts.consentGlobal,
     location: locationObj,
     history: historyObj,
     navigator: {
@@ -344,7 +344,7 @@ describe("Step 39: tracker.source.js", () => {
     expect(envMissing.fetchCalls.length).toBe(0);
 
     const envDisabled = createMockEnvironment({
-      config: { enabled: false, trackingId: "zp_test_1", sampleRate: 100 },
+      config: { enabled: false, trackingId: "falvex_test_1", sampleRate: 100 },
     });
     envDisabled.runTracker();
     expect(envDisabled.docListeners.size).toBe(0);
@@ -353,7 +353,7 @@ describe("Step 39: tracker.source.js", () => {
       pathname: "/admin/users",
       config: {
         enabled: true,
-        trackingId: "zp_test_1",
+        trackingId: "falvex_test_1",
         sampleRate: 100,
         excludedPaths: ["/admin"],
       },
@@ -366,7 +366,7 @@ describe("Step 39: tracker.source.js", () => {
     expect(envExcluded.cookieJar.has(BEHAVIOR_COOKIE_NAME)).toBe(false);
 
     const envValid = createMockEnvironment({
-      config: { enabled: true, trackingId: "zp_test_1", sampleRate: 100 },
+      config: { enabled: true, trackingId: "falvex_test_1", sampleRate: 100 },
     });
     envValid.runTracker();
     const fetchAfterFirst = (envValid.context as { fetch: unknown }).fetch;
@@ -379,14 +379,14 @@ describe("Step 39: tracker.source.js", () => {
   it("16.2 privacy: DNT, GPC, consent, form/text avoidance, and query/hash stripping", async () => {
     const dntEnv = createMockEnvironment({
       dnt: "1",
-      config: { enabled: true, trackingId: "zp_priv", sampleRate: 100 },
+      config: { enabled: true, trackingId: "falvex_priv", sampleRate: 100 },
     });
     dntEnv.runTracker();
     expect(dntEnv.docListeners.size).toBe(0);
 
     const gpcEnv = createMockEnvironment({
       gpc: true,
-      config: { enabled: true, trackingId: "zp_priv", sampleRate: 100 },
+      config: { enabled: true, trackingId: "falvex_priv", sampleRate: 100 },
     });
     gpcEnv.runTracker();
     expect(gpcEnv.docListeners.size).toBe(0);
@@ -394,7 +394,7 @@ describe("Step 39: tracker.source.js", () => {
     const noConsentEnv = createMockEnvironment({
       config: {
         enabled: true,
-        trackingId: "zp_priv",
+        trackingId: "falvex_priv",
         sampleRate: 100,
         requireConsent: true,
       },
@@ -409,7 +409,7 @@ describe("Step 39: tracker.source.js", () => {
       consentGlobal: true,
       config: {
         enabled: true,
-        trackingId: "zp_priv",
+        trackingId: "falvex_priv",
         sampleRate: 100,
         requireConsent: true,
       },
@@ -463,10 +463,10 @@ describe("Step 39: tracker.source.js", () => {
   it("16.3 sampling: persists once per visitor+trackingId and reuses persisted decision", () => {
     const env = createMockEnvironment({
       randomValues: [0.9], // 90 >= 50 -> false
-      config: { enabled: true, trackingId: "zp_samp", sampleRate: 50 },
+      config: { enabled: true, trackingId: "falvex_samp", sampleRate: 50 },
     });
     env.runTracker();
-    expect(env.localStore.get("__zp_zp_samp_sample")).toBe(
+    expect(env.localStore.get("__falvex_falvex_samp_sample")).toBe(
       JSON.stringify({ sampled: false }),
     );
     expect(env.docListeners.size).toBe(0);
@@ -474,9 +474,9 @@ describe("Step 39: tracker.source.js", () => {
     // Persisted positive decision remains positive even if sampleRate drops
     const envPos = createMockEnvironment({
       preLocalStorage: {
-        __zp_zp_samp_sample: JSON.stringify({ sampled: true }),
+        __falvex_falvex_samp_sample: JSON.stringify({ sampled: true }),
       },
-      config: { enabled: true, trackingId: "zp_samp", sampleRate: 0 },
+      config: { enabled: true, trackingId: "falvex_samp", sampleRate: 0 },
     });
     envPos.runTracker();
     expect(envPos.docListeners.size).toBeGreaterThan(0);
@@ -487,7 +487,7 @@ describe("Step 39: tracker.source.js", () => {
       pathname: "/home",
       config: {
         enabled: true,
-        trackingId: "zp_col",
+        trackingId: "falvex_col",
         sampleRate: 100,
         collectMouse: true,
       },
@@ -530,7 +530,7 @@ describe("Step 39: tracker.source.js", () => {
 
     const batch = env.decodeCookieBatch();
     expect(batch.version).toBe(BEHAVIOR_PROTOCOL_VERSION);
-    expect(batch.trackingId).toBe("zp_col");
+    expect(batch.trackingId).toBe("falvex_col");
     for (const ev of batch.events) {
       expect(BEHAVIOR_EVENT_TYPE_SET.has(ev.type)).toBe(true);
     }
@@ -560,7 +560,7 @@ describe("Step 39: tracker.source.js", () => {
 
     const env = createMockEnvironment({
       initialCookie: `other_app_cookie=keepme; ${BEHAVIOR_COOKIE_NAME}=${priorPayload}`,
-      config: { enabled: true, trackingId: "zp_batch", sampleRate: 100 },
+      config: { enabled: true, trackingId: "falvex_batch", sampleRate: 100 },
     });
     env.runTracker();
 
@@ -570,7 +570,7 @@ describe("Step 39: tracker.source.js", () => {
 
     await env.triggerFlush();
     expect(env.cookieJar.has(BEHAVIOR_COOKIE_NAME)).toBe(true);
-    expect(env.localStore.get("__zp_zp_batch_seq")).toBe("1");
+    expect(env.localStore.get("__falvex_falvex_batch_seq")).toBe("1");
     const cookieVal = env.cookieJar.get(BEHAVIOR_COOKIE_NAME)!;
     expect(
       Buffer.byteLength(`${BEHAVIOR_COOKIE_NAME}=${cookieVal}`, "utf8"),
@@ -585,7 +585,7 @@ describe("Step 39: tracker.source.js", () => {
 
   it("16.7 fetch/XHR: attaches header to same-origin only and preserves rejection", async () => {
     const env = createMockEnvironment({
-      config: { enabled: true, trackingId: "zp_net", sampleRate: 100 },
+      config: { enabled: true, trackingId: "falvex_net", sampleRate: 100 },
     });
     env.runTracker();
 
@@ -598,7 +598,7 @@ describe("Step 39: tracker.source.js", () => {
     });
     await expect(fetchFn("/api/reject")).rejects.toThrow("network down");
 
-    expect(env.fetchCalls[0].headers[BEHAVIOR_HEADER_NAME]).toBe("zp_net");
+    expect(env.fetchCalls[0].headers[BEHAVIOR_HEADER_NAME]).toBe("falvex_net");
     expect(env.fetchCalls[0].headers["x-custom"]).toBe("1");
     expect(env.fetchCalls[1].headers[BEHAVIOR_HEADER_NAME]).toBeUndefined();
 
@@ -615,7 +615,7 @@ describe("Step 39: tracker.source.js", () => {
     x2.open("POST", "https://thirdparty.example.org/hook");
     x2.send();
 
-    expect(env.xhrHeaders[0].headers[BEHAVIOR_HEADER_NAME]).toBe("zp_net");
+    expect(env.xhrHeaders[0].headers[BEHAVIOR_HEADER_NAME]).toBe("falvex_net");
     expect(env.xhrHeaders[1].headers[BEHAVIOR_HEADER_NAME]).toBeUndefined();
   });
 
@@ -625,7 +625,7 @@ describe("Step 39: tracker.source.js", () => {
       throwSessionStorage: true,
       throwCookie: true,
       noCompression: true,
-      config: { enabled: true, trackingId: "zp_fail", sampleRate: 100 },
+      config: { enabled: true, trackingId: "falvex_fail", sampleRate: 100 },
     });
 
     expect(() => env.runTracker()).not.toThrow();
@@ -642,7 +642,7 @@ describe("Step 39: tracker.source.js", () => {
   it("seq regression: serializes incrementing seq, persists across reloads, handles corrupt values, and keeps seq stable on size trimming", async () => {
     // 1. Fresh start -> seq = 1, second flush -> seq = 2
     const env = createMockEnvironment({
-      config: { enabled: true, trackingId: "zp_seq", sampleRate: 100 },
+      config: { enabled: true, trackingId: "falvex_seq", sampleRate: 100 },
     });
     env.runTracker();
     await env.triggerFlush();
@@ -660,10 +660,10 @@ describe("Step 39: tracker.source.js", () => {
     // 2. Simulated reload reuses persisted seq -> seq = 3
     const reloaded = createMockEnvironment({
       preLocalStorage: {
-        __zp_zp_seq_sample: env.localStore.get("__zp_zp_seq_sample")!,
-        __zp_zp_seq_seq: env.localStore.get("__zp_zp_seq_seq")!,
+        __falvex_falvex_seq_sample: env.localStore.get("__falvex_falvex_seq_sample")!,
+        __falvex_falvex_seq_seq: env.localStore.get("__falvex_falvex_seq_seq")!,
       },
-      config: { enabled: true, trackingId: "zp_seq", sampleRate: 100 },
+      config: { enabled: true, trackingId: "falvex_seq", sampleRate: 100 },
     });
     reloaded.runTracker();
     await reloaded.triggerFlush();
@@ -672,8 +672,8 @@ describe("Step 39: tracker.source.js", () => {
     // 3. Corrupt persisted seq values fall back safely to 1
     for (const badSeq of ["-5", "1.5", "NaN", "12abc"]) {
       const badEnv = createMockEnvironment({
-        preLocalStorage: { __zp_zp_seqbad_seq: badSeq },
-        config: { enabled: true, trackingId: "zp_seqbad", sampleRate: 100 },
+        preLocalStorage: { __falvex_falvex_seqbad_seq: badSeq },
+        config: { enabled: true, trackingId: "falvex_seqbad", sampleRate: 100 },
       });
       badEnv.runTracker();
       await badEnv.triggerFlush();
@@ -682,7 +682,7 @@ describe("Step 39: tracker.source.js", () => {
 
     // 4. Cookie-size trimming retries do not increment seq twice for one batch
     const trimEnv = createMockEnvironment({
-      config: { enabled: true, trackingId: "zp_trim", sampleRate: 100 },
+      config: { enabled: true, trackingId: "falvex_trim", sampleRate: 100 },
     });
     trimEnv.runTracker();
     for (let i = 0; i < 60; i++) {
@@ -702,7 +702,7 @@ describe("Step 39: tracker.source.js", () => {
       );
     }
     await trimEnv.triggerFlush();
-    expect(trimEnv.localStore.get("__zp_zp_trim_seq")).toBe("1");
+    expect(trimEnv.localStore.get("__falvex_falvex_trim_seq")).toBe("1");
     if (trimEnv.cookieJar.has(BEHAVIOR_COOKIE_NAME)) {
       expect(trimEnv.decodeCookieBatch().seq).toBe(1);
     }
@@ -710,7 +710,7 @@ describe("Step 39: tracker.source.js", () => {
 
   it("modality regression: defaults to unknown and reflects mouse, touch, keyboard, and hybrid transitions", async () => {
     const env = createMockEnvironment({
-      config: { enabled: true, trackingId: "zp_mod", sampleRate: 100 },
+      config: { enabled: true, trackingId: "falvex_mod", sampleRate: 100 },
     });
     env.runTracker();
 
@@ -753,7 +753,7 @@ describe("Step 39: tracker.source.js", () => {
       await import("../../src/behavior/decoder.js");
 
     const env = createMockEnvironment({
-      config: { enabled: true, trackingId: "zp_compat", sampleRate: 100 },
+      config: { enabled: true, trackingId: "falvex_compat", sampleRate: 100 },
     });
     env.runTracker();
 
@@ -783,7 +783,7 @@ describe("Step 39: tracker.source.js", () => {
 
     if (result.outcome === "valid") {
       expect(result.batch.version).toBe(BEHAVIOR_PROTOCOL_VERSION);
-      expect(result.batch.trackingId).toBe("zp_compat");
+      expect(result.batch.trackingId).toBe("falvex_compat");
       expect(result.batch.sessionId).toBeTruthy();
       expect(result.batch.seq).toBeGreaterThan(0);
       expect(["mouse", "touch", "keyboard", "unknown"]).toContain(

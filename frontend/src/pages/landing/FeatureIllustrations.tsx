@@ -1,6 +1,6 @@
 // frontend/src/pages/landing/FeatureIllustrations.tsx
 // ==================================================================
-// Zero Plus — رسوم توضيحية فاخرة ومخصصة لميزات النظام (Bespoke Feature Glyphs)
+// FALVEX — رسوم توضيحية فاخرة ومخصصة لميزات النظام (Bespoke Feature Glyphs)
 // تصميم هندسي دقيق، مستوحى من شركات الحماية السيبرانية الكبرى (Stripe / Cloudflare / Linear)
 // كل شكل يمتلك حركة ذاتية متناغمة ومريحة للعين تعكس طبيعة الميزة التقنية:
 // 1. TIERED: منظومة تصفية ثلاثية الطبقات (L3 / L4 / L7 Filtration Stack)

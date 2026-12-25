@@ -1,6 +1,6 @@
 # app/services/clearance_monitor.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Clearance monitor
 #
 # بيفهم بالظبط شكل التوكن اللي بيعمله clearance.ts في الـ Gateway:
@@ -38,15 +38,15 @@ from app.persistence.redis_client import RedisClient, get_redis
 from app.schemas.request import AnalyzeRequest, FutureAction
 from app.schemas.response import Recommendation
 
-logger = logging.getLogger("zero-plus-ai.clearance")
+logger = logging.getLogger("falvex-ai.clearance")
 
 # =============================================================================
 # Constants
 # =============================================================================
 
-KEY_PREFIX = "zp:clr"
+KEY_PREFIX = "falvex:clr"
 CLEARANCE_VERSION = 1
-COOKIE_NAME = "zp_clearance"
+COOKIE_NAME = "falvex_clearance"
 
 DEFAULTS: Dict[str, Any] = {
     "suspicious_points":          3,

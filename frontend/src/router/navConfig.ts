@@ -80,7 +80,7 @@ export const NAV_GROUPS: NavGroup[] = [
 ];
 
 /** حدث عام لفتح لوحة الأوامر من أي مكان (السايد بار / اختصار الكيبورد) */
-export const COMMAND_EVENT = "zp:command-open";
+export const COMMAND_EVENT = "falvex:command-open";
 
 export function openCommandPalette() {
   window.dispatchEvent(new CustomEvent(COMMAND_EVENT));

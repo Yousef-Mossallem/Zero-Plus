@@ -3,8 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: zero-plus-nginx:local
-    container_name: zero-plus-nginx
+    image: falvex-nginx:local
+    container_name: falvex-nginx
     ports:
       - "80:80"
       - "443:443"
@@ -16,20 +16,20 @@ services:
       # baking config would make Nginx configuration changes undeployable.
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
       - ./conf.d:/etc/nginx/conf.d:ro
-    # The upstream `zero_plus_gateway` resolves `gateway:3000`. The Gateway
+    # The upstream `falvex_gateway` resolves `gateway:3000`. The Gateway
     # runs as the `gateway` service of the root docker-compose.yml on the
-    # shared `zeroplus-network`, so Nginx must join that network for Docker
+    # shared `falvex-network`, so Nginx must join that network for Docker
     # DNS to resolve the service name.
     #
     # This replaces the previous `extra_hosts: gateway:host-gateway`, which
     # pointed the upstream at the host machine — nothing listens on the host
     # at :3000, so every proxied request returned 502.
     networks:
-      - zeroplus-network
+      - falvex-network
     restart: unless-stopped
 
 networks:
   # Created by the root docker-compose.yml; this stack only joins it.
-  zeroplus-network:
+  falvex-network:
     external: true
-    name: zero-plus_zeroplus-network
+    name: falvex_falvex-network

@@ -40,7 +40,7 @@
     "privacyNote": "Ihre Biometrie verlässt dieses Gerät nie. Nur der öffentliche Schlüssel wird gesendet.",
     "accepting": "Warten auf Passkey...",
     "acceptButton": "Einladung annehmen & Passkey registrieren",
-    "trustNote": "Geschützt durch passwortlose Zero-Plus-Authentifizierung"
+    "trustNote": "Geschützt durch passwortlose FALVEX-Authentifizierung"
   },
   "members": {
     "search": "Nach Name oder E-Mail suchen...",

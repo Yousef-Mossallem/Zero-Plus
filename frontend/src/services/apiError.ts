@@ -1,6 +1,6 @@
 // frontend/src/services/apiError.ts
 // ==================================================================
-// Zero Plus - API Error Parser
+// FALVEX - API Error Parser
 // الباك بيرجع الأخطاء بأشكال مختلفة حسب الموديول:
 //   - events:   { success:false, message, details: <zod .format()> }
 //   - policies/servers/reputation: { success:false, code, message, errors:[{field,message}] }

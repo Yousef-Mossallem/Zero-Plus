@@ -32,14 +32,14 @@ describe("Step 51 — Origin Forwarding", () => {
 
     it("should remove tracking header case-insensitively", () => {
       const headers: StrippableHeaders = {
-        "X-ZP-Tracking-ID": "tracking123",
+        "X-FALVEX-Tracking-ID": "tracking123",
         "content-type": "application/json",
       };
 
       const result = stripBehaviorTrackingFromHeaders(headers);
 
       expect(result.removedTrackingHeader).toBe(true);
-      expect(result.headers["X-ZP-Tracking-ID"]).toBeUndefined();
+      expect(result.headers["X-FALVEX-Tracking-ID"]).toBeUndefined();
       expect(result.headers["content-type"]).toBe("application/json");
     });
 
@@ -263,7 +263,7 @@ describe("Step 51 — Origin Forwarding", () => {
   });
 
   describe("Reserved path blocking", () => {
-    function isReservedZeroPlusPath(urlPath: string): boolean {
+    function isReservedFalvexPath(urlPath: string): boolean {
       if (!urlPath || typeof urlPath !== "string") return false;
 
       let path = urlPath;
@@ -285,7 +285,7 @@ describe("Step 51 — Origin Forwarding", () => {
       }
 
       for (const p of pathsToCheck) {
-        if (p === "/_zp" || p.startsWith("/_zp/")) {
+        if (p === "/_falvex" || p.startsWith("/_falvex/")) {
           return true;
         }
       }
@@ -293,52 +293,52 @@ describe("Step 51 — Origin Forwarding", () => {
       return false;
     }
 
-    it("should block unknown /_zp/ paths", () => {
-      expect(isReservedZeroPlusPath("/_zp/unknown")).toBe(true);
-      expect(isReservedZeroPlusPath("/_zp/admin")).toBe(true);
-      expect(isReservedZeroPlusPath("/_zp/test/nested")).toBe(true);
+    it("should block unknown /_falvex/ paths", () => {
+      expect(isReservedFalvexPath("/_falvex/unknown")).toBe(true);
+      expect(isReservedFalvexPath("/_falvex/admin")).toBe(true);
+      expect(isReservedFalvexPath("/_falvex/test/nested")).toBe(true);
     });
 
     it("should not block ordinary paths", () => {
-      expect(isReservedZeroPlusPath("/page")).toBe(false);
-      expect(isReservedZeroPlusPath("/api/data")).toBe(false);
-      expect(isReservedZeroPlusPath("/ordinary_zp")).toBe(false);
+      expect(isReservedFalvexPath("/page")).toBe(false);
+      expect(isReservedFalvexPath("/api/data")).toBe(false);
+      expect(isReservedFalvexPath("/ordinary_falvex")).toBe(false);
     });
 
     it("should handle query strings", () => {
-      expect(isReservedZeroPlusPath("/_zp/test?query=1")).toBe(true);
-      expect(isReservedZeroPlusPath("/page?zp=test")).toBe(false);
+      expect(isReservedFalvexPath("/_falvex/test?query=1")).toBe(true);
+      expect(isReservedFalvexPath("/page?falvex=test")).toBe(false);
     });
 
     it("should handle fragments", () => {
-      expect(isReservedZeroPlusPath("/_zp/test#anchor")).toBe(true);
-      expect(isReservedZeroPlusPath("/page#_zp")).toBe(false);
+      expect(isReservedFalvexPath("/_falvex/test#anchor")).toBe(true);
+      expect(isReservedFalvexPath("/page#_falvex")).toBe(false);
     });
 
     it("should handle URL encoding", () => {
-      expect(isReservedZeroPlusPath("/%5F%7A%70/test")).toBe(true); // /_zp/
-      expect(isReservedZeroPlusPath("/%5f%7a%70/test")).toBe(true); // lowercase
+      expect(isReservedFalvexPath("/%5F%66%61%6C%76%65%78/test")).toBe(true); // /_falvex/
+      expect(isReservedFalvexPath("/%5f%66%61%6c%76%65%78/test")).toBe(true); // lowercase
     });
 
     it("should handle double encoding attempts", () => {
-      expect(isReservedZeroPlusPath("/%255F%257A%2570/")).toBe(false); // %2F becomes / only
+      expect(isReservedFalvexPath("/%255F%2566%2561%256C%2576%2565%2578/")).toBe(false); // %2F becomes / only
       // But the raw path check should still catch malformed attempts
     });
 
     it("should handle malformed encoding gracefully", () => {
-      // After decodeURIComponent fails, check raw path - still catches /_zp prefix
-      expect(isReservedZeroPlusPath("/_zp/test%")).toBe(true);
-      expect(isReservedZeroPlusPath("/_zp")).toBe(true);
+      // After decodeURIComponent fails, check raw path - still catches /_falvex prefix
+      expect(isReservedFalvexPath("/_falvex/test%")).toBe(true);
+      expect(isReservedFalvexPath("/_falvex")).toBe(true);
     });
 
-    it("should not block paths that just contain _zp", () => {
-      expect(isReservedZeroPlusPath("/_zpfoo")).toBe(false); // No slash after
-      expect(isReservedZeroPlusPath("/prefix_zp")).toBe(false);
-      expect(isReservedZeroPlusPath("/page/_zp_data")).toBe(false);
+    it("should not block paths that just contain _falvex", () => {
+      expect(isReservedFalvexPath("/_falvexfoo")).toBe(false); // No slash after
+      expect(isReservedFalvexPath("/prefix_falvex")).toBe(false);
+      expect(isReservedFalvexPath("/page/_falvex_data")).toBe(false);
     });
 
-    it("should block exact /_zp", () => {
-      expect(isReservedZeroPlusPath("/_zp")).toBe(true);
+    it("should block exact /_falvex", () => {
+      expect(isReservedFalvexPath("/_falvex")).toBe(true);
     });
   });
 

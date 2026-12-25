@@ -4,10 +4,10 @@
   "name": "traffic_surge",
   "version": "1",
   "algorithm": "ewma+pagehinkley+adwin",
-  "created_at": 1797723055.9500892,
-  "updated_at": 1797723057.8268638,
-  "last_score_at": 1797723057.826863,
-  "last_learn_at": 1797723057.8268638,
+  "created_at": 1798213555.8919618,
+  "updated_at": 1798213557.6952407,
+  "last_score_at": 1798213557.6952403,
+  "last_learn_at": 1798213557.6952407,
   "n_learned": 3060,
   "n_scored": 3060,
   "n_saved": 0,
@@ -28,10 +28,10 @@
   "model_id": "965f2f3404b9d46b",
   "is_ready": true,
   "_store": {
-    "saved_at": 1797723057.9964921,
+    "saved_at": 1798213557.908358,
     "org_id": "_template_medium",
     "kind": "surge",
-    "format": "zero-plus-model-v1",
+    "format": "falvex-model-v1",
     "is_template": true
   }
 }

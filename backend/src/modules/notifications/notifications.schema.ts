@@ -1,6 +1,6 @@
 // backend/src/modules/notifications/notifications.schema.ts
 // ==================================================================
-// Zero Plus - Notifications Validation Schemas (Zod)
+// FALVEX - Notifications Validation Schemas (Zod)
 // ------------------------------------------------------------------
 // متوافق مع Prisma model Notification + enum NotificationType
 // الإشعارات على مستوى Organization (مفيش userId في الجدول)

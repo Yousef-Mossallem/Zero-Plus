@@ -66,7 +66,7 @@ async function main() {
   await new Promise((r) => setTimeout(r, 11000));
 
   // 2) Fetch tracking script via Nginx -> Gateway
-  const scriptPath = `/_zp/behavior/script/${TRACKING_ID}`;
+  const scriptPath = `/_falvex/behavior/script/${TRACKING_ID}`;
   const scriptRes = await httpReq({
     port: 80,
     reqPath: scriptPath,
@@ -77,7 +77,7 @@ async function main() {
     },
   });
 
-  const isActiveTracker = scriptRes.body.includes("window.__ZP_BEHAVIOR_CONFIG__=");
+  const isActiveTracker = scriptRes.body.includes("window.__FALVEX_BEHAVIOR_CONFIG__=");
   const isDisableScript = scriptRes.body.includes("Max-Age=0") || scriptRes.body.includes("expires=Thu, 01 Jan 1970");
 
   // 3) Inspect what Backend /internal/gateway/servers/resolve actually returns (root cause check!)
@@ -100,7 +100,7 @@ async function main() {
     // ignore
   }
 
-  // 4) Send a contract-valid behavior batch to POST /_zp/behavior/submit via Nginx -> Gateway
+  // 4) Send a contract-valid behavior batch to POST /_falvex/behavior/submit via Nginx -> Gateway
   const payload = JSON.stringify({
     version: 1,
     trackingId: TRACKING_ID,
@@ -117,7 +117,7 @@ async function main() {
 
   const submitRes = await httpReq({
     port: 80,
-    reqPath: "/_zp/behavior/submit",
+    reqPath: "/_falvex/behavior/submit",
     method: "POST",
     headers: {
       Host: DOMAIN,
@@ -181,7 +181,7 @@ async function main() {
         : "CONFIRMED DEFECT: /internal/gateway/servers/resolve does NOT return policy/behaviorSettings, so script.route.ts always falls back to disable.min.js!",
     },
     behaviorSubmit: {
-      url: "http://127.0.0.1/_zp/behavior/submit",
+      url: "http://127.0.0.1/_falvex/behavior/submit",
       httpStatus: submitRes.status,
     },
     gatewayBehaviorStatus: gwHealth.behavior || null,

@@ -1,7 +1,7 @@
 /**
  * backend/src/modules/team/team.service.ts
  * ==================================================================
- * Zero Plus - Team & Permissions Service
+ * FALVEX - Team & Permissions Service
  *
  * - مجموعات صلاحيات (CRUD + أعضاء)
  * - استثناءات فردية (grant / deny)

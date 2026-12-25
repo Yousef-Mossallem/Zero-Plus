@@ -1,6 +1,6 @@
 // gateway/src/behavior/strip.ts
 // ==================================================================
-// Zero Plus Gateway - Behavior Tracking Strip
+// FALVEX Gateway - Behavior Tracking Strip
 // ------------------------------------------------------------------
 // Removes behavior tracking material from proxied traffic and builds
 // the matching cookie deletion instruction.

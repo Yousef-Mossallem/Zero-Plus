@@ -20,7 +20,7 @@ import { randomUUID } from "node:crypto";
 
 // Test configuration
 const NGINX_BASE_URL = process.env.NGINX_URL || "http://localhost:80";
-const SUBMISSION_PATH = "/_zp/behavior/submit";
+const SUBMISSION_PATH = "/_falvex/behavior/submit";
 const SUBMISSION_URL = `${NGINX_BASE_URL}${SUBMISSION_PATH}`;
 
 // Valid test host that should exist in the system

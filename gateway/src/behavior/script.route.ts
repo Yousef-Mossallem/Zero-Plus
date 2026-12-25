@@ -1,6 +1,6 @@
 // gateway/src/behavior/script.route.ts
 // ==================================================================
-// Zero Plus Gateway - Behavior Tracking Script Route (Step 50)
+// FALVEX Gateway - Behavior Tracking Script Route (Step 50)
 // ------------------------------------------------------------------
 // Serves the customer-domain behavior tracking script and receives
 // final behavior submissions.
@@ -40,12 +40,12 @@ import type { BehaviorPolicySettings } from "../types/index.js";
 // 1. Constants
 // ======================================================
 
-const SCRIPT_PATH_PREFIX = "/_zp/behavior/script/";
-const SUBMIT_PATH = "/_zp/behavior/submit";
+const SCRIPT_PATH_PREFIX = "/_falvex/behavior/script/";
+const SUBMIT_PATH = "/_falvex/behavior/submit";
 
 /**
  * هل المسار ده واحد من مسارات الـ behavior المسجَّلة فعلًا؟
- * يستخدمه app.ts عشان يردّ 404 محليًا على أي /_zp/ آخر بدون ما يوصل للـ origin.
+ * يستخدمه app.ts عشان يردّ 404 محليًا على أي /_falvex/ آخر بدون ما يوصل للـ origin.
  */
 export function isRegisteredBehaviorRoute(
   method: string,
@@ -344,7 +344,7 @@ function buildActiveScript(
   const serialized = serializeConfigForScript(config);
 
   // Inject configuration before the tracker script
-  return `window.__ZP_BEHAVIOR_CONFIG__=${serialized};${trackerAsset}`;
+  return `window.__FALVEX_BEHAVIOR_CONFIG__=${serialized};${trackerAsset}`;
 }
 
 // ======================================================
@@ -419,7 +419,7 @@ async function handleScriptRequest(
 
   // Extract tracking ID from URL path
   const url = request.url;
-  const pathMatch = url.match(/\/_zp\/behavior\/script\/([^/?#]+)/);
+  const pathMatch = url.match(/\/_falvex\/behavior\/script\/([^/?#]+)/);
   const candidateTrackingId = pathMatch?.[1] ?? null;
 
   // Disabled/invalid case: return disable script (200 OK, valid JS)
@@ -667,7 +667,7 @@ export async function registerBehaviorScriptRoutes(
     );
   }
 
-  // Script endpoint: GET/HEAD /_zp/behavior/script/{trackingId}
+  // Script endpoint: GET/HEAD /_falvex/behavior/script/{trackingId}
   fastify.route({
     method: ["GET", "HEAD"],
     url: `${SCRIPT_PATH_PREFIX}:trackingId`,
@@ -678,7 +678,7 @@ export async function registerBehaviorScriptRoutes(
     },
   });
 
-  // Final submission endpoint: POST /_zp/behavior/submit
+  // Final submission endpoint: POST /_falvex/behavior/submit
   fastify.route({
     method: "POST",
     url: SUBMIT_PATH,

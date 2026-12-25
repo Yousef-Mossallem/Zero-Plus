@@ -1,6 +1,6 @@
 // frontend/src/pages/landing/ArchitectureIllustration.tsx
 // ==================================================================
-// Zero Plus — مقارنة البنية التحتية التفاعلية قبل وبعد الحماية
+// FALVEX — مقارنة البنية التحتية التفاعلية قبل وبعد الحماية
 // (Before vs After Architecture Visualization)
 // 1. قبل الحماية: هجوم مباشر يغمر الخادم الأصلي مسبباً سقوط الخدمة (502 Outage)
 // 2. بعد الحماية: طبقة تنقية سحابية تمتص الهجمات وتمرر الحركة النظيفة فقط
@@ -157,7 +157,7 @@ export function ArchitectureAfter() {
         <div className="flex items-center gap-2">
           <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
           <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">
-            Protected via Zero-Plus Anycast Mesh
+            Protected via FALVEX Anycast Mesh
           </span>
         </div>
         <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-mono font-semibold text-emerald-300">
@@ -201,7 +201,7 @@ export function ArchitectureAfter() {
           </text>
         </g>
 
-        {/* Threat Vector (Red) intercepted at Zero-Plus */}
+        {/* Threat Vector (Red) intercepted at FALVEX */}
         <path
           d="M 70 50 L 230 65"
           stroke="rgba(217,101,112,0.4)"
@@ -219,7 +219,7 @@ export function ArchitectureAfter() {
 
         {/* Traveling packets before shield */}
         {/* ========================================================= */}
-        {/* CENTER: ZERO-PLUS SCRUBBING PROXY NODE                    */}
+        {/* CENTER: FALVEX SCRUBBING PROXY NODE                    */}
         {/* ========================================================= */}
         <g transform="translate(270, 70)">
           {/* Orbital Shield Ring */}
@@ -250,7 +250,7 @@ export function ArchitectureAfter() {
             fontWeight="bold"
             fontFamily="monospace"
           >
-            ZP NODE
+            FALVEX NODE
           </text>
           <text
             y="46"

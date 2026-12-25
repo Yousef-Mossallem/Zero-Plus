@@ -1,6 +1,6 @@
 // backend/src/lib/gateway.client.ts
 // ==================================================================
-// Zero Plus - Centralized Backend-to-Gateway HTTP Client
+// FALVEX - Centralized Backend-to-Gateway HTTP Client
 // ------------------------------------------------------------------
 // Single outgoing client for Backend -> Gateway communication.
 // Authenticates with X-Gateway-Key using GATEWAY_INTERNAL_KEY

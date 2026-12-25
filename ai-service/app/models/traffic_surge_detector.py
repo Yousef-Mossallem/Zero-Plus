@@ -1,6 +1,6 @@
 # app/models/traffic_surge_detector.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Traffic surge / rate-drift detector (org + path, sensitivity-aware)
 # Fast, stable, low false-positive bias
 # ============================================================
@@ -24,7 +24,7 @@ from app.models.base_model import (
     sanitize_features,
 )
 
-logger = logging.getLogger("zero-plus-ai.surge")
+logger = logging.getLogger("falvex-ai.surge")
 
 
 # =============================================================================

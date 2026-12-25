@@ -1,13 +1,13 @@
 // ==================================================================
-// Zero Plus - Simulations Token
+// FALVEX - Simulations Token
 // ------------------------------------------------------------------
 // توكن محاكاة موقّع يصدره الـ Backend مع Start، ويتحقق منه:
 //   1) الـ Worker (يمرّره كهيدر لكل طلب)
 //   2) الـ Gateway (sim-auth) — بنفس السر والخوارزمية
 //
 // الشكل:
-//   X-ZP-Simulation: <base64url(payloadJson)>.<base64url(hmacSha256)>
-//   X-ZP-Sim-Run:    <runId>
+//   X-FALVEX-Simulation: <base64url(payloadJson)>.<base64url(hmacSha256)>
+//   X-FALVEX-Sim-Run:    <runId>
 //
 // الأمان:
 //   - HMAC-SHA256 بسر مشترك (SIMULATION_TOKEN_SECRET أو GATEWAY_SECRET)
@@ -26,8 +26,8 @@ const TOKEN_VERSION = 1 as const;
 const DEFAULT_TTL_SEC = 30 * 60;
 
 /** بادئة الهيدر كما يرسلها الـ Worker */
-export const SIM_HEADER_NAME = "x-zp-simulation";
-export const SIM_RUN_HEADER_NAME = "x-zp-sim-run";
+export const SIM_HEADER_NAME = "x-falvex-simulation";
+export const SIM_RUN_HEADER_NAME = "x-falvex-sim-run";
 
 // ------------------------------------------------------------------
 // أنواع
@@ -65,7 +65,7 @@ export interface IssueSimulationTokenInput {
 export interface IssuedSimulationToken {
   jti: string;
   runId: string;
-  /** القيمة الكاملة للهيدر X-ZP-Simulation */
+  /** القيمة الكاملة للهيدر X-FALVEX-Simulation */
   headerValue: string;
   payload: SimulationTokenPayload;
   expiresAt: Date;
@@ -355,11 +355,11 @@ export function verifySimulationFromHeaders(
   headers: Record<string, string | string[] | undefined>,
   options: VerifySimulationTokenOptions = {},
 ): VerifySimulationTokenResult {
-  const raw = headers[SIM_HEADER_NAME] ?? headers["X-ZP-Simulation"];
+  const raw = headers[SIM_HEADER_NAME] ?? headers["X-FALVEX-Simulation"];
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (!value) return { ok: false, reason: "malformed" };
 
-  const runRaw = headers[SIM_RUN_HEADER_NAME] ?? headers["X-ZP-Sim-Run"];
+  const runRaw = headers[SIM_RUN_HEADER_NAME] ?? headers["X-FALVEX-Sim-Run"];
   const runHeader = Array.isArray(runRaw) ? runRaw[0] : runRaw;
 
   const result = verifySimulationToken(value, {

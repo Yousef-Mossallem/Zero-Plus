@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — challenge/clearance.ts
+// FALVEX GATEWAY — challenge/clearance.ts
 // ------------------------------------------------------
 // Clearance = كوكي موقّع بعد نجاح التحدي
 // المدة من سياسة الشركة: passTokenTtlMinutes (افتراضي 60)
@@ -18,7 +18,7 @@ import type { OrgPolicyFromBackend } from "../services/backend.client";
 
 export const CLEARANCE_DEFAULTS = {
   ttlMinutes: 60,
-  cookieName: "zp_clearance", // يفضّل يطابق config.clearance.cookieName
+  cookieName: "falvex_clearance", // يفضّل يطابق config.clearance.cookieName
   version: 1,
 } as const;
 
@@ -295,7 +295,7 @@ export function verifyClearanceFromRequest(
   if (!isClearanceEnabled()) return { valid: false, reason: "disabled" };
   const raw =
     request.cookies?.[cookieName()] ||
-    (request.headers["x-zp-clearance"] as string | undefined) ||
+    (request.headers["x-falvex-clearance"] as string | undefined) ||
     "";
 
   return verifyClearanceToken({
@@ -325,7 +325,7 @@ export function revokeClearance(reply: FastifyReply): void {
 // على Risk / Router / Policy قبل ما نمنح الـ clearance النهائي.
 // ------------------------------------------------------
 
-export const JS_PASS_COOKIE = "zp_jspass";
+export const JS_PASS_COOKIE = "falvex_jspass";
 const JS_PASS_TTL_MINUTES = 2;
 
 export function setJsPassCookie(

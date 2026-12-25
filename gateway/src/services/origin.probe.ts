@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — Origin Probe (Step-Test / High Accuracy)
+// FALVEX GATEWAY — Origin Probe (Step-Test / High Accuracy)
 // قياس قدرة السيرفر بدقة عالية لأغراض التسعير
 // ======================================================
 //
@@ -175,8 +175,8 @@ export async function healthCheck(
       validateStatus: () => true,
       maxRedirects: 0,
       headers: {
-        "User-Agent": "ZeroPlus-OriginProbe/3.0",
-        "X-ZeroPlus-Probe": "health",
+        "User-Agent": "FALVEX-OriginProbe/3.0",
+        "X-Falvex-Probe": "health",
       },
     });
 
@@ -204,8 +204,8 @@ export async function healthCheck(
       validateStatus: () => true,
       maxRedirects: 3,
       headers: {
-        "User-Agent": "ZeroPlus-OriginProbe/3.0",
-        "X-ZeroPlus-Probe": "health",
+        "User-Agent": "FALVEX-OriginProbe/3.0",
+        "X-Falvex-Probe": "health",
       },
     });
 
@@ -255,7 +255,7 @@ export async function healthCheck(
 
 function withCacheBust(url: string): string {
   const sep = url.includes("?") ? "&" : "?";
-  return `${url}${sep}_zp=${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return `${url}${sep}_falvex=${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 // ======================================================
@@ -277,7 +277,7 @@ export async function latencyTest(
       await axios.get(withCacheBust(targetUrl), {
         timeout: timeoutMs,
         validateStatus: () => true,
-        headers: { "X-ZeroPlus-Probe": "warmup" },
+        headers: { "X-Falvex-Probe": "warmup" },
         maxRedirects: 2,
       });
     } catch {
@@ -293,8 +293,8 @@ export async function latencyTest(
         timeout: timeoutMs,
         validateStatus: () => true,
         headers: {
-          "User-Agent": "ZeroPlus-OriginProbe/3.0",
-          "X-ZeroPlus-Probe": "latency",
+          "User-Agent": "FALVEX-OriginProbe/3.0",
+          "X-Falvex-Probe": "latency",
         },
         maxRedirects: 2,
       });
@@ -755,8 +755,8 @@ function runAutocannon(
         pipelining: opts.pipelining ?? 1,
         timeout: PROBE_CONFIG.requestTimeoutSec,
         headers: {
-          "User-Agent": "ZeroPlus-OriginProbe/3.0",
-          "X-ZeroPlus-Probe": opts.title,
+          "User-Agent": "FALVEX-OriginProbe/3.0",
+          "X-Falvex-Probe": opts.title,
         },
         excludeErrorStats: false,
       },

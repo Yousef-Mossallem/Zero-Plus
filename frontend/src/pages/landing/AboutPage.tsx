@@ -65,7 +65,7 @@ export default function AboutPage() {
         description={t("about.hero.description")}
       />
 
-      <div className="zp-float-gentle mx-auto -mt-4 mb-2 flex justify-center">
+      <div className="falvex-float-gentle mx-auto -mt-4 mb-2 flex justify-center">
         <Floating3DCube size={84} />
       </div>
 
@@ -128,7 +128,7 @@ export default function AboutPage() {
             <Reveal key={key} delay={idx * 70}>
               <Tilt3DCard maxTilt={5} className="h-full rounded-2xl">
                 <div
-                  className={`${cardClass} zp-card-interactive flex h-full items-start gap-4 p-6`}
+                  className={`${cardClass} falvex-card-interactive flex h-full items-start gap-4 p-6`}
                 >
                   <Icon className="mt-1 h-5 w-5 shrink-0 text-signal-300" />
                   <div>

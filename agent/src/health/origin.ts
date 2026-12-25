@@ -3,7 +3,7 @@
  * ==================================================================
  * فحص صحة الأصل المحلي (Origin) على سيرفر العميل
  *
- * يطلب ZP_ORIGIN_HEALTH_URL (أو URL ممرَّر) ويقيس:
+ * يطلب FALVEX_ORIGIN_HEALTH_URL (أو URL ممرَّر) ويقيس:
  *   - originOk
  *   - originLatMs
  *   - originStatusCode
@@ -206,7 +206,7 @@ export async function probeOriginUrl(
       redirect: "manual",
       headers: {
         Accept: "*/*",
-        "User-Agent": "ZeroPlus-Agent-OriginProbe/0.6",
+        "User-Agent": "FALVEX-Agent-OriginProbe/0.6",
         "Cache-Control": "no-cache",
       },
     };

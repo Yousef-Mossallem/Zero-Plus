@@ -1,6 +1,6 @@
 // frontend/src/services/dashboardService.ts
 // ==================================================================
-// Zero Plus - Dashboard Service
+// FALVEX - Dashboard Service
 // مربوط بـ backend/modules/dashboard (dashboard.routes.ts / dashboard.schema.ts)
 // الصلاحيات: OWNER / ADMIN / ANALYST (VIEWER ← 403)
 //   - GET    /dashboard/summary     ?range&serverId&topBy

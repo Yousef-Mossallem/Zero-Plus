@@ -53,6 +53,8 @@ const mockRedis = {
     if (!s) return 0;
     return s.delete(member) ? 1 : 0;
   }),
+  scard: vi.fn(async (key: string) => sets.get(key)?.size ?? 0),
+  expire: vi.fn(async () => 1),
   pipeline: vi.fn(() => {
     const ops: Array<() => void> = [];
     const pipe = {
@@ -125,6 +127,16 @@ function keysFor(orgId: string): string[] {
   return [...strings.keys()].filter((k) => k.includes(`:${orgId}:`)).sort();
 }
 
+function associateFingerprint(orgId: string, fp: string): void {
+  const key = `falvex:id:fp:${orgId}:${fp}`;
+  let s = sets.get(key);
+  if (!s) {
+    s = new Set();
+    sets.set(key, s);
+  }
+  s.add("seed-device");
+}
+
 beforeEach(() => {
   resetStore();
   vi.clearAllMocks();
@@ -167,8 +179,8 @@ describe("Scenario A — same IP, different devices", () => {
       reason: "device_incident",
     });
 
-    expect(strings.has(`zp:ban:ip:${ORG_A}:${IP_A}`)).toBe(false);
-    expect(keysFor(ORG_A).some((k) => k.startsWith("zp:ban:ip:"))).toBe(false);
+    expect(strings.has(`falvex:ban:ip:${ORG_A}:${IP_A}`)).toBe(false);
+    expect(keysFor(ORG_A).some((k) => k.startsWith("falvex:ban:ip:"))).toBe(false);
 
     // A visitor with no identity at all on the same IP is not blocked.
     const anonymous = await checkBan({ organizationId: ORG_A, ip: IP_A });
@@ -206,13 +218,14 @@ describe("Scenario B — same device, different IP", () => {
       reason: "device_incident",
     });
 
-    expect(strings.has(`zp:ban:ip:${ORG_A}:${IP_A}`)).toBe(false);
-    expect(strings.has(`zp:ban:ip:${ORG_A}:${IP_B}`)).toBe(false);
+    expect(strings.has(`falvex:ban:ip:${ORG_A}:${IP_A}`)).toBe(false);
+    expect(strings.has(`falvex:ban:ip:${ORG_A}:${IP_B}`)).toBe(false);
   });
 });
 
 describe("Scenario C — same fingerprint, different persistent IDs", () => {
   it("does not merge identities or ban the second device", async () => {
+    associateFingerprint(ORG_A, FP_1);
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
@@ -233,6 +246,7 @@ describe("Scenario C — same fingerprint, different persistent IDs", () => {
   });
 
   it("a fingerprint-only restriction stays a fingerprint restriction", async () => {
+    associateFingerprint(ORG_A, FP_1);
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
@@ -251,7 +265,7 @@ describe("Scenario C — same fingerprint, different persistent IDs", () => {
     expect(byFp.matchedBy).toBe("fingerprint");
 
     // No persistent device record was created.
-    expect(strings.has(`zp:ban:device:${ORG_A}:${D1}`)).toBe(false);
+    expect(strings.has(`falvex:ban:device:${ORG_A}:${D1}`)).toBe(false);
   });
 });
 
@@ -373,7 +387,7 @@ describe("Scenario H — expired restrictions", () => {
       reason: "device_incident",
     });
 
-    const key = `zp:ban:device:${ORG_A}:${D1}`;
+    const key = `falvex:ban:device:${ORG_A}:${D1}`;
     const record = JSON.parse(strings.get(key) as string);
     record.bannedUntil = Date.now() - 1000;
     strings.set(key, JSON.stringify(record));
@@ -398,7 +412,7 @@ describe("Scenario H — expired restrictions", () => {
       reason: "session_incident",
     });
 
-    const key = `zp:ban:session:${ORG_A}:${S1}`;
+    const key = `falvex:ban:session:${ORG_A}:${S1}`;
     const record = JSON.parse(strings.get(key) as string);
     record.bannedUntil = Date.now() - 1;
     strings.set(key, JSON.stringify(record));
@@ -420,7 +434,7 @@ describe("Scenario H — expired restrictions", () => {
       reason: "network_abuse",
     });
 
-    const key = `zp:ban:ip:${ORG_A}:${IP_A}`;
+    const key = `falvex:ban:ip:${ORG_A}:${IP_A}`;
     const record = JSON.parse(strings.get(key) as string);
     record.bannedUntil = Date.now() - 1;
     strings.set(key, JSON.stringify(record));
@@ -432,8 +446,9 @@ describe("Scenario H — expired restrictions", () => {
 
 describe("Scenario I — legacy record compatibility", () => {
   it("still matches a legacy fingerprint record lacking scope metadata", async () => {
+    associateFingerprint(ORG_A, FP_1);
     strings.set(
-      `zp:ban:dev:${ORG_A}:${FP_1}`,
+      `falvex:ban:dev:${ORG_A}:${FP_1}`,
       JSON.stringify({
         orgId: ORG_A,
         ip: IP_A,
@@ -456,12 +471,12 @@ describe("Scenario I — legacy record compatibility", () => {
     expect(result.banned).toBe(true);
     expect(result.matchedBy).toBe("fingerprint");
     // The legacy record is never reinterpreted as a persistent device record.
-    expect(strings.has(`zp:ban:device:${ORG_A}:${D2}`)).toBe(false);
+    expect(strings.has(`falvex:ban:device:${ORG_A}:${D2}`)).toBe(false);
   });
 
   it("still matches a legacy IP record lacking scope metadata", async () => {
     strings.set(
-      `zp:ban:ip:${ORG_A}:${IP_A}`,
+      `falvex:ban:ip:${ORG_A}:${IP_A}`,
       JSON.stringify({
         orgId: ORG_A,
         ip: IP_A,
@@ -490,7 +505,7 @@ describe("malformed input safety", () => {
       sessionId: "x".repeat(200),
     });
     expect(result.banned).toBe(false);
-    expect(mockRedis.mget).toHaveBeenCalledWith(`zp:ban:ip:${ORG_A}:${IP_A}`);
+    expect(mockRedis.mget).toHaveBeenCalledWith(`falvex:ban:ip:${ORG_A}:${IP_A}`);
   });
 
   it("returns no ban when no usable identity is present", async () => {
@@ -530,12 +545,12 @@ describe("untrusted device header", () => {
       reason: "device_incident",
     });
 
-    // A client-supplied X-ZP-Device-ID would have to arrive as a digest here;
+    // A client-supplied X-FALVEX-Device-ID would have to arrive as a digest here;
     // the Gateway derives digests only from the validated first-party cookie.
     const spoofed = await checkBan({
       organizationId: ORG_A,
       ip: IP_A,
-      deviceId: digestIdentityToken("X-ZP-Device-ID"),
+      deviceId: digestIdentityToken("X-FALVEX-Device-ID"),
     });
     expect(spoofed.banned).toBe(false);
   });
@@ -568,9 +583,9 @@ describe("IP-only network abuse", () => {
 
     expect(record?.kind).toBe("TEMPORARY");
     expect(record?.scope).toBe("ip");
-    expect(strings.has(`zp:ban:ip:${ORG_A}:${IP_A}`)).toBe(true);
-    expect(strings.has(`zp:ban:device:${ORG_A}:${D1}`)).toBe(false);
-    expect(strings.has(`zp:ban:dev:${ORG_A}:${FP_1}`)).toBe(false);
+    expect(strings.has(`falvex:ban:ip:${ORG_A}:${IP_A}`)).toBe(true);
+    expect(strings.has(`falvex:ban:device:${ORG_A}:${D1}`)).toBe(false);
+    expect(strings.has(`falvex:ban:dev:${ORG_A}:${FP_1}`)).toBe(false);
 
     const blocked = await checkBan({
       organizationId: ORG_A,
@@ -594,11 +609,12 @@ describe("applyBanFromDecision scope handling", () => {
     });
 
     expect(record?.scope).toBe("device_id");
-    expect(strings.has(`zp:ban:ip:${ORG_A}:${IP_A}`)).toBe(false);
-    expect(strings.has(`zp:ban:device:${ORG_A}:${D1}`)).toBe(true);
+    expect(strings.has(`falvex:ban:ip:${ORG_A}:${IP_A}`)).toBe(false);
+    expect(strings.has(`falvex:ban:device:${ORG_A}:${D1}`)).toBe(true);
   });
 
   it("preserves the legacy two-key behaviour when no scope is supplied", async () => {
+    associateFingerprint(ORG_A, FP_1);
     await applyBanFromDecision({
       organizationId: ORG_A,
       ip: IP_A,
@@ -606,8 +622,8 @@ describe("applyBanFromDecision scope handling", () => {
       decision: { action: "permanent_ban", reason: "admin" },
     });
 
-    expect(strings.has(`zp:ban:ip:${ORG_A}:${IP_A}`)).toBe(true);
-    expect(strings.has(`zp:ban:dev:${ORG_A}:${FP_1}`)).toBe(true);
+    expect(strings.has(`falvex:ban:ip:${ORG_A}:${IP_A}`)).toBe(true);
+    expect(strings.has(`falvex:ban:dev:${ORG_A}:${FP_1}`)).toBe(true);
   });
 
   it("ignores non-ban actions", async () => {
@@ -624,6 +640,7 @@ describe("applyBanFromDecision scope handling", () => {
 
 describe("liftBan", () => {
   it("removes only the requested layers", async () => {
+    associateFingerprint(ORG_A, FP_1);
     await applyBan({
       organizationId: ORG_A,
       ip: IP_A,
@@ -643,9 +660,9 @@ describe("liftBan", () => {
     });
 
     expect(removed).toBe(1);
-    expect(strings.has(`zp:ban:device:${ORG_A}:${D1}`)).toBe(false);
-    expect(strings.has(`zp:ban:dev:${ORG_A}:${FP_1}`)).toBe(true);
-    expect(strings.has(`zp:ban:ip:${ORG_A}:${IP_A}`)).toBe(true);
+    expect(strings.has(`falvex:ban:device:${ORG_A}:${D1}`)).toBe(false);
+    expect(strings.has(`falvex:ban:dev:${ORG_A}:${FP_1}`)).toBe(true);
+    expect(strings.has(`falvex:ban:ip:${ORG_A}:${IP_A}`)).toBe(true);
   });
 });
 

@@ -1,6 +1,6 @@
 # tests/test_behavior_complete.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Comprehensive Behavior AI Service Integration Tests
 #
 # Tests complete behavior lifecycle:

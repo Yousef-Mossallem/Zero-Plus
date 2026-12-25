@@ -1,6 +1,6 @@
 // frontend/src/pages/TeamPage.tsx
 // ==================================================================
-// Zero Plus - Team Management Page
+// FALVEX - Team Management Page
 // محمية بـ team:view — ويحتاج team:manage للتعديل
 //
 // - التبويب الحالي محفوظ في الـ URL (?tab=members|groups|invites) بنفس نمط

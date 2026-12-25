@@ -1,6 +1,6 @@
 # app/training/behavior_worker.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Background behavior model training worker
 #
 # Production path for organization-specific behavior models:
@@ -35,7 +35,7 @@ from app.training.behavior_collector import (
     read_behavior_sample_batch,
 )
 
-logger = logging.getLogger("zero-plus-ai.behavior_worker")
+logger = logging.getLogger("falvex-ai.behavior_worker")
 
 
 class BehaviorTrainingWorker:
@@ -176,7 +176,7 @@ class BehaviorTrainingWorker:
             self._stats["started_at"] = self._clock()
             self._thread = threading.Thread(
                 target=self._loop,
-                name="zp-behavior-trainer",
+                name="falvex-behavior-trainer",
                 daemon=True,
             )
             self._thread.start()

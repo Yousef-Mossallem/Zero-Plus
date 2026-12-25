@@ -1,6 +1,6 @@
 // backend/src/modules/assistant/assistant.context.ts
 // ==================================================================
-// Zero Plus - General AI Assistant — Authorized Page Context Builder
+// FALVEX - General AI Assistant — Authorized Page Context Builder
 // ------------------------------------------------------------------
 // المدخل الوحيد لبناء سياق الصفحة:
 //   buildAssistantContext(prisma, input)
@@ -42,7 +42,7 @@ import {
 // ==================================================================
 
 export const ASSISTANT_CONTEXT_SCHEMA_VERSION =
-  "zero-plus-assistant-context@1" as const;
+  "falvex-assistant-context@1" as const;
 export const ASSISTANT_CONTEXT_TIMEZONE = "UTC" as const;
 
 /** الحد الافتراضي لسياق المساعد (تقدير tokens) — قابل للضبط بالـ env */
@@ -1238,7 +1238,7 @@ function unsupportedPageSection(page: AssistantPageKey): AssistantContextSection
     data: null,
     notes: [
       `No live page data provider is attached for the "${page}" page (${ASSISTANT_PAGE_ROUTES[page]}).`,
-      "Answer product questions from approved Zero Plus knowledge and state clearly when page-specific data is unavailable.",
+      "Answer product questions from approved FALVEX knowledge and state clearly when page-specific data is unavailable.",
     ],
   };
 }

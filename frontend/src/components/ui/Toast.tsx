@@ -1,6 +1,6 @@
 // frontend/src/components/ui/Toast.tsx
 // ==================================================================
-// Zero Plus - Toast System (Provider + useToast)
+// FALVEX - Toast System (Provider + useToast)
 // نظام التنبيهات المنبثقة: نجاح / خطأ / تحذير / معلومة
 //
 // الاستخدام في أي صفحة:
@@ -127,7 +127,7 @@ function ToastCard({
         pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-md
         border bg-ink-900/97 shadow-2xl shadow-black/60 backdrop-blur-xl
         ${style.ring}
-        ${toast.leaving ? "zp-anim-toast-out" : "zp-anim-toast-in"}
+        ${toast.leaving ? "falvex-anim-toast-out" : "falvex-anim-toast-in"}
       `}
     >
       <div className="flex items-start gap-3 p-4">
@@ -165,7 +165,7 @@ function ToastCard({
       {/* شريط الوقت المتبقي */}
       <div
         className={`absolute bottom-0 left-0 h-0.5 w-full origin-left ${style.bar} opacity-70`}
-        style={{ animation: `zp-progress ${toast.duration}ms linear forwards` }}
+        style={{ animation: `falvex-progress ${toast.duration}ms linear forwards` }}
       />
     </div>
   );

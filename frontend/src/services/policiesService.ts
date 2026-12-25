@@ -1,6 +1,6 @@
 // frontend/src/services/policiesService.ts
 // ==================================================================
-// Zero Plus - Policies Service + Behavior Tracking Snippet
+// FALVEX - Policies Service + Behavior Tracking Snippet
 // مربوط بـ backend/modules/policies & backend/modules/behavior
 //   GET   /policies/defaults                 → { success, data: defaults }
 //   GET   /policies/me                       → { success, data: Policy }
@@ -51,10 +51,12 @@ export interface PolicyValues {
 export type PolicyFieldKey = keyof PolicyValues;
 
 export interface Policy extends PolicyValues {
-  id: string;
-  organizationId: string;
-  createdAt: string;
+  organizationId?: string;
   updatedAt: string;
+  /** Additional Prisma columns may be returned by GET/PATCH/reset. */
+  id?: string;
+  createdAt?: string;
+  [key: string]: unknown;
 }
 
 export interface PolicyChange {
@@ -123,7 +125,8 @@ export async function resetMyPolicy(
     changes: PolicyChange[];
   }>("/policies/me/reset", {
     confirm: true,
-    ...(fields && fields.length > 0 && { fields }),
+    // Do not send an empty array: omitted `fields` means reset ALL fields.
+    ...(fields !== undefined && { fields }),
   });
   return { message: data.message, policy: data.data, changes: data.changes };
 }

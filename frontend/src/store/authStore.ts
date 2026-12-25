@@ -1,6 +1,6 @@
 // frontend/src/store/auth.store.ts
 // ==================================================================
-// Zero Plus - Authentication Store (WebAuthn / Passkeys)
+// FALVEX - Authentication Store (WebAuthn / Passkeys)
 // ==================================================================
 //
 // التدفق الجديد (مش إيميل+باسورد):
@@ -44,6 +44,7 @@ import {
   type RegisterStartRequest,
   type LoginStartRequest,
 } from "../services/authService";
+import { DEV_BYPASS_AUTH } from "../utils/devAuthBypass";
 
 // ==================================================================
 // Types
@@ -499,14 +500,14 @@ export const useAuthStore = create<AuthState>()(
       updateToken: (newToken: string) => {
         // نحدّث Zustand persist مباشرة عبر localStorage
         try {
-          const raw = localStorage.getItem("zero-plus-auth");
+          const raw = localStorage.getItem("falvex-auth");
           if (raw) {
             const parsed = JSON.parse(raw) as {
               state?: Record<string, unknown>;
             };
             if (parsed.state) {
               parsed.state.token = newToken;
-              localStorage.setItem("zero-plus-auth", JSON.stringify(parsed));
+              localStorage.setItem("falvex-auth", JSON.stringify(parsed));
             }
           }
         } catch {
@@ -520,6 +521,9 @@ export const useAuthStore = create<AuthState>()(
       // ================================================================
 
       hasPermission: (permission: string) => {
+        // وضع معاينة التطوير فقط — مش موجود في نسخة الإنتاج
+        if (DEV_BYPASS_AUTH) return true;
+
         const user = get().user;
         if (!user) return false;
         if (user.role === "OWNER") return true;
@@ -535,7 +539,7 @@ export const useAuthStore = create<AuthState>()(
     // ==================================================================
 
     {
-      name: "zero-plus-auth",
+      name: "falvex-auth",
 
       storage: createJSONStorage(() => localStorage),
 
@@ -592,6 +596,9 @@ export const selectUserPermissions = (state: AuthState): string[] =>
 export const selectHasPermission =
   (permission: string) =>
   (state: AuthState): boolean => {
+    // وضع معاينة التطوير فقط — مش موجود في نسخة الإنتاج
+    if (DEV_BYPASS_AUTH) return true;
+
     const user = state.user;
     if (!user) return false;
     if (user.role === "OWNER") return true;

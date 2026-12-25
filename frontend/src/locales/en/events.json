@@ -3,17 +3,16 @@
     "title": "Security Events",
     "subtitle": "Every request the Gateway inspected, with the decision and the reasons behind it.",
     "live": "Live",
-    "liveLabel": "Auto refresh every 10 seconds",
-    "refresh": "Refresh"
+    "liveLabel": "Silent refresh on new events and every 10 seconds",
+    "refresh": "Refresh",
+    "retry": "Try again"
   },
   "stats": {
     "total": "Total events",
     "matching": "Matching current filters",
-    "allTime": "All time",
-    "avgRisk": "Average risk",
-    "blocked": "Blocked",
-    "challenged": "Challenged",
-    "share": "{{pct}}% of events"
+    "allTime": "All matching events",
+    "avgRisk": "Average risk score",
+    "avgRiskHint": "Across all matching events, not just this page"
   },
   "decision": {
     "all": "All",
@@ -24,24 +23,53 @@
     "BLOCK": "Block"
   },
   "filters": {
-    "search": "Search IP, path, user agent, request ID, reason…",
+    "search": "Search IP, path, user agent, referer, request ID, reason…",
     "allServers": "All servers",
-    "more": "More",
+    "more": "More filters",
     "clear": "Clear",
-    "method": "Method",
-    "ipType": "IP type",
-    "challenge": "Challenge",
-    "any": "Any",
-    "challenged": "Challenged",
-    "notChallenged": "Not challenged",
+    "clearFilters": "Clear filters",
     "minRisk": "Min risk",
     "maxRisk": "Max risk",
-    "range": "0–100",
     "from": "From",
     "to": "To",
-    "repFilter": "Filtered by reputation entry",
-    "removeRepFilter": "Remove reputation filter",
-    "clearFilters": "Clear filters"
+    "ipAddress": "IP address",
+    "ipAddressPlaceholder": "e.g. 203.0.113",
+    "country": "Country code",
+    "countryPlaceholder": "US",
+    "ipType": "IP type",
+    "method": "HTTP method",
+    "path": "Path",
+    "pathPlaceholder": "e.g. /api/login",
+    "isChallenged": "Is challenged",
+    "challengePassed": "Challenge passed",
+    "any": "Any",
+    "yes": "Yes",
+    "no": "No",
+    "passed": "Passed",
+    "failed": "Failed",
+    "reputationEntryId": "Reputation entry ID",
+    "reputationEntryPlaceholder": "rep_…",
+    "sortBy": "Sort by",
+    "sortOrder": "Order",
+    "errors": {
+      "riskRange": "Enter a whole number between 0 and 100",
+      "riskOrder": "Min risk must be less than or equal to max risk",
+      "country": "Enter exactly two characters",
+      "dateOrder": "Start date must be before or equal to end date"
+    }
+  },
+  "sort": {
+    "fields": {
+      "createdAt": "Time",
+      "riskScore": "Risk score",
+      "ipAddress": "IP address",
+      "decision": "Decision",
+      "serverId": "Server"
+    },
+    "orders": {
+      "desc": "Descending",
+      "asc": "Ascending"
+    }
   },
   "ipTypes": {
     "RESIDENTIAL": "Residential",
@@ -64,55 +92,119 @@
     "passed": "Passed",
     "failed": "Failed",
     "pending": "Pending",
+    "notChallenged": "No",
     "empty": {
       "title": "No security events found",
-      "description": "Nothing matches the current filters. Events appear here once the Gateway starts processing traffic."
+      "description": "Events appear here once the Gateway starts processing traffic.",
+      "search": {
+        "title": "No events match your search",
+        "description": "Try a different search term or clear the filters."
+      },
+      "filters": {
+        "title": "No events match these filters",
+        "description": "Adjust or clear the active filters to see more events."
+      }
     }
   },
   "toast": {
     "loadFailed": "Failed to load security events",
     "copied": "{{label}} copied",
     "copyFailed": "Copy failed",
-    "copyBlocked": "Your browser blocked clipboard access",
-    "detailsFailed": "Failed to load event details"
+    "copyBlocked": "Your browser blocked clipboard access"
+  },
+  "errors": {
+    "unauthorizedTitle": "You don't have access to events"
   },
   "drawer": {
     "title": "Event details",
+    "loading": "Loading event details…",
+    "notAvailable": "Not available",
+    "emptyValue": "Empty",
+    "yes": "Yes",
+    "no": "No",
+    "copyLabel": "Copy {{label}}",
+    "showMore": "Show more",
+    "showLess": "Show less",
     "sections": {
-      "request": "Request",
-      "network": "Network",
-      "detection": "Detection",
-      "signals": "Signals & reason details",
-      "reputation": "Device reputation"
+      "overview": "Event overview",
+      "request": "Request details",
+      "risk": "Risk & detection",
+      "network": "Network intelligence",
+      "challenge": "Challenge",
+      "identity": "Device & identity",
+      "reputation": "Reputation",
+      "reasonDetails": "Raw reason details"
     },
     "fields": {
-      "ipAddress": "IP address",
-      "method": "Method",
-      "path": "Path",
-      "server": "Server",
+      "id": "Event ID",
+      "decision": "Decision",
+      "riskScore": "Risk score",
+      "createdAt": "Created at",
+      "organizationId": "Organization ID",
+      "serverId": "Server ID",
+      "serverDomain": "Server domain",
       "requestId": "Request ID",
-      "referer": "Referer",
+      "reasonSummary": "Reason summary",
+      "ipAddress": "IP address",
+      "host": "Host",
+      "path": "Path",
+      "method": "HTTP method",
       "userAgent": "User agent",
-      "country": "Country",
+      "referer": "Referer",
+      "processingTimeMs": "Processing time",
+      "anomalyScore": "Anomaly score",
+      "confidence": "Confidence",
+      "decidedAtStage": "Decided at stage",
+      "surgeDetected": "Surge detected",
+      "pathSensitive": "Path sensitive",
+      "reasonDetails": "Reason details",
+      "recommendation": "Recommendation",
+      "countryCode": "Country code",
       "asn": "ASN",
       "ipType": "IP type",
-      "stage": "Decided at stage",
-      "processing": "Processing time",
-      "anomaly": "AI anomaly score",
-      "confidence": "AI confidence",
-      "challenge": "Challenge",
-      "notChallenged": "Not challenged"
+      "isChallenged": "Challenged",
+      "challengeType": "Challenge type",
+      "challengePassed": "Challenge passed",
+      "deviceId": "Device ID",
+      "sessionId": "Session ID",
+      "deviceFingerprint": "Device fingerprint",
+      "ja3Fingerprint": "JA3 fingerprint",
+      "ja4Fingerprint": "JA4 fingerprint",
+      "reputationEntryId": "Reputation entry ID",
+      "rep": {
+        "id": "Reputation entry ID",
+        "ipAddress": "IP address",
+        "score": "Score",
+        "banStatus": "Ban status",
+        "ipType": "IP type",
+        "countryCode": "Country code",
+        "asn": "ASN",
+        "identityType": "Identity type",
+        "identityHash": "Identity hash",
+        "subjectKey": "Subject key",
+        "deviceId": "Device ID",
+        "sessionId": "Session ID",
+        "deviceFingerprint": "Device fingerprint",
+        "isManualBan": "Manual ban",
+        "bannedUntil": "Banned until"
+      }
     },
-    "copyIp": "Copy IP",
     "rep": {
-      "score": "Score {{score}}/10 · {{type}}",
-      "notBanned": "Not banned",
-      "open": "Open in Reputation",
-      "none": "No reputation entry linked to this event."
+      "none": "No reputation entry is linked to this event.",
+      "open": "Open in Reputation"
     },
-    "banStatus": {
-      "TEMPORARY": "Temporary",
-      "PERMANENT": "Permanent"
+    "reason": {
+      "inBelow": "Available in the Raw reason details section below",
+      "copyJson": "Copy JSON",
+      "emptyObject": "Empty object"
+    },
+    "errors": {
+      "notFoundTitle": "Event not found",
+      "notFound": "This event does not exist or you don't have access to it.",
+      "unauthorizedTitle": "Access denied",
+      "unauthorized": "You don't have permission to view this event.",
+      "loadTitle": "Failed to load event details",
+      "retry": "Try again"
     }
   }
 }

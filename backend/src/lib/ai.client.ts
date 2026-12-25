@@ -1,6 +1,6 @@
 // backend/src/lib/ai.client.ts
 // ==================================================================
-// Zero Plus - Centralized Backend-to-AI Service HTTP Client
+// FALVEX - Centralized Backend-to-AI Service HTTP Client
 // ------------------------------------------------------------------
 // Single outgoing client for Backend -> AI Service admin API.
 // Authenticates with X-Admin-Key using AI_ADMIN_API_KEY.

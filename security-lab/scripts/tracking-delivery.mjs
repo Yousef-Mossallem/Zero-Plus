@@ -6,7 +6,7 @@
 // Why a dedicated script:
 //   The Gateway's clearance fast path (gateway/src/app.ts, step 5) forwards
 //   cleared visitors to the origin WITHOUT calling ensureBehaviorAnalysis.
-//   A cleared browser therefore never has its __zp_tid cookie decoded.
+//   A cleared browser therefore never has its __falvex_tid cookie decoded.
 //   To exercise the real collection path this script runs the browser with
 //   the JS challenge disabled, so every navigation stays on the full
 //   assessment path where behavior analysis does run.
@@ -140,7 +140,7 @@ async function main() {
     if (!url.startsWith(BASE)) return;
     try {
       const h = await req.allHeaders();
-      if ((h.cookie || "").includes("__zp_tid=")) {
+      if ((h.cookie || "").includes("__falvex_tid=")) {
         report.requestsCarryingCookie.push({
           path: url.replace(BASE, "") || "/",
           method: req.method(),
@@ -175,14 +175,14 @@ async function main() {
 
     if (i === 1) {
       report.execution = await page.evaluate(() => {
-        const c = window.__ZP_BEHAVIOR_CONFIG__;
+        const c = window.__FALVEX_BEHAVIOR_CONFIG__;
         return {
           configPresent: typeof c === "object" && c !== null,
           config: c
             ? { enabled: c.enabled, trackingId: c.trackingId, sampleRate: c.sampleRate }
             : null,
           trackerTag: (() => {
-            const el = document.querySelector('script[data-zp-tracker="1"]');
+            const el = document.querySelector('script[data-falvex-tracker="1"]');
             return el ? el.getAttribute("src") : null;
           })(),
         };
@@ -205,7 +205,7 @@ async function main() {
   await page.waitForTimeout(1500);
 
   const cookies = await context.cookies();
-  const tid = cookies.find((c) => c.name === "__zp_tid");
+  const tid = cookies.find((c) => c.name === "__falvex_tid");
   report.cookiePresent = Boolean(tid);
   if (tid) {
     report.cookieMeta = {
@@ -225,7 +225,7 @@ async function main() {
     .then((j) => j.behavior)
     .catch((e) => ({ error: e.message }));
 
-  const behaviorKeys = redisScan("zp:behavior:*");
+  const behaviorKeys = redisScan("falvex:behavior:*");
   report.redis = { behaviorKeys, count: behaviorKeys.length };
 
   const prisma = await labPrisma();

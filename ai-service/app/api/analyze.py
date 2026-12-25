@@ -1,6 +1,6 @@
 # app/api/analyze.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # POST /analyze — main pipeline
 #
 # Pipeline:
@@ -70,7 +70,7 @@ from app.services.clearance_monitor import (
 )
 from app.services.decision_helper import decide_from_parts
 
-logger = logging.getLogger("zero-plus-ai.analyze")
+logger = logging.getLogger("falvex-ai.analyze")
 
 router = APIRouter()
 
@@ -214,7 +214,7 @@ def _cache_key(req: AnalyzeRequest) -> str:
         _behavior_digest(req),
     ]
     raw = "|".join(parts)
-    return "zp:cache:analyze:" + hashlib.sha256(raw.encode()).hexdigest()[:24]
+    return "falvex:cache:analyze:" + hashlib.sha256(raw.encode()).hexdigest()[:24]
 
 
 def _behavior_digest(req: AnalyzeRequest) -> str:
@@ -310,7 +310,7 @@ def _score_behavior(
 
 
 def _behavior_state_key(org_id: str) -> str:
-    return f"zp:behavior:state:{org_id}"
+    return f"falvex:behavior:state:{org_id}"
 
 
 def _behavior_state_from_raw(org_id: str, data: Any) -> Optional[BehaviorModelState]:

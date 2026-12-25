@@ -1,6 +1,6 @@
 // backend/src/core/reputation.engine.ts
 // ==================================================================
-// Zero Plus - Reputation Engine (pure)
+// FALVEX - Reputation Engine (pure)
 // ------------------------------------------------------------------
 // منطق سمعة الجهاز (1–10) والحظر، كدوال نقية: مفيش DB ولا Fastify.
 // بيطابق منطق reputation.service.ts (التقادم، سقف النقاط، المعتدي المتكرر،

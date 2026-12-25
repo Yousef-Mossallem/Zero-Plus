@@ -1,9 +1,11 @@
 # ==================================================================
-# Zero Plus - docker-compose.yml
+# FALVEX - docker-compose.yml
 # الشهر الأول: PostgreSQL + Redis بس
 # الخدمات السبعة الباقية (frontend, backend, gateway, ai-service, nginx)
 # هتتضاف هنا في مرحلة النشر (الشهر اللي بعده) - مش هيتلمس الجزء ده خالص
 # ==================================================================
+
+name: falvex
 
 services:
   # ----------------------------------------------------------------
@@ -15,7 +17,7 @@ services:
     # postgres:16 = نسخة مستقرة وحديثة
     # alpine = نسخة خفيفة الحجم من نظام التشغيل جوه الصورة (أسرع تحميل)
 
-    container_name: zeroplus-postgres
+    container_name: falvex-postgres
     # اسم واضح للحاوية عشان تعرفها بسهولة في Docker Desktop
 
     restart: unless-stopped
@@ -48,7 +50,7 @@ services:
       # ده هيفيدنا قريب لما نضيف الـ Backend، عشان يستنى القاعدة تجهز الأول
 
     networks:
-      - zeroplus-network
+      - falvex-network
       # كل الخدمات على نفس الشبكة الداخلية دي، عشان تقدر تتكلم مع بعضها بأسمائها
 
   # ----------------------------------------------------------------
@@ -60,7 +62,7 @@ services:
     image: redis:7-alpine
     # نسخة مستقرة وخفيفة
 
-    container_name: zeroplus-redis
+    container_name: falvex-redis
 
     restart: unless-stopped
 
@@ -80,16 +82,16 @@ services:
       # نفس فكرة الفحص بتاع PostgreSQL، بس بأمر خاص بـ Redis
 
     networks:
-      - zeroplus-network
+      - falvex-network
 
   # ----------------------------------------------------------------
-  # Gateway - Zero Plus Edge / WireGuard Hub (Single Instance)
+  # Gateway - FALVEX Edge / WireGuard Hub (Single Instance)
   # ----------------------------------------------------------------
   gateway:
     build:
       context: ./gateway
       dockerfile: Dockerfile
-    container_name: zeroplus-gateway
+    container_name: falvex-gateway
     restart: unless-stopped
     depends_on:
       redis:
@@ -159,7 +161,7 @@ services:
       retries: 5
       start_period: 20s
     networks:
-      - zeroplus-network
+      - falvex-network
 
   # ----------------------------------------------------------------
   # AI bootstrap — one-shot, idempotent base-template generation.
@@ -174,7 +176,7 @@ services:
     build:
       context: ./ai-service
       dockerfile: Dockerfile
-    container_name: zeroplus-ai-bootstrap
+    container_name: falvex-ai-bootstrap
     restart: "no"
     depends_on:
       redis:
@@ -189,16 +191,16 @@ services:
       - ai_models_store:/app/models_store
     command: ["python", "scripts/bootstrap_training.py"]
     networks:
-      - zeroplus-network
+      - falvex-network
 
   # ----------------------------------------------------------------
-  # AI Service — Zero Plus online-learning anomaly detection
+  # AI Service — FALVEX online-learning anomaly detection
   # ----------------------------------------------------------------
   ai-service:
     build:
       context: ./ai-service
       dockerfile: Dockerfile
-    container_name: zeroplus-ai
+    container_name: falvex-ai
     restart: unless-stopped
     depends_on:
       redis:
@@ -250,7 +252,7 @@ services:
         reservations:
           memory: 512M
     networks:
-      - zeroplus-network
+      - falvex-network
 
   # ----------------------------------------------------------------
   # DB sync — one-shot Prisma schema synchronization.
@@ -266,7 +268,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: zeroplus-db-sync
+    container_name: falvex-db-sync
     restart: "no"
     depends_on:
       postgres:
@@ -276,16 +278,16 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
     command: ["npm", "run", "db:push"]
     networks:
-      - zeroplus-network
+      - falvex-network
 
   # ----------------------------------------------------------------
-  # Backend — Zero Plus API
+  # Backend — FALVEX API
   # ----------------------------------------------------------------
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: zeroplus-backend
+    container_name: falvex-backend
     restart: unless-stopped
     depends_on:
       postgres:
@@ -314,13 +316,13 @@ services:
       AI_SERVICE_URL: http://ai-service:8001
       AI_ADMIN_API_KEY: ${AI_ADMIN_API_KEY:-}
       SIMULATION_TOKEN_SECRET: ${SIMULATION_TOKEN_SECRET:-}
-      ZP_EDGE_TOKEN: ${ZP_EDGE_TOKEN:-}
+      FALVEX_EDGE_TOKEN: ${FALVEX_EDGE_TOKEN:-}
       # Behavior tracking. Without these the snippet endpoint answered 503
       # TRACKER_SCRIPT_URL_NOT_CONFIGURED inside Docker, so no customer could
       # ever obtain an installable snippet.
       #
       # BEHAVIOR_TRACKER_SCRIPT_URL is the PUBLIC customer-facing Gateway
-      # location; the Backend appends /_zp/behavior/script/{trackingId}.
+      # location; the Backend appends /_falvex/behavior/script/{trackingId}.
       # It must never be the internal http://gateway:3000 service URL.
       BEHAVIOR_TRACKER_SCRIPT_URL: ${BEHAVIOR_TRACKER_SCRIPT_URL:-}
       BEHAVIOR_SWEEPER_ENABLED: ${BEHAVIOR_SWEEPER_ENABLED:-true}
@@ -338,7 +340,7 @@ services:
       retries: 5
       start_period: 20s
     networks:
-      - zeroplus-network
+      - falvex-network
 
 # ==================================================================
 # تعريف الـ Volumes (المساحات الدائمة للحفظ)
@@ -354,6 +356,6 @@ volumes:
 # تعريف الشبكة الداخلية المشتركة بين كل الخدمات
 # ==================================================================
 networks:
-  zeroplus-network:
+  falvex-network:
     driver: bridge
     # bridge = النوع القياسي للشبكات الداخلية بين حاويات على نفس الجهاز

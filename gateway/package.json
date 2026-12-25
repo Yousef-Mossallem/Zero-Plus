@@ -1,7 +1,7 @@
 {
   "name": "gateway",
   "version": "1.0.0",
-  "description": "Zero Plus Gateway - adaptive security gateway",
+  "description": "FALVEX Gateway - adaptive security gateway",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",

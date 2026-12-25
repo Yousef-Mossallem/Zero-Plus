@@ -19,7 +19,7 @@ from app.persistence.model_store import ModelStore
 from app.persistence.redis_client import RedisClient, ProvisioningStatus
 from app.training.provisioning_worker import provision_org_models, ProvisioningContext, ProvisioningStage
 
-_TEST_PREFIX = "zp:test:prov64:"
+_TEST_PREFIX = "falvex:test:prov64:"
 
 
 def _test_settings() -> Settings:
@@ -37,8 +37,8 @@ def _test_client() -> RedisClient:
 def _cleanup_keys(client: RedisClient, org_ids: list[str]) -> None:
     for oid in org_ids:
         client.delete(
-            f"zp:prov:state:{oid}",
-            f"zp:prov:lock:{oid}",
+            f"falvex:prov:state:{oid}",
+            f"falvex:prov:lock:{oid}",
         )
 
 

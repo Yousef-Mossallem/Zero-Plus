@@ -1,6 +1,6 @@
 // frontend/src/services/organizationsService.ts
 // ==================================================================
-// Zero Plus - Organizations Service
+// FALVEX - Organizations Service
 // مربوط بـ backend/modules/organizations (organizations.routes.ts)
 //   GET   /organizations/me → { success, data: Organization + _count }
 //   PATCH /organizations/me → { success, message, data }  body: { name?, slug? }

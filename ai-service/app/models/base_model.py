@@ -1,6 +1,6 @@
 # app/models/base_model.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Base model contract for all online learners
 # Standard, versioned, serializable, org-aware
 # ============================================================
@@ -18,7 +18,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Union
 
-logger = logging.getLogger("zero-plus-ai.models")
+logger = logging.getLogger("falvex-ai.models")
 
 
 # =============================================================================
@@ -296,7 +296,7 @@ def _isfinite(x: float) -> bool:
 
 class BaseOnlineModel(abc.ABC):
     """
-    Contract for every online model in Zero Plus AI Service.
+    Contract for every online model in FALVEX AI Service.
 
     Subclasses MUST implement:
       - _score_impl(features) -> (normalized_score, raw_score, details)
@@ -494,7 +494,7 @@ class BaseOnlineModel(abc.ABC):
           { meta, feature_keys, algorithm }
         """
         return {
-            "format": "zero-plus-model-v1",
+            "format": "falvex-model-v1",
             "meta": self.meta.to_dict(),
             "feature_keys": list(self._feature_keys) if self._feature_keys else None,
             "algorithm": self._get_algorithm_state(),

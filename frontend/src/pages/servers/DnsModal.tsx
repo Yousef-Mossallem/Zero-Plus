@@ -503,7 +503,7 @@ export function DnsModal({
 
           {/* ---------- Verification result ---------- */}
           {result && (result.ownership || result.routing) && (
-            <section className="zp-anim-fade-up space-y-2.5">
+            <section className="falvex-anim-fade-up space-y-2.5">
               <h4 className="text-sm font-semibold text-white">
                 {t("dns.latest")}
               </h4>

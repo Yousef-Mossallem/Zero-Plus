@@ -1,6 +1,6 @@
 # app/models/behavior_lifecycle.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Behavior Model Lifecycle and Rollout Management
 #
 # Purpose:
@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Dict, Optional
 
-logger = logging.getLogger("zero-plus-ai.behavior_lifecycle")
+logger = logging.getLogger("falvex-ai.behavior_lifecycle")
 
 
 # =============================================================================
@@ -254,7 +254,7 @@ class BehaviorLifecycleManager:
     
     def _state_key(self, org_id: str) -> str:
         """Redis key for organization's behavior state."""
-        return f"zp:behavior:state:{org_id}"
+        return f"falvex:behavior:state:{org_id}"
     
     def get_state(self, org_id: str) -> BehaviorModelState:
         """

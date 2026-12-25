@@ -68,7 +68,7 @@ function makeHarness(options: HarnessOptions = {}) {
   const fake = createFakeAssistantService(options);
   const gemini = createMockGemini(
     options.gemini ??
-      ((call) => streamMockChunks(call.options, ["Hello", " from Zero Plus"])),
+      ((call) => streamMockChunks(call.options, ["Hello", " from FALVEX"])),
   );
   const service = new AssistantService(fake.fastify, {
     gemini: gemini.adapter,
@@ -740,7 +740,7 @@ test("prompt construction order: system context separate, history then current u
   const call = gemini.calls[0]!;
   // (1)(2) stable system instructions + product knowledge are built inside
   // the existing Gemini client; (3) authorized page context is the systemContext
-  assert.ok(call.systemContext?.startsWith("--- ZERO PLUS ASSISTANT PAGE CONTEXT"));
+  assert.ok(call.systemContext?.startsWith("--- FALVEX ASSISTANT PAGE CONTEXT"));
   const ctx = parseContext(call.systemContext);
   assert.equal(ctx.page, "security-events");
   assert.equal(ctx.pageRoute, "/security-events");

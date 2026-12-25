@@ -128,10 +128,10 @@ export function createLogger(
   const state = {
     level:
       opts.level ||
-      parseLevel(process.env.ZP_LOG_LEVEL || process.env.LOG_LEVEL),
+      parseLevel(process.env.FALVEX_LOG_LEVEL || process.env.LOG_LEVEL),
     format:
       opts.format ||
-      parseFormat(process.env.ZP_LOG_FORMAT || process.env.LOG_FORMAT),
+      parseFormat(process.env.FALVEX_LOG_FORMAT || process.env.LOG_FORMAT),
     base: {
       ...(component ? { component } : {}),
       ...(opts.base || {}),

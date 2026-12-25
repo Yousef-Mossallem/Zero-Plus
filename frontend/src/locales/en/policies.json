@@ -90,7 +90,7 @@
       "p3": "Ensure a visitor consent or notice mechanism is in place where required by law.",
       "p4": "Review the Require Visitor Consent setting; leaving it disabled is not authorization to bypass legal consent rules.",
       "p5": "Review Excluded Paths so sensitive pages are not tracked.",
-      "p6": "Zero Plus provides technical tracking and analytics tools and does not determine legal compliance on your behalf.",
+      "p6": "FALVEX provides technical tracking and analytics tools and does not determine legal compliance on your behalf.",
       "confirm": "I Understand & Enable Tracking"
     }
   },
@@ -137,7 +137,7 @@
     },
     "autoBanAfterFails": {
       "label": "Auto-ban after failures",
-      "hint": "Failed advanced checks before a device is banned."
+      "hint": "Failed advanced checks before a device is banned (0 disables auto-ban)."
     },
     "temporaryBanMinutes": {
       "label": "Temporary ban length",
@@ -185,6 +185,7 @@
     "decimalPlaces": "Up to {{count}} decimal places",
     "allowLeRate": "Must be ≤ the rate-limit threshold",
     "rateLeChallenge": "Must be ≤ the challenge threshold",
+    "allowLeChallenge": "Must be ≤ the challenge threshold",
     "hardGeSoft": "Hard limit rate must not be lower than the soft limit rate",
     "pathLength": "Path must be between 1 and 200 characters",
     "pathSlash": "Path must start with /",

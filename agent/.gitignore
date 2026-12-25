@@ -22,8 +22,8 @@ Thumbs.db
 
 # binaries / local artifacts
 *.exe
-zpagent
-zpagent-*
+falvex-agent
+falvex-agent-*
 checksums.txt
 
 # editors

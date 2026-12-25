@@ -19,7 +19,7 @@ import type { FastifyBaseLogger } from "fastify";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const RUN_ID = randomUUID().slice(0, 8);
-const SLUG_PREFIX = `zp-t73-${RUN_ID}-`;
+const SLUG_PREFIX = `falvex-t73-${RUN_ID}-`;
 const ADMIN_KEY = "integration-test-admin-key";
 
 // ------------------------------------------------------------------

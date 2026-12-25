@@ -117,7 +117,7 @@ export function TimelineChart({
                   {DECISIONS.map((d) => (
                     <linearGradient
                       key={d.key}
-                      id={`zp-sim-${d.key}`}
+                      id={`falvex-sim-${d.key}`}
                       x1="0"
                       y1="0"
                       x2="0"
@@ -182,7 +182,7 @@ export function TimelineChart({
                     name={d.label}
                     stroke={d.color}
                     strokeWidth={2}
-                    fill={`url(#zp-sim-${d.key})`}
+                    fill={`url(#falvex-sim-${d.key})`}
                     isAnimationActive={false}
                     activeDot={{ r: 4, strokeWidth: 0 }}
                   />

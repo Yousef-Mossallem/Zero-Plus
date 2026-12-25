@@ -2,7 +2,7 @@
 // ==================================================================
 // Phase B — REAL BROWSER TRACKING VALIDATION
 //
-// Proves that a real Chromium browser executes the Zero Plus tracker,
+// Proves that a real Chromium browser executes the FALVEX tracker,
 // that real user interactions generate behavioral events, and that those
 // events actually reach the Gateway, Redis and the Backend.
 //
@@ -11,7 +11,7 @@
 //      CSP/CORS failures, tracker payload identity.
 //   B. Actual execution — tracker active marker, registered DOM event
 //      listeners (via CDP), events produced by real input events.
-//   C. Delivery — the tracker's real transport is the `__zp_tid` cookie
+//   C. Delivery — the tracker's real transport is the `__falvex_tid` cookie
 //      (gzip + base64url). The batch is decoded here and its events are
 //      counted and typed. Requests carrying the cookie are observed.
 //   D. Persistence — Gateway behavior status, Redis aggregation keys and
@@ -42,7 +42,7 @@ const BASE = `http://${LAB_HOST}`;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Decode a __zp_tid cookie value (base64url + gzip) into its JSON payload. */
+/** Decode a __falvex_tid cookie value (base64url + gzip) into its JSON payload. */
 function decodeBehaviorCookie(value) {
   try {
     let b64 = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -60,7 +60,7 @@ async function redisKeys(pattern) {
   const { execSync } = await import("node:child_process");
   try {
     return execSync(
-      `docker exec zeroplus-redis redis-cli --scan --pattern "${pattern}"`,
+      `docker exec falvex-redis redis-cli --scan --pattern "${pattern}"`,
       { encoding: "utf8" },
     )
       .split("\n")
@@ -163,12 +163,12 @@ async function main() {
 
   page.on("request", (req) => {
     const url = req.url();
-    if (url.includes("/_zp/behavior/submit")) {
+    if (url.includes("/_falvex/behavior/submit")) {
       submitRequests.push({ url, method: req.method() });
     }
     if (url.startsWith(BASE)) {
       const cookie = req.headers()["cookie"] || "";
-      if (cookie.includes("__zp_tid=")) {
+      if (cookie.includes("__falvex_tid=")) {
         report.requestsCarryingCookie.push({
           url: url.replace(BASE, ""),
           method: req.method(),
@@ -180,7 +180,7 @@ async function main() {
 
   page.on("response", async (res) => {
     const url = res.url();
-    if (url.includes("/_zp/behavior/script/")) {
+    if (url.includes("/_falvex/behavior/script/")) {
       const headers = res.headers();
       let body = "";
       try { body = await res.text(); } catch {}
@@ -190,8 +190,8 @@ async function main() {
         contentType: headers["content-type"] ?? null,
         contentLength: headers["content-length"] ?? null,
         bodyLength: body.length,
-        isActiveTracker: body.includes("__ZP_BEHAVIOR_CONFIG__"),
-        isDisableScript: body.includes("__zp_tid=;expires"),
+        isActiveTracker: body.includes("__FALVEX_BEHAVIOR_CONFIG__"),
+        isDisableScript: body.includes("__falvex_tid=;expires"),
         bodyPreview: body.slice(0, 220),
         redirected: res.request().redirectedFrom() !== null,
       });
@@ -237,10 +237,10 @@ async function main() {
     if (i === 0) {
       // ---- Execution evidence, captured on the first page ----
       report.execution.configPresent = await page.evaluate(
-        () => typeof window.__ZP_BEHAVIOR_CONFIG__ === "object" && window.__ZP_BEHAVIOR_CONFIG__ !== null,
+        () => typeof window.__FALVEX_BEHAVIOR_CONFIG__ === "object" && window.__FALVEX_BEHAVIOR_CONFIG__ !== null,
       );
       report.execution.config = await page.evaluate(() => {
-        const c = window.__ZP_BEHAVIOR_CONFIG__;
+        const c = window.__FALVEX_BEHAVIOR_CONFIG__;
         return c
           ? {
               enabled: c.enabled,
@@ -253,11 +253,11 @@ async function main() {
           : null;
       });
       report.execution.trackerScriptTag = await page.evaluate(() => {
-        const el = document.querySelector('script[data-zp-tracker="1"]');
+        const el = document.querySelector('script[data-falvex-tracker="1"]');
         return el ? { src: el.getAttribute("src"), async: el.async } : null;
       });
       report.execution.trackerFetchWrapped = await page.evaluate(
-        () => typeof Symbol === "function" && Symbol.for("zp.behavior.fetch.wrapped") !== undefined,
+        () => typeof Symbol === "function" && Symbol.for("falvex.behavior.fetch.wrapped") !== undefined,
       );
     }
 
@@ -310,7 +310,7 @@ async function main() {
 
   // ---- Read and decode every behavior cookie batch ----
   const cookies = await context.cookies();
-  const tidCookie = cookies.find((c) => c.name === "__zp_tid");
+  const tidCookie = cookies.find((c) => c.name === "__falvex_tid");
   report.cookiePresent = Boolean(tidCookie);
   if (tidCookie) {
     report.cookieMeta = {
@@ -362,8 +362,8 @@ async function main() {
   report.gatewayBehaviorStatus = gwHealth?.behavior ?? null;
 
   report.redis = {
-    behaviorKeys: await redisKeys("zp:behavior:*"),
-    behaviorKeyCount: (await redisKeys("zp:behavior:*")).length,
+    behaviorKeys: await redisKeys("falvex:behavior:*"),
+    behaviorKeyCount: (await redisKeys("falvex:behavior:*")).length,
   };
 
   report.backend = await backendBehaviorCounts();

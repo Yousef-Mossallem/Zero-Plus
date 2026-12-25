@@ -4,7 +4,7 @@
  * تجهيز نفق WireGuard للـ Agent عند أول إقلاع (provisioning)
  *
  * التسلسل:
- *   1) هوية محلية: مفتاح خاص/عام في ZP_DATA_DIR (ملف tunnel.key بصلاحية 600)
+ *   1) هوية محلية: مفتاح خاص/عام في FALVEX_DATA_DIR (ملف tunnel.key بصلاحية 600)
  *   2) لو فيه conf سليم ومطابق للهوية → إعادة استخدام من غير أي طلب للباك
  *   3) لو ناقص → POST /internal/agent/tunnel/register بالمفتاح العام فقط
  *   4) بناء conf من رد الباك بعد التحقق من كل قيمة (buildConfig)
@@ -75,7 +75,7 @@ export type ProvisionResult = {
   reusedIdentity: boolean;
   /** true = تم إرسال طلب تسجيل للباك في هذه المحاولة */
   registered: boolean;
-  /** مسار ملف الـ conf داخل ZP_DATA_DIR */
+  /** مسار ملف الـ conf داخل FALVEX_DATA_DIR */
   configPath: string | null;
   /** المفتاح العام فقط (آمن للإرسال/اللوج) */
   publicKey: string | null;
@@ -95,7 +95,7 @@ export type ProvisionOptions = {
   /** هوية الجهاز لهيدرز الطلب — تُبنى تلقائياً لو غايبة */
   identity?: AgentIdentity;
   logger?: Logger;
-  /** تجاوز ZP_DATA_DIR (للاختبار) */
+  /** تجاوز FALVEX_DATA_DIR (للاختبار) */
   dataDir?: string;
   /** يُمرَّر لـ wireguard.ts: لا ينفّذ أوامر النظام (التسجيل والكتابة يتمّان عادي) */
   dryRun?: boolean;
@@ -696,7 +696,7 @@ async function doProvision(
   if (!config.apiBaseUrl || !config.agentToken?.trim()) {
     return makeResult(
       false,
-      "ZP_API_URL / ZP_AGENT_TOKEN missing — cannot register tunnel (identity preserved)",
+      "FALVEX_API_URL / FALVEX_AGENT_TOKEN missing — cannot register tunnel (identity preserved)",
       t0,
       {
         errorCode: "CONFIG_MISSING",

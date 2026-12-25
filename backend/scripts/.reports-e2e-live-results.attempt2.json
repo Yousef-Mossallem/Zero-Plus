@@ -320,7 +320,7 @@
         "blockedCount": 0,
         "tokensUsed": null,
         "modelUsed": null,
-        "promptVersion": "zero-plus.report.periodic@1.0.0",
+        "promptVersion": "falvex.report.periodic@1.0.0",
         "knowledgeBaseVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24",
         "includesBehaviorData": true,
         "errorMessage": "محتوى التقرير يحتوي قيمًا غير موجودة في السياق",
@@ -339,8 +339,8 @@
               "39"
             ]
           },
-          "promptVersion": "zero-plus.report.periodic@1.0.0",
-          "schemaVersion": "zero-plus-report-metadata@1",
+          "promptVersion": "falvex.report.periodic@1.0.0",
+          "schemaVersion": "falvex-report-metadata@1",
           "knowledgeBaseVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24"
         },
         "createdAt": "2026-12-19T00:04:24.000Z",
@@ -354,7 +354,7 @@
           "durationMs": 9754,
           "instructionsChars": 7219,
           "context": {
-            "schemaVersion": "zero-plus-report-context@1",
+            "schemaVersion": "falvex-report-context@1",
             "report": {
               "type": "PERIODIC",
               "language": "ar",
@@ -369,7 +369,7 @@
               "knowledgeVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24"
             },
             "organization": {
-              "name": "Zero Plus E2E — Behavior Enabled",
+              "name": "FALVEX E2E — Behavior Enabled",
               "plan": "pro",
               "sizeProfile": "medium",
               "isActive": true,
@@ -393,7 +393,7 @@
               },
               "items": [
                 {
-                  "domain": "alpha.e2e.zero-plus.test",
+                  "domain": "alpha.e2e.falvex.test",
                   "status": "ONLINE",
                   "setupMode": "ORIGIN",
                   "mode": "PROTECT",
@@ -424,7 +424,7 @@
                   "behaviorLastSeenAt": "2026-12-18T23:47:39.433Z"
                 },
                 {
-                  "domain": "beta.e2e.zero-plus.test",
+                  "domain": "beta.e2e.falvex.test",
                   "status": "DEGRADED",
                   "setupMode": "GUARD",
                   "mode": "MONITOR_ONLY",
@@ -1140,7 +1140,7 @@
         "blockedCount": 0,
         "tokensUsed": null,
         "modelUsed": null,
-        "promptVersion": "zero-plus.report.periodic@1.0.0",
+        "promptVersion": "falvex.report.periodic@1.0.0",
         "knowledgeBaseVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24",
         "includesBehaviorData": false,
         "errorMessage": "محتوى التقرير يحتوي قيمًا غير موجودة في السياق",
@@ -1159,8 +1159,8 @@
               "39"
             ]
           },
-          "promptVersion": "zero-plus.report.periodic@1.0.0",
-          "schemaVersion": "zero-plus-report-metadata@1",
+          "promptVersion": "falvex.report.periodic@1.0.0",
+          "schemaVersion": "falvex-report-metadata@1",
           "knowledgeBaseVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24"
         },
         "createdAt": "2026-12-19T00:04:37.920Z",
@@ -1174,7 +1174,7 @@
           "durationMs": 7899,
           "instructionsChars": 6726,
           "context": {
-            "schemaVersion": "zero-plus-report-context@1",
+            "schemaVersion": "falvex-report-context@1",
             "report": {
               "type": "PERIODIC",
               "language": "ar",
@@ -1189,7 +1189,7 @@
               "knowledgeVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24"
             },
             "organization": {
-              "name": "Zero Plus E2E — Behavior Disabled",
+              "name": "FALVEX E2E — Behavior Disabled",
               "plan": "pro",
               "sizeProfile": "small",
               "isActive": true,
@@ -1213,7 +1213,7 @@
               },
               "items": [
                 {
-                  "domain": "gamma.e2e.zero-plus.test",
+                  "domain": "gamma.e2e.falvex.test",
                   "status": "ONLINE",
                   "setupMode": "ORIGIN",
                   "mode": "PROTECT",
@@ -1733,7 +1733,7 @@
         "blockedCount": 0,
         "tokensUsed": 0,
         "modelUsed": null,
-        "promptVersion": "zero-plus.report.periodic@1.0.0",
+        "promptVersion": "falvex.report.periodic@1.0.0",
         "knowledgeBaseVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24",
         "includesBehaviorData": false,
         "errorMessage": null,
@@ -1754,7 +1754,7 @@
           "cacheMode": null,
           "durationMs": 2071,
           "reportType": "PERIODIC",
-          "templateId": "zero-plus.report.periodic",
+          "templateId": "falvex.report.periodic",
           "generatedBy": "DETERMINISTIC",
           "sufficiency": {
             "reason": "NO_EVENTS_IN_PERIOD",
@@ -1766,12 +1766,12 @@
           "finishReason": null,
           "semanticType": "PERIODIC",
           "behaviorState": "INSUFFICIENT_DATA",
-          "promptVersion": "zero-plus.report.periodic@1.0.0",
-          "schemaVersion": "zero-plus-report-metadata@1",
+          "promptVersion": "falvex.report.periodic@1.0.0",
+          "schemaVersion": "falvex-report-metadata@1",
           "templateVersion": "1.0.0",
           "contextMaxTokens": 12000,
           "contextWithinBudget": true,
-          "contextSchemaVersion": "zero-plus-report-context@1",
+          "contextSchemaVersion": "falvex-report-context@1",
           "includesBehaviorData": false,
           "knowledgeBaseVersion": "sha256:113802c3987fccf64c466e2a2475ef55ff75855b3492bd38db2a2dbefa173e24",
           "contextEstimatedTokens": 1801

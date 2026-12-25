@@ -1205,7 +1205,7 @@ describe("I. Purity and output safety", () => {
 
     expect(serialized).not.toContain("tid_test");
     expect(serialized).not.toContain("sid_test");
-    expect(serialized).not.toContain("__zp_tid");
+    expect(serialized).not.toContain("__falvex_tid");
     expect(serialized).not.toContain("User-Agent");
     expect(serialized).not.toContain("dwellObservations");
     expect(serialized).not.toContain("batchDigest");

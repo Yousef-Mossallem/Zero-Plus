@@ -1,6 +1,6 @@
 // gateway/src/wireguard/reconcile.ts
 // ======================================================
-// ZERO PLUS GATEWAY — WireGuard Peer Reconciliation
+// FALVEX GATEWAY — WireGuard Peer Reconciliation
 // ======================================================
 //
 // Backend database  -> desired peers
@@ -475,7 +475,7 @@ async function fetchDesiredPeers(
     headers: {
       "X-Gateway-Key": connection.secret,
       Accept: "application/json",
-      "User-Agent": "ZeroPlus-Gateway/1.0",
+      "User-Agent": "FALVEX-Gateway/1.0",
     },
     timeoutMs: connection.timeoutMs,
   });

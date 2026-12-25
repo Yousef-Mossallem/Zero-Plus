@@ -1,6 +1,6 @@
 // frontend/src/pages/landing/Hero3DScene.tsx
 // ==================================================================
-// Zero Plus - Real-Time Interactive 3D Hero Scene (Canvas 3D Projection)
+// FALVEX - Real-Time Interactive 3D Hero Scene (Canvas 3D Projection)
 // يعرض مجسمًا ثلاثي الأبعاد واضحًا وأنيقًا يمثل درع الحماية الشبكي:
 //   1. كرة جغرافية / Fibonacci Sphere ثلاثية الأبعاد تدور بسلاسة
 //   2. 3 حلقات دفاع مدارية مائلة مع نبضات بيانات مضيئة

@@ -209,7 +209,7 @@ export function makeTestBundle(options: TestBundleOptions = {}): KnowledgeBundle
     "product",
     "product.md",
     "core-knowledge",
-    options.product ?? "# Product\nZero Plus protects websites from bots and attacks.\n",
+    options.product ?? "# Product\nFALVEX protects websites from bots and attacks.\n",
   );
   const fileSearchDocs = (
     options.fileSearchDocs ?? [

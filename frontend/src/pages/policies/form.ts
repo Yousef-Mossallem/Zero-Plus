@@ -63,7 +63,7 @@ export const NUM_META: Record<NumKey, NumMeta> = {
   maxRequestsWindowSec: field("maxRequestsWindowSec", 1, 3600, "sec"),
   maxServerRps: field("maxServerRps", 1, 1_000_000, "rps", true),
   capacityWarnPercent: field("capacityWarnPercent", 1, 100, "percent"),
-  autoBanAfterFails: field("autoBanAfterFails", 1, 20, "fails"),
+  autoBanAfterFails: field("autoBanAfterFails", 0, 20, "fails"),
   temporaryBanMinutes: field("temporaryBanMinutes", 1, 10_080, "min"),
   permanentBanScore: field("permanentBanScore", 1, 10, "score"),
   behaviorRetentionDays: field("behaviorRetentionDays", 1, 365, "days"),
@@ -168,8 +168,8 @@ export function validate(
         });
         continue;
       }
-      const fraction = raw.split(".")[1] ?? "";
-      if (fraction.length > meta.maxDecimals) {
+      const scale = 10 ** meta.maxDecimals;
+      if (Math.abs(n * scale - Math.round(n * scale)) >= 1e-6) {
         errors[key] = translate("validation.decimalPlaces", {
           count: meta.maxDecimals,
         });
@@ -199,6 +199,13 @@ export function validate(
     rate! > challenge!
   ) {
     errors.rateLimitMaxScore = translate("validation.rateLeChallenge");
+  }
+  if (
+    !errors.allowMaxScore &&
+    !errors.challengeMaxScore &&
+    allow! > challenge!
+  ) {
+    errors.allowMaxScore = translate("validation.allowLeChallenge");
   }
 
   const softReq = parseInt10(draft.rateLimitRequests);

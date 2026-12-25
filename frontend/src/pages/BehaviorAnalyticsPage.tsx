@@ -1,6 +1,6 @@
 // frontend/src/pages/BehaviorAnalyticsPage.tsx
 // ==================================================================
-// Zero Plus - Behavior Analytics Page
+// FALVEX - Behavior Analytics Page
 // مربوطة بـ backend/src/modules/behavior (8 Dashboard Endpoints):
 //   verification • snippet • rotate-tracking-id
 //   summary • trend • pages • flows • clicks

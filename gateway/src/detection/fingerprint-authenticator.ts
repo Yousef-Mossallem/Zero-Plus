@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — detection/fingerprint-authenticator.ts
+// FALVEX GATEWAY — detection/fingerprint-authenticator.ts
 // ------------------------------------------------------
 // مسؤولية الملف:
 //   1) استخراج بصمة TLS (JA3 / JA4) من هيدرز الحافة (Nginx) فقط
@@ -23,7 +23,7 @@ import type { Signals } from "../types";
 // ثوابت الهيدرز (متوافقة مع conf.d/gateway.conf)
 // ------------------------------------------------------
 
-/** هيدر يؤكد إن الطلب عدّى من Nginx بتاع Zero Plus */
+/** هيدر يؤكد إن الطلب عدّى من Nginx بتاع FALVEX */
 export const HEADER_EDGE_SERVER = "x-edge-server";
 
 /** بصمة JA4 من الحافة */
@@ -40,10 +40,10 @@ export const HEADER_TLS_CIPHER = "x-tls-cipher";
  * الـ Gateway نفسه يقدر يضبط الكوكي لاحقًا؛ هنا بنقرأ فقط.
  */
 export const HEADER_DEVICE_FP = "x-device-fingerprint";
-export const COOKIE_DEVICE_FP = "zp_fp";
+export const COOKIE_DEVICE_FP = "falvex_fp";
 
 /** قيمة X-Edge-Server المتوقعة من nginx.conf */
-export const EXPECTED_EDGE_TOKEN = "zero-plus-nginx";
+export const EXPECTED_EDGE_TOKEN = "falvex-nginx";
 
 // ------------------------------------------------------
 // أنواع الخرج
@@ -86,7 +86,7 @@ export interface FingerprintAuthResult {
 /** مدخل مرن: Fastify request أو كائن مبسّط في الاختبارات */
 export interface FingerprintAuthInput {
   headers: IncomingHttpHeaders | Record<string, string | string[] | undefined>;
-  /** كوكي خام: "a=1; zp_fp=abc" أو object */
+  /** كوكي خام: "a=1; falvex_fp=abc" أو object */
   cookies?: Record<string, string | undefined> | string | undefined;
   /** لو معروف من config إننا وراء Nginx */
   trustEdgeHeader?: boolean;

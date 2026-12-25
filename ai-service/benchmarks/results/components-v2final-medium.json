@@ -12,7 +12,7 @@
     "iterations": 1500,
     "warmup": 150,
     "redis_db": 2,
-    "model_store": "D:\\yprojects\\Zero-Plus\\ai-service\\benchmarks\\.bench_store\\v2final",
+    "model_store": "D:\\yprojects\\FALVEX\\ai-service\\benchmarks\\.bench_store\\v2final",
     "model_save_every_n": 50
   },
   "stages": {

@@ -1,6 +1,6 @@
 // frontend/src/store/notificationStore.ts
 // ==================================================================
-// Zero Plus - Notification Store (Zustand)
+// FALVEX - Notification Store (Zustand)
 // بيخزن: قائمة الإشعارات + عدد غير المقروء + حالة اتصال السوكيت
 // + طابور التوست + إعداد الصوت. الحقول مطابقة للباك (isRead / severity / type).
 //   REST   (services/notificationsService) → التاريخ والعدّاد وتعليم المقروء
@@ -24,7 +24,7 @@ export type ConnectionStatus =
   "idle" | "connecting" | "connected" | "disconnected" | "unauthorized";
 
 const MAX_TOASTS = 5;
-const SOUND_KEY = "zp-notification-sound";
+const SOUND_KEY = "falvex-notification-sound";
 const DEFAULT_LIMIT = 20;
 
 // ids اللي وصلت قبل كده (منع تكرار توست/عدّاد لو نفس الحدث وصل من مصدرين)

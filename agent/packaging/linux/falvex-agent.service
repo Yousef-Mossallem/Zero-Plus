@@ -1,15 +1,15 @@
-# /etc/systemd/system/zpagent.service
+# /etc/systemd/system/falvex-agent.service
 #
 # Installed by webinstall/install.sh alongside:
-#   - Binary / launcher : /usr/local/bin/zpagent
-#   - Environment config: /etc/zeroplus/agent.env (chmod 600)
+#   - Binary / launcher : /usr/local/bin/falvex-agent
+#   - Environment config: /etc/falvex/agent.env (chmod 600)
 #
 # To customize locally without editing this unit directly, create a drop-in:
-#   systemctl edit zpagent
-# (e.g. to set EnvironmentFile=-/etc/zeroplus/agent.env or override limits)
+#   systemctl edit falvex-agent
+# (e.g. to set EnvironmentFile=-/etc/falvex/agent.env or override limits)
 
 [Unit]
-Description=Zero Plus Agent (zpagent)
+Description=FALVEX Agent (falvex-agent)
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=60
@@ -18,14 +18,14 @@ StartLimitBurst=10
 [Service]
 Type=simple
 Environment=NODE_ENV=production
-Environment=ZP_ENV_FILE=/etc/zeroplus/agent.env
-EnvironmentFile=/etc/zeroplus/agent.env
-ExecStart=/usr/local/bin/zpagent
+Environment=FALVEX_ENV_FILE=/etc/falvex/agent.env
+EnvironmentFile=/etc/falvex/agent.env
+ExecStart=/usr/local/bin/falvex-agent
 
 Restart=always
 RestartSec=5
 
-# Graceful shutdown: give zpagent enough time to stop the heartbeat loop
+# Graceful shutdown: give falvex-agent enough time to stop the heartbeat loop
 # and bring down the WireGuard tunnel (8s internal guard) before SIGKILL.
 KillSignal=SIGTERM
 KillMode=mixed
@@ -34,10 +34,10 @@ TimeoutStopSec=15
 # Journald logging
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifier=zpagent
+SyslogIdentifier=falvex-agent
 
 # Runtime directories & resource limits
-StateDirectory=zeroplus
+StateDirectory=falvex
 StateDirectoryMode=0750
 LimitNOFILE=65536
 

@@ -1,6 +1,6 @@
 # app/training/behavior_training.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Behavior Model Training Workflow
 #
 # Purpose:
@@ -47,7 +47,7 @@ from app.models.behavior_lifecycle import (
 )
 from app.schemas.request import AnalyzeRequest, ChallengeOutcome
 
-logger = logging.getLogger("zero-plus-ai.behavior_training")
+logger = logging.getLogger("falvex-ai.behavior_training")
 
 
 # =============================================================================

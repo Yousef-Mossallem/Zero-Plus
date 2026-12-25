@@ -1,6 +1,6 @@
 // backend/src/plugins/socket.plugin.ts
 // ==================================================================
-// Zero Plus - Socket.IO Plugin
+// FALVEX - Socket.IO Plugin
 // Real-time channel: Backend → Dashboard (per organization)
 // NOT on the visitor/Gateway hot path
 //

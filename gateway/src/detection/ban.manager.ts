@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — detection/ban.manager.ts
+// FALVEX GATEWAY — detection/ban.manager.ts
 // ------------------------------------------------------
 // مسؤولية الملف:
 //   1) فحص سريع: هل IP / جهاز محظور؟ (Redis أولاً — مسار S0)
@@ -32,31 +32,31 @@ import {
 // ------------------------------------------------------
 
 /** حظر على IP داخل شركة */
-const keyIp = (orgId: string, ip: string) => `zp:ban:ip:${orgId}:${ip}`;
+const keyIp = (orgId: string, ip: string) => `falvex:ban:ip:${orgId}:${ip}`;
 
 /** حظر على بصمة جهاز داخل شركة (legacy — بصمة المتصفح، مش هوية ثابتة) */
-const keyDev = (orgId: string, fp: string) => `zp:ban:dev:${orgId}:${fp}`;
+const keyDev = (orgId: string, fp: string) => `falvex:ban:dev:${orgId}:${fp}`;
 
 /** Layer 1 — هوية الجهاز الثابتة (digest التوكن العشوائي) */
 const keyDeviceId = (orgId: string, digest: string) =>
-  `zp:ban:device:${orgId}:${digest}`;
+  `falvex:ban:device:${orgId}:${digest}`;
 
 /** Layer 2 — هوية الجلسة (digest توكن الجلسة) */
 const keySession = (orgId: string, digest: string) =>
-  `zp:ban:session:${orgId}:${digest}`;
+  `falvex:ban:session:${orgId}:${digest}`;
 
 /** فهرس بسيط لكل مفاتيح حظر شركة (للمسح/الإحصاء — اختياري) */
-const keyOrgIndex = (orgId: string) => `zp:ban:index:${orgId}`;
+const keyOrgIndex = (orgId: string) => `falvex:ban:index:${orgId}`;
 
 /** آخر وقت مزامنة عامة */
-const KEY_SYNC_CURSOR = "zp:ban:sync:serverTime";
+const KEY_SYNC_CURSOR = "falvex:ban:sync:serverTime";
 
 /**
  * ارتباط بصمة الجهاز ← هوية الجهاز الثابتة.
  * يُستخدم فقط لاكتشاف البصمات المشتركة بين أجهزة مستقلة (ambiguity).
  * لا يُستخدم أبدًا لدمجSubjects أو لنقل السمعة.
  */
-const keyFpAssoc = (orgId: string, fp: string) => `zp:id:fp:${orgId}:${fp}`;
+const keyFpAssoc = (orgId: string, fp: string) => `falvex:id:fp:${orgId}:${fp}`;
 const FP_ASSOC_TTL_SEC = 30 * 24 * 3600;
 /** بعد هذا العدد من الهويات المستقلة تُعتبر البصمة مشتركة/ملتبسة */
 const FP_AMBIGUOUS_THRESHOLD = 2;

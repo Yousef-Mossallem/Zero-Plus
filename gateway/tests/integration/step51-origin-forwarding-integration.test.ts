@@ -193,7 +193,7 @@ describe("Step 51 — Real Local HTTP Origin Integration", () => {
       expect(cookieHeader).toContain("preferences=dark");
     });
 
-    it("__zp_tid tracking cookie is removed before reaching origin", async () => {
+    it("__falvex_tid tracking cookie is removed before reaching origin", async () => {
       mockResolveServerByHost.mockResolvedValue(makeGatewayServer(originPort));
 
       const res = await gatewayApp.inject({
@@ -201,7 +201,7 @@ describe("Step 51 — Real Local HTTP Origin Integration", () => {
         url: "/page",
         headers: {
           host: TEST_HOST,
-          cookie: "session=abc123; __zp_tid=tracking_data; user=guest",
+          cookie: "session=abc123; __falvex_tid=tracking_data; user=guest",
         },
       });
 
@@ -210,12 +210,12 @@ describe("Step 51 — Real Local HTTP Origin Integration", () => {
 
       const originReq = origin.requests[0]!;
       const cookieHeader = String(originReq.headers["cookie"] ?? "");
-      expect(cookieHeader).not.toContain("__zp_tid");
+      expect(cookieHeader).not.toContain("__falvex_tid");
       expect(cookieHeader).toContain("session=abc123");
       expect(cookieHeader).toContain("user=guest");
     });
 
-    it("x-zp-tracking-id header is removed before reaching origin", async () => {
+    it("x-falvex-tracking-id header is removed before reaching origin", async () => {
       mockResolveServerByHost.mockResolvedValue(makeGatewayServer(originPort));
 
       const res = await gatewayApp.inject({
@@ -223,7 +223,7 @@ describe("Step 51 — Real Local HTTP Origin Integration", () => {
         url: "/page",
         headers: {
           host: TEST_HOST,
-          "x-zp-tracking-id": "some-tracking-value",
+          "x-falvex-tracking-id": "some-tracking-value",
           "x-custom-header": "preserved",
         },
       });
@@ -232,7 +232,7 @@ describe("Step 51 — Real Local HTTP Origin Integration", () => {
       expect(origin.requests).toHaveLength(1);
 
       const originReq = origin.requests[0]!;
-      expect(originReq.headers["x-zp-tracking-id"]).toBeUndefined();
+      expect(originReq.headers["x-falvex-tracking-id"]).toBeUndefined();
       expect(originReq.headers["x-custom-header"]).toBe("preserved");
     });
 
@@ -269,7 +269,7 @@ describe("Step 51 — Real Local HTTP Origin Integration", () => {
     it("original request headers are preserved in the gateway", async () => {
       mockResolveServerByHost.mockResolvedValue(makeGatewayServer(originPort));
 
-      const originalCookie = "session=abc; __zp_tid=data; user=guest";
+      const originalCookie = "session=abc; __falvex_tid=data; user=guest";
 
       const res = await gatewayApp.inject({
         method: "GET",
@@ -284,22 +284,22 @@ describe("Step 51 — Real Local HTTP Origin Integration", () => {
 
       const originReq = origin.requests[0]!;
       const originCookie = String(originReq.headers["cookie"] ?? "");
-      expect(originCookie).not.toContain("__zp_tid");
+      expect(originCookie).not.toContain("__falvex_tid");
       expect(originCookie).toContain("session=abc");
       expect(originCookie).toContain("user=guest");
     });
   });
 
   // ============================================================
-  // 6-7. Unknown /_zp/* paths return local Gateway 404
+  // 6-7. Unknown /_falvex/* paths return local Gateway 404
   // ============================================================
   describe("Reserved path blocking", () => {
-    it("unknown /_zp/* paths return Gateway 404", async () => {
+    it("unknown /_falvex/* paths return Gateway 404", async () => {
       mockResolveServerByHost.mockResolvedValue(makeGatewayServer(originPort));
 
       const res = await gatewayApp.inject({
         method: "GET",
-        url: "/_zp/unknown/path",
+        url: "/_falvex/unknown/path",
         headers: { host: TEST_HOST },
       });
 
@@ -311,19 +311,19 @@ describe("Step 51 — Real Local HTTP Origin Integration", () => {
 
       await gatewayApp.inject({
         method: "GET",
-        url: "/_zp/admin",
+        url: "/_falvex/admin",
         headers: { host: TEST_HOST },
       });
 
       expect(origin.requests).toHaveLength(0);
     });
 
-    it("/_zp/behavior/extra returns 404 (not a registered behavior route)", async () => {
+    it("/_falvex/behavior/extra returns 404 (not a registered behavior route)", async () => {
       mockResolveServerByHost.mockResolvedValue(makeGatewayServer(originPort));
 
       const res = await gatewayApp.inject({
         method: "GET",
-        url: "/_zp/behavior/extra",
+        url: "/_falvex/behavior/extra",
         headers: { host: TEST_HOST },
       });
 
@@ -341,7 +341,7 @@ describe("Step 51 — Real Local HTTP Origin Integration", () => {
 
       const res = await gatewayApp.inject({
         method: "GET",
-        url: "/_zp/test?foo=bar",
+        url: "/_falvex/test?foo=bar",
         headers: { host: TEST_HOST },
       });
 
@@ -349,12 +349,12 @@ describe("Step 51 — Real Local HTTP Origin Integration", () => {
       expect(origin.requests).toHaveLength(0);
     });
 
-    it("URL-encoded /_zp/ is detected and blocked", async () => {
+    it("URL-encoded /_falvex/ is detected and blocked", async () => {
       mockResolveServerByHost.mockResolvedValue(makeGatewayServer(originPort));
 
       const res = await gatewayApp.inject({
         method: "GET",
-        url: "/%5F%7A%70/test",
+        url: "/%5F%66%61%6C%76%65%78/test",
         headers: { host: TEST_HOST },
       });
 
@@ -362,12 +362,12 @@ describe("Step 51 — Real Local HTTP Origin Integration", () => {
       expect(origin.requests).toHaveLength(0);
     });
 
-    it("mixed-case /_ZP/ is detected and blocked", async () => {
+    it("mixed-case /_FALVEX/ is detected and blocked", async () => {
       mockResolveServerByHost.mockResolvedValue(makeGatewayServer(originPort));
 
       const res = await gatewayApp.inject({
         method: "GET",
-        url: "/_ZP/test",
+        url: "/_FALVEX/test",
         headers: { host: TEST_HOST },
       });
 
@@ -421,12 +421,12 @@ describe("Step 51 — Real Local HTTP Origin Integration", () => {
       expect(origin.requests[0]!.url).toContain("/api/v1/users");
     });
 
-    it("paths containing _zp as substring (not prefix) reach origin", async () => {
+    it("paths containing _falvex as substring (not prefix) reach origin", async () => {
       mockResolveServerByHost.mockResolvedValue(makeGatewayServer(originPort));
 
       const res = await gatewayApp.inject({
         method: "GET",
-        url: "/page_zp_data",
+        url: "/page_falvex_data",
         headers: { host: TEST_HOST },
       });
 

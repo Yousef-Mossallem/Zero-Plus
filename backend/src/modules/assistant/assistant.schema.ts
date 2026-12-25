@@ -1,6 +1,6 @@
 // backend/src/modules/assistant/assistant.schema.ts
 // ==================================================================
-// Zero Plus - General AI Assistant Validation Schemas & API Contracts
+// FALVEX - General AI Assistant Validation Schemas & API Contracts
 // ------------------------------------------------------------------
 // prefix: /assistant  (متسجل في app.ts)
 //

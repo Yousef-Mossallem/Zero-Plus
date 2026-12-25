@@ -1,6 +1,6 @@
 // gateway/src/behavior/contract.ts
 // ==================================================================
-// Zero Plus - Behavior Tracking Shared Protocol Contract
+// FALVEX - Behavior Tracking Shared Protocol Contract
 // ------------------------------------------------------------------
 // Single source of truth for browser-to-Gateway Behavior protocol
 // constants, limits, event identifiers, and payload shapes.
@@ -19,10 +19,10 @@
 // ======================================================
 
 /** Default tracking cookie name (matches config.ts tracking.cookieName default). */
-export const BEHAVIOR_COOKIE_NAME = "__zp_tid" as const;
+export const BEHAVIOR_COOKIE_NAME = "__falvex_tid" as const;
 
 /** Default tracking header name (matches config.ts tracking.headerName default). */
-export const BEHAVIOR_HEADER_NAME = "x-zp-tracking-id" as const;
+export const BEHAVIOR_HEADER_NAME = "x-falvex-tracking-id" as const;
 
 /** Wire protocol version for browser-to-Gateway telemetry batches. */
 export const BEHAVIOR_PROTOCOL_VERSION = 1 as const;

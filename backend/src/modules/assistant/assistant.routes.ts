@@ -1,6 +1,6 @@
 // backend/src/modules/assistant/assistant.routes.ts
 // ==================================================================
-// Zero Plus - General AI Assistant Routes (Phase 5 - Step 94)
+// FALVEX - General AI Assistant Routes (Phase 5 - Step 94)
 // ------------------------------------------------------------------
 // prefix: /assistant  (متسجل في app.ts)
 //

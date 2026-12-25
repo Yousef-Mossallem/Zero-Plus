@@ -1,6 +1,6 @@
 # tests/test_behavior_gaps.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Regression tests for the behavior gaps closed in this phase.
 #
 # Every test here corresponds to a concrete defect that was fixed:
@@ -324,7 +324,7 @@ class TestLifecycleGates:
 
     def test_try_get_state_returns_none_for_malformed_state(self):
         redis = FakeRedis()
-        redis.data["zp:behavior:state:org-lc"] = json.dumps(
+        redis.data["falvex:behavior:state:org-lc"] = json.dumps(
             {"org_id": "org-lc", "training_status": "not-a-status"}
         )
         manager = BehaviorLifecycleManager(redis)

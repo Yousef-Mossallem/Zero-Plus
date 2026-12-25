@@ -359,7 +359,7 @@ function createClient(): AxiosInstance {
     headers: {
       "Content-Type": "application/json",
       "X-Gateway-Key": config.backend.internalSecret,
-      "User-Agent": "ZeroPlus-Gateway/1.0",
+      "User-Agent": "FALVEX-Gateway/1.0",
     },
   });
 

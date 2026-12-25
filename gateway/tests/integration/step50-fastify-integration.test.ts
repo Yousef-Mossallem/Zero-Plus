@@ -4,7 +4,7 @@
 // ==================================================================
 //
 // Uses a real Fastify instance with registered behavior routes.
-// Mocks only the backend.client (resolveServerByHost) to avoid
+// Mocks the backend.client policy resolver to avoid
 // requiring a live Backend or Redis.
 // ==================================================================
 
@@ -68,14 +68,27 @@ function makeMockServer(overrides: Record<string, unknown> = {}) {
   };
 }
 
-const mockResolveServerByHost = vi.fn();
+function makeResolved(overrides: Record<string, unknown> = {}) {
+  const server = makeMockServer(overrides);
+  return {
+    organizationId: TEST_ORG_ID,
+    server,
+    policy: server.policy,
+    effectiveMaxServerRps: null,
+    policyVersion: "v1",
+  };
+}
+
+const mockResolvePolicyByHost = vi.fn();
 
 vi.mock("../../src/services/backend.client.js", () => ({
-  resolveServerByHost: (...args: unknown[]) => mockResolveServerByHost(...args),
+  resolvePolicyByHost: (...args: unknown[]) =>
+    mockResolvePolicyByHost(...args),
 }));
 
 vi.mock("../../src/services/backend.client", () => ({
-  resolveServerByHost: (...args: unknown[]) => mockResolveServerByHost(...args),
+  resolvePolicyByHost: (...args: unknown[]) =>
+    mockResolvePolicyByHost(...args),
 }));
 
 vi.mock("../../src/behavior/pipeline.js", () => ({
@@ -136,7 +149,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
   });
 
   beforeEach(() => {
-    mockResolveServerByHost.mockReset();
+    mockResolvePolicyByHost.mockReset();
     mockCheckBan.mockReset();
     mockCheckBan.mockResolvedValue({
       banned: false,
@@ -151,11 +164,11 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
   // ============================================================
   describe("A. Script Delivery", () => {
     it("GET valid script URL returns HTTP 200 with tracker asset", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       const res = await app.inject({
         method: "GET",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: { host: TEST_HOST },
       });
 
@@ -164,19 +177,19 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it("response contains injected configuration that is valid JS", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       const res = await app.inject({
         method: "GET",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: { host: TEST_HOST },
       });
 
       expect(res.statusCode).toBe(200);
-      expect(res.body).toContain("window.__ZP_BEHAVIOR_CONFIG__=");
+      expect(res.body).toContain("window.__FALVEX_BEHAVIOR_CONFIG__=");
 
       const configMatch = res.body.match(
-        /window\.__ZP_BEHAVIOR_CONFIG__=(\{.*?\});/,
+        /window\.__FALVEX_BEHAVIOR_CONFIG__=(\{.*?\});/,
       );
       expect(configMatch).not.toBeNull();
 
@@ -186,15 +199,15 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
       const config = JSON.parse(configStr);
       expect(config.enabled).toBe(true);
       expect(config.trackingId).toBe(TEST_TRACKING_ID);
-      expect(config.submissionEndpoint).toBe("/_zp/behavior/submit");
+      expect(config.submissionEndpoint).toBe("/_falvex/behavior/submit");
     });
 
     it("response has correct JavaScript content type", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       const res = await app.inject({
         method: "GET",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: { host: TEST_HOST },
       });
 
@@ -202,11 +215,11 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it("response has X-Content-Type-Options: nosniff", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       const res = await app.inject({
         method: "GET",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: { host: TEST_HOST },
       });
 
@@ -214,11 +227,11 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it("response does not set any tracking cookie", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       const res = await app.inject({
         method: "GET",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: { host: TEST_HOST },
       });
 
@@ -232,11 +245,11 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
   // ============================================================
   describe("B. Invalid Tracking ID", () => {
     it("wrong tracking ID returns disable script (200)", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       const res = await app.inject({
         method: "GET",
-        url: "/_zp/behavior/script/wrong-tracking-id",
+        url: "/_falvex/behavior/script/wrong-tracking-id",
         headers: { host: TEST_HOST },
       });
 
@@ -245,19 +258,19 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it("does not reveal whether server or tracking ID exists", async () => {
-      mockResolveServerByHost.mockResolvedValue(null);
+      mockResolvePolicyByHost.mockResolvedValue(null);
 
       const resUnknownHost = await app.inject({
         method: "GET",
-        url: "/_zp/behavior/script/anything",
+        url: "/_falvex/behavior/script/anything",
         headers: { host: "unknown.example.com" },
       });
 
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       const resWrongId = await app.inject({
         method: "GET",
-        url: "/_zp/behavior/script/wrong-id",
+        url: "/_falvex/behavior/script/wrong-id",
         headers: { host: TEST_HOST },
       });
 
@@ -275,17 +288,17 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
   // ============================================================
   describe("C. HEAD and ETag", () => {
     it("HEAD returns no body but matching headers", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       const getRes = await app.inject({
         method: "GET",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: { host: TEST_HOST },
       });
 
       const headRes = await app.inject({
         method: "HEAD",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: { host: TEST_HOST },
       });
 
@@ -298,11 +311,11 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it("matching If-None-Match produces 304", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       const getRes = await app.inject({
         method: "GET",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: { host: TEST_HOST },
       });
 
@@ -311,7 +324,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
 
       const condRes = await app.inject({
         method: "GET",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: {
           host: TEST_HOST,
           "if-none-match": etag as string,
@@ -323,11 +336,11 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
 
     it("configuration change invalidates ETag", async () => {
       const server1 = makeMockServer();
-      mockResolveServerByHost.mockResolvedValue(server1);
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved(server1));
 
       const res1 = await app.inject({
         method: "GET",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: { host: TEST_HOST },
       });
 
@@ -344,11 +357,11 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
           },
         },
       });
-      mockResolveServerByHost.mockResolvedValue(server2);
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved(server2));
 
       const res2 = await app.inject({
         method: "GET",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: { host: TEST_HOST },
       });
 
@@ -361,7 +374,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
   // ============================================================
   describe("D. Submission", () => {
     it("POST with text/plain returns 204", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       const payload = JSON.stringify({
         version: 1,
@@ -381,7 +394,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
 
       const res = await app.inject({
         method: "POST",
-        url: "/_zp/behavior/submit",
+        url: "/_falvex/behavior/submit",
         headers: {
           host: TEST_HOST,
           "content-type": "text/plain",
@@ -393,11 +406,11 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it("invalid content type returns 204 (no info disclosure)", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       const res = await app.inject({
         method: "POST",
-        url: "/_zp/behavior/submit",
+        url: "/_falvex/behavior/submit",
         headers: {
           host: TEST_HOST,
           "content-type": "application/json",
@@ -409,13 +422,13 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it("oversized payload is rejected safely", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       const oversized = "x".repeat(100 * 1024);
 
       const res = await app.inject({
         method: "POST",
-        url: "/_zp/behavior/submit",
+        url: "/_falvex/behavior/submit",
         headers: {
           host: TEST_HOST,
           "content-type": "text/plain",
@@ -430,11 +443,11 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it("unknown host returns 204 (no info disclosure)", async () => {
-      mockResolveServerByHost.mockResolvedValue(null);
+      mockResolvePolicyByHost.mockResolvedValue(null);
 
       const res = await app.inject({
         method: "POST",
-        url: "/_zp/behavior/submit",
+        url: "/_falvex/behavior/submit",
         headers: {
           host: "unknown.example.com",
           "content-type": "text/plain",
@@ -447,11 +460,11 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it("response does not leak internal error details", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       const res = await app.inject({
         method: "POST",
-        url: "/_zp/behavior/submit",
+        url: "/_falvex/behavior/submit",
         headers: {
           host: TEST_HOST,
           "content-type": "text/plain",
@@ -471,12 +484,12 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
   // ============================================================
   describe("E. Rate Limiting", () => {
     it("rate limiter allows requests under limit", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       for (let i = 0; i < 5; i++) {
         const res = await app.inject({
           method: "GET",
-          url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+          url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
           headers: { host: TEST_HOST },
         });
         expect(res.statusCode).toBe(200);
@@ -529,7 +542,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
   // ============================================================
   describe("F. IP Blocklist Enforcement", () => {
     it("blocked IP + behavior script request → 403", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
       mockCheckBan.mockResolvedValue({
         banned: true,
         matchedBy: "ip",
@@ -539,7 +552,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
 
       const res = await app.inject({
         method: "GET",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: { host: TEST_HOST },
       });
 
@@ -553,7 +566,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it("blocked IP + behavior submission → 403", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
       mockCheckBan.mockResolvedValue({
         banned: true,
         matchedBy: "ip",
@@ -563,7 +576,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
 
       const res = await app.inject({
         method: "POST",
-        url: "/_zp/behavior/submit",
+        url: "/_falvex/behavior/submit",
         headers: {
           host: TEST_HOST,
           "content-type": "text/plain",
@@ -581,7 +594,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it("allowed IP + behavior script request → normal behavior (200)", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
       mockCheckBan.mockResolvedValue({
         banned: false,
         matchedBy: null,
@@ -591,7 +604,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
 
       const res = await app.inject({
         method: "GET",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: { host: TEST_HOST },
       });
 
@@ -600,7 +613,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it("allowed IP + behavior submission → normal behavior (204)", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
       mockCheckBan.mockResolvedValue({
         banned: false,
         matchedBy: null,
@@ -610,7 +623,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
 
       const res = await app.inject({
         method: "POST",
-        url: "/_zp/behavior/submit",
+        url: "/_falvex/behavior/submit",
         headers: {
           host: TEST_HOST,
           "content-type": "text/plain",
@@ -622,7 +635,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it("behavior routes bypass risk scoring (no risk engine call)", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
       mockCheckBan.mockResolvedValue({
         banned: false,
         matchedBy: null,
@@ -632,7 +645,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
 
       const res = await app.inject({
         method: "GET",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: { host: TEST_HOST },
       });
 
@@ -644,12 +657,12 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it("ban check failure is fail-open (does not block legitimate traffic)", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
       mockCheckBan.mockRejectedValue(new Error("Redis connection failed"));
 
       const res = await app.inject({
         method: "GET",
-        url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+        url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
         headers: { host: TEST_HOST },
       });
 
@@ -659,7 +672,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
     });
 
     it('blocked IP with unknown host → 403 (ban check uses "unknown" orgId)', async () => {
-      mockResolveServerByHost.mockResolvedValue(null);
+      mockResolvePolicyByHost.mockResolvedValue(null);
       mockCheckBan.mockResolvedValue({
         banned: true,
         matchedBy: "ip",
@@ -669,7 +682,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
 
       const res = await app.inject({
         method: "GET",
-        url: "/_zp/behavior/script/any-id",
+        url: "/_falvex/behavior/script/any-id",
         headers: { host: "unknown.example.com" },
       });
 
@@ -687,7 +700,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
   // ============================================================
   describe("Real HTTP server", () => {
     it("serves script over actual HTTP", async () => {
-      mockResolveServerByHost.mockResolvedValue(makeMockServer());
+      mockResolvePolicyByHost.mockResolvedValue(makeResolved());
 
       const httpApp = Fastify({ logger: false });
       const { registerBehaviorScriptRoutes } =
@@ -698,7 +711,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
 
       try {
         const res = await fetch(
-          `${address}/_zp/behavior/script/${TEST_TRACKING_ID}`,
+          `${address}/_falvex/behavior/script/${TEST_TRACKING_ID}`,
           {
             headers: { host: TEST_HOST },
           },
@@ -711,7 +724,7 @@ describe("Step 50 — Real Fastify HTTP Integration", () => {
         expect(res.headers.get("x-content-type-options")).toBe("nosniff");
 
         const body = await res.text();
-        expect(body).toContain("window.__ZP_BEHAVIOR_CONFIG__=");
+        expect(body).toContain("window.__FALVEX_BEHAVIOR_CONFIG__=");
         expect(body).toContain(trackerAsset);
       } finally {
         await httpApp.close();

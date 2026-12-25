@@ -1,6 +1,6 @@
 // frontend/src/services/assistantService.ts
 // ==================================================================
-// Zero Plus - Global AI Assistant Service
+// FALVEX - Global AI Assistant Service
 // مربوط بـ backend/modules/assistant (assistant.routes.ts / assistant.schema.ts)
 //
 //   POST   /assistant/chat                              → SSE stream
@@ -322,7 +322,7 @@ function getAccessToken(): string | null {
     // fall through to persisted storage
   }
   try {
-    const raw = localStorage.getItem("zero-plus-auth");
+    const raw = localStorage.getItem("falvex-auth");
     if (raw) {
       const parsed = JSON.parse(raw) as { state?: { token?: unknown } };
       if (typeof parsed.state?.token === "string") return parsed.state.token;
@@ -331,7 +331,7 @@ function getAccessToken(): string | null {
     // ignore malformed storage
   }
   try {
-    return localStorage.getItem("zp_token");
+    return localStorage.getItem("falvex_token");
   } catch {
     return null;
   }

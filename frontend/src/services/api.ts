@@ -1,12 +1,12 @@
 // frontend/src/services/api.ts
 // ==================================================================
-// Zero Plus - Frontend API Client
+// FALVEX - Frontend API Client
 // Central Axios Instance
 // ==================================================================
 //
 // متوافق مع:
-//   - Zustand persist تحت المفتاح: zero-plus-auth
-//   - auth.service (مفتاح zp_token كـ fallback)
+//   - Zustand persist تحت المفتاح: falvex-auth
+//   - auth.service (مفتاح falvex_token كـ fallback)
 //   - WebAuthn routes: /auth/register/* و /auth/login/*
 //
 // مهم:
@@ -30,14 +30,14 @@ if (!API_URL) {
 // Storage keys
 // ------------------------------------------------------------------
 
-/** مفتاح Zustand persist في auth.store.ts → name: 'zero-plus-auth' */
-const AUTH_STORAGE_KEY = "zero-plus-auth";
+/** مفتاح Zustand persist في auth.store.ts → name: 'falvex-auth' */
+const AUTH_STORAGE_KEY = "falvex-auth";
 
 /**
  * مفتاح احتياطي لو auth.service حفظ التوكن مباشرة
  * (saveToken / saveAuthSession)
  */
-const LEGACY_TOKEN_KEY = "zp_token";
+const LEGACY_TOKEN_KEY = "falvex_token";
 
 // ------------------------------------------------------------------
 // Session expired event
@@ -47,7 +47,7 @@ const LEGACY_TOKEN_KEY = "zp_token";
  * AppRouter (أو Layout) يسمع الحدث ده ويعمل redirect لـ /login
  * لما الجلسة تنتهي أثناء استخدام التطبيق — مش أثناء محاولة دخول فاشلة.
  */
-export const SESSION_EXPIRED_EVENT = "zp:session-expired";
+export const SESSION_EXPIRED_EVENT = "falvex:session-expired";
 
 // ------------------------------------------------------------------
 // Read token
@@ -55,7 +55,7 @@ export const SESSION_EXPIRED_EVENT = "zp:session-expired";
 
 /**
  * 1) من Zustand persist: { state: { token, user, organization } }
- * 2) fallback: zp_token
+ * 2) fallback: falvex_token
  */
 function getStoredToken(): string | null {
   try {
@@ -94,8 +94,8 @@ function clearStoredAuth(): void {
 
   try {
     localStorage.removeItem(LEGACY_TOKEN_KEY);
-    localStorage.removeItem("zp_user");
-    localStorage.removeItem("zp_organization");
+    localStorage.removeItem("falvex_user");
+    localStorage.removeItem("falvex_organization");
   } catch {
     // ignore
   }

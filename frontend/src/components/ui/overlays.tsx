@@ -68,7 +68,7 @@ export function Modal({
       className="fixed inset-0 z-60 flex items-center justify-center overflow-y-auto p-3 sm:p-4"
     >
       <div
-        className="zp-anim-fade-in absolute inset-0 bg-black/65 backdrop-blur-sm"
+        className="falvex-anim-fade-in absolute inset-0 bg-black/65 backdrop-blur-sm"
         onClick={onClose}
       />
       <div
@@ -76,7 +76,7 @@ export function Modal({
         aria-modal="true"
         dir={contentDir}
         className={cn(
-          "zp-anim-scale-in zp-panel relative my-auto flex w-full min-h-0 max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-xl bg-ink-850 text-slate-100 shadow-2xl shadow-black/80 ring-1 ring-white/10 sm:max-h-[calc(100dvh-2rem)]",
+          "falvex-anim-scale-in falvex-panel relative my-auto flex w-full min-h-0 max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-xl bg-ink-850 text-slate-100 shadow-2xl shadow-black/80 ring-1 ring-white/10 sm:max-h-[calc(100dvh-2rem)]",
           width,
         )}
       >
@@ -153,10 +153,10 @@ export function Drawer({
   return createPortal(
     <div dir="ltr" className="fixed inset-0 z-60">
       <div
-        className="zp-anim-fade-in absolute inset-0 bg-black/60 backdrop-blur-sm"
+        className="falvex-anim-fade-in absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
       />
-      <aside className="zp-anim-drawer absolute right-0 top-0 flex h-dvh w-full max-w-xl flex-col border-l border-signal-400/15 bg-ink-900 shadow-2xl shadow-black/70">
+      <aside className="falvex-anim-drawer absolute right-0 top-0 flex h-dvh w-full max-w-xl flex-col border-l border-signal-400/15 bg-ink-900 shadow-2xl shadow-black/70">
         <div
           dir={contentDir}
           className="flex shrink-0 items-start justify-between gap-3 border-b border-white/6 px-5 py-5 sm:px-6"

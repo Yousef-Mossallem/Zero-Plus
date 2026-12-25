@@ -33,7 +33,8 @@ function isNotificationPayload(
   );
 }
 
-export const SECURITY_EVENT_WINDOW_EVENT = "zp:security-event";
+export const SECURITY_EVENT_WINDOW_EVENT = "falvex:security-event";
+export const REPUTATION_UPDATE_WINDOW_EVENT = "falvex:reputation-update";
 
 export function useNotificationsLive(): void {
   const token = useAuthStore((s) => s.token);
@@ -84,6 +85,12 @@ export function useNotificationsLive(): void {
         new CustomEvent(SECURITY_EVENT_WINDOW_EVENT, { detail: payload }),
       );
     };
+    const onReputationUpdate = (payload: unknown) => {
+      if (typeof payload !== "object" || payload === null) return;
+      window.dispatchEvent(
+        new CustomEvent(REPUTATION_UPDATE_WINDOW_EVENT, { detail: payload }),
+      );
+    };
     const onOffline = () =>
       useNotificationStore.getState().setConnection("disconnected");
     const onOnline = () => {
@@ -99,6 +106,7 @@ export function useNotificationsLive(): void {
     socket.io.on("reconnect_attempt", onAttempt);
     socket.on(SocketEvents.NOTIFICATION_NEW, onNotification);
     socket.on(SocketEvents.SECURITY_EVENT_NEW, onSecurityEvent);
+    socket.on(SocketEvents.REPUTATION_UPDATE, onReputationUpdate);
     window.addEventListener("offline", onOffline);
     window.addEventListener("online", onOnline);
 
@@ -111,6 +119,7 @@ export function useNotificationsLive(): void {
       s.io.off("reconnect_attempt", onAttempt);
       s.off(SocketEvents.NOTIFICATION_NEW, onNotification);
       s.off(SocketEvents.SECURITY_EVENT_NEW, onSecurityEvent);
+      s.off(SocketEvents.REPUTATION_UPDATE, onReputationUpdate);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("online", onOnline);
     };

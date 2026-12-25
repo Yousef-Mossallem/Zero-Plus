@@ -8,7 +8,7 @@ import crypto from "node:crypto";
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 
-const ROOT = "D:/yprojects/Zero-Plus";
+const ROOT = "D:/yprojects/FALVEX";
 
 function loadEnv(filePath) {
   const out = {};
@@ -25,7 +25,7 @@ function loadEnv(filePath) {
 
 const backendEnv = loadEnv(path.join(ROOT, "backend/.env"));
 const BACKEND_URL = "http://127.0.0.1:4000";
-const LAB_DOMAIN = "zero-plus-lab.test";
+const LAB_DOMAIN = "falvex-lab.test";
 
 function signJwt(payload, secret) {
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
@@ -39,20 +39,20 @@ const { Client } = req("pg");
 const db = new Client({ connectionString: backendEnv.DATABASE_URL, connectionTimeoutMillis: 20000 });
 await db.connect();
 
-let orgRes = await db.query('SELECT * FROM "Organization" WHERE slug=$1', ["zero-plus-security-lab"]);
+let orgRes = await db.query('SELECT * FROM "Organization" WHERE slug=$1', ["falvex-security-lab"]);
 if (orgRes.rowCount === 0) {
   orgRes = await db.query(
     'INSERT INTO "Organization" (id,name,slug,plan,"sizeProfile","isActive","createdAt","updatedAt") VALUES (gen_random_uuid(),$1,$2,$3,$4,true,now(),now()) RETURNING *',
-    ["Zero Plus Security Lab", "zero-plus-security-lab", "pro", "medium"],
+    ["FALVEX Security Lab", "falvex-security-lab", "pro", "medium"],
   );
 }
 const org = orgRes.rows[0];
 
-let ownerRes = await db.query('SELECT * FROM "User" WHERE email=$1', ["lab-owner@zero-plus-lab.test"]);
+let ownerRes = await db.query('SELECT * FROM "User" WHERE email=$1', ["lab-owner@falvex-lab.test"]);
 if (ownerRes.rowCount === 0) {
   ownerRes = await db.query(
     'INSERT INTO "User" (id,email,"fullName",role,"isActive","organizationId","tokenVersion","createdAt","updatedAt") VALUES (gen_random_uuid(),$1,$2,$3,true,$4,0,now(),now()) RETURNING *',
-    ["lab-owner@zero-plus-lab.test", "Security Lab Owner", "OWNER", org.id],
+    ["lab-owner@falvex-lab.test", "Security Lab Owner", "OWNER", org.id],
   );
 }
 const owner = ownerRes.rows[0];

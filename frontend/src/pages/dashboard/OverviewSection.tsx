@@ -68,7 +68,7 @@ export function SurgeBanner({
   const { t } = useTranslation("dashboard");
   if (!data?.risk.surgeDetected) return null;
   return (
-    <div className="zp-anim-fade-up flex items-center gap-3.5 rounded-2xl border border-amber-400/30 bg-amber-500/8 px-5 py-4">
+    <div className="falvex-anim-fade-up flex items-center gap-3.5 rounded-2xl border border-amber-400/30 bg-amber-500/8 px-5 py-4">
       <AlertTriangle className="h-5 w-5 shrink-0 text-amber-300" />
       <div>
         <p className="text-sm font-semibold text-amber-100">
@@ -219,7 +219,7 @@ export default function OverviewSection({
             <>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/8">
                 <div
-                  className="zp-anim-bar h-full rounded-full bg-emerald-400"
+                  className="falvex-anim-bar h-full rounded-full bg-emerald-400"
                   style={{
                     width: `${data.challenges.total ? (data.challenges.passed / data.challenges.total) * 100 : 0}%`,
                   }}

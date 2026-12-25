@@ -1,7 +1,7 @@
 // gateway/tests/integration/step58-identity-bypass.test.ts
 // ==================================================================
 // Step 58 — application integration:
-//   - reserved /_zp/ namespace handling (local 404, never forwarded)
+//   - reserved /_falvex/ namespace handling (local 404, never forwarded)
 //   - first-party device/session cookie issuance and cache safety
 //   - behavior cookie cleanup does not touch identity cookies
 //   - behavior routes stay registered exactly once
@@ -246,11 +246,11 @@ beforeEach(() => {
   resolvePolicyByHost.mockClear();
 });
 
-describe("reserved /_zp/ namespace", () => {
+describe("reserved /_falvex/ namespace", () => {
   it("returns a local 404 for an unknown internal path", async () => {
     const res = await app.inject({
       method: "GET",
-      url: "/_zp/unknown/thing",
+      url: "/_falvex/unknown/thing",
       headers: { host: TEST_HOST },
     });
 
@@ -262,7 +262,7 @@ describe("reserved /_zp/ namespace", () => {
   it("normalizes a traversal attempt out of the reserved namespace before routing", async () => {
     const res = await app.inject({
       method: "GET",
-      url: "/_zp/../admin",
+      url: "/_falvex/../admin",
       headers: { host: TEST_HOST },
     });
 
@@ -276,7 +276,7 @@ describe("reserved /_zp/ namespace", () => {
   it("does not treat a non-reserved path as internal", async () => {
     const res = await app.inject({
       method: "GET",
-      url: "/_zpublic/page",
+      url: "/_falvexublic/page",
       headers: { host: TEST_HOST },
     });
 
@@ -287,7 +287,7 @@ describe("reserved /_zp/ namespace", () => {
   it("leaves the registered behavior routes reachable", async () => {
     const res = await app.inject({
       method: "GET",
-      url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+      url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
       headers: { host: TEST_HOST },
     });
 
@@ -298,7 +298,7 @@ describe("reserved /_zp/ namespace", () => {
   it("does not issue identity cookies for internal requests", async () => {
     const res = await app.inject({
       method: "GET",
-      url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+      url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
       headers: { host: TEST_HOST },
     });
 
@@ -324,7 +324,7 @@ describe("reserved /_zp/ namespace", () => {
 
     const res = await app.inject({
       method: "GET",
-      url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+      url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
       headers: {
         host: TEST_HOST,
         cookie: `${DEVICE_ID_COOKIE_NAME}=${generateIdentityToken()}`,
@@ -415,7 +415,7 @@ describe("identity cookie issuance", () => {
       url: "/some/page",
       headers: {
         host: TEST_HOST,
-        "x-zp-device-id": spoofed,
+        "x-falvex-device-id": spoofed,
       },
     });
 
@@ -447,12 +447,12 @@ describe("behavior cookie cleanup", () => {
       url: "/some/page",
       headers: {
         host: TEST_HOST,
-        cookie: "__zp_tid=abc123",
+        cookie: "__falvex_tid=abc123",
       },
     });
 
     const cookies = setCookieHeaders(res);
-    const tracking = cookies.find((c) => c.startsWith("__zp_tid="));
+    const tracking = cookies.find((c) => c.startsWith("__falvex_tid="));
     expect(tracking).toBeDefined();
     expect(tracking).toContain("Max-Age=0");
 
@@ -471,7 +471,7 @@ describe("behavior cookie cleanup", () => {
       url: "/some/page",
       headers: {
         host: TEST_HOST,
-        cookie: `${DEVICE_ID_COOKIE_NAME}=${deviceToken}; ${SESSION_ID_COOKIE_NAME}=${sessionToken}; __zp_tid=abc123`,
+        cookie: `${DEVICE_ID_COOKIE_NAME}=${deviceToken}; ${SESSION_ID_COOKIE_NAME}=${sessionToken}; __falvex_tid=abc123`,
       },
     });
 
@@ -482,7 +482,7 @@ describe("behavior cookie cleanup", () => {
     expect(
       cookies.some((c) => c.startsWith(`${SESSION_ID_COOKIE_NAME}=;`)),
     ).toBe(false);
-    expect(cookies.some((c) => c.startsWith("__zp_tid="))).toBe(true);
+    expect(cookies.some((c) => c.startsWith("__falvex_tid="))).toBe(true);
   });
 });
 
@@ -490,24 +490,24 @@ describe("behavior routes registration", () => {
   it("registers the script route exactly once", async () => {
     const first = await app.inject({
       method: "GET",
-      url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+      url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
       headers: { host: TEST_HOST },
     });
     const second = await app.inject({
       method: "GET",
-      url: `/_zp/behavior/script/${TEST_TRACKING_ID}`,
+      url: `/_falvex/behavior/script/${TEST_TRACKING_ID}`,
       headers: { host: TEST_HOST },
     });
 
     expect(first.statusCode).toBe(200);
     expect(second.statusCode).toBe(200);
-    expect(resolveServerByHost).toHaveBeenCalled();
+    expect(resolvePolicyByHost).toHaveBeenCalled();
   });
 
   it("returns 204 for a submit with an unknown tracking server", async () => {
     const res = await app.inject({
       method: "POST",
-      url: "/_zp/behavior/submit",
+      url: "/_falvex/behavior/submit",
       headers: { host: "unknown.example.com", "content-type": "text/plain" },
       payload: "[]",
     });

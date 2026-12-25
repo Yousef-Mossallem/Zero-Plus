@@ -66,7 +66,7 @@
       "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
       "sampleRate": 100
     },
-    "trackerTag": "/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA"
+    "trackerTag": "/_falvex/behavior/script/Edq82-0QGRR7OXMVO-rXFA"
   },
   "consoleErrors": [],
   "policyPropagation": {
@@ -88,8 +88,8 @@
   },
   "redis": {
     "behaviorKeys": [
-      "zp:behavior:state:1afbe8fe-327b-41ec-8552-e99690278086",
-      "zp:behavior:samples:1afbe8fe-327b-41ec-8552-e99690278086"
+      "falvex:behavior:state:1afbe8fe-327b-41ec-8552-e99690278086",
+      "falvex:behavior:samples:1afbe8fe-327b-41ec-8552-e99690278086"
     ],
     "count": 2
   },

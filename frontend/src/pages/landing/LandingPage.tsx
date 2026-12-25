@@ -286,21 +286,21 @@ export default function LandingPage() {
         <GeminiAura />
         <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col items-center text-center">
           <div className="max-w-6xl">
-            <p className="zp-hero-rise inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-signal-300 sm:text-sm">
+            <p className="falvex-hero-rise inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-signal-300 sm:text-sm">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-signal-300" />
               {t("home.hero.eyebrow")}
             </p>
 
-            <h1 className="zp-hero-rise zp-stagger-1 mx-auto mt-6 max-w-6xl font-display text-[clamp(2.75rem,5.2vw,5.25rem)] font-normal leading-[1.08] tracking-[-0.035em] text-white">
+            <h1 className="falvex-hero-rise falvex-stagger-1 mx-auto mt-6 max-w-6xl font-display text-[clamp(2.75rem,5.2vw,5.25rem)] font-normal leading-[1.08] tracking-[-0.035em] text-white">
               {t("home.hero.titleLine")}{" "}
               <GradientText>{t("home.hero.titleHighlight")}</GradientText>
             </h1>
 
-            <p className="zp-hero-rise zp-stagger-2 mx-auto mt-6 max-w-3xl text-base leading-[1.85] text-slate-300 sm:text-lg">
+            <p className="falvex-hero-rise falvex-stagger-2 mx-auto mt-6 max-w-3xl text-base leading-[1.85] text-slate-300 sm:text-lg">
               {t("home.hero.description")}
             </p>
 
-            <div className="zp-hero-rise zp-stagger-3 mt-9 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <div className="falvex-hero-rise falvex-stagger-3 mt-9 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
               <MagneticWrapper>
                 <Link
                   to={ctaTo}
@@ -546,7 +546,7 @@ export default function LandingPage() {
             <Reveal key={key} delay={(i % 3) * 60}>
               <li className="list-none">
                 <Tilt3DCard maxTilt={4} className="h-full rounded-xl">
-                  <div className="zp-card-interactive group h-full rounded-xl border border-white/[0.07] bg-white/[0.015] p-5 hover:bg-white/[0.035]">
+                  <div className="falvex-card-interactive group h-full rounded-xl border border-white/[0.07] bg-white/[0.015] p-5 hover:bg-white/[0.035]">
                     <span className="font-mono text-[10px] tabular-nums text-signal-300/75">
                       {String(i + 1).padStart(2, "0")}
                     </span>
@@ -586,7 +586,7 @@ export default function LandingPage() {
               <Reveal key={key} delay={i * 55}>
                 <li className="list-none">
                   <Tilt3DCard maxTilt={5} className="h-full rounded-xl">
-                    <div className="zp-card-interactive h-full rounded-xl border border-white/[0.07] bg-white/[0.015] p-4">
+                    <div className="falvex-card-interactive h-full rounded-xl border border-white/[0.07] bg-white/[0.015] p-4">
                       <span className="font-mono text-[10px] tabular-nums text-signal-300/75">
                         {String(i + 1).padStart(2, "0")}
                       </span>

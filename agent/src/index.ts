@@ -1,7 +1,7 @@
 /**
  * src/index.ts
  * ==================================================================
- * نقطة تشغيل zpagent
+ * نقطة تشغيل falvex-agent
  * config + logger + version + identity
  * + tunnel.manager (up/down)
  * + gather (metrics / traffic / origin / capacity / tunnel)
@@ -52,17 +52,17 @@ async function main(): Promise<void> {
   if (config.apiBaseUrl) {
     log.info("heartbeat target", { url: heartbeatUrl(config) });
   } else {
-    log.warn("ZP_API_URL missing — set configs/agent.env before heartbeat");
+    log.warn("FALVEX_API_URL missing — set configs/agent.env before heartbeat");
   }
 
   if (!config.agentToken) {
-    log.warn("ZP_AGENT_TOKEN missing — heartbeat will fail auth until set");
+    log.warn("FALVEX_AGENT_TOKEN missing — heartbeat will fail auth until set");
   }
 
   if (config.originHealthUrl) {
     log.info("origin probe enabled", { url: config.originHealthUrl });
   } else {
-    log.info("origin probe skipped (ZP_ORIGIN_HEALTH_URL not set)");
+    log.info("origin probe skipped (FALVEX_ORIGIN_HEALTH_URL not set)");
   }
 
   const identity = buildIdentity({

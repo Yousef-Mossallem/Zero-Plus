@@ -1,9 +1,9 @@
 /**
  * src/config.ts
  * ==================================================================
- * تحميل إعدادات zpagent من:
+ * تحميل إعدادات falvex-agent من:
  *   1) متغيرات البيئة الحقيقية (أعلى أولوية)
- *   2) ملف env اختياري (configs/agent.env أو مسار ZP_ENV_FILE)
+ *   2) ملف env اختياري (configs/agent.env أو مسار FALVEX_ENV_FILE)
  *   3) قيم افتراضية
  *
  * لا يعتمد على dotenv — قراءة يدوية KEY=VAL
@@ -110,13 +110,13 @@ function resolveEnvFilePath(explicit?: string): string | null {
   if (fromOpt) return path.resolve(fromOpt);
 
   const fromEnv =
-    process.env.ZP_ENV_FILE?.trim() || process.env.AGENT_ENV_FILE?.trim();
+    process.env.FALVEX_ENV_FILE?.trim() || process.env.AGENT_ENV_FILE?.trim();
   if (fromEnv) return path.resolve(fromEnv);
 
   const candidates = [
     path.resolve(process.cwd(), "configs", "agent.env"),
     path.resolve(process.cwd(), "agent.env"),
-    "/etc/zeroplus/agent.env",
+    "/etc/falvex/agent.env",
   ];
   for (const p of candidates) {
     try {
@@ -169,11 +169,11 @@ export function defaultDataDir(): string {
   if (process.platform === "win32") {
     return path.join(
       process.env.ProgramData ?? "C:\\ProgramData",
-      "ZeroPlus",
+      "Falvex",
       "agent",
     );
   }
-  return path.join(os.homedir(), ".zeroplus");
+  return path.join(os.homedir(), ".falvex");
 }
 
 function resolveDataDir(raw: string): string {
@@ -196,10 +196,10 @@ export function loadConfig(opts: LoadConfigOptions = {}): AgentConfig {
       envFileLoaded = filePath;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      // مسار صريح أو ZP_ENV_FILE → فشل صريح
+      // مسار صريح أو FALVEX_ENV_FILE → فشل صريح
       if (
         opts.envFile ||
-        process.env.ZP_ENV_FILE ||
+        process.env.FALVEX_ENV_FILE ||
         process.env.AGENT_ENV_FILE
       ) {
         throw new Error(`config: failed to read env file ${filePath}: ${msg}`);
@@ -210,25 +210,25 @@ export function loadConfig(opts: LoadConfigOptions = {}): AgentConfig {
   const get = makeGetter(fileVals);
 
   const apiBaseUrl = stripTrailingSlash(
-    get(["ZP_API_URL", "API_BASE_URL", "API_URL"], ""),
+    get(["FALVEX_API_URL", "API_BASE_URL", "API_URL"], ""),
   );
-  const agentToken = get(["ZP_AGENT_TOKEN", "AGENT_TOKEN"], "");
-  const serverId = get(["ZP_SERVER_ID", "SERVER_ID"], "");
+  const agentToken = get(["FALVEX_AGENT_TOKEN", "AGENT_TOKEN"], "");
+  const serverId = get(["FALVEX_SERVER_ID", "SERVER_ID"], "");
   let heartbeatPath = get(
-    ["ZP_HEARTBEAT_PATH", "HEARTBEAT_PATH"],
+    ["FALVEX_HEARTBEAT_PATH", "HEARTBEAT_PATH"],
     DEFAULTS.heartbeatPath,
   );
   if (heartbeatPath && !heartbeatPath.startsWith("/")) {
     heartbeatPath = `/${heartbeatPath}`;
   }
 
-  const dataDir = resolveDataDir(get(["ZP_DATA_DIR", "DATA_DIR"], ""));
+  const dataDir = resolveDataDir(get(["FALVEX_DATA_DIR", "DATA_DIR"], ""));
   const wgInterface = get(
-    ["ZP_WG_INTERFACE", "WG_INTERFACE"],
+    ["FALVEX_WG_INTERFACE", "WG_INTERFACE"],
     DEFAULTS.wgInterface,
   );
   const wgConfigPath =
-    get(["ZP_WG_CONFIG", "WG_CONFIG", "WIREGUARD_CONFIG_PATH"], "") ||
+    get(["FALVEX_WG_CONFIG", "WG_CONFIG", "WIREGUARD_CONFIG_PATH"], "") ||
     path.join(dataDir, `${wgInterface}.conf`);
   const wgPrivateKeyPath = path.join(dataDir, "tunnel.key");
 
@@ -238,42 +238,42 @@ export function loadConfig(opts: LoadConfigOptions = {}): AgentConfig {
     serverId,
     heartbeatPath,
     heartbeatIntervalSec: asInt(
-      get(["ZP_HEARTBEAT_INTERVAL_SEC", "HEARTBEAT_INTERVAL_SEC"], ""),
+      get(["FALVEX_HEARTBEAT_INTERVAL_SEC", "HEARTBEAT_INTERVAL_SEC"], ""),
       DEFAULTS.heartbeatIntervalSec,
     ),
     httpTimeoutSec: asInt(
-      get(["ZP_HTTP_TIMEOUT_SEC", "HTTP_TIMEOUT_SEC"], ""),
+      get(["FALVEX_HTTP_TIMEOUT_SEC", "HTTP_TIMEOUT_SEC"], ""),
       DEFAULTS.httpTimeoutSec,
     ),
     originHealthUrl:
-      get(["ZP_ORIGIN_HEALTH_URL", "ORIGIN_HEALTH_URL"], "") || null,
+      get(["FALVEX_ORIGIN_HEALTH_URL", "ORIGIN_HEALTH_URL"], "") || null,
     originTimeoutSec: asInt(
-      get(["ZP_ORIGIN_TIMEOUT_SEC", "ORIGIN_TIMEOUT_SEC"], ""),
+      get(["FALVEX_ORIGIN_TIMEOUT_SEC", "ORIGIN_TIMEOUT_SEC"], ""),
       DEFAULTS.originTimeoutSec,
     ),
     tunnelEnabled: asBool(
-      get(["ZP_TUNNEL_ENABLED", "TUNNEL_ENABLED"], ""),
+      get(["FALVEX_TUNNEL_ENABLED", "TUNNEL_ENABLED"], ""),
       DEFAULTS.tunnelEnabled,
     ),
     wgInterface,
     wgConfigPath,
     wgPrivateKeyPath,
-    tunnelPeerIp: get(["ZP_TUNNEL_PEER_IP", "TUNNEL_PEER_IP"], "") || null,
+    tunnelPeerIp: get(["FALVEX_TUNNEL_PEER_IP", "TUNNEL_PEER_IP"], "") || null,
     harden: asBool(
-      get(["ZP_HARDEN", "HARDEN_FIREWALL", "HARDEN"], ""),
+      get(["FALVEX_HARDEN", "HARDEN_FIREWALL", "HARDEN"], ""),
       DEFAULTS.harden,
     ),
     hardenAllowSsh: asBool(
-      get(["ZP_HARDEN_ALLOW_SSH", "HARDEN_ALLOW_SSH"], ""),
+      get(["FALVEX_HARDEN_ALLOW_SSH", "HARDEN_ALLOW_SSH"], ""),
       DEFAULTS.hardenAllowSsh,
     ),
-    sshPort: asInt(get(["ZP_SSH_PORT", "SSH_PORT"], ""), DEFAULTS.sshPort),
-    logLevel: get(["ZP_LOG_LEVEL", "LOG_LEVEL"], DEFAULTS.logLevel),
-    logFormat: get(["ZP_LOG_FORMAT", "LOG_FORMAT"], DEFAULTS.logFormat),
-    logFile: get(["ZP_LOG_FILE", "LOG_FILE"], "") || null,
+    sshPort: asInt(get(["FALVEX_SSH_PORT", "SSH_PORT"], ""), DEFAULTS.sshPort),
+    logLevel: get(["FALVEX_LOG_LEVEL", "LOG_LEVEL"], DEFAULTS.logLevel),
+    logFormat: get(["FALVEX_LOG_FORMAT", "LOG_FORMAT"], DEFAULTS.logFormat),
+    logFile: get(["FALVEX_LOG_FILE", "LOG_FILE"], "") || null,
     dataDir,
     tlsInsecure: asBool(
-      get(["ZP_TLS_INSECURE", "TLS_INSECURE_SKIP_VERIFY"], ""),
+      get(["FALVEX_TLS_INSECURE", "TLS_INSECURE_SKIP_VERIFY"], ""),
       false,
     ),
     envFileLoaded,
@@ -290,8 +290,8 @@ export function validateConfig(
   const errors: string[] = [];
 
   if (!opts.allowIncomplete) {
-    if (!cfg.apiBaseUrl) errors.push("ZP_API_URL is required");
-    if (!cfg.agentToken) errors.push("ZP_AGENT_TOKEN is required");
+    if (!cfg.apiBaseUrl) errors.push("FALVEX_API_URL is required");
+    if (!cfg.agentToken) errors.push("FALVEX_AGENT_TOKEN is required");
   }
 
   if (cfg.apiBaseUrl) {
@@ -299,12 +299,12 @@ export function validateConfig(
       // eslint-disable-next-line no-new
       new URL(cfg.apiBaseUrl);
     } catch {
-      errors.push("ZP_API_URL is not a valid URL");
+      errors.push("FALVEX_API_URL is not a valid URL");
     }
   }
 
   if (cfg.heartbeatPath && !cfg.heartbeatPath.startsWith("/")) {
-    errors.push("ZP_HEARTBEAT_PATH must start with /");
+    errors.push("FALVEX_HEARTBEAT_PATH must start with /");
   }
   if (cfg.heartbeatIntervalSec < 5) {
     errors.push("heartbeat interval must be >= 5 seconds");
@@ -317,12 +317,12 @@ export function validateConfig(
       // eslint-disable-next-line no-new
       new URL(cfg.originHealthUrl);
     } catch {
-      errors.push("ZP_ORIGIN_HEALTH_URL is not a valid URL");
+      errors.push("FALVEX_ORIGIN_HEALTH_URL is not a valid URL");
     }
   }
 
   if (!cfg.dataDir || cfg.dataDir.includes("\0")) {
-    errors.push("ZP_DATA_DIR is invalid");
+    errors.push("FALVEX_DATA_DIR is invalid");
   }
 
   if (errors.length) {

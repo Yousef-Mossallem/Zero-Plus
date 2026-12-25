@@ -1,6 +1,6 @@
 # app/models/anomaly_detector.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Online anomaly detector (River HalfSpaceTrees)
 # Fast, org-scoped, poisoning-resistant learning policy
 # ============================================================
@@ -24,7 +24,7 @@ from app.models.base_model import (
     sanitize_features,
 )
 
-logger = logging.getLogger("zero-plus-ai.anomaly")
+logger = logging.getLogger("falvex-ai.anomaly")
 
 
 # =============================================================================

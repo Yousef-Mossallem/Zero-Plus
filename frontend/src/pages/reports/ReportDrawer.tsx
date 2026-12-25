@@ -447,7 +447,7 @@ export default function ReportDrawer({
             {/* ---------- حسب الحالة ---------- */}
             {waiting ? (
               <div className="flex flex-col items-center rounded-2xl border border-cyan-400/20 bg-cyan-500/5 px-6 py-10 text-center">
-                <span className="zp-anim-pulse-ring flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300">
+                <span className="falvex-anim-pulse-ring flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300">
                   <Loader2 className="h-6 w-6 animate-spin" />
                 </span>
                 <p className="mt-4 text-sm font-semibold text-white">

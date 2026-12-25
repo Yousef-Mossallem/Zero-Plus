@@ -162,11 +162,11 @@ export default function SitePoliciesPage() {
                     {t("ui.privacyLabel")}
                   </div>
                   <a
-                    href="mailto:privacy@zeroplus.io"
+                    href="mailto:privacy@falvex.io"
                     dir="ltr"
                     className="mt-0.5 inline-block font-mono text-signal-300 hover:underline"
                   >
-                    privacy@zeroplus.io
+                    privacy@falvex.io
                   </a>
                 </div>
                 <div className="rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2">
@@ -174,11 +174,11 @@ export default function SitePoliciesPage() {
                     {t("ui.supportLabel")}
                   </div>
                   <a
-                    href="mailto:support@zeroplus.io"
+                    href="mailto:support@falvex.io"
                     dir="ltr"
                     className="mt-0.5 inline-block font-mono text-signal-300 hover:underline"
                   >
-                    support@zeroplus.io
+                    support@falvex.io
                   </a>
                 </div>
                 <div className="rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2">
@@ -277,11 +277,11 @@ export default function SitePoliciesPage() {
               </div>
               <div className="flex items-center gap-4">
                 <a
-                  href="mailto:privacy@zeroplus.io"
+                  href="mailto:privacy@falvex.io"
                   dir="ltr"
                   className="font-mono text-signal-300 transition hover:text-signal-200 hover:underline"
                 >
-                  privacy@zeroplus.io
+                  privacy@falvex.io
                 </a>
                 <button
                   type="button"

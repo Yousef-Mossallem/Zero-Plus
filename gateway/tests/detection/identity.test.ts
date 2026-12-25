@@ -135,7 +135,7 @@ describe("resolveRequestIdentity", () => {
 
   it("ignores unrelated cookies", () => {
     const result = resolveRequestIdentity(
-      `__zp_tid=tracking; zp_fp=abc12345; ${DEVICE_ID_COOKIE_NAME}=${device}`,
+      `__falvex_tid=tracking; falvex_fp=abc12345; ${DEVICE_ID_COOKIE_NAME}=${device}`,
     );
     expect(result.deviceToken).toBe(device);
     expect(result.sessionToken).toBeNull();
@@ -143,7 +143,7 @@ describe("resolveRequestIdentity", () => {
 
   it("never derives identity from a header-like value", () => {
     // resolveRequestIdentity only accepts the raw Cookie header.
-    const result = resolveRequestIdentity("X-ZP-Device-ID=spoofed");
+    const result = resolveRequestIdentity("X-FALVEX-Device-ID=spoofed");
     expect(result.deviceToken).toBeNull();
     expect(result.deviceDigest).toBeNull();
   });

@@ -86,9 +86,9 @@ function createMinimalTrackerEnv() {
     XMLHttpRequest: class {},
     location: docObj.location,
     document: docObj,
-    __zpConfig: {
+    __falvexConfig: {
       enabled: true,
-      trackingId: "zp_compat_test",
+      trackingId: "falvex_compat_test",
       sampleRate: 100,
     },
   };
@@ -129,7 +129,7 @@ describe("Decoder + Real Tracker Compatibility", () => {
     if (result.outcome === "valid") {
       // Verify protocol structure
       expect(result.batch.version).toBe(BEHAVIOR_PROTOCOL_VERSION);
-      expect(result.batch.trackingId).toBe("zp_compat_test");
+      expect(result.batch.trackingId).toBe("falvex_compat_test");
       expect(result.batch.sessionId).toBeTruthy();
       expect(result.batch.seq).toBeGreaterThan(0);
       expect(["mouse", "touch", "keyboard", "unknown"]).toContain(

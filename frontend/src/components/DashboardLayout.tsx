@@ -1,6 +1,6 @@
 // frontend/src/components/DashboardLayout.tsx
 // ==================================================================
-// Zero Plus - Dashboard Layout Wrapper
+// FALVEX - Dashboard Layout Wrapper
 // بيلف كل الصفحات المحمية فقط: Command Rail + المحتوى + لوحة الأوامر.
 // ==================================================================
 
@@ -24,7 +24,7 @@ export default function DashboardLayout() {
       <Navbar />
 
       {/* محتوى الصفحة — يظهر بحركة خفيفة عند تغيير المسار */}
-      <div key={pathname} className="zp-anim-fade-in min-w-0 flex-1">
+      <div key={pathname} className="falvex-anim-fade-in min-w-0 flex-1">
         <Outlet />
       </div>
 

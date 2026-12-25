@@ -17,11 +17,11 @@
 
   "privacy": {
     "label": "Datenschutzerklärung",
-    "intro": "ZeroPlus nimmt den Schutz Ihrer Daten ernst. Diese Richtlinie erklärt, welche Daten wir erheben, warum wir sie verarbeiten, wer Zugriff darauf hat und welche Rechte Ihnen zustehen. Bei Fragen schreiben Sie uns an privacy@zeroplus.io.",
+    "intro": "FALVEX nimmt den Schutz Ihrer Daten ernst. Diese Richtlinie erklärt, welche Daten wir erheben, warum wir sie verarbeiten, wer Zugriff darauf hat und welche Rechte Ihnen zustehen. Bei Fragen schreiben Sie uns an privacy@falvex.io.",
     "sections": [
       {
         "heading": "1. Wer wir sind",
-        "body": "ZeroPlus ist eine Layer-7-Web-Application-Firewall und ein Sicherheits-Gateway, betrieben von ZeroPlus Technologies. Unser Kontakt für Datenschutzfragen lautet privacy@zeroplus.io."
+        "body": "FALVEX ist eine Layer-7-Web-Application-Firewall und ein Sicherheits-Gateway, betrieben von FALVEX Technologies. Unser Kontakt für Datenschutzfragen lautet privacy@falvex.io."
       },
       {
         "heading": "2. Welche Daten wir erheben",
@@ -37,7 +37,7 @@
       {
         "heading": "3. Wie wir Ihre Daten verwenden",
         "points": [
-          "Bereitstellung und Betrieb des ZeroPlus-Sicherheits-Gateways.",
+          "Bereitstellung und Betrieb des FALVEX-Sicherheits-Gateways.",
           "Erkennung, Blockierung und Protokollierung schädlichen Datenverkehrs in Echtzeit.",
           "Erstellung von Sicherheitswarnungen, Berichten und KI-gestützten Zusammenfassungen für Ihr Dashboard.",
           "Versand transaktionaler E-Mails (Teameinladungen und Sicherheitswarnungen) über Resend.",
@@ -48,7 +48,7 @@
       },
       {
         "heading": "4. Anonymisierte Bedrohungsdaten",
-        "body": "Bei bestätigten Angriffen extrahiert ZeroPlus ausschließlich einen anonymisierten Geräte-Fingerprint-Hash — ohne IP-Adresse, Nutzdaten oder identifizierende Informationen — und fügt ihn einer gemeinsamen Bedrohungsbibliothek hinzu, um andere Kunden frühzeitig zu schützen."
+        "body": "Bei bestätigten Angriffen extrahiert FALVEX ausschließlich einen anonymisierten Geräte-Fingerprint-Hash — ohne IP-Adresse, Nutzdaten oder identifizierende Informationen — und fügt ihn einer gemeinsamen Bedrohungsbibliothek hinzu, um andere Kunden frühzeitig zu schützen."
       },
       {
         "heading": "5. Datenweitergabe — Unsere Partner",
@@ -72,11 +72,11 @@
       {
         "heading": "7. Ihre Rechte (DSGVO)",
         "points": [
-          "Auskunft: Fordern Sie jederzeit einen vollständigen Export Ihrer Kontodaten über privacy@zeroplus.io an.",
+          "Auskunft: Fordern Sie jederzeit einen vollständigen Export Ihrer Kontodaten über privacy@falvex.io an.",
           "Berichtigung: Aktualisieren Sie unrichtige Daten direkt in den Dashboard-Einstellungen.",
           "Löschung: Löschen Sie Ihr Konto und alle zugehörigen Daten über das Dashboard (vollständige Löschung innerhalb von 30 Tagen).",
           "Datenübertragbarkeit: Erhalten Sie Ihre Daten in einem maschinenlesbaren Format.",
-          "Widerspruch & Beschwerde: Widersprechen Sie der Verarbeitung unter privacy@zeroplus.io oder wenden Sie sich an Ihre Datenschutzbehörde.",
+          "Widerspruch & Beschwerde: Widersprechen Sie der Verarbeitung unter privacy@falvex.io oder wenden Sie sich an Ihre Datenschutzbehörde.",
           "Antwortzeit: Wir beantworten alle Datenschutzanfragen innerhalb von 30 Tagen."
         ]
       },
@@ -98,11 +98,11 @@
 
   "refund": {
     "label": "Rückerstattungsrichtlinie",
-    "intro": "ZeroPlus-Abonnements werden über Paddle.com als unseren Merchant of Record abgewickelt. Alle Rückerstattungsanfragen werden direkt über das Selbstbedienungsportal von Paddle bearbeitet.",
+    "intro": "FALVEX-Abonnements werden über Paddle.com als unseren Merchant of Record abgewickelt. Alle Rückerstattungsanfragen werden direkt über das Selbstbedienungsportal von Paddle bearbeitet.",
     "sections": [
       {
         "heading": "Hinweis zum Merchant of Record",
-        "body": "Unser Bestellprozess wird von unserem Online-Reseller Paddle.com abgewickelt. Paddle.com ist der Merchant of Record für alle ZeroPlus-Bestellungen, übernimmt den gesamten Kundenservice für Käufe und bearbeitet Rückgaben und Rückerstattungen. Besuchen Sie für alle Zahlungsanfragen paddle.net."
+        "body": "Unser Bestellprozess wird von unserem Online-Reseller Paddle.com abgewickelt. Paddle.com ist der Merchant of Record für alle FALVEX-Bestellungen, übernimmt den gesamten Kundenservice für Käufe und bearbeitet Rückgaben und Rückerstattungen. Besuchen Sie für alle Zahlungsanfragen paddle.net."
       },
       {
         "heading": "14-tägige Rückerstattungsfrist",
@@ -127,14 +127,14 @@
       },
       {
         "heading": "Kündigung",
-        "body": "Sie können Ihr Abonnement jederzeit im ZeroPlus-Dashboard kündigen. Die Kündigung stoppt zukünftige Abrechnungszyklen, löst jedoch keine automatische Rückerstattung für den laufenden Zeitraum aus, sofern kein Antrag innerhalb der 14-Tage-Frist gestellt wird."
+        "body": "Sie können Ihr Abonnement jederzeit im FALVEX-Dashboard kündigen. Die Kündigung stoppt zukünftige Abrechnungszyklen, löst jedoch keine automatische Rückerstattung für den laufenden Zeitraum aus, sofern kein Antrag innerhalb der 14-Tage-Frist gestellt wird."
       },
       {
         "heading": "Fragen",
         "points": [
           "Zahlungen & Rückerstattungen: paddle.net",
-          "Produktsupport: support@zeroplus.io",
-          "Rechtliche Fragen: legal@zeroplus.io"
+          "Produktsupport: support@falvex.io",
+          "Rechtliche Fragen: legal@falvex.io"
         ]
       }
     ]
@@ -142,11 +142,11 @@
 
   "terms": {
     "label": "Nutzungsbedingungen",
-    "intro": "Durch den Zugriff auf oder die Nutzung von ZeroPlus erklären Sie sich mit diesen Nutzungsbedingungen einverstanden. Wenn Sie nicht zustimmen, dürfen Sie den Dienst nicht nutzen.",
+    "intro": "Durch den Zugriff auf oder die Nutzung von FALVEX erklären Sie sich mit diesen Nutzungsbedingungen einverstanden. Wenn Sie nicht zustimmen, dürfen Sie den Dienst nicht nutzen.",
     "sections": [
       {
         "heading": "1. Vereinbarung",
-        "body": "Diese Bedingungen bilden eine rechtsverbindliche Vereinbarung zwischen Ihnen (oder der von Ihnen vertretenen Organisation) und ZeroPlus Technologies."
+        "body": "Diese Bedingungen bilden eine rechtsverbindliche Vereinbarung zwischen Ihnen (oder der von Ihnen vertretenen Organisation) und FALVEX Technologies."
       },
       {
         "heading": "2. Merchant of Record",
@@ -164,7 +164,7 @@
       },
       {
         "heading": "4. Zulässige Nutzung",
-        "body": "Sie verpflichten sich, ZeroPlus NICHT zu verwenden für:",
+        "body": "Sie verpflichten sich, FALVEX NICHT zu verwenden für:",
         "points": [
           "Das Hosten, Verbreiten oder Schützen illegaler Inhalte, Dienste oder Aktivitäten.",
           "Angriffe, Port-Scans oder offensive Sicherheitsoperationen gegen Systeme Dritter.",
@@ -178,14 +178,14 @@
         "heading": "5. Ihre Pflichten",
         "points": [
           "Bereitstellung korrekter Konto-, Abrechnungs- und Serverkonfigurationsdaten.",
-          "Korrekte DNS-Konfiguration, damit der Datenverkehr über ZeroPlus geleitet wird.",
+          "Korrekte DNS-Konfiguration, damit der Datenverkehr über FALVEX geleitet wird.",
           "Beschränkung des direkten Zugriffs auf Ihren Ursprungsserver, um eine Umgehung des Schutzes zu verhindern.",
           "Verantwortungsvolle Verwaltung Ihrer Teammitglieder und deren Berechtigungen."
         ]
       },
       {
         "heading": "6. Daten & Datenschutz",
-        "body": "Ihre Nutzung von ZeroPlus unterliegt auch unserer Datenschutzerklärung. Wir verarbeiten Ihre Traffic-Daten ausschließlich zur Bereitstellung und Verbesserung des Sicherheitsdienstes."
+        "body": "Ihre Nutzung von FALVEX unterliegt auch unserer Datenschutzerklärung. Wir verarbeiten Ihre Traffic-Daten ausschließlich zur Bereitstellung und Verbesserung des Sicherheitsdienstes."
       },
       {
         "heading": "7. Verfügbarkeit & SLA",
@@ -194,7 +194,7 @@
       {
         "heading": "8. Haftungsbeschränkung",
         "points": [
-          "ZeroPlus wird 'wie besehen' ohne jegliche ausdrückliche oder stillschweigende Gewährleistung bereitgestellt.",
+          "FALVEX wird 'wie besehen' ohne jegliche ausdrückliche oder stillschweigende Gewährleistung bereitgestellt.",
           "Wir haften nicht für Sicherheitsvorfälle durch Zero-Day-Exploits oder falsch konfigurierte Ursprungsserver.",
           "Wir haften nicht für Datenverlust auf Ihrem Ursprungsserver oder für indirekte bzw. Folgeschäden.",
           "Unsere maximale Gesamthaftung ist auf den Betrag begrenzt, den Sie in den letzten 3 Monaten vor dem Anspruch an Paddle gezahlt haben."
@@ -211,9 +211,9 @@
       {
         "heading": "11. Kontakt",
         "points": [
-          "Recht & Compliance: legal@zeroplus.io",
-          "Produktsupport: support@zeroplus.io",
-          "Sicherheitsmeldungen: security@zeroplus.io",
+          "Recht & Compliance: legal@falvex.io",
+          "Produktsupport: support@falvex.io",
+          "Sicherheitsmeldungen: security@falvex.io",
           "Zahlung & Abrechnung: paddle.net"
         ]
       }

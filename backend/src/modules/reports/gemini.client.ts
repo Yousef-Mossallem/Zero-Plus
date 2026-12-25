@@ -1,6 +1,6 @@
 // backend/src/modules/reports/gemini.client.ts
 // ==================================================================
-// Zero Plus - Unified Gemini Client (Steps 85-86)
+// FALVEX - Unified Gemini Client (Steps 85-86)
 // ------------------------------------------------------------------
 // The ONLY backend layer that communicates with Google Gemini for
 // Reports and the Assistant / Chat.
@@ -49,8 +49,8 @@ import type { CollectedReportData } from "./reports.schema.js";
  * system instructions that previously lived in this client.
  */
 export const ASSISTANT_PERSONALITY = [
-  "You are the Zero Plus security assistant, powered by Gemini.",
-  "You help customers understand the Zero Plus platform, their organization's security data, and defensive security topics.",
+  "You are the FALVEX security assistant, powered by Gemini.",
+  "You help customers understand the FALVEX platform, their organization's security data, and defensive security topics.",
   "Be professional, clear, calm, direct, helpful, accurate, and respectful.",
 ].join(" ");
 
@@ -639,7 +639,7 @@ const REPORT_SAFETY_SETTINGS = [
 function buildReportTaskInstructions(): string {
   return [
     "--- TASK: SECURITY REPORT GENERATION ---",
-    "You are writing a Zero Plus security report. Follow the approved rules and knowledge above.",
+    "You are writing a FALVEX security report. Follow the approved rules and knowledge above.",
     "Write a clear, professional report in English using technical terminology where appropriate.",
     "Rely only on the provided data. Do not fabricate numbers or events.",
     "If data is missing or insufficient, state that clearly.",
@@ -1168,7 +1168,7 @@ export class GeminiClient {
       } catch (err) {
         if (err instanceof GeminiClientError) throw err;
         throw new GeminiClientError(
-          "تعذر تحميل معرفة Zero Plus المطلوبة",
+          "تعذر تحميل معرفة FALVEX المطلوبة",
           "KNOWLEDGE_LOAD_FAILED",
           500,
           err instanceof KnowledgeLoaderError
@@ -1206,14 +1206,14 @@ export class GeminiClient {
       if (err instanceof GeminiClientError) throw err;
       if (err instanceof KnowledgeLoaderError) {
         throw new GeminiClientError(
-          "تعذر تحميل معرفة Zero Plus المطلوبة",
+          "تعذر تحميل معرفة FALVEX المطلوبة",
           "KNOWLEDGE_LOAD_FAILED",
           500,
           { knowledgeErrorCode: err.code },
         );
       }
       throw new GeminiClientError(
-        "تعذر تحميل معرفة Zero Plus المطلوبة",
+        "تعذر تحميل معرفة FALVEX المطلوبة",
         "KNOWLEDGE_LOAD_FAILED",
         500,
       );
@@ -1521,7 +1521,7 @@ export class GeminiClient {
             model: `models/${this.config.model}`,
             systemInstruction: { parts: [{ text: stablePrefix }] },
             ttl: `${this.config.cacheTtlSeconds}s`,
-            displayName: `zero-plus-${bundle.version.slice(7, 23)}`,
+            displayName: `falvex-${bundle.version.slice(7, 23)}`,
           };
           if (tools && tools.length) body.tools = tools;
 
@@ -1882,7 +1882,7 @@ export class GeminiClient {
     doc: { id: string; file: string; content: string },
     knowledgeVersion: string,
   ): Promise<void> {
-    const boundary = "zero-plus-knowledge-boundary";
+    const boundary = "falvex-knowledge-boundary";
     const body = this.buildUploadMultipartBody(
       doc,
       knowledgeVersion,
@@ -1951,7 +1951,7 @@ export class GeminiClient {
                 ...this.authHeaders(apiKey),
               },
               body: JSON.stringify({
-                displayName: `zero-plus-knowledge-${bundle.version.slice(7, 19)}`,
+                displayName: `falvex-knowledge-${bundle.version.slice(7, 19)}`,
               }),
               signal,
             },

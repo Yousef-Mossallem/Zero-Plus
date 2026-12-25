@@ -5,7 +5,7 @@
  *
  * - hostname / OS / arch / version
  * - هيدرز التوكن للـ Backend (Authorization + X-Agent-Token)
- * - User-Agent ثابت لطلبات Zero Plus API
+ * - User-Agent ثابت لطلبات FALVEX API
  * ==================================================================
  */
 
@@ -34,7 +34,7 @@ export type AgentIdentity = {
   archLabel: string;
   /** رقم الـ Agent الظاهر في النبضة */
   agentVersion: string;
-  /** zpagent/1.0.0 */
+  /** falvex-agent/1.0.0 */
   productVersion: string;
   /** عدد الأنوية المنطقية */
   cpuCount: number;
@@ -130,15 +130,15 @@ export function buildIdentity(input: IdentityInput = {}): AgentIdentity {
 
 /**
  * User-Agent لطلبات الـ API
- * مثال: ZeroPlus-Agent/1.0.0 (linux; amd64; host=srv1)
+ * مثال: FALVEX-Agent/1.0.0 (linux; amd64; host=srv1)
  */
 export function buildUserAgent(identity: AgentIdentity): string {
   const host = identity.hostname.replace(/[^\w.-]+/g, "_").slice(0, 64);
-  return `ZeroPlus-Agent/${identity.agentVersion} (${identity.osPlatform}; ${identity.archLabel}; host=${host})`;
+  return `FALVEX-Agent/${identity.agentVersion} (${identity.osPlatform}; ${identity.archLabel}; host=${host})`;
 }
 
 /**
- * هيدرز الاعتماد على بوابة/باك Zero Plus
+ * هيدرز الاعتماد على بوابة/باك FALVEX
  * الباك يقرأ عادة Bearer أو X-Agent-Token — نرسل الاثنين
  */
 export function buildAuthHeaders(

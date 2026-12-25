@@ -1,13 +1,13 @@
 /**
  * src/version.ts
  * ==================================================================
- * هوية إصدار zpagent (تُحقن لاحقًا من build إن لزم)
+ * هوية إصدار falvex-agent (تُحقن لاحقًا من build إن لزم)
  * الإصدار الحالي: 0.6.0 — مسار TypeScript/Node
  * ==================================================================
  */
 
 /** اسم المنتج في اللوج والـ payload */
-export const PRODUCT = "zpagent";
+export const PRODUCT = "falvex-agent";
 
 /**
  * semver بدون v
@@ -45,13 +45,13 @@ export function getVersionInfo(): VersionInfo {
   };
 }
 
-/** zpagent 0.6.0 (commit=dev node=v22 …) */
+/** falvex-agent 0.6.0 (commit=dev node=v22 …) */
 export function versionString(): string {
   const i = getVersionInfo();
   return `${i.product} ${i.version} (commit=${i.commit} node=${i.node} ${i.platform}/${i.arch})`;
 }
 
-/** zpagent/0.6.0 */
+/** falvex-agent/0.6.0 */
 export function shortVersion(): string {
   return `${PRODUCT}/${cleanVersion(VERSION)}`;
 }

@@ -353,7 +353,7 @@ end
 `;
 
 const AGGREGATE_LUA = `
--- ZP_BEHAVIOR_AGGREGATE_V1
+-- FALVEX_BEHAVIOR_AGGREGATE_V1
 local base
 local maxCounter
 ${LUA_COMMON}
@@ -532,7 +532,7 @@ return { 'aggregated' }
 `;
 
 const FINALIZE_IDLE_LUA = `
--- ZP_BEHAVIOR_FINALIZE_IDLE_V1
+-- FALVEX_BEHAVIOR_FINALIZE_IDLE_V1
 local base
 local maxCounter
 ${LUA_COMMON}
@@ -571,7 +571,7 @@ return { 'finalized' }
 `;
 
 const CLAIM_LUA = `
--- ZP_BEHAVIOR_CLAIM_V1
+-- FALVEX_BEHAVIOR_CLAIM_V1
 local pendingKey = KEYS[1]
 local inFlightKey = KEYS[2]
 local base = ARGV[1]
@@ -715,7 +715,7 @@ return { 'claimed', day, string.format('%.0f', uniqueDelta) }
 `;
 
 const ACKNOWLEDGE_LUA = `
--- ZP_BEHAVIOR_ACKNOWLEDGE_V1
+-- FALVEX_BEHAVIOR_ACKNOWLEDGE_V1
 local manifest = KEYS[1]
 local snapshot = KEYS[2]
 local payload = KEYS[3]
@@ -731,7 +731,7 @@ return 1
 `;
 
 const RETAIN_LUA = `
--- ZP_BEHAVIOR_RETAIN_V1
+-- FALVEX_BEHAVIOR_RETAIN_V1
 local manifest = KEYS[1]
 local snapshot = KEYS[2]
 local payload = KEYS[3]

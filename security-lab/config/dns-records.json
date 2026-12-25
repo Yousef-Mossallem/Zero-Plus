@@ -1,7 +1,7 @@
 {
-  "domain": "zero-plus-lab.test",
+  "domain": "falvex-lab.test",
   "note": "Local reserved test domain fixture. Public DNS is NOT modified.",
-  "localResolutionStrategy": "Pass Host: zero-plus-lab.test header directly to Nginx/Gateway or add temporary hosts entry if using a standalone browser.",
+  "localResolutionStrategy": "Pass Host: falvex-lab.test header directly to Nginx/Gateway or add temporary hosts entry if using a standalone browser.",
   "origin": {
     "bindIp": "127.0.0.1",
     "port": 5055,
@@ -11,15 +11,15 @@
   "records": {
     "txtOwnership": {
       "type": "TXT",
-      "name": "_zeroplus-verify.zero-plus-lab.test",
-      "expectedPrefix": "zeroplus-verify=",
-      "expectedValue": "zeroplus-verify=8e2c3bed-9361-43ad-acae-70f884238119",
+      "name": "_falvex-verify.falvex-lab.test",
+      "expectedPrefix": "falvex-verify=",
+      "expectedValue": "falvex-verify=8e2c3bed-9361-43ad-acae-70f884238119",
       "validationResult": "LOCAL_DEV_MARKED_VERIFIED_PUBLIC_DNS_NOT_TESTED"
     },
     "cnameRouting": {
       "type": "CNAME",
-      "name": "zero-plus-lab.test",
-      "target": "edge.zeroplus.test",
+      "name": "falvex-lab.test",
+      "target": "edge.falvex.test",
       "validationResult": "LOCAL_ROUTING_ONLY"
     }
   }

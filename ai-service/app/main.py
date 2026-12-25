@@ -1,6 +1,6 @@
 # app/main.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # FastAPI application entrypoint
 #
 # مسؤوليات هذا الملف فقط:
@@ -36,7 +36,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import Settings, get_settings
 
-logger = logging.getLogger("zero-plus-ai")
+logger = logging.getLogger("falvex-ai")
 
 
 # =============================================================================
@@ -185,7 +185,7 @@ def _recover_interrupted_provisioning(settings: Settings) -> None:
         skipped = 0
         cursor = 0
         while True:
-            cursor, keys = client.scan(cursor, match="zp:prov:state:*", count=100)
+            cursor, keys = client.scan(cursor, match="falvex:prov:state:*", count=100)
             for key in keys:
                 try:
                     state = redis.get_json(key)
@@ -197,8 +197,8 @@ def _recover_interrupted_provisioning(settings: Settings) -> None:
                     ):
                         continue
 
-                    org_id = key[len("zp:prov:state:"):]
-                    lock_key = f"zp:prov:lock:{org_id}"
+                    org_id = key[len("falvex:prov:state:"):]
+                    lock_key = f"falvex:prov:lock:{org_id}"
                     lock_exists = redis.exists(lock_key)
 
                     if lock_exists:
@@ -322,7 +322,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings: Settings = app.state.settings
     app.state.startup_complete = False
 
-    logger.info("━━━ Zero Plus AI Service ━━━ starting (env=%s)", settings.app_env)
+    logger.info("━━━ FALVEX AI Service ━━━ starting (env=%s)", settings.app_env)
 
     # ------------------------------------------------------------------
     # 1) Redis
@@ -474,7 +474,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # ------------------------------------------------------------------
     app.state.startup_complete = True
     logger.info(
-        "━━━ Zero Plus AI Service ━━━ ready  %s:%s",
+        "━━━ FALVEX AI Service ━━━ ready  %s:%s",
         settings.app_host,
         settings.app_port,
     )
@@ -486,7 +486,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # ------------------------------------------------------------------
     # Shutdown — الترتيب مهم: حفظ الموديلات أولاً قبل إغلاق أي اتصال
     # ------------------------------------------------------------------
-    logger.info("━━━ Zero Plus AI Service ━━━ shutting down …")
+    logger.info("━━━ FALVEX AI Service ━━━ shutting down …")
     app.state.startup_complete = False
 
     # Stop dispatching new training jobs before terminating running workers
@@ -536,7 +536,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     except Exception as exc:
         logger.error("Redis shutdown error: %s", exc)
 
-    logger.info("━━━ Zero Plus AI Service ━━━ stopped")
+    logger.info("━━━ FALVEX AI Service ━━━ stopped")
 
 
 # =============================================================================
@@ -548,9 +548,9 @@ def create_app() -> FastAPI:
     setup_logging(settings.log_level)
 
     app = FastAPI(
-        title="Zero Plus AI Service",
+        title="FALVEX AI Service",
         description=(
-            "Online-learning AI service for the Zero Plus traffic gateway.\n\n"
+            "Online-learning AI service for the FALVEX traffic gateway.\n\n"
             "Returns anomaly scores, session-drift, surge detection, and "
             "actionable recommendations: "
             "ALLOW / MONITOR / RATE_LIMIT / JS_CHALLENGE / "

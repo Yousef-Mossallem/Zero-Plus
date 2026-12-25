@@ -1,7 +1,7 @@
-# Zero Plus AI Service — Performance & Reliability Final Report
+# FALVEX AI Service — Performance & Reliability Final Report
 
 Generated: 2026-12-20
-Scope: `D:\yprojects\Zero-Plus\ai-service`
+Scope: `D:\yprojects\FALVEX\ai-service`
 
 ---
 
@@ -204,7 +204,7 @@ callback fires at least once per tree for a 6-tree model and that the output sti
 deserializes. `test_persister_receives_configured_yield_interval` asserts the registry
 forwards the configured value. `test_serialize_payload_accepts_prebuilt_snapshot` asserts
 snapshot-based and direct serialization produce byte-identical output, so format
-compatibility is preserved (ZPM0/ZPM1/ZPM2/ZPM3 and legacy joblib are unchanged).
+compatibility is preserved (FVM0/FVM1/FVM2/FVM3 and legacy joblib are unchanged).
 
 ---
 

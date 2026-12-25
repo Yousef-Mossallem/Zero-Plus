@@ -1,12 +1,12 @@
 // frontend/src/components/AlertToast.tsx
 // ==================================================================
-// Zero Plus - Alert Toast (توست الإشعارات اللحظية)
+// FALVEX - Alert Toast (توست الإشعارات اللحظية)
 // بيظهر فوق كل صفحة (top-right) أول ما notification:new يوصل.
 //
 //   - أيقونة حسب NotificationType، ولون حسب الشدة (severity)
 //   - بيختفي بعد 5 ثواني، أو بالـ X، والـ hover بيوقف العدّاد
 //   - الضغط عليه بيفتح صفحة الإشعارات
-//   - بيدخل في نفس حاوية توست النظام (#zp-toast-stack) عن طريق Portal
+//   - بيدخل في نفس حاوية توست النظام (#falvex-toast-stack) عن طريق Portal
 //     عشان الاتنين يتراكموا تحت بعض ومايتغطوش
 // ==================================================================
 
@@ -71,7 +71,7 @@ function NotificationToastCard({
         pointer-events-auto relative w-full cursor-pointer overflow-hidden rounded-xl border
         bg-[#0D1013]/95 shadow-2xl shadow-black/50 backdrop-blur-xl
         ${visual.ring}
-        ${leaving ? "zp-anim-toast-out" : "zp-anim-toast-in"}
+        ${leaving ? "falvex-anim-toast-out" : "falvex-anim-toast-in"}
       `}
       onClick={() => onOpen(notification.id)}
     >
@@ -116,7 +116,7 @@ function NotificationToastCard({
       <div
         className={`absolute bottom-0 left-0 h-0.5 w-full origin-left opacity-70 ${visual.bar}`}
         style={{
-          animation: `zp-progress ${DURATION_MS}ms linear forwards`,
+          animation: `falvex-progress ${DURATION_MS}ms linear forwards`,
           animationPlayState: paused ? "paused" : "running",
         }}
       />
@@ -132,7 +132,7 @@ export default function AlertToast() {
   // الحاوية بتتعمل في ToastProvider (بعد أول render) فبندوّر عليها في effect
   const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => {
-    setHost(document.getElementById("zp-toast-stack"));
+    setHost(document.getElementById("falvex-toast-stack"));
   }, []);
 
   const open = useCallback(

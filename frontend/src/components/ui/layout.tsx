@@ -16,7 +16,7 @@ import { TONE_BADGE, TONE_TEXT, type IconType, type Tone } from "./tones";
 export function PageShell({ children }: { children: ReactNode }) {
   return (
     <main className="relative z-10 min-w-0 flex-1 px-4 pb-14 pt-20 sm:px-6 lg:px-10 lg:pt-8">
-      <div className="zp-page-enter mx-auto w-full max-w-[1480px] space-y-5">
+      <div className="falvex-page-enter mx-auto w-full max-w-[1480px] space-y-5">
         {children}
       </div>
     </main>
@@ -39,7 +39,7 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="zp-anim-fade-up flex flex-col gap-5 border-b border-white/[0.07] pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="falvex-anim-fade-up flex flex-col gap-5 border-b border-white/[0.07] pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex min-w-0 items-center gap-3">
         <Icon className="h-5 w-5 shrink-0 text-signal-300" />
         <div className="min-w-0">
@@ -84,8 +84,8 @@ export function Card({
     <div
       style={{ animationDelay: `${delay}ms` }}
       className={cn(
-        "zp-anim-fade-up zp-panel relative overflow-hidden",
-        hover && "zp-panel-hover",
+        "falvex-anim-fade-up falvex-panel relative overflow-hidden",
+        hover && "falvex-panel-hover",
         className,
       )}
     >
@@ -131,7 +131,7 @@ export function StatCard({
             {label}
           </p>
           {loading ? (
-            <div className="zp-skeleton mt-3 h-9 w-24 rounded-sm" />
+            <div className="falvex-skeleton mt-3 h-9 w-24 rounded-sm" />
           ) : (
             <p className="mt-2.5 truncate font-display text-[28px] font-normal leading-none tracking-[-0.02em] text-white tabular-nums">
               {value}

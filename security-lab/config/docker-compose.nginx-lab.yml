@@ -2,8 +2,8 @@
 # Does not alter production infrastructure/nginx/docker-compose.nginx.yml.
 services:
   nginx:
-    image: zero-plus-nginx:local
-    container_name: zero-plus-nginx
+    image: falvex-nginx:local
+    container_name: falvex-nginx
     ports:
       - "80:80"
       - "443:443"
@@ -15,10 +15,10 @@ services:
     extra_hosts:
       - "gateway:host-gateway"
     networks:
-      - zeroplus-network
+      - falvex-network
     restart: unless-stopped
 
 networks:
-  zeroplus-network:
+  falvex-network:
     external: true
-    name: zero-plus_zeroplus-network
+    name: falvex_falvex-network

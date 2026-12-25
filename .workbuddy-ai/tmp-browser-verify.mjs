@@ -7,11 +7,11 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { createRequire } from "node:module";
 
-const ROOT = "D:/yprojects/Zero-Plus";
+const ROOT = "D:/yprojects/FALVEX";
 const require = createRequire(path.join(ROOT, "security-lab/package.json"));
 const { chromium } = require("playwright");
 
-const LAB_HOST = "zero-plus-lab.test";
+const LAB_HOST = "falvex-lab.test";
 const BASE = `http://${LAB_HOST}`;
 const BACKEND = "http://127.0.0.1:4000";
 
@@ -54,7 +54,7 @@ out.snippet = {
 };
 
 // ---- 2. Script delivery through Nginx ----
-// Node cannot resolve zero-plus-lab.test; go through Nginx with an explicit Host.
+// Node cannot resolve falvex-lab.test; go through Nginx with an explicit Host.
 const scriptUrlObj = new URL(snip.scriptUrl);
 const scriptRes = await fetch(`http://127.0.0.1${scriptUrlObj.pathname}${scriptUrlObj.search}`, {
   headers: { Host: scriptUrlObj.hostname },
@@ -82,17 +82,17 @@ const submitRequests = [];
 page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text()); });
 page.on("pageerror", (e) => consoleErrors.push(String(e)));
 page.on("response", (r) => {
-  if (r.url().includes("/_zp/behavior/script")) {
+  if (r.url().includes("/_falvex/behavior/script")) {
     scriptRequests.push({ url: r.url(), status: r.status(), ct: r.headers()["content-type"] });
   }
-  if (r.url().includes("/_zp/behavior/submit")) {
+  if (r.url().includes("/_falvex/behavior/submit")) {
     submitRequests.push({ url: r.url(), status: r.status() });
   }
 });
 page.on("request", (r) => {
   const c = r.headers()["cookie"];
-  if (c && c.includes("__zp_tid")) requestsWithCookie.push(r.url());
-  if (r.url().includes("/_zp/behavior/submit")) {
+  if (c && c.includes("__falvex_tid")) requestsWithCookie.push(r.url());
+  if (r.url().includes("/_falvex/behavior/submit")) {
     submitRequests.push({ sent: true, method: r.method(), bytes: (r.postData() || "").length });
   }
 });
@@ -101,7 +101,7 @@ page.on("request", (r) => {
 await page.route("**/*", async (route) => {
   const req = route.request();
   if (req.resourceType() !== "document") return route.continue();
-  // Node cannot resolve zero-plus-lab.test; go through Nginx with an explicit Host.
+  // Node cannot resolve falvex-lab.test; go through Nginx with an explicit Host.
   const u = new URL(req.url());
   const upstream = await fetch(`http://127.0.0.1${u.pathname}${u.search}`, {
     headers: { Host: LAB_HOST, "User-Agent": req.headers()["user-agent"] || "" },
@@ -123,19 +123,19 @@ await sleep(1500);
 
 out.browser = {
   trackerActive: await page.evaluate(() => {
-    const s = typeof Symbol === "function" && Symbol.for ? Symbol.for("zp.behavior.tracker.active") : "__zpBehaviorActive";
+    const s = typeof Symbol === "function" && Symbol.for ? Symbol.for("falvex.behavior.tracker.active") : "__falvexBehaviorActive";
     return window[s] === true;
   }),
   sessionKeys: await page.evaluate(() => {
     const out = {};
     for (let i = 0; i < sessionStorage.length; i++) {
       const k = sessionStorage.key(i);
-      if (k && k.startsWith("__zp_")) out[k] = sessionStorage.getItem(k);
+      if (k && k.startsWith("__falvex_")) out[k] = sessionStorage.getItem(k);
     }
     return out;
   }),
   sampleDecision: await page.evaluate(() => {
-    try { return JSON.parse(localStorage.getItem(`__zp_${window.__ZP_BEHAVIOR_CONFIG__?.trackingId}_sample`)); }
+    try { return JSON.parse(localStorage.getItem(`__falvex_${window.__FALVEX_BEHAVIOR_CONFIG__?.trackingId}_sample`)); }
     catch { return null; }
   }),
 };
@@ -155,9 +155,9 @@ await page.goto(`${BASE}/checkout.html`, { waitUntil: "networkidle" });
 await sleep(1000);
 
 const cookies = await context.cookies();
-const zp = cookies.find((c) => c.name === "__zp_tid");
-out.cookie = zp
-  ? { present: true, valueBytes: zp.value.length, decoded: decodeCookie(zp.value) }
+const falvex = cookies.find((c) => c.name === "__falvex_tid");
+out.cookie = falvex
+  ? { present: true, valueBytes: falvex.value.length, decoded: decodeCookie(falvex.value) }
   : { present: false };
 
 out.transport = {

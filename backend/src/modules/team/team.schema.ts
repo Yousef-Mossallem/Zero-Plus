@@ -1,7 +1,7 @@
 /**
  * backend/src/modules/team/team.schema.ts
  * ==================================================================
- * Zero Plus - Team & Permissions Validation (Zod)
+ * FALVEX - Team & Permissions Validation (Zod)
  *
  * يغطي:
  *   - مجموعات الصلاحيات (PermissionGroup)

@@ -138,11 +138,11 @@ const FP_SOLO = "fp-only-one-device";
 const JA3_COMMON = "e7d705a3286e19ea42f587b344ee6865";
 const JA4_COMMON = "t13d1516h2_8daaf6152771_b0da82dd1658";
 
-const CHALLENGE_FAIL_PREFIX = "zp:chal:fail:";
-const BAN_DEVICE_PREFIX = "zp:ban:device:";
-const BAN_SESSION_PREFIX = "zp:ban:session:";
-const BAN_FP_PREFIX = "zp:ban:dev:";
-const BAN_IP_PREFIX = "zp:ban:ip:";
+const CHALLENGE_FAIL_PREFIX = "falvex:chal:fail:";
+const BAN_DEVICE_PREFIX = "falvex:ban:device:";
+const BAN_SESSION_PREFIX = "falvex:ban:session:";
+const BAN_FP_PREFIX = "falvex:ban:dev:";
+const BAN_IP_PREFIX = "falvex:ban:ip:";
 
 const AUTO_BAN_AFTER_FAILS = 2;
 const BAN_MINUTES = 120;
@@ -158,7 +158,7 @@ beforeEach(() => {
 
 /**
  * Mirrors the Gateway counter contract under test:
- *   key = zp:chal:fail:{orgId}:{identityType}:{identityHash}
+ *   key = falvex:chal:fail:{orgId}:{identityType}:{identityHash}
  * IP and JA3/JA4 are never part of the key.
  */
 async function bumpChallengeFailCount(
@@ -316,7 +316,7 @@ describe("JS challenge failure counters are identity-based", () => {
       });
     }
 
-    const banKeys = fake.keys().filter((k) => k.startsWith("zp:ban:"));
+    const banKeys = fake.keys().filter((k) => k.startsWith("falvex:ban:"));
     expect(banKeys.some((k) => k.startsWith(BAN_IP_PREFIX))).toBe(false);
     expect(banKeys).toContain(`${BAN_DEVICE_PREFIX}${ORG_A}:${DEVICE_A}`);
   });
@@ -386,7 +386,7 @@ describe("JS challenge failure counters are identity-based", () => {
 
     expect(result.failCount).toBe(1);
     expect(result.banned).toBe(false);
-    expect(fake.keys().some((k) => k.startsWith("zp:ban:"))).toBe(false);
+    expect(fake.keys().some((k) => k.startsWith("falvex:ban:"))).toBe(false);
   });
 });
 
@@ -654,7 +654,7 @@ describe("organization isolation", () => {
       }),
     ).toBe(true);
     expect(
-      fake.sets.get(`zp:id:fp:${ORG_B}:${FP_SHARED}`) ?? new Set(),
+      fake.sets.get(`falvex:id:fp:${ORG_B}:${FP_SHARED}`) ?? new Set(),
     ).toEqual(new Set());
   });
 

@@ -1,6 +1,6 @@
 # tests/test_behavior_detector.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Step 80 Tests — Behavior Detector & Registry
 # ============================================================
 

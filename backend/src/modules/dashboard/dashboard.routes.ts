@@ -1,6 +1,6 @@
 // backend/src/modules/dashboard/dashboard.routes.ts
 // ==================================================================
-// Zero Plus - Dashboard Routes (Dashboard / JWT)
+// FALVEX - Dashboard Routes (Dashboard / JWT)
 // ------------------------------------------------------------------
 // prefix: /dashboard  (متسجل في app.ts — لا يمكن التحقق منه من داخل الموديول)
 //

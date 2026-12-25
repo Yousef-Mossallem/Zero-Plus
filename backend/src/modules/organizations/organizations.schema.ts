@@ -1,6 +1,6 @@
 // backend/src/modules/organizations/organizations.schema.ts
 // ==================================================================
-// Zero Plus - Organizations Validation Schema
+// FALVEX - Organizations Validation Schema
 // ==================================================================
 
 import { z } from "zod";

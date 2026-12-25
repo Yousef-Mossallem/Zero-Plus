@@ -1,6 +1,6 @@
 // gateway/src/wireguard/monitor.ts
 // ======================================================
-// ZERO PLUS GATEWAY — WireGuard Peer Status Monitor
+// FALVEX GATEWAY — WireGuard Peer Status Monitor
 // ======================================================
 //
 // WireGuard Hub -> Backend database.
@@ -180,7 +180,7 @@ async function reportPeer(
       "X-Gateway-Key": connection.secret,
       "Content-Type": "application/json",
       Accept: "application/json",
-      "User-Agent": "ZeroPlus-Gateway/1.0",
+      "User-Agent": "FALVEX-Gateway/1.0",
     },
     timeoutMs: connection.timeoutMs,
     body: report,

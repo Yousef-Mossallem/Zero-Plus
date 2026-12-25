@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — logging/event-logger.ts
+// FALVEX GATEWAY — logging/event-logger.ts
 // ------------------------------------------------------
 // يسجّل كل قرار أمني ويرسله للـ Backend:
 //   POST /internal/gateway/events

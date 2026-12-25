@@ -1,6 +1,6 @@
 // frontend/src/components/NotificationBell.tsx
 // ==================================================================
-// Zero Plus - Notification Bell (جرس الـ Navbar)
+// FALVEX - Notification Bell (جرس الـ Navbar)
 //   - badge بعدد الغير مقروء (99+ كحد أقصى)
 //   - الجرس بيهتز والـ badge بيعمل pop لما إشعار جديد يوصل
 //   - نقطة صغيرة بتبين حالة اتصال السوكيت (أخضر = لحظي شغال)
@@ -51,13 +51,13 @@ export default function NotificationBell({
       {/* key بيعيد تشغيل الانيميشن مع كل إشعار جديد */}
       <Bell
         key={ring}
-        className={`h-4.5 w-4.5 ${ring > 0 ? "zp-anim-bell" : ""}`}
+        className={`h-4.5 w-4.5 ${ring > 0 ? "falvex-anim-bell" : ""}`}
       />
 
       {unread > 0 && (
         <span
           key={unread}
-          className="zp-anim-badge absolute -right-1.5 -top-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white shadow-lg shadow-rose-500/30"
+          className="falvex-anim-badge absolute -right-1.5 -top-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white shadow-lg shadow-rose-500/30"
         >
           {unread > 99 ? "99+" : unread}
         </span>

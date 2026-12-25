@@ -1,6 +1,6 @@
 # app/training/traffic_collector.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Traffic sample collection for organization model retraining
 #
 # Live traffic is learned inline by the registry, but nothing is retained,
@@ -25,12 +25,12 @@ import re
 import time
 from typing import Any, Dict, List, Mapping, Optional
 
-logger = logging.getLogger("zero-plus-ai.traffic-collector")
+logger = logging.getLogger("falvex-ai.traffic-collector")
 
 # Same shape the admin API enforces: organization ids end up in Redis keys.
 _ORG_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 
-_SAMPLES_PREFIX = "zp:train:samples:"
+_SAMPLES_PREFIX = "falvex:train:samples:"
 
 # A sample is only useful if it round-trips as a flat dict of finite numbers.
 _MAX_FEATURE_ABS = 1e12

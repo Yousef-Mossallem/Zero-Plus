@@ -18,7 +18,7 @@ from app.persistence.redis_client import RedisClient, ProvisioningStatus
 from app.features.feature_extractor import extract_features
 from app.schemas.request import AnalyzeRequest, AnalysisPhase, HttpMethod
 
-_TEST_PREFIX = "zp:test:reg66:"
+_TEST_PREFIX = "falvex:test:reg66:"
 
 
 def _test_settings() -> Settings:
@@ -303,7 +303,7 @@ class TestBackgroundProvisioning:
         
         try:
             # Clean Redis state
-            redis.delete(f"zp:prov:state:{org_id}")
+            redis.delete(f"falvex:prov:state:{org_id}")
             
             # Access missing model
             bundle = registry.get_or_create(org_id)
@@ -321,7 +321,7 @@ class TestBackgroundProvisioning:
                 ]
             
         finally:
-            redis.delete(f"zp:prov:state:{org_id}")
+            redis.delete(f"falvex:prov:state:{org_id}")
             _cleanup_org(registry, org_id)
             redis.close()
             registry.close()
@@ -333,7 +333,7 @@ class TestBackgroundProvisioning:
         org_id = f"{_TEST_PREFIX}dedup-org"
         
         try:
-            redis.delete(f"zp:prov:state:{org_id}")
+            redis.delete(f"falvex:prov:state:{org_id}")
             
             # Trigger multiple times quickly
             for _ in range(5):
@@ -347,7 +347,7 @@ class TestBackgroundProvisioning:
             # This is more of a smoke test
             
         finally:
-            redis.delete(f"zp:prov:state:{org_id}")
+            redis.delete(f"falvex:prov:state:{org_id}")
             _cleanup_org(registry, org_id)
             redis.close()
             registry.close()

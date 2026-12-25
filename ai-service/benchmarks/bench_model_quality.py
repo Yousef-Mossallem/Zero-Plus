@@ -1,6 +1,6 @@
 # benchmarks/bench_model_quality.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Phase 9 — model size / accuracy configuration benchmark
 #
 # Compares multiple HalfSpaceTrees configurations for:
@@ -15,7 +15,7 @@
 #   • Ranking metrics (PR-AUC / ROC-AUC) are reported separately from binary
 #     classification metrics (at fixed thresholds) so a model that ranks well
 #     but is poorly calibrated is not mistaken for a good binary classifier.
-#   • Model size is the real persisted ZPM blob size + raw state pickle size.
+#   • Model size is the real persisted FVM blob size + raw state pickle size.
 #   • Inference latency, training time, CPU time and approximate RAM are
 #     measured with the same harness for every configuration.
 #
@@ -308,7 +308,7 @@ def build_anomaly_datasets(
 
 def _model_sizes(model: Any) -> Dict[str, int]:
     if hasattr(model, "export_state"):
-        tmp = Path(tempfile.mkdtemp(prefix="zp-bench-size-"))
+        tmp = Path(tempfile.mkdtemp(prefix="falvex-bench-size-"))
         try:
             settings = Settings(_env_file=None, model_store_path=str(tmp))
             store = ModelStore(root=tmp, settings=settings)
@@ -316,7 +316,7 @@ def _model_sizes(model: Any) -> Dict[str, int]:
             blob = store.encode_payload(payload)
             raw_state = pickle.dumps(model.export_state(), protocol=pickle.HIGHEST_PROTOCOL)
             return {
-                "zpm_blob_bytes": len(blob),
+                "fvm_blob_bytes": len(blob),
                 "raw_state_pickle_bytes": len(raw_state),
             }
         finally:
@@ -328,7 +328,7 @@ def _model_sizes(model: Any) -> Dict[str, int]:
     import joblib
     import shutil
 
-    tmp_dir = Path(tempfile.mkdtemp(prefix="zp-bench-bsize-"))
+    tmp_dir = Path(tempfile.mkdtemp(prefix="falvex-bench-bsize-"))
     try:
         artifact = tmp_dir / "behavior.joblib"
         state = model.to_dict()
@@ -440,7 +440,7 @@ def benchmark_anomaly(
             f"roc_auc={metrics['ranking']['roc_auc']:.4f} "
             f"prec={primary['precision']:.3f} rec={primary['recall']:.3f} "
             f"f1={primary['f1']:.3f} fpr={primary['fpr']:.3f} fnr={primary['fnr']:.3f} "
-            f"blob={sizes['zpm_blob_bytes']}B ram={ram_kb}KB "
+            f"blob={sizes['fvm_blob_bytes']}B ram={ram_kb}KB "
             f"train={train_ms:.0f}ms p95={entry['inference_ms']['p95']:.4f}ms",
             flush=True,
         )
@@ -527,7 +527,7 @@ def benchmark_behavior(*, train_samples: int = 200) -> Dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Zero Plus model config quality benchmark")
+    parser = argparse.ArgumentParser(description="FALVEX model config quality benchmark")
     parser.add_argument("--train-clean", type=int, default=2400)
     parser.add_argument("--eval-clean", type=int, default=430)
     parser.add_argument("--eval-attacks", type=int, default=350)

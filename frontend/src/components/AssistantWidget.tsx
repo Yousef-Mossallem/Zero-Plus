@@ -1,13 +1,13 @@
 // frontend/src/components/AssistantWidget.tsx
 // ==================================================================
-// Zero Plus - Global AI Assistant Widget
+// FALVEX - Global AI Assistant Widget
 // ------------------------------------------------------------------
 // متاح في كل صفحات الداشبورد (مounted مرة واحدة في DashboardLayout):
 //   - بيفضل عايش أثناء التنقل، فالمحادثة الحالية محفوظة.
 //   - بيبعت صفحة المسار الحالية تلقائيًا في page.
 //   - SSE streaming عبر POST /assistant/chat (fetch + ReadableStream).
 //   - إدارة المحادثات القديمة (عرض/استكمال/حذف) + Feedback.
-//   - الألوان/الـ tokens من نظام Zero Plus، والـ mark من EyeTracker.
+//   - الألوان/الـ tokens من نظام FALVEX، والـ mark من EyeTracker.
 // ==================================================================
 
 import {
@@ -858,14 +858,14 @@ export default function AssistantWidget() {
             dir={dir}
             role="dialog"
             aria-label={t("assistant:header.title")}
-            className="zp-anim-fade-up pointer-events-auto flex h-[min(690px,calc(100dvh-8.5rem))] min-h-[320px] w-[min(420px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-white/10 bg-ink-900/95 text-slate-100 shadow-2xl shadow-black/60 backdrop-blur-xl"
+            className="falvex-anim-fade-up pointer-events-auto flex h-[min(690px,calc(100dvh-8.5rem))] min-h-[320px] w-[min(420px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-white/10 bg-ink-900/95 text-slate-100 shadow-2xl shadow-black/60 backdrop-blur-xl"
           >
             <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan-300/50 to-transparent" />
 
             {/* ---------- Header ---------- */}
             <header className="flex shrink-0 items-center gap-2.5 border-b border-white/8 bg-white/[0.015] px-4 py-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-ink-950/60">
-                <span className="zp-assistant-eyt pointer-events-none block">
+                <span className="falvex-assistant-eyt pointer-events-none block">
                   <EyeTracker idle size={30} eyeScale={1.15} />
                 </span>
               </div>
@@ -1132,7 +1132,7 @@ export default function AssistantWidget() {
                   </div>
                 ) : messages.length === 0 ? (
                   <div className="flex h-full flex-col items-center justify-center px-2 py-4 text-center">
-                    <span className="zp-assistant-eyt block">
+                    <span className="falvex-assistant-eyt block">
                       <EyeTracker idle size={82} eyeScale={1.05} />
                     </span>
                     <p className="mt-3 text-base font-semibold text-white">
@@ -1163,13 +1163,13 @@ export default function AssistantWidget() {
                       <div
                         key={m.id}
                         className={cn(
-                          "zp-anim-fade-up flex gap-2.5",
+                          "falvex-anim-fade-up flex gap-2.5",
                           m.role === "USER" && "flex-row-reverse",
                         )}
                       >
                         {m.role === "ASSISTANT" ? (
                           <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-ink-950/70">
-                            <span className="zp-assistant-eyt pointer-events-none block">
+                            <span className="falvex-assistant-eyt pointer-events-none block">
                               <EyeTracker
                                 idle
                                 size={22}
@@ -1434,7 +1434,7 @@ export default function AssistantWidget() {
           }
           className="pointer-events-auto relative flex h-16 w-16 items-center justify-center rounded-full border border-white/12 bg-ink-900/90 text-white shadow-2xl shadow-black/50 backdrop-blur-xl transition hover:border-cyan-400/40 hover:bg-ink-800 active:scale-95"
         >
-          <span className="zp-assistant-eyt pointer-events-none block">
+          <span className="falvex-assistant-eyt pointer-events-none block">
             <EyeTracker idle size={46} eyeScale={1.12} />
           </span>
           {sending && !open && (

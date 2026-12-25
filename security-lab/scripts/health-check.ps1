@@ -13,8 +13,8 @@ function Test-Http($name, $url) {
 }
 
 try {
-  $pong = docker exec zeroplus-redis redis-cli PING 2>&1
-  $dbsize = docker exec zeroplus-redis redis-cli DBSIZE 2>&1
+  $pong = docker exec falvex-redis redis-cli PING 2>&1
+  $dbsize = docker exec falvex-redis redis-cli DBSIZE 2>&1
   $results["redis"] = [ordered]@{ ok = ($pong -match "PONG"); ping = "$pong".Trim(); dbsize = "$dbsize".Trim() }
   Write-Output "[OK]   redis -> $pong (dbsize=$dbsize)"
 } catch {

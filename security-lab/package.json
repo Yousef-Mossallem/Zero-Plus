@@ -1,5 +1,5 @@
 {
-  "name": "zero-plus-security-lab",
+  "name": "falvex-security-lab",
   "private": true,
   "type": "module",
   "description": "Isolated local end-to-end validation lab. Test-only dependencies; not part of any deployed service.",

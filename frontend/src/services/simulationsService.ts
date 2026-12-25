@@ -1,6 +1,6 @@
 // frontend/src/services/simulationsService.ts
 // ==================================================================
-// Zero Plus - Simulations Service (Simulation Lab)
+// FALVEX - Simulations Service (Simulation Lab)
 // مطابق لـ backend/src/modules/simulations:
 //   POST /simulations              → 201 { success, data: Run }
 //   POST /simulations/:id/stop     → 200 { success, data: Run }

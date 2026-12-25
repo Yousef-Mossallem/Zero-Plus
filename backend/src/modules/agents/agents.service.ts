@@ -1,7 +1,7 @@
 /**
  * backend/src/modules/agents/agents.service.ts
  * ==================================================================
- * Zero Plus - Agent Service
+ * FALVEX - Agent Service
  *
  * المسؤوليات:
  *   1) تفعيل النفق على سيرفر Guard (enable-tunnel)
@@ -126,8 +126,8 @@ const STORE_RAW_TOKEN =
 // ---- قوالب أمر التثبيت (كل شيء قابل للتغيير من env) ----
 
 const DEFAULT_AGENT_RELEASE_TAG = "v0.1.0";
-const DEFAULT_LINUX_INSTALL_URL = `https://raw.githubusercontent.com/zero-plus-hq/zero-plus-agent/${DEFAULT_AGENT_RELEASE_TAG}/webinstall/install.sh`;
-const DEFAULT_WINDOWS_INSTALL_URL = `https://raw.githubusercontent.com/zero-plus-hq/zero-plus-agent/${DEFAULT_AGENT_RELEASE_TAG}/webinstall/install.ps1`;
+const DEFAULT_LINUX_INSTALL_URL = `https://raw.githubusercontent.com/falvex-hq/falvex-agent/${DEFAULT_AGENT_RELEASE_TAG}/webinstall/install.sh`;
+const DEFAULT_WINDOWS_INSTALL_URL = `https://raw.githubusercontent.com/falvex-hq/falvex-agent/${DEFAULT_AGENT_RELEASE_TAG}/webinstall/install.ps1`;
 
 function trimSlash(value: string | undefined): string | undefined {
   const v = value?.trim();
@@ -567,22 +567,22 @@ function buildInstallCommand(params: {
   const tunnelEnabled = params.tunnelEnabled ?? true;
 
   const linuxEnvParts = [
-    `ZP_TUNNEL_ENABLED="${tunnelEnabled}"`,
-    `ZP_TUNNEL_REGISTER_PATH="${tunnelRegisterPath}"`,
+    `FALVEX_TUNNEL_ENABLED="${tunnelEnabled}"`,
+    `FALVEX_TUNNEL_REGISTER_PATH="${tunnelRegisterPath}"`,
   ];
   if (params.originHealthUrl) {
-    linuxEnvParts.push(`ZP_ORIGIN_HEALTH_URL="${params.originHealthUrl}"`);
+    linuxEnvParts.push(`FALVEX_ORIGIN_HEALTH_URL="${params.originHealthUrl}"`);
   }
   const linuxEnv = linuxEnvParts.join(" ");
 
   const command = `curl -fsSL "${linuxScriptUrl}" | sudo ${linuxEnv} bash -s -- --api-url "${apiUrl}" --token "${params.token}" --server-id "${params.serverId}"`;
 
   const winEnvParts = [
-    `$env:ZP_TUNNEL_ENABLED='${tunnelEnabled}'`,
-    `$env:ZP_TUNNEL_REGISTER_PATH='${tunnelRegisterPath}'`,
+    `$env:FALVEX_TUNNEL_ENABLED='${tunnelEnabled}'`,
+    `$env:FALVEX_TUNNEL_REGISTER_PATH='${tunnelRegisterPath}'`,
   ];
   if (params.originHealthUrl) {
-    winEnvParts.push(`$env:ZP_ORIGIN_HEALTH_URL='${params.originHealthUrl}'`);
+    winEnvParts.push(`$env:FALVEX_ORIGIN_HEALTH_URL='${params.originHealthUrl}'`);
   }
   const windowsCommand = [
     "# Run in PowerShell as Administrator",

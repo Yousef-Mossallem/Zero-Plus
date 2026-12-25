@@ -1,6 +1,6 @@
 // backend/src/modules/behavior/behavior.sweeper.ts
 // ==================================================================
-// Zero Plus - Behavior Data Retention Sweeper
+// FALVEX - Behavior Data Retention Sweeper
 // ------------------------------------------------------------------
 // Periodically removes expired Behavior analytics and idempotency
 // records per organization according to Policy.behaviorRetentionDays

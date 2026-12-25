@@ -227,7 +227,7 @@
   "form": {
     "addTitle": "Geschützten Server hinzufügen",
     "editTitle": "Server bearbeiten",
-    "addDesc": "Der Datenverkehr dieser Domain läuft über das Zero Plus Gateway.",
+    "addDesc": "Der Datenverkehr dieser Domain läuft über das FALVEX Gateway.",
     "editDesc": "Das Ändern der Domain erfordert eine erneute Verifizierung des DNS-Besitzes.",
     "save": "Änderungen speichern",
     "add": "Server hinzufügen",

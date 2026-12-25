@@ -24,7 +24,7 @@
   "welcome": {
     "title": "有什么可以帮您？",
     "description": "询问此页面上的数据和操作。我会使用您组织的实时上下文。",
-    "limitedDescription": "可以提出一般安全问题，或询问 Zero Plus 的其他部分。此页面暂时没有实时数据。",
+    "limitedDescription": "可以提出一般安全问题，或询问 FALVEX 的其他部分。此页面暂时没有实时数据。",
     "suggestions": {
       "attention": "现在需要注意什么？",
       "risks": "总结主要风险",

@@ -1,6 +1,6 @@
 // backend/src/core/risk.engine.ts
 // ==================================================================
-// Zero Plus - Risk Engine (pure)
+// FALVEX - Risk Engine (pure)
 // ------------------------------------------------------------------
 // الدوسيه: Signals → Detection → AI → Risk Engine → Policy → Decision
 // الملف ده بيجمع الإشارات في Risk Score واحد (0–100) ومعاه مكوّنات

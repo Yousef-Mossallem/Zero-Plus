@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — Entry Point
+// FALVEX GATEWAY — Entry Point
 // npm run dev  |  node dist/index.js
 // ======================================================
 
@@ -37,7 +37,7 @@ process.on("unhandledRejection", (reason, promise) => {
   process.exit(1);
 });
 
-console.log("[Gateway] Starting Zero Plus Gateway...");
+console.log("[Gateway] Starting FALVEX Gateway...");
 console.log(`[Gateway] Node ${process.version} | PID ${process.pid}`);
 console.log(`[Gateway] env=${config.server.nodeEnv}`);
 

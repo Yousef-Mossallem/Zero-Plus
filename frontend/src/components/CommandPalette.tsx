@@ -1,6 +1,6 @@
 // frontend/src/components/CommandPalette.tsx
 // ==================================================================
-// Zero Plus - Command Palette (⌘K / Ctrl+K)
+// FALVEX - Command Palette (⌘K / Ctrl+K)
 // تنقل سريع بين كل وحدات المنصة من غير ما تسيب الكيبورد.
 // كل الروابط بتعدي على نفس الـ ProtectedRoute والصلاحيات.
 // ==================================================================
@@ -116,7 +116,7 @@ export default function CommandPalette() {
       className="fixed inset-0 z-90 flex items-start justify-center px-4 pt-[12vh] sm:pt-[16vh]"
     >
       <div
-        className="zp-anim-fade-in absolute inset-0 bg-black/75 backdrop-blur-md"
+        className="falvex-anim-fade-in absolute inset-0 bg-black/75 backdrop-blur-md"
         onClick={() => setOpen(false)}
       />
 
@@ -124,7 +124,7 @@ export default function CommandPalette() {
         role="dialog"
         aria-modal="true"
         aria-label={t("command.open")}
-        className="zp-anim-scale-in zp-panel relative w-full max-w-2xl overflow-hidden rounded-xl"
+        className="falvex-anim-scale-in falvex-panel relative w-full max-w-2xl overflow-hidden rounded-xl"
       >
         <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-blue-500 via-indigo-500 to-signal-400" />
 
@@ -228,7 +228,7 @@ export default function CommandPalette() {
             </span>
           </div>
           <span className="font-mono text-[10px] tracking-[0.16em] text-signal-400/60">
-            ZEROPLUS // COMMAND
+            FALVEX // COMMAND
           </span>
         </div>
       </div>

@@ -1,6 +1,6 @@
 # app/training/behavior_evaluation.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Behavior Model Evaluation
 #
 # Purpose:
@@ -34,7 +34,7 @@ from app.training.behavior_training import (
     generate_synthetic_clean_behavior_attributes,
 )
 
-logger = logging.getLogger("zero-plus-ai.behavior_evaluation")
+logger = logging.getLogger("falvex-ai.behavior_evaluation")
 
 
 # =============================================================================

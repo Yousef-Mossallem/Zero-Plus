@@ -1,6 +1,6 @@
 // frontend/src/pages/ProfilePage.tsx
 // ==================================================================
-// Zero Plus - Profile Page
+// FALVEX - Profile Page
 // Connected to backend/modules/auth
 //
 //   GET    /auth/me                            → user + organization + devices

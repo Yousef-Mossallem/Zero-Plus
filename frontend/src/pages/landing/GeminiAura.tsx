@@ -1,6 +1,6 @@
 // frontend/src/pages/landing/GeminiAura.tsx
 // ==================================================================
-// Zero Plus - Legendary Clean Ambient Background Animation
+// FALVEX - Legendary Clean Ambient Background Animation
 // يجمع بين:
 //   1. هالة Aurora متدرجة هادئة (مستوحاة من Gemini) مريحة للعين
 //   2. شبكة جسيمات تفاعلية خفيفة على Canvas تمثل Edge Network (تتفاعل بهدوء مع الماوس)
@@ -239,7 +239,7 @@ export default function GeminiAura({ subtle = false }: { subtle?: boolean }) {
 
       {/* كرات Aurora تتحرك ببطء وسلاسة */}
       <div
-        className="zp-aura-orb-1 absolute left-[16%] top-[6%] h-[360px] w-[360px] rounded-full blur-[105px]"
+        className="falvex-aura-orb-1 absolute left-[16%] top-[6%] h-[360px] w-[360px] rounded-full blur-[105px]"
         style={{
           background: subtle
             ? "radial-gradient(circle, rgba(63,193,209,0.11) 0%, rgba(14,116,144,0) 72%)"
@@ -247,7 +247,7 @@ export default function GeminiAura({ subtle = false }: { subtle?: boolean }) {
         }}
       />
       <div
-        className="zp-aura-orb-2 absolute right-[14%] top-[8%] h-[380px] w-[380px] rounded-full blur-[110px]"
+        className="falvex-aura-orb-2 absolute right-[14%] top-[8%] h-[380px] w-[380px] rounded-full blur-[110px]"
         style={{
           background: subtle
             ? "radial-gradient(circle, rgba(66,133,244,0.1) 0%, rgba(99,102,241,0) 72%)"
@@ -255,7 +255,7 @@ export default function GeminiAura({ subtle = false }: { subtle?: boolean }) {
         }}
       />
       <div
-        className="zp-aura-orb-3 absolute left-[38%] top-[26%] h-[320px] w-[320px] rounded-full blur-[115px]"
+        className="falvex-aura-orb-3 absolute left-[38%] top-[26%] h-[320px] w-[320px] rounded-full blur-[115px]"
         style={{
           background: subtle
             ? "radial-gradient(circle, rgba(45,212,191,0.08) 0%, rgba(13,16,19,0) 74%)"
@@ -274,7 +274,7 @@ export default function GeminiAura({ subtle = false }: { subtle?: boolean }) {
             viewBox="0 0 24 24"
             width={s.size}
             height={s.size}
-            className="zp-aura-sparkle absolute"
+            className="falvex-aura-sparkle absolute"
             style={{
               top: s.top,
               left: "left" in s ? s.left : undefined,

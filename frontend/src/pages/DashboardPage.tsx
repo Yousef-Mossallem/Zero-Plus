@@ -1,6 +1,6 @@
 // frontend/src/pages/DashboardPage.tsx
 // ==================================================================
-// Zero Plus - Dashboard Page
+// FALVEX - Dashboard Page
 // المصدر الأساسي: GET /dashboard/summary (+ /dashboard/servers, /dashboard/top, /dashboard/config)
 // الأدوار: OWNER / ADMIN / ANALYST (VIEWER ← 403)
 // تعديل الإعدادات: OWNER / ADMIN فقط

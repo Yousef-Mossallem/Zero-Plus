@@ -53,6 +53,45 @@
       "currentActive": "当前已叠加到组织的每月 AI 预算中。",
       "currentZero": "当前未添加额外预算（为 0）。",
       "note": "该金额会叠加在默认每月 AI 额度之上，保存后生效。"
+    },
+    "behavior": {
+      "title": "行为追踪",
+      "desc": "配置访客行为数据采集并安装追踪脚本。"
+    },
+    "resetSection": "恢复本节默认"
+  },
+  "behavior": {
+    "masterToggle": "启用行为追踪",
+    "masterToggleHint": "根据下方设置采集访客行为信号。需要明确确认法律提示后方可启用。",
+    "snippetTitle": "追踪脚本",
+    "snippetDesc": "将此脚本安装到您的网站以发送行为遥测数据。",
+    "reloadSnippet": "重新加载脚本",
+    "noServersForSnippet": "请先添加服务器以查看其追踪代码。",
+    "snippetUnavailable503": "追踪脚本生成服务当前不可用（未配置 BEHAVIOR_TRACKER_SCRIPT_URL）。",
+    "domainLabel": "域名",
+    "trackingIdLabel": "追踪 ID",
+    "scriptUrlLabel": "脚本 URL",
+    "snippetCodeLabel": "HTML 代码",
+    "instructionsTitle": "安装说明",
+    "copy": "复制",
+    "copied": "已复制",
+    "addPath": "添加路径",
+    "collectMouse": "采集鼠标行为",
+    "collectMouseHint": "可选附加行为数据；基础追踪功能不依赖此项。",
+    "requireConsent": "要求访客同意",
+    "requireConsentHint": "采集数据前等待访客同意。将此选项设为 false 并不免除网站依法取得同意的义务。",
+    "useBeacon": "使用 sendBeacon",
+    "useBeaconHint": "在支持时使用 navigator.sendBeacon 可靠地发送追踪数据。",
+    "legalModal": {
+      "title": "法律与隐私提示",
+      "intro": "启用行为追踪前，请确保贵公司具备采集访客数据的合法依据，并且您的网站隐私政策明确说明了所采集数据的类型和用途。适用法律可能要求在开始追踪前取得访客同意或提供明确告知。启用此功能并不自动意味着您的网站已符合法律要求。",
+      "p1": "贵公司有责任确保数据采集符合适用的法律法规。",
+      "p2": "贵公司必须提供适当的隐私政策，说明所采集数据的类型及其用途。",
+      "p3": "在法律要求时，请确保已提供访客同意或告知机制。",
+      "p4": "请检查“要求访客同意”设置；关闭该选项并不代表可以绕过法定同意要求。",
+      "p5": "请检查排除路径，避免追踪敏感页面。",
+      "p6": "FALVEX 仅提供技术追踪与分析工具，不代为判断您的法律合规性。",
+      "confirm": "我已知晓并启用追踪"
     }
   },
   "fields": {
@@ -98,7 +137,7 @@
     },
     "autoBanAfterFails": {
       "label": "连续失败封禁阈值",
-      "hint": "设备高级校验连续失败达到此频次后自动施加封禁。"
+      "hint": "设备高级校验连续失败达到此频次后自动施加封禁（0 表示关闭自动封禁）。"
     },
     "temporaryBanMinutes": {
       "label": "临时封禁时长",
@@ -107,6 +146,18 @@
     "permanentBanScore": {
       "label": "永久封禁信誉阈值",
       "hint": "设备累积信誉分 (1–10) 恶化至此级别时触发永久封禁。"
+    },
+    "behaviorRetentionDays": {
+      "label": "数据保留时长",
+      "hint": "行为数据在清理前保留的天数。"
+    },
+    "behaviorSampleRate": {
+      "label": "采样比例",
+      "hint": "参与采样的访问百分比（0 = 不采样，100 = 全部采样）。"
+    },
+    "behaviorExcludedPaths": {
+      "label": "排除路径",
+      "hint": "以 / 开头、在采集时排除的路径。修改此列表不会删除已存储的数据。"
     },
     "aiAdditionalMonthlyBudgetUsd": {
       "label": "额外每月预算（USD）",
@@ -133,7 +184,13 @@
     "decimalPlaces": "最多 {{count}} 位小数",
     "allowLeRate": "必须 ≤ 限流阈值",
     "rateLeChallenge": "必须 ≤ 质询阈值",
-    "hardGeSoft": "硬限制的请求速率不得低于软限制的速率"
+    "allowLeChallenge": "必须 ≤ 质询阈值",
+    "hardGeSoft": "硬限制的请求速率不得低于软限制的速率",
+    "pathLength": "路径长度必须为 1 到 200 个字符",
+    "pathSlash": "路径必须以 / 开头",
+    "pathChars": "路径不得包含空格、? 或 #",
+    "pathDuplicate": "该路径已在列表中",
+    "pathMax": "最多允许 100 个排除路径"
   },
   "bar": {
     "unsaved_one": "{{count}} 项未保存更改",
@@ -154,7 +211,10 @@
   "resetModal": {
     "title": "确认重置所有策略至默认值？",
     "description": "所有安全与限流参数都将恢复为官方推荐默认配置，并立即同步至安全网关生效。",
-    "confirm": "确认全部重置"
+    "confirm": "确认全部重置",
+    "sectionTitle": "确认重置本节的设置？",
+    "sectionDesc": "本节的 {{count}} 项设置将恢复为默认值。",
+    "confirmSection": "恢复本节默认"
   },
   "lastChanges": {
     "title": "最近已保存的修改项",

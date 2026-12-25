@@ -1,6 +1,6 @@
 // frontend/src/pages/AddDeviceInvitePage.tsx
 // ==================================================================
-// Zero Plus - Add Device via QR Invite (Public page)
+// FALVEX - Add Device via QR Invite (Public page)
 //
 // الصفحة دي بتتفتح لما حد يمسح الـ QR من جهاز جديد.
 // المسار: /add-device/:token
@@ -296,7 +296,7 @@ export default function AddDeviceInvitePage() {
 
           {/* Footer */}
           <p className="mt-4 text-center text-xs text-slate-600">
-            Protected by Zero Plus passwordless authentication
+            Protected by FALVEX passwordless authentication
           </p>
         </div>
       </div>

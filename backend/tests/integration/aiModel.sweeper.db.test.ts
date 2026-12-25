@@ -30,7 +30,7 @@ if (!DATABASE_URL) {
 }
 
 const RUN_ID = randomUUID().slice(0, 8);
-const SLUG_PREFIX = `zp-t76-db-${RUN_ID}-`;
+const SLUG_PREFIX = `falvex-t76-db-${RUN_ID}-`;
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: DATABASE_URL }),

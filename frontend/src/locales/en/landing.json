@@ -4,13 +4,13 @@
       "eyebrow": "Intelligent application security",
       "titleLine": "Your Applications.",
       "titleHighlight": "Protected by Intelligence.",
-      "description": "Zero Plus is an adaptive application security platform that combines intelligent Layer 7 protection, organization-specific AI detection, behavioral signals, private origin connectivity, and real-time infrastructure visibility in one dashboard.",
+      "description": "FALVEX is an adaptive application security platform that combines intelligent Layer 7 protection, organization-specific AI detection, behavioral signals, private origin connectivity, and real-time infrastructure visibility in one dashboard.",
       "learnMore": "Explore the platform",
       "ctaStart": "Protect your application",
       "ctaDashboard": "Go to dashboard"
     },
     "preview": {
-      "title": "Zero Plus platform",
+      "title": "FALVEX platform",
       "label": "Illustrative preview",
       "activity": "Security and infrastructure activity",
       "decisions": "Example request outcomes",
@@ -198,7 +198,7 @@
     "globalMap": {
       "badge": "External threat intelligence",
       "title": "A public view from an external data source",
-      "description": "The linked threat map is provided by NETSCOUT. It represents external threat telemetry, not Zero Plus network or customer traffic.",
+      "description": "The linked threat map is provided by NETSCOUT. It represents external threat telemetry, not FALVEX network or customer traffic.",
       "cardTitle": "External threat map",
       "liveBadge": "External source",
       "openExternal": "Open NETSCOUT map",
@@ -235,7 +235,7 @@
       "reputation": {
         "eyebrow": "Device reputation",
         "title": "Reputation that goes beyond IP addresses",
-        "description": "Shared networks and Carrier-Grade NAT make IP-only decisions difficult. Zero Plus can combine device-level history with other available security signals.",
+        "description": "Shared networks and Carrier-Grade NAT make IP-only decisions difficult. FALVEX can combine device-level history with other available security signals.",
         "items": [
           "Use prior suspicious activity, bot checks, and evasion indicators as reputation signals.",
           "Correlate device fingerprints with observed history instead of relying on IP alone.",
@@ -260,7 +260,7 @@
     "hero": {
       "titleLine": "Rethinking protection",
       "titleHighlight": "the smarter way",
-      "description": "Zero Plus aims to make DDoS protection accessible and transparent for small and medium businesses—without enterprise cost and without annoying visitors."
+      "description": "FALVEX aims to make DDoS protection accessible and transparent for small and medium businesses—without enterprise cost and without annoying visitors."
     },
     "vision": {
       "title": "Our vision",
@@ -271,10 +271,10 @@
       "text": "Deliver graduated, smart protection: trust who deserves it, inspect deeply who raises suspicion, and share immunity across customers without compromising anyone’s privacy."
     },
     "why": {
-      "title": "Why we built Zero Plus",
+      "title": "Why we built FALVEX",
       "p1": "DDoS attacks are no longer a fringe issue. Cloudflare observed about 47.1 million attacks in 2025—a 121% increase over the previous year—and in December 2025 the largest attack in history was recorded at 31.4 Tbps.",
       "p2": "What makes this worse is that these attacks no longer rely only on compromised PCs, but on IoT devices—smart TVs, cameras, insecure routers—sitting in ordinary homes, owned by people who have no idea they are being abused.",
-      "p3": "Small companies face two options: expensive global solutions, or CAPTCHA-heavy systems that frustrate users and sometimes block real visitors by mistake. Zero Plus is a third path: protection that checks by reputation, so it stays fast and light for legitimate visitors."
+      "p3": "Small companies face two options: expensive global solutions, or CAPTCHA-heavy systems that frustrate users and sometimes block real visitors by mistake. FALVEX is a third path: protection that checks by reputation, so it stays fast and light for legitimate visitors."
     },
     "principles": {
       "title": "Principles we build on",
@@ -301,7 +301,7 @@
       "title": "Who decides, and who explains?",
       "description": "A clear split between making the security decision and phrasing it in plain language—so no sensitive decision depends on an external service.",
       "engine": {
-        "title": "Zero Plus AI Engine",
+        "title": "FALVEX AI Engine",
         "desc": "The decision engine is built and owned entirely by the project. It decides allow, block, or extra checks for every request based on the request itself (IP, device fingerprint, reputation, TLS)—with no external cloud service in the loop."
       },
       "gemini": {

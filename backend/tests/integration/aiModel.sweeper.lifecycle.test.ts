@@ -49,7 +49,7 @@ describe("Step 77 — AI model sweeper application lifecycle", () => {
     const health = await app.inject({ method: "GET", url: "/health" });
     assert.equal(health.statusCode, 200);
     assert.equal(health.json().status, "ok");
-    assert.equal(health.json().service, "zero-plus-backend");
+    assert.equal(health.json().service, "falvex-backend");
   });
 
   test("the existing database connection is not disrupted", async () => {

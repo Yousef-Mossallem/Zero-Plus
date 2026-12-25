@@ -1,6 +1,6 @@
 // backend/src/modules/organizations/organizations.routes.ts
 // ==================================================================
-// Zero Plus - Organizations Routes
+// FALVEX - Organizations Routes
 // ==================================================================
 
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";

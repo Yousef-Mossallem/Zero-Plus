@@ -1,6 +1,6 @@
 // frontend/src/services/behaviorService.ts
 // ==================================================================
-// Zero Plus - Behavior Analytics Service
+// FALVEX - Behavior Analytics Service
 // مربوط بـ backend/src/modules/behavior (behavior.routes.ts)
 //   1. GET  /behavior/servers/:serverId/verification       (behavior:view)
 //   2. GET  /behavior/servers/:serverId/snippet            (behavior:snippet)

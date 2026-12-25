@@ -553,7 +553,7 @@ export function createFakeAssistantService(
       totalTokens: 150,
       cachedContentTokens: 0,
       metadata: {
-        schemaVersion: "zero-plus-assistant-usage@1",
+        schemaVersion: "falvex-assistant-usage@1",
         usageAvailable: true,
         durationMs: 850,
         providerStatus: "SUCCEEDED",

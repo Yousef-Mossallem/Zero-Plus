@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — Decision Latency Benchmark Module
+// FALVEX GATEWAY — Decision Latency Benchmark Module
 // ------------------------------------------------------
 // Lightweight, monotonic (performance.now()) instrumentation
 // from HTTP request ingress to final security decision.
@@ -121,8 +121,8 @@ export function createBenchmarkTracker(params: {
 }): RequestBenchmarkTracker | null {
   if (!isBenchmarkModeEnabled()) return null;
 
-  const scenarioHeader = params.headers["x-zp-test-scenario"];
-  const corrHeader = params.headers["x-zp-correlation-id"];
+  const scenarioHeader = params.headers["x-falvex-test-scenario"];
+  const corrHeader = params.headers["x-falvex-correlation-id"];
   const rawIngress = params.rawReq ? rawIngressNsMap.get(params.rawReq) : undefined;
 
   return {

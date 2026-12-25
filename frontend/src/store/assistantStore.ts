@@ -1,6 +1,6 @@
 // frontend/src/store/assistantStore.ts
 // ==================================================================
-// Zero Plus - Assistant UI Store
+// FALVEX - Assistant UI Store
 // حالة فتح المساعد العائم + السياق الاختياري (serverId / reportId).
 // الـ Widget mounted في DashboardLayout فبيفضل عايش أثناء التنقل،
 // والـ Store ده بيسمح لأي صفحة تفتح المساعد بسياق محدد.

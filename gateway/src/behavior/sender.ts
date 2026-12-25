@@ -1,6 +1,6 @@
 // gateway/src/behavior/sender.ts
 // ==================================================================
-// Zero Plus Gateway - Behavior Batch Sender
+// FALVEX Gateway - Behavior Batch Sender
 // ------------------------------------------------------------------
 // Coordinates scheduled delivery of aggregated behavior batches from
 // Redis to the Backend, with distributed locking, circuit breaker

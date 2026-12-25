@@ -1,6 +1,6 @@
 // backend/src/modules/agents/agents.gateway.ts
 // ==================================================================
-// Zero Plus - Agents Gateway Routes (X-Gateway-Key)
+// FALVEX - Agents Gateway Routes (X-Gateway-Key)
 // ------------------------------------------------------------------
 // prefix: /internal/gateway
 //

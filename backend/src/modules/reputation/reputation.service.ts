@@ -1,6 +1,6 @@
 // backend/src/modules/reputation/reputation.service.ts
 // ==================================================================
-// Zero Plus - Reputation Service
+// FALVEX - Reputation Service
 // + Socket.IO: reputation:update للداشبورد عند تغيّر مهم
 // ==================================================================
 

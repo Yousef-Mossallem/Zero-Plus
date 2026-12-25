@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   ZERO PLUS — "SIGNAL ROOM" DESIGN SYSTEM
+   FALVEX — "SIGNAL ROOM" DESIGN SYSTEM
    --------------------------------------------------------------------------
    Direction: precision instrument / editorial security terminal.
    Ink-black + phosphor lime + bone + ember. Hairlines, grid, mono telemetry.
@@ -10,23 +10,23 @@
 
 @theme {
   /* ==========================================================================
-     ZERO PLUS — "GEMINI" SYSTEM
+     FALVEX — "GEMINI" SYSTEM
      Neutral dark canvas, blue→violet→rose accents, dark-turquoise signal.
      Rounded, soft, calm. No neon glow, no hard offset shadows.
      ========================================================================== */
 
-  --color-zp-navy: #131314;
-  --color-zp-slate: #1e1f20;
-  --color-zp-deep: #0e0e10;
-  --color-zp-teal: #155e75;
-  --color-zp-emerald: #1f3a34;
+  --color-falvex-navy: #131314;
+  --color-falvex-slate: #1e1f20;
+  --color-falvex-deep: #0e0e10;
+  --color-falvex-teal: #155e75;
+  --color-falvex-emerald: #1f3a34;
 
-  --color-zp-mint: #14b8a6;
-  --color-zp-cyan: #14b8a6;
+  --color-falvex-mint: #14b8a6;
+  --color-falvex-cyan: #14b8a6;
 
-  --color-zp-safe: #81c995;
-  --color-zp-amber: #fdd663;
-  --color-zp-rose: #d96570;
+  --color-falvex-safe: #81c995;
+  --color-falvex-amber: #fdd663;
+  --color-falvex-rose: #d96570;
 
   /* Signal — dark turquoise */
   --color-signal-100: #cff4fb;
@@ -124,8 +124,8 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* ---- Shadows: soft and diffused ------------------------------------- */
-  --shadow-zp-glow-mint: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 40px -18px rgba(14, 116, 144, 0.4);
-  --shadow-zp-glow-cyan: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 40px -18px rgba(66, 133, 244, 0.4);
+  --shadow-falvex-glow-mint: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 40px -18px rgba(14, 116, 144, 0.4);
+  --shadow-falvex-glow-cyan: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 40px -18px rgba(66, 133, 244, 0.4);
 }
 
 /* ==========================================================================
@@ -133,21 +133,21 @@
    ========================================================================== */
 
 :root {
-  --zp-ink: #0d1013;
-  --zp-surface: #14181b;
-  --zp-surface-2: #181d21;
-  --zp-line: rgba(255, 255, 255, 0.09);
-  --zp-line-soft: rgba(255, 255, 255, 0.055);
-  --zp-signal: #0e7490;
-  --zp-signal-soft: rgba(14, 116, 144, 0.18);
-  --zp-bone: #e8eaed;
-  --zp-text-primary: #e8eaed;
-  --zp-text-secondary: #9aa0a6;
-  --zp-text-dim: #80868b;
-  --zp-ember: #d96570;
-  --zp-border: rgba(255, 255, 255, 0.09);
+  --falvex-ink: #0d1013;
+  --falvex-surface: #14181b;
+  --falvex-surface-2: #181d21;
+  --falvex-line: rgba(255, 255, 255, 0.09);
+  --falvex-line-soft: rgba(255, 255, 255, 0.055);
+  --falvex-signal: #0e7490;
+  --falvex-signal-soft: rgba(14, 116, 144, 0.18);
+  --falvex-bone: #e8eaed;
+  --falvex-text-primary: #e8eaed;
+  --falvex-text-secondary: #9aa0a6;
+  --falvex-text-dim: #80868b;
+  --falvex-ember: #d96570;
+  --falvex-border: rgba(255, 255, 255, 0.09);
 
-  --zp-grid-line: rgba(255, 255, 255, 0.028);
+  --falvex-grid-line: rgba(255, 255, 255, 0.028);
 }
 
 /* ==========================================================================
@@ -156,7 +156,7 @@
 
 html {
   min-height: 100%;
-  background: var(--zp-ink);
+  background: var(--falvex-ink);
   color-scheme: dark;
 }
 
@@ -169,12 +169,12 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  background-color: var(--zp-ink);
+  background-color: var(--falvex-ink);
   background-image:
     radial-gradient(820px 420px at 14% -10%, rgba(14, 116, 144, 0.14), transparent 64%),
     radial-gradient(720px 380px at 90% -4%, rgba(66, 133, 244, 0.055), transparent 70%);
   background-attachment: fixed;
-  color: var(--zp-text-primary);
+  color: var(--falvex-text-primary);
   font-family: var(--font-sans);
   font-feature-settings: "ss01" on, "cv01" on;
   -webkit-font-smoothing: antialiased;
@@ -294,14 +294,14 @@ html[dir="rtl"] .font-display {
    Surfaces
    ========================================================================== */
 
-.zp-glass {
+.falvex-glass {
   background: rgba(30, 31, 32, 0.72);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid var(--zp-border);
+  border: 1px solid var(--falvex-border);
 }
 
-.zp-glass-strong {
+.falvex-glass-strong {
   background: rgba(30, 31, 32, 0.92);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
@@ -309,90 +309,90 @@ html[dir="rtl"] .font-display {
 }
 
 /* The signature panel: sharp, hairline, corner-bracketed */
-.zp-panel {
+.falvex-panel {
   position: relative;
-  border: 1px solid var(--zp-border);
+  border: 1px solid var(--falvex-border);
   border-radius: 1.25rem;
-  background: var(--zp-surface-2);
+  background: var(--falvex-surface-2);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
 }
 
-.zp-panel-hover {
+.falvex-panel-hover {
   transition: border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease;
 }
 
-.zp-panel-hover:hover {
+.falvex-panel-hover:hover {
   border-color: rgba(255, 255, 255, 0.14);
   background: #1f2225;
   box-shadow: 0 14px 34px -24px rgba(0, 0, 0, 0.9);
 }
 
 /* Cut-corner badge / button shape */
-.zp-notch,
-.zp-notch-sm {
+.falvex-notch,
+.falvex-notch-sm {
   clip-path: none;
 }
 
 /* Micro technical label */
-.zp-eyebrow {
+.falvex-eyebrow {
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--zp-text-secondary);
+  color: var(--falvex-text-secondary);
 }
 
-html[dir="rtl"] .zp-eyebrow {
+html[dir="rtl"] .falvex-eyebrow {
   letter-spacing: 0.06em;
 }
 
 /* Signal utilities */
-.zp-signal { color: var(--zp-signal); }
-.zp-signal-bg { background-color: var(--zp-signal); }
+.falvex-signal { color: var(--falvex-signal); }
+.falvex-signal-bg { background-color: var(--falvex-signal); }
 
-.zp-glow-mint {
+.falvex-glow-mint {
   box-shadow: 0 12px 32px -16px rgba(14, 116, 144, 0.45);
 }
 
-.zp-glow-cyan {
+.falvex-glow-cyan {
   box-shadow: 0 12px 32px -16px rgba(66, 133, 244, 0.45);
 }
 
 /* Horizontal ticker rail */
-.zp-ticker-mask {
+.falvex-ticker-mask {
   overflow: hidden;
   mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
   -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
 }
 
-.zp-ticker {
+.falvex-ticker {
   display: flex;
   width: max-content;
-  animation: zp-marquee 38s linear infinite;
+  animation: falvex-marquee 38s linear infinite;
 }
 
-.zp-ticker:hover {
+.falvex-ticker:hover {
   animation-play-state: paused;
 }
 
-@keyframes zp-marquee {
+@keyframes falvex-marquee {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }
 }
 
-html[dir="rtl"] .zp-ticker {
-  animation-name: zp-marquee-rtl;
+html[dir="rtl"] .falvex-ticker {
+  animation-name: falvex-marquee-rtl;
 }
 
-@keyframes zp-marquee-rtl {
+@keyframes falvex-marquee-rtl {
   from { transform: translateX(0); }
   to   { transform: translateX(50%); }
 }
 
 /* Focus rings */
 :focus-visible {
-  outline: 1px solid var(--zp-signal);
+  outline: 1px solid var(--falvex-signal);
   outline-offset: 2px;
 }
 
@@ -419,48 +419,48 @@ svg {
    Motion
    ========================================================================== */
 
-@keyframes zp-fade-up {
+@keyframes falvex-fade-up {
   from { opacity: 0; transform: translateY(8px) scale(0.988); filter: blur(5px); }
   to   { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
 
-@keyframes zp-fade-in {
+@keyframes falvex-fade-in {
   from { opacity: 0; }
   to   { opacity: 1; }
 }
 
-@keyframes zp-scale-in {
+@keyframes falvex-scale-in {
   from { opacity: 0; transform: scale(0.96) translateY(8px); }
   to   { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-@keyframes zp-slide-in-right {
+@keyframes falvex-slide-in-right {
   from { transform: translateX(100%); }
   to   { transform: translateX(0); }
 }
 
-@keyframes zp-toast-in {
+@keyframes falvex-toast-in {
   from { opacity: 0; transform: translateX(24px) scale(0.96); }
   to   { opacity: 1; transform: translateX(0) scale(1); }
 }
 
-@keyframes zp-toast-out {
+@keyframes falvex-toast-out {
   from { opacity: 1; transform: translateX(0) scale(1); }
   to   { opacity: 0; transform: translateX(24px) scale(0.96); }
 }
 
-@keyframes zp-progress {
+@keyframes falvex-progress {
   from { transform: scaleX(1); }
   to   { transform: scaleX(0); }
 }
 
-@keyframes zp-shimmer {
+@keyframes falvex-shimmer {
   0%   { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
 
 
-@keyframes zp-bar-grow {
+@keyframes falvex-bar-grow {
   from { transform: scaleX(0); }
   to   { transform: scaleX(1); }
 }
@@ -470,7 +470,7 @@ svg {
 
 
 
-@keyframes zp-rotate-slow {
+@keyframes falvex-rotate-slow {
   from { transform: rotate(0deg); }
   to   { transform: rotate(360deg); }
 }
@@ -478,96 +478,96 @@ svg {
 
 
 
-@keyframes zp-reveal-up {
+@keyframes falvex-reveal-up {
   from { opacity: 0; transform: translateY(28px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes zp-aura-bloom {
+@keyframes falvex-aura-bloom {
   0%   { opacity: 0; transform: scale(0.92); }
   100% { opacity: 1; transform: scale(1); }
 }
 
-@keyframes zp-aura-drift-1 {
+@keyframes falvex-aura-drift-1 {
   0%, 100% { transform: translate(-8%, -6%) scale(1); opacity: 0.52; }
   50%      { transform: translate(8%, 6%) scale(1.12); opacity: 0.72; }
 }
 
-@keyframes zp-aura-drift-2 {
+@keyframes falvex-aura-drift-2 {
   0%, 100% { transform: translate(10%, 4%) scale(1.06); opacity: 0.42; }
   50%      { transform: translate(-10%, -8%) scale(0.96); opacity: 0.65; }
 }
 
-@keyframes zp-aura-drift-3 {
+@keyframes falvex-aura-drift-3 {
   0%, 100% { transform: translate(-4%, 10%) scale(0.98); opacity: 0.34; }
   50%      { transform: translate(6%, -6%) scale(1.1); opacity: 0.55; }
 }
 
-@keyframes zp-sparkle-breathe {
+@keyframes falvex-sparkle-breathe {
   0%, 100% { opacity: 0.12; transform: scale(0.75) rotate(0deg); }
   50%      { opacity: 0.72; transform: scale(1.12) rotate(18deg); }
 }
 
-.zp-aura-bloom   { animation: zp-aura-bloom 1.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.zp-aura-orb-1   { animation: zp-aura-drift-1 16s ease-in-out infinite; }
-.zp-aura-orb-2   { animation: zp-aura-drift-2 20s ease-in-out infinite; }
-.zp-aura-orb-3   { animation: zp-aura-drift-3 18s ease-in-out infinite; }
-.zp-aura-sparkle { animation: zp-sparkle-breathe 5.5s ease-in-out infinite; }
+.falvex-aura-bloom   { animation: falvex-aura-bloom 1.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.falvex-aura-orb-1   { animation: falvex-aura-drift-1 16s ease-in-out infinite; }
+.falvex-aura-orb-2   { animation: falvex-aura-drift-2 20s ease-in-out infinite; }
+.falvex-aura-orb-3   { animation: falvex-aura-drift-3 18s ease-in-out infinite; }
+.falvex-aura-sparkle { animation: falvex-sparkle-breathe 5.5s ease-in-out infinite; }
 
-@keyframes zp-hero-rise {
+@keyframes falvex-hero-rise {
   0%   { opacity: 0; transform: translateY(18px); filter: blur(6px); }
   100% { opacity: 1; transform: translateY(0); filter: blur(0); }
 }
 
-@keyframes zp-beam-sweep {
+@keyframes falvex-beam-sweep {
   0%   { transform: translateX(-100%); }
   100% { transform: translateX(200%); }
 }
 
-.zp-hero-rise {
-  animation: zp-hero-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+.falvex-hero-rise {
+  animation: falvex-hero-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.zp-beam-line {
+.falvex-beam-line {
   position: relative;
   overflow: hidden;
 }
-.zp-beam-line::before {
+.falvex-beam-line::before {
   content: '';
   position: absolute;
   inset-inline: 0;
   top: 0;
   height: 1px;
   background: linear-gradient(90deg, transparent 0%, rgba(63, 193, 209, 0.75) 50%, transparent 100%);
-  animation: zp-beam-sweep 6s ease-in-out infinite;
+  animation: falvex-beam-sweep 6s ease-in-out infinite;
   pointer-events: none;
 }
 
 /* OrbUI keyframes */
-@keyframes zp-orb-spin {
+@keyframes falvex-orb-spin {
   from { transform: rotate(0deg); }
   to   { transform: rotate(360deg); }
 }
-@keyframes zp-orb-spin-rev {
+@keyframes falvex-orb-spin-rev {
   from { transform: rotate(360deg); }
   to   { transform: rotate(0deg); }
 }
-@keyframes zp-orb-pulse {
+@keyframes falvex-orb-pulse {
   0%, 100% { transform: scale(0.95); }
   50%      { transform: scale(1.05); }
 }
-.zp-orb-pulse-slow { animation: zp-orb-pulse 4.8s ease-in-out infinite; }
-.zp-orb-pulse-mid  { animation: zp-orb-pulse 2.2s ease-in-out infinite; }
-.zp-orb-pulse-fast { animation: zp-orb-pulse 1.15s ease-in-out infinite; }
+.falvex-orb-pulse-slow { animation: falvex-orb-pulse 4.8s ease-in-out infinite; }
+.falvex-orb-pulse-mid  { animation: falvex-orb-pulse 2.2s ease-in-out infinite; }
+.falvex-orb-pulse-fast { animation: falvex-orb-pulse 1.15s ease-in-out infinite; }
 
 /* affectUI thinking shimmer text */
-.zp-thinking-shimmer {
+.falvex-thinking-shimmer {
   background: linear-gradient(90deg, #64748b 0%, #67e8f9 45%, #818cf8 65%, #64748b 100%);
   background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: zp-shimmer 2.1s linear infinite;
+  animation: falvex-shimmer 2.1s linear infinite;
 }
 
 /* Bencho tactile elastic slider polish */
@@ -580,52 +580,52 @@ input[type='range']:active:not(:disabled) {
 }
 
 /* BoardUI / HorizonX cohesive subtle card glow */
-.zp-card-interactive {
+.falvex-card-interactive {
   transition: border-color 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
 }
-.zp-card-interactive:hover {
+.falvex-card-interactive:hover {
   border-color: rgba(63, 193, 209, 0.28);
   box-shadow: 0 14px 40px -24px rgba(63, 193, 209, 0.28);
 }
 
 /* Pure CSS 3D Cube Rotation */
-@keyframes zp-cube-rotate {
+@keyframes falvex-cube-rotate {
   0%   { transform: rotateX(-18deg) rotateY(0deg); }
   50%  { transform: rotateX(18deg) rotateY(180deg); }
   100% { transform: rotateX(-18deg) rotateY(360deg); }
 }
-.zp-cube-3d {
-  animation: zp-cube-rotate 18s linear infinite;
+.falvex-cube-3d {
+  animation: falvex-cube-rotate 18s linear infinite;
 }
 
-@keyframes zp-float-gentle {
+@keyframes falvex-float-gentle {
   0%, 100% { transform: translateY(0); }
   50%      { transform: translateY(-10px); }
 }
-.zp-float-gentle {
-  animation: zp-float-gentle 5.5s ease-in-out infinite;
+.falvex-float-gentle {
+  animation: falvex-float-gentle 5.5s ease-in-out infinite;
 }
 
 /* Smooth inner page entrance */
-.zp-page-enter {
-  animation: zp-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+.falvex-page-enter {
+  animation: falvex-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zp-aura-bloom,
-  .zp-aura-orb-1,
-  .zp-aura-orb-2,
-  .zp-aura-orb-3,
-  .zp-aura-sparkle,
-  .zp-hero-rise,
-  .zp-beam-line::before,
-  .zp-orb-pulse-slow,
-  .zp-orb-pulse-mid,
-  .zp-orb-pulse-fast,
-  .zp-thinking-shimmer,
-  .zp-cube-3d,
-  .zp-float-gentle,
-  .zp-page-enter {
+  .falvex-aura-bloom,
+  .falvex-aura-orb-1,
+  .falvex-aura-orb-2,
+  .falvex-aura-orb-3,
+  .falvex-aura-sparkle,
+  .falvex-hero-rise,
+  .falvex-beam-line::before,
+  .falvex-orb-pulse-slow,
+  .falvex-orb-pulse-mid,
+  .falvex-orb-pulse-fast,
+  .falvex-thinking-shimmer,
+  .falvex-cube-3d,
+  .falvex-float-gentle,
+  .falvex-page-enter {
     animation: none !important;
   }
 }
@@ -634,16 +634,16 @@ input[type='range']:active:not(:disabled) {
 
 
 
-.zp-anim-fade-up    { animation: zp-fade-up 0.62s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.zp-anim-fade-in    { animation: zp-fade-in 0.25s ease-out both; }
-.zp-anim-scale-in   { animation: zp-scale-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.zp-anim-drawer     { animation: zp-slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.zp-anim-toast-in   { animation: zp-toast-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.zp-anim-toast-out  { animation: zp-toast-out 0.25s ease-in both; }
-.zp-anim-bar        { transform-origin: left; animation: zp-bar-grow 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.zp-anim-pulse-ring { animation: zp-pulse-ring 1.6s ease-out infinite; }
+.falvex-anim-fade-up    { animation: falvex-fade-up 0.62s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.falvex-anim-fade-in    { animation: falvex-fade-in 0.25s ease-out both; }
+.falvex-anim-scale-in   { animation: falvex-scale-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.falvex-anim-drawer     { animation: falvex-slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.falvex-anim-toast-in   { animation: falvex-toast-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.falvex-anim-toast-out  { animation: falvex-toast-out 0.25s ease-in both; }
+.falvex-anim-bar        { transform-origin: left; animation: falvex-bar-grow 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.falvex-anim-pulse-ring { animation: falvex-pulse-ring 1.6s ease-out infinite; }
 
-.zp-skeleton {
+.falvex-skeleton {
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0.035) 25%,
@@ -651,20 +651,20 @@ input[type='range']:active:not(:disabled) {
     rgba(255, 255, 255, 0.035) 75%
   );
   background-size: 200% 100%;
-  animation: zp-shimmer 1.6s linear infinite;
+  animation: falvex-shimmer 1.6s linear infinite;
 }
 
-.zp-rotate-slow  { animation: zp-rotate-slow 28s linear infinite; }
+.falvex-rotate-slow  { animation: falvex-rotate-slow 28s linear infinite; }
 
-.zp-reveal-up           { opacity: 0; }
-.zp-reveal-up.in-view   { animation: zp-reveal-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.falvex-reveal-up           { opacity: 0; }
+.falvex-reveal-up.in-view   { animation: falvex-reveal-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
-.zp-stagger-1 { animation-delay: 0.08s; }
-.zp-stagger-2 { animation-delay: 0.16s; }
-.zp-stagger-3 { animation-delay: 0.24s; }
-.zp-stagger-4 { animation-delay: 0.32s; }
-.zp-stagger-5 { animation-delay: 0.40s; }
-.zp-stagger-6 { animation-delay: 0.48s; }
+.falvex-stagger-1 { animation-delay: 0.08s; }
+.falvex-stagger-2 { animation-delay: 0.16s; }
+.falvex-stagger-3 { animation-delay: 0.24s; }
+.falvex-stagger-4 { animation-delay: 0.32s; }
+.falvex-stagger-5 { animation-delay: 0.40s; }
+.falvex-stagger-6 { animation-delay: 0.48s; }
 
 
 /* RTL fine-tuning */
@@ -672,7 +672,7 @@ html[dir="rtl"] * {
   letter-spacing: normal;
 }
 
-html[dir="rtl"] .zp-anim-bar {
+html[dir="rtl"] .falvex-anim-bar {
   transform-origin: right;
 }
 
@@ -681,9 +681,9 @@ html[dir="rtl"] .zp-anim-bar {
    ========================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
-  .zp-orbit-spin,
-  .zp-orbit-spin-rev,
-  .zp-float-y {
+  .falvex-orbit-spin,
+  .falvex-orbit-spin-rev,
+  .falvex-float-y {
     animation: none !important;
   }
 }
@@ -698,14 +698,14 @@ html[dir="rtl"] .zp-anim-bar {
     transition-duration: 0.01ms !important;
   }
 
-  .zp-ticker { animation: none !important; transform: none !important; }
+  .falvex-ticker { animation: none !important; transform: none !important; }
 }
 
 
 /* ══ Eye tracker ═══════════════════════════════════════════
    See components/ui/EyeTracker.tsx. The frame holds the largest ball the
    Size knob allows, so the wall never rescales it.
-   Bencho tokens mapped locally on .eyt to Zero Plus's own ground, surface,
+   Bencho tokens mapped locally on .eyt to FALVEX's own ground, surface,
    ink and UI font so nothing leaks out as new globals. */
 .eyt {
   --bg: var(--color-ink-950, #0d1013);
@@ -746,13 +746,13 @@ html[dir="rtl"] .zp-anim-bar {
 
 /* small inline EyeTracker mark inside the assistant UI: let the
    component size itself to the Size knob instead of the 200px stage */
-.zp-assistant-eyt .eyt {
+.falvex-assistant-eyt .eyt {
   width: auto;
   height: auto;
   display: inline-grid;
 }
 
-.zp-assistant-eyt .eyt-ball { display: block; }
+.falvex-assistant-eyt .eyt-ball { display: block; }
 
 .eyt-say {
   position: absolute;

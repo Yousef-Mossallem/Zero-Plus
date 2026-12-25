@@ -1,6 +1,6 @@
 // frontend/src/components/RiskGauge.tsx
 // ==================================================================
-// Zero Plus - Risk Gauge
+// FALVEX - Risk Gauge
 // مؤشر بصري لـ Risk Score (0-100)
 //   variant="bar"  → شريط صغير جوه الجداول
 //   variant="ring" → دائرة كبيرة للتفاصيل
@@ -40,7 +40,7 @@ export default function RiskGauge({
       <div className="flex w-28 items-center gap-2.5">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/8">
           <div
-            className="zp-anim-bar h-full rounded-full"
+            className="falvex-anim-bar h-full rounded-full"
             style={{ width: `${value}%`, backgroundColor: color.hex }}
           />
         </div>

@@ -227,7 +227,7 @@
   "form": {
     "addTitle": "添加受保护服务器",
     "editTitle": "编辑服务器配置",
-    "addDesc": "该域名的公网网络流量将全部经由 Zero Plus 安全网关清洗过滤。",
+    "addDesc": "该域名的公网网络流量将全部经由 FALVEX 安全网关清洗过滤。",
     "editDesc": "更改域名后需要重新验证新域名的 DNS 所有权。",
     "save": "保存修改",
     "add": "立即添加",

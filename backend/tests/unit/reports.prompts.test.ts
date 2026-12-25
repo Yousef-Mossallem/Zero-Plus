@@ -54,7 +54,7 @@ function makeContext(
   const minimumVisitsRequired = options.minimumVisitsRequired ?? 20;
 
   return {
-    schemaVersion: "zero-plus-report-context@1",
+    schemaVersion: "falvex-report-context@1",
     report: {
       type,
       language,
@@ -311,18 +311,18 @@ test("supports all four report types through the real Prisma enum", () => {
   );
 
   const statistics = getReportPromptTemplate("MARKETING_ANALYTICS");
-  assert.equal(statistics.id, "zero-plus.report.statistics");
+  assert.equal(statistics.id, "falvex.report.statistics");
   assert.equal(statistics.semanticType, "STATISTICS");
   assert.equal(statistics.reportType, "MARKETING_ANALYTICS");
 });
 
 test("templates expose stable IDs, explicit semantic versions and the approved output contract", () => {
-  assert.equal(REPORT_PROMPT_TEMPLATES.PERIODIC.id, "zero-plus.report.periodic");
-  assert.equal(REPORT_PROMPT_TEMPLATES.INCIDENT.id, "zero-plus.report.incident");
-  assert.equal(REPORT_PROMPT_TEMPLATES.ON_DEMAND.id, "zero-plus.report.on-demand");
+  assert.equal(REPORT_PROMPT_TEMPLATES.PERIODIC.id, "falvex.report.periodic");
+  assert.equal(REPORT_PROMPT_TEMPLATES.INCIDENT.id, "falvex.report.incident");
+  assert.equal(REPORT_PROMPT_TEMPLATES.ON_DEMAND.id, "falvex.report.on-demand");
   assert.equal(
     REPORT_PROMPT_TEMPLATES.MARKETING_ANALYTICS.id,
-    "zero-plus.report.statistics",
+    "falvex.report.statistics",
   );
 
   const ids = new Set<string>();
@@ -344,7 +344,7 @@ test("templates expose stable IDs, explicit semantic versions and the approved o
   assert.equal(isSupportedReportPromptType("UNKNOWN"), false);
 
   assert.deepEqual(REPORT_PROMPT_OUTPUT_CONTRACT, {
-    responseSchemaVersion: "zero-plus-report-output@1",
+    responseSchemaVersion: "falvex-report-output@1",
     fields: ["content", "summary"],
     contentFormat: "markdown",
     summaryMaxChars: 500,
@@ -768,7 +768,7 @@ test("renders scope parameters from the context (server filter and incident refe
   assert.ok(text.includes("Previous comparison period (UTC): 2025-12-01T00:00:01.000Z -> 2026-01-01T00:00:00.000Z"));
   assert.ok(text.includes("Behavior state: AVAILABLE (behavior.minimumVisitsRequired = 20)"));
   assert.ok(text.includes("Policy configured: true"));
-  assert.ok(text.includes("Context schema: zero-plus-report-context@1"));
+  assert.ok(text.includes("Context schema: falvex-report-context@1"));
   assert.ok(text.includes("Knowledge version: sha256:test-knowledge"));
 
   const bareContext = makeContext({ language: "ar" });

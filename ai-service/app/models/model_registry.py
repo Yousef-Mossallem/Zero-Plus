@@ -1,6 +1,6 @@
 # app/models/model_registry.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Model Registry — per-org model manager (anomaly + surge)
 # Create · load · score · learn · save · shutdown
 #
@@ -31,7 +31,7 @@ from app.models.traffic_surge_detector import TrafficSurgeDetector, build_traffi
 from app.persistence.model_persister import ModelPersister
 from app.persistence.model_store import ModelStore, get_model_store
 
-logger = logging.getLogger("zero-plus-ai.registry")
+logger = logging.getLogger("falvex-ai.registry")
 
 
 # =============================================================================
@@ -118,7 +118,7 @@ class OrgScoreBundle:
 
 class ModelRegistry:
     """
-    Central manager for Zero Plus online models.
+    Central manager for FALVEX online models.
 
     Step 66 Responsibilities:
       • One anomaly + one surge model per org_id

@@ -1,6 +1,6 @@
 // frontend/src/pages/OrganizationsPage.tsx
 // ==================================================================
-// Zero Plus - Organization Page
+// FALVEX - Organization Page
 // بيانات الشركة (مربوطة بـ backend/modules/organizations)
 //
 //   GET   /organizations/me → بيانات الشركة + _count (users, servers)
@@ -413,7 +413,7 @@ export default function OrganizationsPage() {
         <>
           {/* ---------- تنبيه الإيقاف ---------- */}
           {org && !org.isActive && (
-            <div className="zp-anim-fade-up flex items-center gap-3 rounded-2xl border border-rose-500/25 bg-rose-500/6 px-5 py-4 text-sm text-rose-200">
+            <div className="falvex-anim-fade-up flex items-center gap-3 rounded-2xl border border-rose-500/25 bg-rose-500/6 px-5 py-4 text-sm text-rose-200">
               <AlertTriangle className="h-5 w-5 shrink-0" />
               {t("suspendedNotice")}
             </div>

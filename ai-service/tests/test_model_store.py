@@ -43,7 +43,7 @@ def _create_template(tmp_path: Path, size: str) -> Path:
                 "saved_at": time.time(),
                 "org_id": f"_template_{size}",
                 "kind": kind,
-                "format": "zero-plus-model-v1",
+                "format": "falvex-model-v1",
             },
         }
         joblib.dump(payload, base / f"{kind}.joblib", compress=1)

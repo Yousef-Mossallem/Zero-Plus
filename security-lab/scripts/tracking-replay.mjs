@@ -96,7 +96,7 @@ async function main() {
   await page.waitForTimeout(1200);
 
   const cookies = await context.cookies();
-  const tid = cookies.find((c) => c.name === "__zp_tid");
+  const tid = cookies.find((c) => c.name === "__falvex_tid");
   report.browserCookiePresent = Boolean(tid);
   report.browserBatch = tid ? decodeCookie(tid.value) : null;
   report.browserCookieValueLength = tid ? tid.value.length : 0;
@@ -128,7 +128,7 @@ async function main() {
     const out = execSync(
       `curl -s --noproxy '*' -i --max-time 20 ` +
         `-H "Host: ${LAB_HOST}" -H "User-Agent: ${UA}" ` +
-        `-H "Cookie: __zp_tid=${cookieValue}" ` +
+        `-H "Cookie: __falvex_tid=${cookieValue}" ` +
         `"http://127.0.0.1${path}"`,
       { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
     );
@@ -144,7 +144,7 @@ async function main() {
     report.replay.push({
       path: p,
       status: r.status,
-      gatewayDeletedBehaviorCookie: r.setCookie.some((s) => s.includes("__zp_tid=")),
+      gatewayDeletedBehaviorCookie: r.setCookie.some((s) => s.includes("__falvex_tid=")),
     });
     await sleep(800);
   }
@@ -157,7 +157,7 @@ async function main() {
     .then((j) => j.behavior)
     .catch((e) => ({ error: e.message }));
 
-  const behaviorKeys = redisScan("zp:behavior:*");
+  const behaviorKeys = redisScan("falvex:behavior:*");
   report.redis = { behaviorKeys, count: behaviorKeys.length };
 
   const prisma = await labPrisma();

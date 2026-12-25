@@ -1,6 +1,6 @@
 # app/persistence/model_store.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Model persistence — fast save/load per org, safe, atomic
 # ============================================================
 
@@ -29,7 +29,7 @@ from app.persistence.serialization import (
     snapshot_payload,
 )
 
-logger = logging.getLogger("zero-plus-ai.model_store")
+logger = logging.getLogger("falvex-ai.model_store")
 
 PathLike = Union[str, Path]
 
@@ -119,7 +119,7 @@ def _compute_file_hash(path: Path) -> str:
 
 class ModelStore:
     """
-    Disk persistence for Zero Plus online models.
+    Disk persistence for FALVEX online models.
 
     Features:
       - One directory per org
@@ -184,7 +184,7 @@ class ModelStore:
             "saved_at": time.time(),
             "org_id": org_id,
             "kind": kind.value if isinstance(kind, ModelKind) else str(kind),
-            "format": "zero-plus-model-v1",
+            "format": "falvex-model-v1",
         }
         return payload
 
@@ -196,7 +196,7 @@ class ModelStore:
         yield_cb: Any = None,
         snapshot: Optional[Dict[str, Any]] = None,
     ) -> bytes:
-        """Serialize an export payload using the fast ZPM format.
+        """Serialize an export payload using the fast FVM format.
 
         Pass `snapshot` (from `capture_snapshot`) to encode an already-detached
         snapshot, which lets the caller serialize outside the inference lock.
@@ -281,7 +281,7 @@ class ModelStore:
 
     def save(self, model: BaseOnlineModel, *, force: bool = False) -> bool:
         """
-        Persist a model instance (export_state → fast ZPM blob + meta json).
+        Persist a model instance (export_state → fast FVM blob + meta json).
         Returns True on success.
         """
         if model is None:

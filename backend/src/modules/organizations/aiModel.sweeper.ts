@@ -1,6 +1,6 @@
 // backend/src/modules/organizations/aiModel.sweeper.ts
 // ==================================================================
-// Zero Plus - Organization AI Model Status Sweeper (Step 76)
+// FALVEX - Organization AI Model Status Sweeper (Step 76)
 // ------------------------------------------------------------------
 // يزامن حالة تجهيز موديل الـ AI بين قاعدة البيانات والـ AI service.
 //

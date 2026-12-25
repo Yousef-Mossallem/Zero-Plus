@@ -17,11 +17,11 @@
 
   "privacy": {
     "label": "隐私政策",
-    "intro": "ZeroPlus 高度重视您的隐私。本政策说明我们收集的每一项数据、收集原因、访问权限以及您享有的权利。如有任何疑问，请发送邮件至 privacy@zeroplus.io。",
+    "intro": "FALVEX 高度重视您的隐私。本政策说明我们收集的每一项数据、收集原因、访问权限以及您享有的权利。如有任何疑问，请发送邮件至 privacy@falvex.io。",
     "sections": [
       {
         "heading": "1. 我们是谁",
-        "body": "ZeroPlus 是由 ZeroPlus Technologies 运营的第 7 层 Web 应用防火墙（WAF）和安全网关。隐私事务联系邮箱为 privacy@zeroplus.io。"
+        "body": "FALVEX 是由 FALVEX Technologies 运营的第 7 层 Web 应用防火墙（WAF）和安全网关。隐私事务联系邮箱为 privacy@falvex.io。"
       },
       {
         "heading": "2. 我们收集的数据",
@@ -37,7 +37,7 @@
       {
         "heading": "3. 我们如何使用您的数据",
         "points": [
-          "运营并交付 ZeroPlus 安全网关服务。",
+          "运营并交付 FALVEX 安全网关服务。",
           "实时检测、拦截和记录恶意流量。",
           "为您的控制台生成安全警报、报告和 AI 摘要。",
           "通过 Resend 发送团队邀请和安全警报等事务性邮件。",
@@ -48,7 +48,7 @@
       },
       {
         "heading": "4. 匿名威胁情报共享",
-        "body": "当检测到确认的攻击时，ZeroPlus 仅提取攻击者的设备指纹哈希（完全剥离 IP 地址、载荷和所有可识别信息）并将其添加到共享威胁库，以帮助其他客户提前防御相同攻击。"
+        "body": "当检测到确认的攻击时，FALVEX 仅提取攻击者的设备指纹哈希（完全剥离 IP 地址、载荷和所有可识别信息）并将其添加到共享威胁库，以帮助其他客户提前防御相同攻击。"
       },
       {
         "heading": "5. 数据共享 — 合作伙伴",
@@ -72,10 +72,10 @@
       {
         "heading": "7. 您的权利 (GDPR)",
         "points": [
-          "访问权：随时通过控制台或发送邮件至 privacy@zeroplus.io 导出账户数据。",
+          "访问权：随时通过控制台或发送邮件至 privacy@falvex.io 导出账户数据。",
           "更正权：直接在控制台设置中更新不准确的数据。",
           "删除权：从控制台删除您的账户及所有关联数据（30 天内彻底清除）。",
-          "数据可携权与反对权：联系 privacy@zeroplus.io 行使相关权利或向当地监管机构投诉。",
+          "数据可携权与反对权：联系 privacy@falvex.io 行使相关权利或向当地监管机构投诉。",
           "响应时间：我们将在 30 天内回复所有隐私请求。"
         ]
       },
@@ -96,11 +96,11 @@
 
   "refund": {
     "label": "退款政策",
-    "intro": "ZeroPlus 订阅由我们的名义商户 Paddle.com 处理。所有退款请求均由 Paddle 通过其自助服务门户直接处理。",
+    "intro": "FALVEX 订阅由我们的名义商户 Paddle.com 处理。所有退款请求均由 Paddle 通过其自助服务门户直接处理。",
     "sections": [
       {
         "heading": "名义商户声明 (Merchant of Record)",
-        "body": "我们的订单流程由在线经销商 Paddle.com 执行。Paddle.com 是所有 ZeroPlus 订单的名义商户（Merchant of Record），负责处理所有购买相关的客户服务、退货和退款。如需发起付款或退款请求，请访问 paddle.net。"
+        "body": "我们的订单流程由在线经销商 Paddle.com 执行。Paddle.com 是所有 FALVEX 订单的名义商户（Merchant of Record），负责处理所有购买相关的客户服务、退货和退款。如需发起付款或退款请求，请访问 paddle.net。"
       },
       {
         "heading": "14 天退款窗口",
@@ -125,14 +125,14 @@
       },
       {
         "heading": "取消订阅",
-        "body": "您可以随时从 ZeroPlus 控制台取消订阅。取消将停止未来的计费周期，但除非您的请求符合上述 14 天窗口，否则不会自动触发当前周期的退款。"
+        "body": "您可以随时从 FALVEX 控制台取消订阅。取消将停止未来的计费周期，但除非您的请求符合上述 14 天窗口，否则不会自动触发当前周期的退款。"
       },
       {
         "heading": "联系我们",
         "points": [
           "付款与退款问题：paddle.net",
-          "产品支持：support@zeroplus.io",
-          "法律与账单争议：legal@zeroplus.io"
+          "产品支持：support@falvex.io",
+          "法律与账单争议：legal@falvex.io"
         ]
       }
     ]
@@ -140,11 +140,11 @@
 
   "terms": {
     "label": "服务条款",
-    "intro": "访问或使用 ZeroPlus 即表示您同意受本服务条款的约束。请仔细阅读；如果您不同意，则不得使用本服务。",
+    "intro": "访问或使用 FALVEX 即表示您同意受本服务条款的约束。请仔细阅读；如果您不同意，则不得使用本服务。",
     "sections": [
       {
         "heading": "1. 协议",
-        "body": "本条款构成您（或您代表的组织）与 ZeroPlus Technologies 之间具有法律约束力的协议。"
+        "body": "本条款构成您（或您代表的组织）与 FALVEX Technologies 之间具有法律约束力的协议。"
       },
       {
         "heading": "2. 名义商户 (Merchant of Record)",
@@ -162,7 +162,7 @@
       },
       {
         "heading": "4. 可接受使用政策",
-        "body": "您同意不得将 ZeroPlus 用于以下用途：",
+        "body": "您同意不得将 FALVEX 用于以下用途：",
         "points": [
           "托管、分发或保护任何适用法律禁止的非法内容、服务或活动。",
           "通过我们的基础设施对第三方系统发起攻击、端口扫描或任何进攻性安全操作。",
@@ -176,14 +176,14 @@
         "heading": "5. 您的责任",
         "points": [
           "提供准确的账户、账单和服务器配置数据。",
-          "正确配置 DNS，使流量按指示通过 ZeroPlus。",
+          "正确配置 DNS，使流量按指示通过 FALVEX。",
           "限制对源服务器的直接访问，防止绕过我们的防护。",
           "负责任地管理团队成员及其权限级别。"
         ]
       },
       {
         "heading": "6. 数据与隐私",
-        "body": "您对 ZeroPlus 的使用同时受我们的隐私政策约束。我们仅处理您的流量数据以提供和改进安全服务，绝不出售您的数据。"
+        "body": "您对 FALVEX 的使用同时受我们的隐私政策约束。我们仅处理您的流量数据以提供和改进安全服务，绝不出售您的数据。"
       },
       {
         "heading": "7. 可用性与 SLA",
@@ -192,7 +192,7 @@
       {
         "heading": "8. 责任限制",
         "points": [
-          "ZeroPlus 按“现状”提供，不作任何明示或暗示的保证。",
+          "FALVEX 按“现状”提供，不作任何明示或暗示的保证。",
           "对于因零日漏洞或源服务器配置错误导致的安全事件，我们不承担责任。",
           "对于源服务器上的数据丢失或任何间接、后果性损害，我们不承担责任。",
           "我们对任何索赔的最大累计责任不超过您在索赔前 3 个月内向 Paddle 支付的总金额。"
@@ -209,9 +209,9 @@
       {
         "heading": "11. 联系方式",
         "points": [
-          "法律与合规：legal@zeroplus.io",
-          "产品支持：support@zeroplus.io",
-          "安全漏洞披露：security@zeroplus.io",
+          "法律与合规：legal@falvex.io",
+          "产品支持：support@falvex.io",
+          "安全漏洞披露：security@falvex.io",
           "付款与账单：paddle.net"
         ]
       }

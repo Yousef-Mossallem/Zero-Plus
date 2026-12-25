@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — services/ai.client.ts
+// FALVEX GATEWAY — services/ai.client.ts
 // ------------------------------------------------------
 // العميل الرسمي الوحيد للـ AI Service (POST /analyze)
 //
@@ -537,7 +537,7 @@ function getClient(): AxiosInstance {
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
-      "User-Agent": "ZeroPlus-Gateway/ai-client",
+      "User-Agent": "FALVEX-Gateway/ai-client",
     },
     // لا نرمي على 4xx بشكل يوقف المسار — نتعامل يدويًا
     validateStatus: () => true,
@@ -581,7 +581,7 @@ export function aiFutureRedisKey(params: {
     .update(`${params.orgId}:${id}`)
     .digest("hex")
     .slice(0, 32);
-  return `zp:ai:future:${params.orgId}:${h}`;
+  return `falvex:ai:future:${params.orgId}:${h}`;
 }
 
 export function aiPreviousRedisKey(params: {
@@ -594,7 +594,7 @@ export function aiPreviousRedisKey(params: {
     .update(`${params.orgId}:${id}`)
     .digest("hex")
     .slice(0, 32);
-  return `zp:ai:prev:${params.orgId}:${h}`;
+  return `falvex:ai:prev:${params.orgId}:${h}`;
 }
 
 // ======================================================

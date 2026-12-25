@@ -13,7 +13,7 @@ import pytest
 from app.config import Settings
 from app.persistence.redis_client import RedisClient, ProvisioningStatus
 
-_TEST_PREFIX = "zp:test:prov:"
+_TEST_PREFIX = "falvex:test:prov:"
 _TEST_ORGS = [f"test-org-{i}" for i in range(10)]
 
 
@@ -45,7 +45,7 @@ class TestProvisioningState:
     def test_set_and_get_state(self):
         client = _test_client()
         org_id = f"{_TEST_PREFIX}state-org-1"
-        keys = [f"zp:prov:state:{org_id}"]
+        keys = [f"falvex:prov:state:{org_id}"]
         try:
             ok = client.set_provisioning_state(org_id, ProvisioningStatus.REQUESTED)
             assert ok is True
@@ -71,7 +71,7 @@ class TestProvisioningState:
     def test_state_transitions(self):
         client = _test_client()
         org_id = f"{_TEST_PREFIX}trans-org"
-        keys = [f"zp:prov:state:{org_id}"]
+        keys = [f"falvex:prov:state:{org_id}"]
         try:
             client.set_provisioning_state(org_id, ProvisioningStatus.REQUESTED)
             client.set_provisioning_state(org_id, ProvisioningStatus.TRAINING)
@@ -85,7 +85,7 @@ class TestProvisioningState:
     def test_attempt_count_increments(self):
         client = _test_client()
         org_id = f"{_TEST_PREFIX}attempts-org"
-        keys = [f"zp:prov:state:{org_id}"]
+        keys = [f"falvex:prov:state:{org_id}"]
         try:
             n1 = client.increment_provisioning_attempts(org_id)
             assert n1 == 1
@@ -102,7 +102,7 @@ class TestProvisioningState:
     def test_all_status_values(self):
         client = _test_client()
         org_id = f"{_TEST_PREFIX}allstatus-org"
-        keys = [f"zp:prov:state:{org_id}"]
+        keys = [f"falvex:prov:state:{org_id}"]
         try:
             for status in ProvisioningStatus:
                 client.set_provisioning_state(org_id, status)
@@ -117,7 +117,7 @@ class TestProvisioningLock:
     def test_first_acquisition_succeeds(self):
         client = _test_client()
         org_id = f"{_TEST_PREFIX}lock-org-1"
-        keys = [f"zp:prov:lock:{org_id}"]
+        keys = [f"falvex:prov:lock:{org_id}"]
         try:
             token = client.acquire_provisioning_lock(org_id, ttl_sec=5)
             assert token is not None
@@ -129,7 +129,7 @@ class TestProvisioningLock:
     def test_second_acquisition_fails(self):
         client = _test_client()
         org_id = f"{_TEST_PREFIX}lock-org-2"
-        keys = [f"zp:prov:lock:{org_id}"]
+        keys = [f"falvex:prov:lock:{org_id}"]
         try:
             t1 = client.acquire_provisioning_lock(org_id, ttl_sec=5)
             assert t1 is not None
@@ -144,7 +144,7 @@ class TestProvisioningLock:
         client = _test_client()
         org_a = f"{_TEST_PREFIX}lock-org-a"
         org_b = f"{_TEST_PREFIX}lock-org-b"
-        keys = [f"zp:prov:lock:{org_a}", f"zp:prov:lock:{org_b}"]
+        keys = [f"falvex:prov:lock:{org_a}", f"falvex:prov:lock:{org_b}"]
         try:
             ta = client.acquire_provisioning_lock(org_a, ttl_sec=5)
             tb = client.acquire_provisioning_lock(org_b, ttl_sec=5)
@@ -158,7 +158,7 @@ class TestProvisioningLock:
     def test_only_owner_can_release(self):
         client = _test_client()
         org_id = f"{_TEST_PREFIX}lock-org-own"
-        keys = [f"zp:prov:lock:{org_id}"]
+        keys = [f"falvex:prov:lock:{org_id}"]
         try:
             token = client.acquire_provisioning_lock(org_id, ttl_sec=5)
             assert token is not None
@@ -178,7 +178,7 @@ class TestProvisioningLock:
     def test_expired_lock_reacquirable(self):
         client = _test_client()
         org_id = f"{_TEST_PREFIX}lock-org-exp"
-        keys = [f"zp:prov:lock:{org_id}"]
+        keys = [f"falvex:prov:lock:{org_id}"]
         try:
             t1 = client.acquire_provisioning_lock(org_id, ttl_sec=1)
             assert t1 is not None
@@ -197,7 +197,7 @@ class TestProvisioningQueue:
     def test_add_and_dequeue(self):
         client = _test_client()
         org_id = f"{_TEST_PREFIX}queue-org-1"
-        keys = ["zp:prov:queue"]
+        keys = ["falvex:prov:queue"]
         try:
             ok = client.queue_provisioning(org_id)
             assert ok is True
@@ -213,7 +213,7 @@ class TestProvisioningQueue:
     def test_duplicate_prevention(self):
         client = _test_client()
         org_id = f"{_TEST_PREFIX}queue-org-dup"
-        keys = ["zp:prov:queue"]
+        keys = ["falvex:prov:queue"]
         try:
             client.queue_provisioning(org_id)
             client.queue_provisioning(org_id)
@@ -232,7 +232,7 @@ class TestProvisioningQueue:
     def test_fifo_order(self):
         client = _test_client()
         orgs = [f"{_TEST_PREFIX}fifo-{i}" for i in range(3)]
-        keys = ["zp:prov:queue"]
+        keys = ["falvex:prov:queue"]
         try:
             for oid in orgs:
                 client.queue_provisioning(oid)
@@ -251,7 +251,7 @@ class TestProvisioningQueue:
 
     def test_empty_queue_returns_none(self):
         client = _test_client()
-        keys = ["zp:prov:queue"]
+        keys = ["falvex:prov:queue"]
         try:
             result = client.dequeue_provisioning()
             assert result is None
@@ -263,7 +263,7 @@ class TestProvisioningQueue:
         client = _test_client()
         org_in = f"{_TEST_PREFIX}queue-member-in"
         org_not = f"{_TEST_PREFIX}queue-member-not"
-        keys = ["zp:prov:queue"]
+        keys = ["falvex:prov:queue"]
         try:
             client.queue_provisioning(org_in)
 

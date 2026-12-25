@@ -1,5 +1,5 @@
 # ==================================================================
-# ZERO PLUS GATEWAY — Production Dockerfile
+# FALVEX GATEWAY — Production Dockerfile
 # Multi-stage build with WireGuard (wg/wg-quick) and iproute2 (ip)
 # ==================================================================
 

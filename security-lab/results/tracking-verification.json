@@ -1,7 +1,7 @@
 {
   "runId": "brk-1797726954340",
   "startedAt": "2026-12-20T00:35:54.340Z",
-  "host": "zero-plus-lab.test",
+  "host": "falvex-lab.test",
   "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
   "organizationId": "1afbe8fe-327b-41ec-8552-e99690278086",
   "serverId": "a53640cf-efa0-490e-ac41-1d9739d58381",
@@ -11,58 +11,58 @@
   },
   "scriptDelivery": [
     {
-      "url": "http://zero-plus-lab.test/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
+      "url": "http://falvex-lab.test/_falvex/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
       "status": 200,
       "contentType": "application/javascript; charset=utf-8",
       "contentLength": null,
       "bodyLength": 13900,
       "isActiveTracker": true,
       "isDisableScript": false,
-      "bodyPreview": "window.__ZP_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
+      "bodyPreview": "window.__FALVEX_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
       "redirected": false
     },
     {
-      "url": "http://zero-plus-lab.test/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
+      "url": "http://falvex-lab.test/_falvex/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
       "status": 200,
       "contentType": "application/javascript; charset=utf-8",
       "contentLength": null,
       "bodyLength": 13900,
       "isActiveTracker": true,
       "isDisableScript": false,
-      "bodyPreview": "window.__ZP_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
+      "bodyPreview": "window.__FALVEX_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
       "redirected": false
     },
     {
-      "url": "http://zero-plus-lab.test/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
+      "url": "http://falvex-lab.test/_falvex/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
       "status": 200,
       "contentType": "application/javascript; charset=utf-8",
       "contentLength": null,
       "bodyLength": 13900,
       "isActiveTracker": true,
       "isDisableScript": false,
-      "bodyPreview": "window.__ZP_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
+      "bodyPreview": "window.__FALVEX_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
       "redirected": false
     },
     {
-      "url": "http://zero-plus-lab.test/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
+      "url": "http://falvex-lab.test/_falvex/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
       "status": 200,
       "contentType": "application/javascript; charset=utf-8",
       "contentLength": null,
       "bodyLength": 13900,
       "isActiveTracker": true,
       "isDisableScript": false,
-      "bodyPreview": "window.__ZP_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
+      "bodyPreview": "window.__FALVEX_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
       "redirected": false
     },
     {
-      "url": "http://zero-plus-lab.test/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
+      "url": "http://falvex-lab.test/_falvex/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
       "status": 200,
       "contentType": "application/javascript; charset=utf-8",
       "contentLength": null,
       "bodyLength": 13900,
       "isActiveTracker": true,
       "isDisableScript": false,
-      "bodyPreview": "window.__ZP_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
+      "bodyPreview": "window.__FALVEX_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
       "redirected": false
     }
   ],
@@ -146,46 +146,46 @@
       "path": "/",
       "status": 401,
       "ms": 1809,
-      "finalUrl": "http://zero-plus-lab.test/"
+      "finalUrl": "http://falvex-lab.test/"
     },
     {
       "step": "catalog",
       "path": "/catalog.html",
       "status": 200,
       "ms": 2130,
-      "finalUrl": "http://zero-plus-lab.test/catalog.html"
+      "finalUrl": "http://falvex-lab.test/catalog.html"
     },
     {
       "step": "catalog->link-click",
       "path": "/login.html",
       "viaLinkClick": true,
-      "finalUrl": "http://zero-plus-lab.test/login.html"
+      "finalUrl": "http://falvex-lab.test/login.html"
     },
     {
       "step": "login",
       "path": "/login.html",
       "status": 200,
       "ms": 42,
-      "finalUrl": "http://zero-plus-lab.test/login.html"
+      "finalUrl": "http://falvex-lab.test/login.html"
     },
     {
       "step": "login->link-click",
       "path": "/checkout.html",
       "viaLinkClick": true,
-      "finalUrl": "http://zero-plus-lab.test/checkout.html"
+      "finalUrl": "http://falvex-lab.test/checkout.html"
     },
     {
       "step": "checkout",
       "path": "/checkout.html",
       "status": 200,
       "ms": 510,
-      "finalUrl": "http://zero-plus-lab.test/checkout.html"
+      "finalUrl": "http://falvex-lab.test/checkout.html"
     }
   ],
   "cookiePresent": true,
   "cookieMeta": {
-    "name": "__zp_tid",
-    "domain": "zero-plus-lab.test",
+    "name": "__falvex_tid",
+    "domain": "falvex-lab.test",
     "path": "/",
     "httpOnly": false,
     "secure": false,
@@ -195,7 +195,7 @@
   "submitEndpointRequests": [],
   "gatewayHealth": {
     "status": "ok",
-    "service": "zero-plus-gateway",
+    "service": "falvex-gateway",
     "redis": "connected",
     "uptime": 1333.8905311,
     "probesRunning": 0,

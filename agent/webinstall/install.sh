@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # ============================================================================
 # webinstall/install.sh
-# Zero Plus Agent (zpagent) Linux installer
+# FALVEX Agent (falvex-agent) Linux installer
 #
 # Supports:
-#   - Standalone binary releases (zpagent-linux-amd64 / zpagent-linux-x64 / arm64)
-#   - Standard Node.js bundle releases (zpagent.mjs + Node >= 20)
+#   - Standalone binary releases (falvex-agent-linux-amd64 / falvex-agent-linux-x64 / arm64)
+#   - Standard Node.js bundle releases (falvex-agent.mjs + Node >= 20)
 #   - Optional SHA-256 verification against checksums.txt
-#   - Systemd unit setup (/etc/systemd/system/zpagent.service)
+#   - Systemd unit setup (/etc/systemd/system/falvex-agent.service)
 #
 # Usage (one-liner):
-#   curl -fsSL https://raw.githubusercontent.com/Zero-Plus/agent/main/webinstall/install.sh | \
-#     sudo ZP_API_URL=https://api.example.com ZP_AGENT_TOKEN=... SERVER_ID=... bash
+#   curl -fsSL https://raw.githubusercontent.com/FALVEX/agent/main/webinstall/install.sh | \
+#     sudo FALVEX_API_URL=https://api.example.com FALVEX_AGENT_TOKEN=... SERVER_ID=... bash
 #
 # Usage (CLI flags):
 #   curl -fsSL ... | sudo bash -s -- \
@@ -22,27 +22,27 @@
 
 set -euo pipefail
 
-DEFAULT_REPO="${ZP_REPO:-Zero-Plus/agent}"
-DEFAULT_VERSION="${ZP_VERSION:-latest}"
-DEFAULT_MODE="${ZP_MODE:-auto}"
+DEFAULT_REPO="${FALVEX_REPO:-FALVEX/agent}"
+DEFAULT_VERSION="${FALVEX_VERSION:-latest}"
+DEFAULT_MODE="${FALVEX_MODE:-auto}"
 
-CONFIG_DIR="/etc/zeroplus"
+CONFIG_DIR="/etc/falvex"
 ENV_FILE="${CONFIG_DIR}/agent.env"
-OPT_DIR="/opt/zeroplus/agent"
-BIN_PATH="/usr/local/bin/zpagent"
-SERVICE_PATH="/etc/systemd/system/zpagent.service"
+OPT_DIR="/opt/falvex/agent"
+BIN_PATH="/usr/local/bin/falvex-agent"
+SERVICE_PATH="/etc/systemd/system/falvex-agent.service"
 
 # Installer options (env defaults, overridable via CLI flags)
-API_URL="${ZP_API_URL:-${API_BASE_URL:-${API_URL:-}}}"
-AGENT_TOKEN="${ZP_AGENT_TOKEN:-${AGENT_TOKEN:-}}"
-SERVER_ID="${ZP_SERVER_ID:-${SERVER_ID:-}}"
+API_URL="${FALVEX_API_URL:-${API_BASE_URL:-${API_URL:-}}}"
+AGENT_TOKEN="${FALVEX_AGENT_TOKEN:-${AGENT_TOKEN:-}}"
+SERVER_ID="${FALVEX_SERVER_ID:-${SERVER_ID:-}}"
 VERSION="${DEFAULT_VERSION}"
 REPO="${DEFAULT_REPO}"
-RELEASE_BASE_URL="${ZP_RELEASE_BASE_URL:-}"
-CHECKSUMS_URL="${ZP_CHECKSUMS_URL:-}"
+RELEASE_BASE_URL="${FALVEX_RELEASE_BASE_URL:-}"
+CHECKSUMS_URL="${FALVEX_CHECKSUMS_URL:-}"
 MODE="${DEFAULT_MODE}"
-SKIP_CHECKSUM="${ZP_SKIP_CHECKSUM:-false}"
-NO_START="${ZP_NO_START:-false}"
+SKIP_CHECKSUM="${FALVEX_SKIP_CHECKSUM:-false}"
+NO_START="${FALVEX_NO_START:-false}"
 
 TMP_DIR=""
 HAS_CHECKSUMS=0
@@ -53,9 +53,9 @@ INSTALL_KIND=""
 # Logging & Cleanup
 # ----------------------------------------------------------------------------
 
-log_info()  { printf '[zpagent-install] %s\n' "$*"; }
-log_warn()  { printf '[zpagent-install] WARN: %s\n' "$*" >&2; }
-log_error() { printf '[zpagent-install] ERROR: %s\n' "$*" >&2; }
+log_info()  { printf '[falvex-agent-install] %s\n' "$*"; }
+log_warn()  { printf '[falvex-agent-install] WARN: %s\n' "$*" >&2; }
+log_error() { printf '[falvex-agent-install] ERROR: %s\n' "$*" >&2; }
 die()       { log_error "$*"; exit 1; }
 
 cleanup() {
@@ -78,26 +78,26 @@ is_truthy() {
 
 print_help() {
   cat <<'EOF'
-Zero Plus Agent (zpagent) Linux Installer
+FALVEX Agent (falvex-agent) Linux Installer
 
 Required inputs (via flags or environment variables):
-  --token <token>          Agent auth token        (env: ZP_AGENT_TOKEN)
-  --api-url <url>          Control plane API URL   (env: ZP_API_URL)
-  --server-id <id>         Server identifier       (env: ZP_SERVER_ID or SERVER_ID)
+  --token <token>          Agent auth token        (env: FALVEX_AGENT_TOKEN)
+  --api-url <url>          Control plane API URL   (env: FALVEX_API_URL)
+  --server-id <id>         Server identifier       (env: FALVEX_SERVER_ID or SERVER_ID)
 
 Optional flags:
-  --version <tag|latest>   Release tag or "latest" (default: latest, env: ZP_VERSION)
-  --repo <owner/repo>      GitHub repository       (default: Zero-Plus/agent, env: ZP_REPO)
-  --base-url <url>         Custom release base URL (env: ZP_RELEASE_BASE_URL)
-  --checksums-url <url>    Custom checksums.txt URL(env: ZP_CHECKSUMS_URL)
+  --version <tag|latest>   Release tag or "latest" (default: latest, env: FALVEX_VERSION)
+  --repo <owner/repo>      GitHub repository       (default: FALVEX/agent, env: FALVEX_REPO)
+  --base-url <url>         Custom release base URL (env: FALVEX_RELEASE_BASE_URL)
+  --checksums-url <url>    Custom checksums.txt URL(env: FALVEX_CHECKSUMS_URL)
   --mode <auto|binary|bundle>
-                           Install mode            (default: auto, env: ZP_MODE)
+                           Install mode            (default: auto, env: FALVEX_MODE)
   --skip-checksum          Skip SHA-256 verification against checksums.txt
   --no-start               Install and enable service without starting it
   -h, --help               Show this help message
 
-Extra ZP_* environment variables (e.g. ZP_TUNNEL_ENABLED, ZP_ORIGIN_HEALTH_URL,
-ZP_HARDEN, ZP_LOG_LEVEL) are preserved into /etc/zeroplus/agent.env.
+Extra FALVEX_* environment variables (e.g. FALVEX_TUNNEL_ENABLED, FALVEX_ORIGIN_HEALTH_URL,
+FALVEX_HARDEN, FALVEX_LOG_LEVEL) are preserved into /etc/falvex/agent.env.
 EOF
 }
 
@@ -173,16 +173,16 @@ check_prereqs() {
 
 validate_inputs() {
   local missing=()
-  [[ -n "${API_URL}" ]]     || missing+=("ZP_API_URL (--api-url)")
-  [[ -n "${AGENT_TOKEN}" ]] || missing+=("ZP_AGENT_TOKEN (--token)")
-  [[ -n "${SERVER_ID}" ]]   || missing+=("SERVER_ID / ZP_SERVER_ID (--server-id)")
+  [[ -n "${API_URL}" ]]     || missing+=("FALVEX_API_URL (--api-url)")
+  [[ -n "${AGENT_TOKEN}" ]] || missing+=("FALVEX_AGENT_TOKEN (--token)")
+  [[ -n "${SERVER_ID}" ]]   || missing+=("SERVER_ID / FALVEX_SERVER_ID (--server-id)")
 
   if [[ ${#missing[@]} -gt 0 ]]; then
     die "Missing required configuration: ${missing[*]}. Run with --help for details."
   fi
 
   if [[ ! "${API_URL}" =~ ^https?://[^[:space:]]+$ ]]; then
-    die "ZP_API_URL must start with http:// or https:// (got: ${API_URL})"
+    die "FALVEX_API_URL must start with http:// or https:// (got: ${API_URL})"
   fi
 
   for val in "${API_URL}" "${AGENT_TOKEN}" "${SERVER_ID}"; do
@@ -308,9 +308,9 @@ detect_arch_candidates() {
   arch="$(uname -m)"
   case "${arch}" in
     x86_64|amd64)
-      printf '%s\n' "zpagent-linux-amd64" "zpagent-linux-x64" "zpagent" ;;
+      printf '%s\n' "falvex-agent-linux-amd64" "falvex-agent-linux-x64" "falvex-agent" ;;
     aarch64|arm64)
-      printf '%s\n' "zpagent-linux-arm64" "zpagent-linux-aarch64" ;;
+      printf '%s\n' "falvex-agent-linux-arm64" "falvex-agent-linux-aarch64" ;;
     *)
       return 1 ;;
   esac
@@ -351,7 +351,7 @@ install_binary_mode() {
     return 1
   fi
 
-  local dl_path="${TMP_DIR}/zpagent.bin"
+  local dl_path="${TMP_DIR}/falvex-agent.bin"
   local name
   for name in "${candidates[@]}"; do
     local url="${base_url}/${name}"
@@ -376,32 +376,32 @@ install_bundle_mode() {
     die "Bundle mode requires Node.js >= 20 on PATH (or use --mode binary once binary releases are published)."
   fi
 
-  local bundle_tmp="${TMP_DIR}/zpagent.mjs"
-  local bundle_url="${base_url}/zpagent.mjs"
+  local bundle_tmp="${TMP_DIR}/falvex-agent.mjs"
+  local bundle_url="${base_url}/falvex-agent.mjs"
   log_info "Downloading standard bundle: ${bundle_url}"
   download_file "${bundle_url}" "${bundle_tmp}" || die "Failed to download ${bundle_url}"
   [[ -s "${bundle_tmp}" ]] || die "Downloaded bundle is empty: ${bundle_url}"
-  verify_checksum "${bundle_tmp}" "zpagent.mjs"
+  verify_checksum "${bundle_tmp}" "falvex-agent.mjs"
 
   install -d -m 0755 -o root -g root "${OPT_DIR}"
-  install -m 0644 -o root -g root "${bundle_tmp}" "${OPT_DIR}/zpagent.mjs"
+  install -m 0644 -o root -g root "${bundle_tmp}" "${OPT_DIR}/falvex-agent.mjs"
 
-  # Optional minimal package.json if published alongside zpagent.mjs
+  # Optional minimal package.json if published alongside falvex-agent.mjs
   local pkg_tmp="${TMP_DIR}/package.json"
   if download_file "${base_url}/package.json" "${pkg_tmp}" 2>/dev/null && [[ -s "${pkg_tmp}" ]]; then
     verify_checksum "${pkg_tmp}" "package.json"
     install -m 0644 -o root -g root "${pkg_tmp}" "${OPT_DIR}/package.json"
   fi
 
-  # Wrapper at /usr/local/bin/zpagent so ExecStart=/usr/local/bin/zpagent works identically
-  local wrapper_tmp="${TMP_DIR}/zpagent-wrapper"
+  # Wrapper at /usr/local/bin/falvex-agent so ExecStart=/usr/local/bin/falvex-agent works identically
+  local wrapper_tmp="${TMP_DIR}/falvex-agent-wrapper"
   cat > "${wrapper_tmp}" <<EOF
 #!/usr/bin/env sh
-exec "${node_bin}" "${OPT_DIR}/zpagent.mjs" "\$@"
+exec "${node_bin}" "${OPT_DIR}/falvex-agent.mjs" "\$@"
 EOF
   install -d -m 0755 -o root -g root "$(dirname "${BIN_PATH}")"
   install -m 0755 -o root -g root "${wrapper_tmp}" "${BIN_PATH}"
-  INSTALL_KIND="bundle (${OPT_DIR}/zpagent.mjs via ${node_bin})"
+  INSTALL_KIND="bundle (${OPT_DIR}/falvex-agent.mjs via ${node_bin})"
 }
 
 install_agent_artifact() {
@@ -417,14 +417,14 @@ install_agent_artifact() {
       if install_binary_mode "${base_url}"; then
         return 0
       fi
-      log_warn "No matching standalone binary found at ${base_url}; falling back to standard zpagent.mjs bundle."
+      log_warn "No matching standalone binary found at ${base_url}; falling back to standard falvex-agent.mjs bundle."
       install_bundle_mode "${base_url}"
       ;;
   esac
 }
 
 # ----------------------------------------------------------------------------
-# Write /etc/zeroplus/agent.env (0600 root:root)
+# Write /etc/falvex/agent.env (0600 root:root)
 # ----------------------------------------------------------------------------
 
 format_env_val() {
@@ -440,7 +440,7 @@ format_env_val() {
 
 is_installer_only_var() {
   case "$1" in
-    ZP_VERSION|ZP_REPO|ZP_MODE|ZP_SKIP_CHECKSUM|ZP_NO_START|ZP_CHECKSUMS_URL|ZP_RELEASE_BASE_URL|ZP_ENV_FILE)
+    FALVEX_VERSION|FALVEX_REPO|FALVEX_MODE|FALVEX_SKIP_CHECKSUM|FALVEX_NO_START|FALVEX_CHECKSUMS_URL|FALVEX_RELEASE_BASE_URL|FALVEX_ENV_FILE)
       return 0 ;;
     *)
       return 1 ;;
@@ -452,27 +452,27 @@ write_agent_env() {
 
   local env_tmp="${TMP_DIR}/agent.env"
   {
-    printf '# Zero Plus Agent configuration (managed by install.sh)\n'
+    printf '# FALVEX Agent configuration (managed by install.sh)\n'
     printf '# Created: %s\n\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-    printf 'ZP_API_URL=%s\n' "$(format_env_val "${API_URL%/}")"
-    printf 'ZP_AGENT_TOKEN=%s\n' "$(format_env_val "${AGENT_TOKEN}")"
-    printf 'ZP_SERVER_ID=%s\n' "$(format_env_val "${SERVER_ID}")"
-    printf 'ZP_HEARTBEAT_PATH=%s\n' "$(format_env_val "${ZP_HEARTBEAT_PATH:-/internal/agent/heartbeat}")"
-    printf 'ZP_HEARTBEAT_INTERVAL_SEC=%s\n' "$(format_env_val "${ZP_HEARTBEAT_INTERVAL_SEC:-30}")"
-    printf 'ZP_HTTP_TIMEOUT_SEC=%s\n' "$(format_env_val "${ZP_HTTP_TIMEOUT_SEC:-15}")"
-    printf 'ZP_TUNNEL_ENABLED=%s\n' "$(format_env_val "${ZP_TUNNEL_ENABLED:-true}")"
-    printf 'ZP_HARDEN=%s\n' "$(format_env_val "${ZP_HARDEN:-false}")"
-    printf 'ZP_HARDEN_ALLOW_SSH=%s\n' "$(format_env_val "${ZP_HARDEN_ALLOW_SSH:-true}")"
-    printf 'ZP_LOG_LEVEL=%s\n' "$(format_env_val "${ZP_LOG_LEVEL:-info}")"
-    printf 'ZP_LOG_FORMAT=%s\n' "$(format_env_val "${ZP_LOG_FORMAT:-text}")"
+    printf 'FALVEX_API_URL=%s\n' "$(format_env_val "${API_URL%/}")"
+    printf 'FALVEX_AGENT_TOKEN=%s\n' "$(format_env_val "${AGENT_TOKEN}")"
+    printf 'FALVEX_SERVER_ID=%s\n' "$(format_env_val "${SERVER_ID}")"
+    printf 'FALVEX_HEARTBEAT_PATH=%s\n' "$(format_env_val "${FALVEX_HEARTBEAT_PATH:-/internal/agent/heartbeat}")"
+    printf 'FALVEX_HEARTBEAT_INTERVAL_SEC=%s\n' "$(format_env_val "${FALVEX_HEARTBEAT_INTERVAL_SEC:-30}")"
+    printf 'FALVEX_HTTP_TIMEOUT_SEC=%s\n' "$(format_env_val "${FALVEX_HTTP_TIMEOUT_SEC:-15}")"
+    printf 'FALVEX_TUNNEL_ENABLED=%s\n' "$(format_env_val "${FALVEX_TUNNEL_ENABLED:-true}")"
+    printf 'FALVEX_HARDEN=%s\n' "$(format_env_val "${FALVEX_HARDEN:-false}")"
+    printf 'FALVEX_HARDEN_ALLOW_SSH=%s\n' "$(format_env_val "${FALVEX_HARDEN_ALLOW_SSH:-true}")"
+    printf 'FALVEX_LOG_LEVEL=%s\n' "$(format_env_val "${FALVEX_LOG_LEVEL:-info}")"
+    printf 'FALVEX_LOG_FORMAT=%s\n' "$(format_env_val "${FALVEX_LOG_FORMAT:-text}")"
 
-    # Preserve additional ZP_* overrides passed in environment
+    # Preserve additional FALVEX_* overrides passed in environment
     local var val
     while IFS='=' read -r var val; do
-      [[ "${var}" == ZP_* ]] || continue
+      [[ "${var}" == FALVEX_* ]] || continue
       is_installer_only_var "${var}" && continue
       case "${var}" in
-        ZP_API_URL|ZP_AGENT_TOKEN|ZP_SERVER_ID|ZP_HEARTBEAT_PATH|ZP_HEARTBEAT_INTERVAL_SEC|ZP_HTTP_TIMEOUT_SEC|ZP_TUNNEL_ENABLED|ZP_HARDEN|ZP_HARDEN_ALLOW_SSH|ZP_LOG_LEVEL|ZP_LOG_FORMAT)
+        FALVEX_API_URL|FALVEX_AGENT_TOKEN|FALVEX_SERVER_ID|FALVEX_HEARTBEAT_PATH|FALVEX_HEARTBEAT_INTERVAL_SEC|FALVEX_HTTP_TIMEOUT_SEC|FALVEX_TUNNEL_ENABLED|FALVEX_HARDEN|FALVEX_HARDEN_ALLOW_SSH|FALVEX_LOG_LEVEL|FALVEX_LOG_FORMAT)
           continue ;;
       esac
       [[ -n "${val}" ]] || continue
@@ -492,10 +492,10 @@ write_agent_env() {
 write_embedded_service() {
   local dest="$1"
   cat > "${dest}" <<'EOF'
-# /etc/systemd/system/zpagent.service
+# /etc/systemd/system/falvex-agent.service
 
 [Unit]
-Description=Zero Plus Agent (zpagent)
+Description=FALVEX Agent (falvex-agent)
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=60
@@ -504,9 +504,9 @@ StartLimitBurst=10
 [Service]
 Type=simple
 Environment=NODE_ENV=production
-Environment=ZP_ENV_FILE=/etc/zeroplus/agent.env
-EnvironmentFile=/etc/zeroplus/agent.env
-ExecStart=/usr/local/bin/zpagent
+Environment=FALVEX_ENV_FILE=/etc/falvex/agent.env
+EnvironmentFile=/etc/falvex/agent.env
+ExecStart=/usr/local/bin/falvex-agent
 
 Restart=always
 RestartSec=5
@@ -517,9 +517,9 @@ TimeoutStopSec=15
 
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifier=zpagent
+SyslogIdentifier=falvex-agent
 
-StateDirectory=zeroplus
+StateDirectory=falvex
 StateDirectoryMode=0750
 LimitNOFILE=65536
 
@@ -536,30 +536,30 @@ EOF
 
 install_systemd_service() {
   local base_url="$1"
-  local svc_tmp="${TMP_DIR}/zpagent.service"
+  local svc_tmp="${TMP_DIR}/falvex-agent.service"
 
-  if download_file "${base_url}/packaging/linux/zpagent.service" "${svc_tmp}" 2>/dev/null && [[ -s "${svc_tmp}" ]]; then
-    verify_checksum "${svc_tmp}" "packaging/linux/zpagent.service"
-    log_info "Downloaded zpagent.service from release assets"
-  elif download_file "${base_url}/zpagent.service" "${svc_tmp}" 2>/dev/null && [[ -s "${svc_tmp}" ]]; then
-    verify_checksum "${svc_tmp}" "zpagent.service"
-    log_info "Downloaded zpagent.service from release assets"
+  if download_file "${base_url}/packaging/linux/falvex-agent.service" "${svc_tmp}" 2>/dev/null && [[ -s "${svc_tmp}" ]]; then
+    verify_checksum "${svc_tmp}" "packaging/linux/falvex-agent.service"
+    log_info "Downloaded falvex-agent.service from release assets"
+  elif download_file "${base_url}/falvex-agent.service" "${svc_tmp}" 2>/dev/null && [[ -s "${svc_tmp}" ]]; then
+    verify_checksum "${svc_tmp}" "falvex-agent.service"
+    log_info "Downloaded falvex-agent.service from release assets"
   else
     write_embedded_service "${svc_tmp}"
-    log_info "Using embedded zpagent.service unit definition"
+    log_info "Using embedded falvex-agent.service unit definition"
   fi
 
   install -d -m 0755 -o root -g root "$(dirname "${SERVICE_PATH}")"
   install -m 0644 -o root -g root "${svc_tmp}" "${SERVICE_PATH}"
 
   systemctl daemon-reload
-  systemctl enable zpagent.service
+  systemctl enable falvex-agent.service
 
   if is_truthy "${NO_START}"; then
     log_info "Service enabled (not started due to --no-start)."
   else
-    systemctl restart zpagent.service
-    log_info "Service zpagent.service started."
+    systemctl restart falvex-agent.service
+    log_info "Service falvex-agent.service started."
   fi
 }
 
@@ -577,7 +577,7 @@ main() {
   local base_url
   base_url="$(resolve_base_url)"
 
-  log_info "Installing Zero Plus Agent (mode=${MODE}, source=${base_url})"
+  log_info "Installing FALVEX Agent (mode=${MODE}, source=${base_url})"
   load_checksums "${base_url}"
   install_agent_artifact "${base_url}"
   write_agent_env
@@ -590,8 +590,8 @@ main() {
   log_info "  Config    : ${ENV_FILE}"
   log_info "  Service   : ${SERVICE_PATH}"
   printf '\nVerify status & logs:\n'
-  printf '  systemctl status zpagent.service --no-pager\n'
-  printf '  journalctl -u zpagent.service -f\n'
+  printf '  systemctl status falvex-agent.service --no-pager\n'
+  printf '  journalctl -u falvex-agent.service -f\n'
 }
 
 main "$@"

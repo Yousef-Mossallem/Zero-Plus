@@ -1,6 +1,6 @@
 # app/services/decision_helper.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Decision helper — fuse signals → recommendation + future
 # Fast, deterministic, policy-aligned with Gateway vocabulary
 # ============================================================

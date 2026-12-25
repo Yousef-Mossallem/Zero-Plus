@@ -1,6 +1,6 @@
 // frontend/src/services/notificationsService.ts
 // ==================================================================
-// Zero Plus - Notifications Service (REST)
+// FALVEX - Notifications Service (REST)
 // مربوط بـ backend/modules/notifications (notifications.routes.ts)
 //   GET  /notifications              → { success, data[], pagination, summary:{unreadCount} }
 //   GET  /notifications/unread-count → { success, data:{unreadCount} }

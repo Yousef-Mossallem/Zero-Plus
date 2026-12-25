@@ -1,13 +1,14 @@
 // frontend/src/components/EventsTable.tsx
 // ==================================================================
-// Zero Plus - Events Table
-// جدول عرض الأحداث الأمنية (قابل لإعادة الاستخدام في Dashboard/LiveTraffic لاحقًا)
-//   - الترتيب بالضغط على عنوان العمود (بيستدعي onSort والصفحة هي اللي تبعت للباك)
-//   - حالة تحميل (Skeleton) وحالة فاضي
-//   - الضغط على الصف بيفتح التفاصيل
+// FALVEX - Events Table (Compact View)
 //
-// i18n: عناوين الأعمدة والحالات من events.table. الـ IP والمسار والـ method
-// بيفضلوا LTR جوه الصفحة العربية، والسهم بيتعكس.
+// بيعرض أهم معلومات الحدث فقط:
+//   Time • IP (+ Country + IP type) • Request (method + path + reason)
+//   Server • Risk • Decision • Challenge
+//
+// - الترتيب بالضغط على عنوان العمود (الحقول المدعومة فقط في الباك)
+// - الضغط على الصف بيفتح التفاصيل الكاملة (GET /events/:id)
+// - حالات Loading / Empty منفصلة عن Error (الـ Error بيتعرض في الصفحة)
 // ==================================================================
 
 import {
@@ -33,15 +34,26 @@ interface EventsTableProps {
   onRowClick: (event: SecurityEvent) => void;
   /** بيتعرض لما مفيش نتائج */
   emptyAction?: React.ReactNode;
+  /** عنوان/وصف مخصصين لحالة الفاضي (بحث / فلاتر / لا أحداث) */
+  emptyTitle?: string;
+  emptyDescription?: string;
 }
 
 type ColumnKey =
-  "time" | "ip" | "request" | "server" | "risk" | "decision" | "challenge" | "";
+  | "time"
+  | "ip"
+  | "request"
+  | "server"
+  | "risk"
+  | "decision"
+  | "challenge"
+  | "";
 
 // الأعمدة اللي ينفع الترتيب بيها (الباك بيدعمها بس)
 const SORTABLE: Partial<Record<ColumnKey, EventSortBy>> = {
   time: "createdAt",
   ip: "ipAddress",
+  server: "serverId",
   risk: "riskScore",
   decision: "decision",
 };
@@ -63,6 +75,8 @@ const METHOD_TONE: Record<string, string> = {
   PUT: "text-amber-400",
   PATCH: "text-amber-400",
   DELETE: "text-rose-400",
+  OPTIONS: "text-slate-400",
+  HEAD: "text-slate-400",
 };
 
 function SortIcon({
@@ -82,7 +96,13 @@ function SortIcon({
 
 function ChallengeCell({ event }: { event: SecurityEvent }) {
   const { t } = useTranslation("events");
-  if (!event.isChallenged) return <span className="text-slate-600">—</span>;
+  if (!event.isChallenged) {
+    return (
+      <span className="text-xs text-slate-600">
+        {t("table.notChallenged")}
+      </span>
+    );
+  }
   if (event.challengePassed === true)
     return <Badge tone="emerald">{t("table.passed")}</Badge>;
   if (event.challengePassed === false)
@@ -98,6 +118,8 @@ export default function EventsTable({
   onSort,
   onRowClick,
   emptyAction,
+  emptyTitle,
+  emptyDescription,
 }: EventsTableProps) {
   const { t } = useTranslation("events");
 
@@ -105,7 +127,7 @@ export default function EventsTable({
   const ts = t as unknown as (key: string, opts?: object) => string;
   const ipTypeLabel = (type?: string | null) =>
     type
-      ? ts(`ipTypes.${type}`, { defaultValue: type.replace("_", "/") })
+      ? ts(`ipTypes.${type}`, { defaultValue: type.replace("_", " / ") })
       : null;
 
   return (
@@ -163,7 +185,7 @@ export default function EventsTable({
               onClick={() => onRowClick(event)}
               style={{ animationDelay: `${Math.min(index, 12) * 25}ms` }}
               className={cn(
-                "zp-anim-fade-up group cursor-pointer border-b border-white/4 hover:bg-white/3",
+                "falvex-anim-fade-up group cursor-pointer border-b border-white/4 hover:bg-white/3",
                 loading && "opacity-60",
               )}
             >
@@ -218,9 +240,16 @@ export default function EventsTable({
                 )}
               </td>
 
-              <td className="px-5 py-3.5 text-sm text-slate-400">
-                <span dir="ltr" className="inline-block">
+              <td className="px-5 py-3.5">
+                <span dir="ltr" className="block text-sm text-slate-400">
                   {event.server?.domain ?? "—"}
+                </span>
+                <span
+                  dir="ltr"
+                  title={event.id}
+                  className="block max-w-40 truncate font-mono text-[10px] text-slate-600"
+                >
+                  {truncate(event.id, 14)}
                 </span>
               </td>
 
@@ -248,8 +277,8 @@ export default function EventsTable({
       {!loading && events.length === 0 && (
         <EmptyState
           icon={ShieldQuestion}
-          title={t("table.empty.title")}
-          description={t("table.empty.description")}
+          title={emptyTitle ?? t("table.empty.title")}
+          description={emptyDescription ?? t("table.empty.description")}
           action={emptyAction}
         />
       )}

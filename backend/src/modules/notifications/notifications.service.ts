@@ -1,6 +1,6 @@
 // backend/src/modules/notifications/notifications.service.ts
 // ==================================================================
-// Zero Plus - Notifications Service
+// FALVEX - Notifications Service
 // ------------------------------------------------------------------
 // - إنشاء إشعارات (داخلي من events / servers / reputation أو استدعاء مباشر)
 // - قراءة / فلترة / ترقيم للداشبورد

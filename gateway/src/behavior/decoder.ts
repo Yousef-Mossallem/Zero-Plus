@@ -1,12 +1,12 @@
 ﻿// gateway/src/behavior/decoder.ts
 // ==================================================================
-// Zero Plus Gateway - Behavior Payload Decoder
+// FALVEX Gateway - Behavior Payload Decoder
 // ------------------------------------------------------------------
 // Decodes and validates untrusted browser-to-Gateway behavior batches
 // from gzip+base64url encoded cookies or request bodies.
 //
 // Responsibilities:
-//   - Extract encoded payload from cookies (not from x-zp-tracking-id header)
+//   - Extract encoded payload from cookies (not from x-falvex-tracking-id header)
 //   - Validate encoding, decompression bounds, protocol structure
 //   - Reconstruct safe, validated BehaviorClientBatchPayload
 //   - Never throw on malformed client input

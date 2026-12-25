@@ -1,11 +1,11 @@
 // security-lab/origin/public/app.js
-// Storefront interactions for the local Zero Plus lab fixture. Everything is
+// Storefront interactions for the local FALVEX lab fixture. Everything is
 // local, synthetic, and dependency-free: no real accounts, payments, or
 // third-party requests.
 (function () {
   "use strict";
 
-  var CART_KEY = "zp_lab_cart_v1";
+  var CART_KEY = "falvex_lab_cart_v1";
   var memoryCart = [];
 
   function $(id) {
@@ -106,7 +106,7 @@
     var thumb = document.createElement("div");
     thumb.className = "thumb";
     thumb.setAttribute("aria-hidden", "true");
-    thumb.textContent = product.thumb || "ZP";
+    thumb.textContent = product.thumb || "FALVEX";
     if (product.accent) thumb.style.setProperty("--thumb-accent", product.accent);
     return thumb;
   }
@@ -500,7 +500,7 @@
         if (description) description.textContent = item.description || item.summary || "";
         if (category) category.textContent = titleCase(item.category);
         if (thumb) {
-          thumb.textContent = item.thumb || "ZP";
+          thumb.textContent = item.thumb || "FALVEX";
           if (item.accent) thumb.style.setProperty("--thumb-accent", item.accent);
         }
         if (features) {
@@ -511,7 +511,7 @@
             features.appendChild(li);
           });
         }
-        document.title = item.name + " — Zero Plus Lab Store";
+        document.title = item.name + " — FALVEX Lab Store";
         setOutput({ ok: true, product: item });
         renderRelatedProducts(items, item.id);
       })

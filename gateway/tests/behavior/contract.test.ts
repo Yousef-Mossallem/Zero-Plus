@@ -30,10 +30,10 @@ describe("Step 37: behavior/contract.ts", () => {
       resolve(__dirname, "../../src/config.ts"),
       "utf8",
     );
-    expect(configSource).toContain(`'${BEHAVIOR_COOKIE_NAME}'`);
-    expect(configSource).toContain(`'${BEHAVIOR_HEADER_NAME}'`);
-    expect(BEHAVIOR_COOKIE_NAME).toBe("__zp_tid");
-    expect(BEHAVIOR_HEADER_NAME).toBe("x-zp-tracking-id");
+    expect(configSource).toContain(`"${BEHAVIOR_COOKIE_NAME}"`);
+    expect(configSource).toContain(`"${BEHAVIOR_HEADER_NAME}"`);
+    expect(BEHAVIOR_COOKIE_NAME).toBe("__falvex_tid");
+    expect(BEHAVIOR_HEADER_NAME).toBe("x-falvex-tracking-id");
   });
 
   it("has a stable protocol version and consistent bounded limits", () => {
@@ -57,7 +57,7 @@ describe("Step 37: behavior/contract.ts", () => {
     const sampleType: BehaviorEventType = "page_view";
     const sampleBatch: BehaviorClientBatchPayload = {
       version: BEHAVIOR_PROTOCOL_VERSION,
-      trackingId: "zp_test123",
+      trackingId: "falvex_test123",
       sessionId: "sess_123",
       seq: 1,
       modality: "unknown",

@@ -1,6 +1,6 @@
 # app/persistence/redis_client.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Redis client — cache, session history, temporary state
 # Safe, typed, production-ready wrapper
 # ============================================================
@@ -22,13 +22,13 @@ from redis.retry import Retry
 
 from app.config import Settings, get_settings
 
-logger = logging.getLogger("zero-plus-ai.redis")
+logger = logging.getLogger("falvex-ai.redis")
 
 # Type alias for values we store
 RedisValue = Union[str, bytes, int, float]
 
 # Key prefix for provisioning-related Redis keys
-_PROV_PREFIX = "zp:prov:"
+_PROV_PREFIX = "falvex:prov:"
 
 # Lua script for atomic lock release with ownership verification
 _RELEASE_LOCK_SCRIPT = """
@@ -673,7 +673,7 @@ class RedisClient:
 
     @staticmethod
     def _behavior_lock_key(org_id: str) -> str:
-        return f"zp:behavior:lock:{org_id}"
+        return f"falvex:behavior:lock:{org_id}"
 
     def acquire_behavior_training_lock(
         self,

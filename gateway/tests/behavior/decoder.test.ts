@@ -43,7 +43,7 @@ const FUTURE_TIMESTAMP = new Date(
 
 const VALID_BATCH: BehaviorClientBatchPayload = {
   version: BEHAVIOR_PROTOCOL_VERSION,
-  trackingId: "zp_test_123",
+  trackingId: "falvex_test_123",
   sessionId: "sess_abc_456",
   seq: 1,
   modality: "mouse",
@@ -262,7 +262,7 @@ describe("decoder.ts - JSON and Shape Validation", () => {
     expect(result.outcome).toBe("valid");
     if (result.outcome === "valid") {
       expect(result.batch.version).toBe(BEHAVIOR_PROTOCOL_VERSION);
-      expect(result.batch.trackingId).toBe("zp_test_123");
+      expect(result.batch.trackingId).toBe("falvex_test_123");
       expect(result.batch.seq).toBe(1);
       expect(result.batch.modality).toBe("mouse");
       expect(result.batch.events).toHaveLength(2);
@@ -587,7 +587,7 @@ describe("decoder.ts - Cookie Integration", () => {
     expect(result.outcome).toBe("valid");
     if (result.outcome === "valid") {
       expect(result.source).toBe("cookie");
-      expect(result.batch.trackingId).toBe("zp_test_123");
+      expect(result.batch.trackingId).toBe("falvex_test_123");
       expect(result.hadDuplicateCookie).toBe(false);
     }
   });

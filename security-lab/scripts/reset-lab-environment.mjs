@@ -9,7 +9,7 @@
 //   • Uses the project's Prisma configuration (backend/prisma.config.ts).
 //   • Resets the schema with DROP SCHEMA public CASCADE + prisma db push
 //     (no migrations, schema.prisma untouched).
-//   • Deletes ONLY zp:* keys (SCAN + UNLINK) — never FLUSHALL/FLUSHDB.
+//   • Deletes ONLY falvex:* keys (SCAN + UNLINK) — never FLUSHALL/FLUSHDB.
 // ==================================================================
 import fs from "node:fs";
 import path from "node:path";
@@ -124,7 +124,7 @@ async function main() {
       policiesBeforeReset: before.Policy ?? null,
       nonEmptyTablesBeforeReset: nonEmptyBefore,
       conclusion:
-        "Only synthetic lab records existed (single 'Zero Plus Security Lab' organization, one lab OWNER, one zero-plus-lab.test server, one policy, lab-generated events). No customer/production data observed.",
+        "Only synthetic lab records existed (single 'FALVEX Security Lab' organization, one lab OWNER, one falvex-lab.test server, one policy, lab-generated events). No customer/production data observed.",
     },
     operation: "DROP SCHEMA public CASCADE; CREATE SCHEMA public; then prisma db push",
     prismaDbPush: {
@@ -148,7 +148,7 @@ async function main() {
   const redisAfter = {};
   const deletedByDb = {};
   for (const db of [0, 2, 15]) {
-    const scan = execSync(`docker exec zeroplus-redis redis-cli -n ${db} --scan --pattern "zp:*"`, {
+    const scan = execSync(`docker exec falvex-redis redis-cli -n ${db} --scan --pattern "falvex:*"`, {
       encoding: "utf8",
     })
       .split(/\r?\n/)
@@ -158,13 +158,13 @@ async function main() {
     if (scan.length > 0) {
       execFileSync("docker", [
         "exec",
-        "zeroplus-redis",
+        "falvex-redis",
         "sh",
         "-c",
-        `redis-cli -n ${db} --scan --pattern "zp:*" | while read k; do redis-cli -n ${db} UNLINK "$k" >/dev/null; done`,
+        `redis-cli -n ${db} --scan --pattern "falvex:*" | while read k; do redis-cli -n ${db} UNLINK "$k" >/dev/null; done`,
       ]);
     }
-    const remaining = execSync(`docker exec zeroplus-redis redis-cli -n ${db} --scan --pattern "zp:*"`, {
+    const remaining = execSync(`docker exec falvex-redis redis-cli -n ${db} --scan --pattern "falvex:*"`, {
       encoding: "utf8",
     })
       .split(/\r?\n/)
@@ -173,18 +173,18 @@ async function main() {
     redisAfter[db] = remaining.length;
     deletedByDb[db] = scan.length - remaining.length;
   }
-  const dbsize = execSync("docker exec zeroplus-redis redis-cli DBSIZE", { encoding: "utf8" }).trim();
-  const ping = execSync("docker exec zeroplus-redis redis-cli PING", { encoding: "utf8" }).trim();
+  const dbsize = execSync("docker exec falvex-redis redis-cli DBSIZE", { encoding: "utf8" }).trim();
+  const ping = execSync("docker exec falvex-redis redis-cli PING", { encoding: "utf8" }).trim();
 
   const redisReport = {
     runId: process.env.LAB_RUN_ID || null,
     collectedAt: new Date().toISOString(),
-    redisHost: "127.0.0.1:6379 (zeroplus-redis container)",
+    redisHost: "127.0.0.1:6379 (falvex-redis container)",
     selectedDb: 0,
     alsoClearedTestDbs: [2, 15],
     flushAllExecuted: false,
     flushDbExecuted: false,
-    method: "SCAN zp:* + UNLINK per key",
+    method: "SCAN falvex:* + UNLINK per key",
     keysBefore: redisBefore,
     keysDeleted: deletedByDb,
     keysRemainingAfter: redisAfter,

@@ -270,7 +270,7 @@ export default function ChatPanel({
 
   return (
     <Card
-      className="zp-beam-line flex h-[660px] max-h-[calc(100dvh-12rem)] min-h-[420px] flex-col overflow-hidden"
+      className="falvex-beam-line flex h-[660px] max-h-[calc(100dvh-12rem)] min-h-[420px] flex-col overflow-hidden"
       accent
     >
       {/* ---------- Header ---------- */}
@@ -380,7 +380,7 @@ export default function ChatPanel({
                   key={s}
                   type="button"
                   onClick={() => void send(s)}
-                  className="zp-card-interactive rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs text-slate-300 hover:text-cyan-200"
+                  className="falvex-card-interactive rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs text-slate-300 hover:text-cyan-200"
                 >
                   {s}
                 </button>
@@ -395,7 +395,7 @@ export default function ChatPanel({
               <div
                 key={i}
                 className={cn(
-                  "zp-anim-fade-up flex gap-3",
+                  "falvex-anim-fade-up flex gap-3",
                   m.role === "user" && "flex-row-reverse",
                 )}
               >
@@ -491,10 +491,10 @@ export default function ChatPanel({
 
         {/* affectUI Thinking State */}
         {sending && (
-          <div className="zp-anim-fade-up flex items-center gap-3">
+          <div className="falvex-anim-fade-up flex items-center gap-3">
             <AiOrb state="thinking" size="sm" />
             <div className="flex items-center gap-3 rounded-2xl border border-cyan-500/20 bg-cyan-500/[0.05] px-4 py-2.5">
-              <span className="zp-thinking-shimmer text-xs font-medium">
+              <span className="falvex-thinking-shimmer text-xs font-medium">
                 {thinkingSteps[thinkingIdx]}
               </span>
               <div className="flex gap-1">

@@ -519,7 +519,7 @@ export default function SettingsPanel({
 
         {/* ---------- Advanced content ---------- */}
         {advancedOpen && (
-          <div className="zp-anim-fade-in space-y-7 rounded-xl border border-white/6 bg-black/25 p-4 sm:p-5">
+          <div className="falvex-anim-fade-in space-y-7 rounded-xl border border-white/6 bg-black/25 p-4 sm:p-5">
             {!isCustom && (
               <p className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-500">
                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />

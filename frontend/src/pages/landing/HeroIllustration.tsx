@@ -1,13 +1,13 @@
 // frontend/src/pages/landing/HeroIllustration.tsx
 // ==================================================================
-// Zero Plus — الرسم التوضيحي الرئيسي للبطل (Autonomous Edge Scrubbing Matrix)
+// FALVEX — الرسم التوضيحي الرئيسي للبطل (Autonomous Edge Scrubbing Matrix)
 // محاكاة حية لمنظومة تنقية الهجمات السحابية:
 // - تدفقات هجمات عالمية حقيقية (SYN, UDP, HTTP/2 Rapid Reset) تُمتص عند الحافة
 // - حزام التنقية الحلقي (Scrubbing Perimeter) يفكك حزم الهجوم فورياً
 // - الحركة المشروعة (TLS/HTTPS) تمر بسلاسة فائقة إلى الخوادم المحمية
 // ==================================================================
 
-import { ZeroLogo } from "../../components/ZeroLogo";
+import { FalvexLogo } from "../../components/FalvexLogo";
 
 // ---- Threat ingress node ---- //
 function ThreatNode({
@@ -366,9 +366,9 @@ export function HeroIllustration() {
             fill="rgba(14,116,144,0.06)"
           />
 
-          {/* ZERO-PLUS OFFICIAL EMBLEM AT CORE */}
+          {/* FALVEX OFFICIAL EMBLEM AT CORE */}
           <g transform="translate(294, 214)">
-            <ZeroLogo size={52} glow variant="gradient" animated />
+            <FalvexLogo size={52} glow variant="gradient" animated />
           </g>
 
           {/* Status readout inside shield */}

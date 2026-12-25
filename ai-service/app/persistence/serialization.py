@@ -1,13 +1,13 @@
 # app/persistence/serialization.py
 # ============================================================
-# Zero Plus — AI Service
+# FALVEX — AI Service
 # Fast, safe model payload serialization
 #
 # Formats:
-#   ZPM0  raw pickle (protocol 5) — fastest, largest
-#   ZPM1  zlib-compressed pickle  — small payloads (surge, generic)
-#   ZPM2  chunked HST payload     — per-tree zlib-compressed pickle chunks
-#   ZPM3  chunked HST payload     — per-tree raw pickle chunks
+#   FVM0  raw pickle (protocol 5) — fastest, largest
+#   FVM1  zlib-compressed pickle  — small payloads (surge, generic)
+#   FVM2  chunked HST payload     — per-tree zlib-compressed pickle chunks
+#   FVM3  chunked HST payload     — per-tree raw pickle chunks
 #   legacy joblib blobs           — detected and loaded transparently
 #
 # Why chunked HST:
@@ -25,10 +25,10 @@ import pickle
 import zlib
 from typing import Any, Callable, Dict, Optional
 
-MAGIC_RAW = b"ZPM0"
-MAGIC_ZLIB = b"ZPM1"
-MAGIC_CHUNKED = b"ZPM2"
-MAGIC_CHUNKED_RAW = b"ZPM3"
+MAGIC_RAW = b"FVM0"
+MAGIC_ZLIB = b"FVM1"
+MAGIC_CHUNKED = b"FVM2"
+MAGIC_CHUNKED_RAW = b"FVM3"
 
 MAGICS = (MAGIC_RAW, MAGIC_ZLIB, MAGIC_CHUNKED, MAGIC_CHUNKED_RAW)
 
@@ -196,7 +196,7 @@ def _assemble_chunked_hst(
 # =============================================================================
 
 def deserialize_payload(blob: bytes) -> Any:
-    """Deserialize any supported blob (ZPM0-3 or legacy joblib)."""
+    """Deserialize any supported blob (FVM0-3 or legacy joblib)."""
     if not isinstance(blob, (bytes, bytearray, memoryview)):
         raise TypeError("model blob must be bytes-like")
     data = bytes(blob)

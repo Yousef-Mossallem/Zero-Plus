@@ -1,5 +1,5 @@
 // ======================================================
-// ZERO PLUS GATEWAY — detection/ip-reputation.ts  (v3)
+// FALVEX GATEWAY — detection/ip-reputation.ts  (v3)
 // ------------------------------------------------------
 // تصنيف IP + إشارات سمعة شبكة للـ Risk / AI / Events
 //
@@ -138,7 +138,7 @@ function envNum(name: string, def: number): number {
   return Number.isFinite(n) && n > 0 ? n : def;
 }
 
-const CACHE_PREFIX = "zp:iprep:v3:";
+const CACHE_PREFIX = "falvex:iprep:v3:";
 const NET_PREFIX = `${CACHE_PREFIX}net:`;
 const CACHE_TTL_RICH_SEC = envNum("IP_REP_CACHE_TTL_SEC", 3600);
 const CACHE_TTL_POOR_SEC = envNum("IP_REP_CACHE_POOR_TTL_SEC", 60);
@@ -147,10 +147,10 @@ const L1_MAX = envNum("IP_REP_L1_MAX", 5000);
 const L1_TTL_RICH_MS = 60_000;
 const L1_TTL_POOR_MS = 15_000;
 
-const TOR_SET_KEY = "zp:iprep:tor:exits";
-const TOR_TMP_KEY = "zp:iprep:tor:exits:tmp";
-const TOR_META_KEY = "zp:iprep:tor:meta";
-const TOR_LOCK_KEY = "zp:iprep:tor:lock";
+const TOR_SET_KEY = "falvex:iprep:tor:exits";
+const TOR_TMP_KEY = "falvex:iprep:tor:exits:tmp";
+const TOR_META_KEY = "falvex:iprep:tor:meta";
+const TOR_LOCK_KEY = "falvex:iprep:tor:lock";
 const TOR_REFRESH_MS = 6 * 3600_000;
 const TOR_ENSURE_INTERVAL_MS = 10 * 60_000;
 
@@ -521,7 +521,7 @@ export async function refreshTorExitList(): Promise<{ count: number }> {
 
     const res = await fetch(url, {
       signal: AbortSignal.timeout(15_000),
-      headers: { "user-agent": "ZeroPlus-Gateway/ip-reputation" },
+      headers: { "user-agent": "FALVEX-Gateway/ip-reputation" },
     });
     if (!res.ok) return { count: await r.scard(TOR_SET_KEY) };
 
@@ -753,7 +753,7 @@ async function enrichGeoExternal(
 
     const res = await fetch(url, {
       signal: AbortSignal.timeout(GEO_TIMEOUT_MS),
-      headers: { "user-agent": "ZeroPlus-Gateway/ip-reputation" },
+      headers: { "user-agent": "FALVEX-Gateway/ip-reputation" },
     });
 
     if (!res.ok) {

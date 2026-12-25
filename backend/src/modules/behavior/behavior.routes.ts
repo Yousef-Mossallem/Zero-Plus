@@ -1,6 +1,6 @@
 // backend/src/modules/behavior/behavior.routes.ts
 // ==================================================================
-// Zero Plus - Behavior Dashboard Routes (JWT + Permissions)
+// FALVEX - Behavior Dashboard Routes (JWT + Permissions)
 // ------------------------------------------------------------------
 // prefix: /behavior  (registered in app.ts)
 //
