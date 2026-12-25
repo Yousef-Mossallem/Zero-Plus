@@ -22,6 +22,7 @@ import { getRedis } from "../services/redis.client";
 import {
   syncBans,
   syncAllBans,
+  fetchAmbiguousFingerprints,
   type BanSyncItem,
   type BanStatus,
 } from "../services/backend.client";
@@ -49,6 +50,16 @@ const keyOrgIndex = (orgId: string) => `zp:ban:index:${orgId}`;
 
 /** آخر وقت مزامنة عامة */
 const KEY_SYNC_CURSOR = "zp:ban:sync:serverTime";
+
+/**
+ * ارتباط بصمة الجهاز ← هوية الجهاز الثابتة.
+ * يُستخدم فقط لاكتشاف البصمات المشتركة بين أجهزة مستقلة (ambiguity).
+ * لا يُستخدم أبدًا لدمجSubjects أو لنقل السمعة.
+ */
+const keyFpAssoc = (orgId: string, fp: string) => `zp:id:fp:${orgId}:${fp}`;
+const FP_ASSOC_TTL_SEC = 30 * 24 * 3600;
+/** بعد هذا العدد من الهويات المستقلة تُعتبر البصمة مشتركة/ملتبسة */
+const FP_AMBIGUOUS_THRESHOLD = 2;
 
 const MAX_REASON_LEN = 200;
 const MAX_FP_LEN = 128;
@@ -233,8 +244,9 @@ function ttlSeconds(
 /**
  * فحص سريع قبل باقي الـ pipeline.
  *
- * الأولوية للأدق: هوية الجهاز الثابتة → الجلسة → بصمة المتصفح → IP.
- * IP آخر طبقة لأنه عنوان شبكة وليس هوية زائر.
+ * الأولوية: هوية الجهاز الثابتة → بصمة الجهاز (هوية بديلة) → الجلسة → IP.
+ * IP آخر طبقة لأنه عنوان شبكة وليس هوية زائر، ويُستخدم فقط لحماية إساءة
+ * الشبكة الصريحة (NETWORK_ABUSE) أو السجلات القديمة.
  */
 export async function checkBan(input: BanCheckInput): Promise<BanCheckResult> {
   const orgId = sanitizeOrgId(input.organizationId);
@@ -254,10 +266,23 @@ export async function checkBan(input: BanCheckInput): Promise<BanCheckResult> {
   const layers: Array<{ scope: BanScope; key: string }> = [];
   if (deviceDigest)
     layers.push({ scope: "device_id", key: keyDeviceId(orgId, deviceDigest) });
+  if (fp) {
+    // بصمة ملتبسة (مشتركة بين أجهزة مستقلة) لا تُستخدم كطبقة حظر:
+    // استخدامها ي punish جهازًا غير مرتبط. نتجاهلها هنا ونعتمد على
+    // device_id / session / ip (IP فقط لحماية إساءة الشبكة).
+    const ambiguous = await isFingerprintAmbiguous({
+      organizationId: orgId,
+      deviceFingerprint: fp,
+    });
+    if (!ambiguous) layers.push({ scope: "fingerprint", key: keyDev(orgId, fp) });
+  }
   if (sessionDigest)
     layers.push({ scope: "session", key: keySession(orgId, sessionDigest) });
-  if (fp) layers.push({ scope: "fingerprint", key: keyDev(orgId, fp) });
   if (ip) layers.push({ scope: "ip", key: keyIp(orgId, ip) });
+
+  if (layers.length === 0) {
+    return { banned: false, matchedBy: null, record: null, minutesLeft: null };
+  }
 
   // قراءة واحدة لكل الطبقات بدل round-trip لكل مفتاح
   const raws = await r.mget(...layers.map((l) => l.key));
@@ -326,13 +351,22 @@ export async function applyBan(
   const legacyScope: readonly BanScope[] = ["ip", "fingerprint"];
   const requested = input.scope ?? legacyScope;
 
+  // بصمة ملتبسة لا تُكتب عليها أبدًا — لا يجوز أن يُعاقب جهاز غير مرتبط.
+  const fpAmbiguous =
+    fp && requested.includes("fingerprint")
+      ? await isFingerprintAmbiguous({
+          organizationId: orgId,
+          deviceFingerprint: fp,
+        })
+      : false;
+
   const targets: Array<{ scope: BanScope; key: string }> = [];
   for (const scope of requested) {
     if (scope === "device_id" && deviceDigest) {
       targets.push({ scope, key: keyDeviceId(orgId, deviceDigest) });
     } else if (scope === "session" && sessionDigest) {
       targets.push({ scope, key: keySession(orgId, sessionDigest) });
-    } else if (scope === "fingerprint" && fp) {
+    } else if (scope === "fingerprint" && fp && !fpAmbiguous) {
       targets.push({ scope, key: keyDev(orgId, fp) });
     } else if (scope === "ip" && ip) {
       targets.push({ scope, key: keyIp(orgId, ip) });
@@ -436,6 +470,96 @@ export async function liftBan(
 }
 
 // ------------------------------------------------------
+// اكتشاف البصمات الملتبسة (shared fingerprint detection)
+// ------------------------------------------------------
+
+/**
+ * يسجّل أن البصمة `fp` شوهدت مع هوية جهاز `deviceDigest` مستقلة.
+ * يُستدعى فقط عندما تتوفر هوية جهاز ثابتة، حتى لا تتحول البصمة نفسها
+ * إلى هوية. لا يُدمج أي subject ولا تُنقل سمعة عبر هذه الدالة.
+ */
+export async function noteFingerprintAssociation(params: {
+  organizationId: string;
+  deviceFingerprint: string | null | undefined;
+  deviceId: string | null | undefined;
+}): Promise<void> {
+  const orgId = sanitizeOrgId(params.organizationId);
+  const fp = sanitizeFp(params.deviceFingerprint);
+  const digest = sanitizeDigest(params.deviceId);
+  if (!fp || !digest) return;
+  try {
+    const r = redis();
+    const key = keyFpAssoc(orgId, fp);
+    await r.sadd(key, digest);
+    await r.expire(key, FP_ASSOC_TTL_SEC);
+  } catch {
+    /* ambiguity tracking is best-effort and never blocks the request */
+  }
+}
+
+/**
+ * true = البصمة **لا يجوز** استخدامها كطبقة هوية/حظر.
+ *
+ * حالتان:
+ *   - مرتبطة بأكثر من هوية جهاز مستقلة (>= 2) → ملتبسة فعليًا.
+ *   - غير معروفة (لا سجل ارتباط في Redis، مثلًا بعد إعادة تشغيل Redis)
+ *     → نفشل بأمان: لا نفرض حظرًا بهوية غير مؤكدة.
+ *
+ * المصدر الدائم (PostgreSQL) يُزرع في Redis عبر `seedFingerprintAmbiguity`
+ * أثناء المزامنة الدورية، فالقرار لا يعتمد حصريًا على حالة Redis المتطايرة.
+ * enforce على DEVICE_ID لا يتأثر إطلاقًا.
+ */
+export async function isFingerprintAmbiguous(params: {
+  organizationId: string;
+  deviceFingerprint: string | null | undefined;
+}): Promise<boolean> {
+  const orgId = sanitizeOrgId(params.organizationId);
+  const fp = sanitizeFp(params.deviceFingerprint);
+  if (!fp) return false;
+  try {
+    const count = await redis().scard(keyFpAssoc(orgId, fp));
+    // 0 = غير معروفة → فشل آمن. >= 2 = ملتبسة.
+    return count < 1 || count >= FP_AMBIGUOUS_THRESHOLD;
+  } catch {
+    // فشل Redis نفسه = حالة غير معروفة → لا نفرض.
+    return true;
+  }
+}
+
+/**
+ * يزرع حالة الالتباس authoritative القادمة من الباك في Redis.
+ * يكتب عددًا كافيًا من العناصر حتى يتجاوز الحد، فيبقى القرار ثابتًا
+ * بعد إعادة تشغيل Redis دون انتظار حركة مرور جديدة.
+ */
+export async function seedFingerprintAmbiguity(
+  items: ReadonlyArray<{
+    organizationId: string;
+    deviceFingerprint: string;
+    distinctDeviceIds: number;
+  }>,
+): Promise<number> {
+  let seeded = 0;
+  const r = redis();
+  for (const item of items) {
+    const orgId = sanitizeOrgId(item.organizationId);
+    const fp = sanitizeFp(item.deviceFingerprint);
+    if (!fp) continue;
+    const markers = Math.max(FP_AMBIGUOUS_THRESHOLD, item.distinctDeviceIds);
+    try {
+      const key = keyFpAssoc(orgId, fp);
+      const members: string[] = [];
+      for (let i = 0; i < markers; i++) members.push(`seed:${i}`);
+      await r.sadd(key, ...members);
+      await r.expire(key, FP_ASSOC_TTL_SEC);
+      seeded++;
+    } catch {
+      /* best-effort — next sync retries */
+    }
+  }
+  return seeded;
+}
+
+// ------------------------------------------------------
 // مزامنة من Backend → Redis
 // ------------------------------------------------------
 
@@ -448,14 +572,18 @@ function mapSyncItemToRecord(item: BanSyncItem): BanRecord | null {
 
   if (!permanent && until != null && until <= nowMs()) return null;
 
-  const ip = sanitizeIp(item.ipAddress);
+  // Identity references only. IP is never accepted as a sync identity.
+  const deviceDigest = sanitizeDigest(item.deviceId);
+  const sessionDigest = sanitizeDigest(item.sessionId);
   const fp = sanitizeFp(item.deviceFingerprint);
-  if (!ip && !fp) return null;
+  if (!deviceDigest && !sessionDigest && !fp) return null;
 
   return {
     orgId: item.organizationId,
-    ip,
+    ip: null,
     deviceFingerprint: fp,
+    deviceDigest,
+    sessionDigest,
     kind: permanent ? "PERMANENT" : "TEMPORARY",
     bannedUntil: permanent ? null : until,
     reason: "backend_sync",
@@ -466,9 +594,8 @@ function mapSyncItemToRecord(item: BanSyncItem): BanRecord | null {
 }
 
 /**
- * سجلات الباك = سياسة صريحة (أدمن/منظمة) وليست قرارًا آليًا،
- * لذلك تحتفظ بسلوكها القديم: مفتاح IP + مفتاح البصمة معًا.
- * كل مفتاح يحمل `scope` الخاص به حتى يستطيع القارئ التمييز.
+ * سجلات الباك = سياسة صريحة على هوية (جهاز/جلسة/بصمة).
+ * لا نكتب أبدًا مفتاح IP هنا حتى لا نمس حماية إساءة الشبكة المستقلة.
  */
 async function writeRecordToRedis(rec: BanRecord): Promise<void> {
   const r = redis();
@@ -476,17 +603,46 @@ async function writeRecordToRedis(rec: BanRecord): Promise<void> {
   const pipe = r.pipeline();
 
   const write = (scope: BanScope, key: string) => {
-    const payload = JSON.stringify({ ...rec, scope });
+    const payload = JSON.stringify({
+      ...rec,
+      scope,
+      deviceDigest:
+        scope === "device_id" ? (rec.deviceDigest ?? null) : null,
+      sessionDigest: scope === "session" ? (rec.sessionDigest ?? null) : null,
+    });
     if (ttl == null) pipe.set(key, payload);
     else pipe.set(key, payload, "EX", ttl);
     pipe.sadd(keyOrgIndex(rec.orgId), key);
   };
 
-  if (rec.ip) write("ip", keyIp(rec.orgId, rec.ip));
-  if (rec.deviceFingerprint) {
+  if (rec.deviceDigest) {
+    write("device_id", keyDeviceId(rec.orgId, rec.deviceDigest));
+  }
+  if (rec.sessionDigest) {
+    write("session", keySession(rec.orgId, rec.sessionDigest));
+  }
+  if (rec.deviceFingerprint && !rec.deviceDigest) {
     write("fingerprint", keyDev(rec.orgId, rec.deviceFingerprint));
   }
   await pipe.exec();
+}
+
+const SYNC_IDENTITY_SCOPE: readonly BanScope[] = [
+  "device_id",
+  "session",
+  "fingerprint",
+];
+
+async function liftSyncedIdentity(item: BanSyncItem): Promise<void> {
+  if (!item.deviceId && !item.sessionId && !item.deviceFingerprint) return;
+  // Scope identity layers only — never IP (network-abuse bans stay intact).
+  await liftBan({
+    organizationId: item.organizationId,
+    deviceId: item.deviceId,
+    sessionId: item.sessionId,
+    deviceFingerprint: item.deviceFingerprint,
+    scope: SYNC_IDENTITY_SCOPE,
+  });
 }
 
 /**
@@ -511,13 +667,9 @@ export async function syncBansFromBackend(params?: {
 
   let written = 0;
   for (const item of page.bans) {
-    // allowlist أو NONE → امسح مفاتيح محلية لو موجودة
+    // allowlist أو NONE → امسح مفاتيح الهوية المحلية فقط لو موجودة
     if (item.isAllowlisted || item.banStatus === "NONE") {
-      await liftBan({
-        organizationId: item.organizationId,
-        ip: item.ipAddress,
-        deviceFingerprint: item.deviceFingerprint,
-      });
+      await liftSyncedIdentity(item);
       continue;
     }
 
@@ -549,11 +701,7 @@ export async function syncAllBansFromBackend(params?: {
 
   for (const item of bans) {
     if (item.isAllowlisted || item.banStatus === ("NONE" as BanStatus)) {
-      await liftBan({
-        organizationId: item.organizationId,
-        ip: item.ipAddress,
-        deviceFingerprint: item.deviceFingerprint,
-      });
+      await liftSyncedIdentity(item);
       continue;
     }
     const rec = mapSyncItemToRecord(item);
@@ -563,6 +711,19 @@ export async function syncAllBansFromBackend(params?: {
   }
 
   await redis().set(KEY_SYNC_CURSOR, serverTime);
+
+  // استعادة حالة الالتباس من المصدر الدائم — ينجو من فقدان حالة Redis.
+  // فشله لا يُسقط مزامنة الحظر.
+  try {
+    const ambiguity = await fetchAmbiguousFingerprints({
+      limit: 500,
+      organizationId: params?.organizationId,
+    });
+    await seedFingerprintAmbiguity(ambiguity.items);
+  } catch {
+    /* best-effort — next periodic sync retries */
+  }
+
   return { written, serverTime };
 }
 

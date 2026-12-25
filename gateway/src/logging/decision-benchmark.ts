@@ -10,7 +10,18 @@
 // Disabled by default. Enable with GATEWAY_BENCHMARK_MODE=true.
 // ======================================================
 
+import type { IncomingMessage } from "node:http";
 import { performance } from "node:perf_hooks";
+
+/** Earliest Node.js HTTP ingress timestamp (process.hrtime.bigint()), scoped per IncomingMessage. */
+const rawIngressNsMap = new WeakMap<IncomingMessage, bigint>();
+
+export function recordRawIngress(req: IncomingMessage): void {
+  if (!isBenchmarkModeEnabled()) return;
+  if (!rawIngressNsMap.has(req)) {
+    rawIngressNsMap.set(req, process.hrtime.bigint());
+  }
+}
 
 export type BenchmarkAiStatus =
   | "not_invoked"
@@ -51,12 +62,14 @@ export interface BenchmarkRecord {
   behaviorOutcome: string | null;
   challengeIssued: boolean;
   gatewayTotalMs: number;
+  ingressBoundary?: "http_prepend_listener" | "fastify_on_request";
   stages: BenchmarkStages;
   errorCode: string | null;
 }
 
 export interface RequestBenchmarkTracker {
-  ingressNs: number;
+  ingressNs: bigint;
+  ingressBoundary: "http_prepend_listener" | "fastify_on_request";
   scenario: string;
   correlationId: string;
   method: string;
@@ -104,14 +117,17 @@ export function createBenchmarkTracker(params: {
   method: string;
   path: string;
   headers: Record<string, string | string[] | undefined>;
+  rawReq?: IncomingMessage;
 }): RequestBenchmarkTracker | null {
   if (!isBenchmarkModeEnabled()) return null;
 
   const scenarioHeader = params.headers["x-zp-test-scenario"];
   const corrHeader = params.headers["x-zp-correlation-id"];
+  const rawIngress = params.rawReq ? rawIngressNsMap.get(params.rawReq) : undefined;
 
   return {
-    ingressNs: performance.now(),
+    ingressNs: rawIngress ?? process.hrtime.bigint(),
+    ingressBoundary: rawIngress !== undefined ? "http_prepend_listener" : "fastify_on_request",
     scenario: sanitizeScenario(
       Array.isArray(scenarioHeader) ? scenarioHeader[0] : scenarioHeader,
     ),
@@ -173,7 +189,7 @@ export function emitBenchmarkDecision(
   if (!tracker || tracker.emitted) return null;
   tracker.emitted = true;
 
-  const totalMs = roundMs(performance.now() - tracker.ingressNs);
+  const totalMs = roundMs(Number(process.hrtime.bigint() - tracker.ingressNs) / 1_000_000);
   if (params.behaviorEnabled !== undefined) {
     tracker.behaviorEnabled = params.behaviorEnabled;
   }
@@ -203,6 +219,7 @@ export function emitBenchmarkDecision(
     behaviorOutcome: tracker.behaviorOutcome,
     challengeIssued: tracker.challengeIssued,
     gatewayTotalMs: totalMs,
+    ingressBoundary: tracker.ingressBoundary,
     stages: { ...tracker.stages },
     errorCode: tracker.errorCode,
   };

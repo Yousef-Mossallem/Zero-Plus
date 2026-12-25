@@ -162,6 +162,8 @@ import {
   checkBan,
   applyBanFromDecision,
   applyBan,
+  isFingerprintAmbiguous,
+  noteFingerprintAssociation,
 } from "./detection/ban.manager";
 import {
   checkRateLimit,
@@ -228,10 +230,12 @@ import {
 import type { RequestContext, Signals } from "./types";
 import {
   resolveRequestIdentity,
+  resolveCanonicalIdentity,
   generateIdentityToken,
   buildDeviceIdCookie,
   buildSessionIdCookie,
   type RequestIdentity,
+  type CanonicalIdentity,
 } from "./detection/identity";
 import { isRegisteredBehaviorRoute } from "./behavior/script.route";
 import {
@@ -256,6 +260,12 @@ const behaviorRawCookieHeader = new WeakMap<FastifyRequest, string | null>();
 const runningProbes = new Set<string>();
 const MAX_CONCURRENT_PROBES = 2;
 
+/**
+ * بادئة عدّاد فشل التحديات. المفتاح النهائي:
+ *   zp:chal:fail:{orgId}:{identityType}:{identityHash}
+ * لا IP ولا JA3/JA4 في هذا المفتاح أبدًا — عنوان الشبكة ليس هوية زائر،
+ * وبصمة TLS المشتركة لا يجوز أن تدمج أجهزة غير مرتبطة.
+ */
 const CHALLENGE_FAIL_PREFIX = "zp:chal:fail:";
 const CHALLENGE_FAIL_TTL_SEC = 24 * 3600;
 
@@ -275,9 +285,6 @@ const CHALLENGE_FAIL_BAN_SCOPE = DEVICE_INCIDENT_BAN_SCOPE;
 
 /** فيضان/تجاوز حد صلب = دليل على إساءة على مستوى الشبكة */
 const NETWORK_ABUSE_BAN_SCOPE: readonly BanScope[] = ["ip"];
-
-/** قرار الباك = سياسة صريحة (أدمن/منظمة) — يحتفظ بسلوكه القديم */
-const EXPLICIT_POLICY_BAN_SCOPE: readonly BanScope[] = ["ip", "fingerprint"];
 
 function isBlockedOrigin(rawUrl: string): boolean {
   if (process.env.NODE_ENV !== "production") return false;
@@ -822,6 +829,10 @@ function challengeCtx(
     deviceFingerprint: ctx.signals.deviceFingerprint,
     ja4: ctx.signals.ja4,
     ja3: ctx.signals.ja3,
+    // digests فقط — لا يُمرَّر التوكن الخام. تُخزَّن مع التحدي المفتوح
+    // حتى ينسب الـ expiry sweeper الفشل للهوية الأصلية.
+    deviceId: ctx.identity?.deviceDigest ?? null,
+    sessionId: ctx.identity?.sessionDigest ?? null,
     requestId: ctx.id,
     policy: backendPolicy,
   };
@@ -1666,11 +1677,11 @@ function isBehaviorPathExcluded(
 
 async function bumpChallengeFailCount(
   organizationId: string,
-  ip: string,
+  identity: CanonicalIdentity,
 ): Promise<number> {
   try {
     const r = getRedis();
-    const key = `${CHALLENGE_FAIL_PREFIX}${organizationId}:${ip}`;
+    const key = `${CHALLENGE_FAIL_PREFIX}${organizationId}:${identity.subjectKey}`;
     const n = await r.incr(key);
     if (n === 1) await r.expire(key, CHALLENGE_FAIL_TTL_SEC);
     return n;
@@ -1681,13 +1692,61 @@ async function bumpChallengeFailCount(
 
 async function resetChallengeFailCount(
   organizationId: string,
-  ip: string,
+  identity: CanonicalIdentity,
 ): Promise<void> {
   try {
-    await getRedis().del(`${CHALLENGE_FAIL_PREFIX}${organizationId}:${ip}`);
+    await getRedis().del(
+      `${CHALLENGE_FAIL_PREFIX}${organizationId}:${identity.subjectKey}`,
+    );
   } catch {
     /* ignore */
   }
+}
+
+/**
+ * إعادة ضبط العدّاد عند نجاح التحقق — للهوية المطابقة فقط.
+ * لو مفيش هوية موثوقة لا نلمس أي عدّاد (لا يوجد عدّاد IP أصلًا).
+ */
+async function resetChallengeFailCountIfIdentity(
+  organizationId: string,
+  identity: CanonicalIdentity | null,
+): Promise<void> {
+  if (!identity) return;
+  await resetChallengeFailCount(organizationId, identity);
+}
+
+/**
+ * يحلّ الهوية القانونية للطلب الحالي (device → بصمة غير ملتبسة → session).
+ * يُرجع null لو مفيش هوية موثوقة: في الحالة دي **لا** نرجع للـ IP ولا نكتب
+ * عدّاد ولا حظر — يظل سلوك التحدي الآمن على مستوى الطلب كما هو.
+ */
+async function resolveChallengeIdentity(
+  ctx: GatewayRuntimeContext,
+  organizationId: string,
+): Promise<CanonicalIdentity | null> {
+  const deviceDigest = ctx.identity?.deviceDigest ?? null;
+  const deviceFingerprint = ctx.signals.deviceFingerprint ?? null;
+
+  // سجّل ارتباط البصمة بهوية الجهاز لاكتشاف البصمات المشتركة لاحقًا.
+  if (deviceDigest && deviceFingerprint) {
+    await noteFingerprintAssociation({
+      organizationId,
+      deviceFingerprint,
+      deviceId: deviceDigest,
+    });
+  }
+
+  const fingerprintAmbiguous = await isFingerprintAmbiguous({
+    organizationId,
+    deviceFingerprint,
+  });
+
+  return resolveCanonicalIdentity({
+    deviceDigest,
+    sessionDigest: ctx.identity?.sessionDigest ?? null,
+    deviceFingerprint,
+    fingerprintAmbiguous,
+  });
 }
 
 async function maybeBanAfterChallengeFail(params: {
@@ -1697,22 +1756,12 @@ async function maybeBanAfterChallengeFail(params: {
   deviceFingerprint: string | null;
   deviceId?: string | null;
   sessionId?: string | null;
+  identity: CanonicalIdentity | null;
   companyPolicy: Partial<CompanyPolicy> | null;
   backendPolicy: OrgPolicyFromBackend | null;
   kind: "js" | "advanced";
   reason: string;
 }): Promise<{ failCount: number; banned: boolean; banMinutes: number }> {
-  const failCount = await bumpChallengeFailCount(
-    params.organizationId,
-    params.ip,
-  );
-  const threshold = Math.max(
-    0,
-    Math.floor(params.companyPolicy?.autoBanAfterFails ?? 2),
-  );
-  const shouldBan =
-    !params.monitorOnly && (threshold <= 0 || failCount >= threshold);
-
   const baseMinutes = Math.max(
     1,
     params.companyPolicy?.temporaryBanMinutes ?? 120,
@@ -1721,6 +1770,23 @@ async function maybeBanAfterChallengeFail(params: {
     params.kind === "advanced"
       ? advancedBanMinutesFromPolicy(params.backendPolicy, baseMinutes)
       : baseMinutes;
+
+  // لا هوية موثوقة → لا عدّاد IP ولا حظر. نحافظ على استجابة التحدي الآمنة.
+  if (!params.identity) {
+    return { failCount: 0, banned: false, banMinutes };
+  }
+
+  const failCount = await bumpChallengeFailCount(
+    params.organizationId,
+    params.identity,
+  );
+  const threshold = Math.max(
+    0,
+    Math.floor(params.companyPolicy?.autoBanAfterFails ?? 2),
+  );
+  // autoBanAfterFails = 0 يعني تعطيل الحظر التلقائي (لا حظر فوري).
+  const shouldBan =
+    !params.monitorOnly && threshold > 0 && failCount >= threshold;
 
   if (shouldBan) {
     // حادث على مستوى الجهاز: لا يتحول تلقائيًا إلى حظر على الـ IP المشترك.
@@ -1834,6 +1900,10 @@ function emitEvent(
     ja3: ctx.signals.ja3,
     ja4: ctx.signals.ja4,
     deviceFingerprint: ctx.signals.deviceFingerprint,
+    // digests فقط — لا يُرسل التوكن الخام أبدًا.
+    deviceId: ctx.identity?.deviceDigest ?? null,
+    sessionId: ctx.identity?.sessionDigest ?? null,
+    host: ctx.signals.host ?? null,
     jsChallenge: ctx.jsChallenge,
     advancedChallenge: ctx.advancedChallenge,
     ...ipRepFields(ipRep),
@@ -2184,7 +2254,10 @@ async function assessRequest(p: AssessParams): Promise<Assessment> {
         () =>
           lookupReputation({
             organizationId: orgId,
+            // IP = بيانات وصفية فقط. الحلّ يعتمد على الهوية الموثّقة.
             ipAddress: ctx.signals.ip,
+            deviceId: ctx.identity?.deviceDigest ?? undefined,
+            sessionId: ctx.identity?.sessionDigest ?? undefined,
             deviceFingerprint: ctx.signals.deviceFingerprint ?? undefined,
             ja3Fingerprint: ctx.signals.ja3 ?? undefined,
             ja4Fingerprint: ctx.signals.ja4 ?? undefined,
@@ -2448,11 +2521,26 @@ async function processExpiredChallenge(
   let banMinutes: number | null = null;
   if (!monitorOnly) {
     try {
+      // الهوية الأصلية مخزّنة مع التحدي (digests فقط). السجلات القديمة قبل
+      // هذا التغيير لا تحملها فتُعامل كـ null — ولا نرجع للـ IP أبدًا.
+      const fingerprintAmbiguous = await isFingerprintAmbiguous({
+        organizationId: rec.organizationId,
+        deviceFingerprint: rec.deviceFingerprint ?? null,
+      });
+      const sweepIdentity = resolveCanonicalIdentity({
+        deviceDigest: rec.deviceId ?? null,
+        sessionDigest: rec.sessionId ?? null,
+        deviceFingerprint: rec.deviceFingerprint ?? null,
+        fingerprintAmbiguous,
+      });
       const b = await maybeBanAfterChallengeFail({
         monitorOnly,
         organizationId: rec.organizationId,
         ip: rec.ip,
         deviceFingerprint: rec.deviceFingerprint ?? null,
+        deviceId: rec.deviceId ?? null,
+        sessionId: rec.sessionId ?? null,
+        identity: sweepIdentity,
         companyPolicy: company,
         backendPolicy: policy,
         kind: "js",
@@ -2792,6 +2880,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       method: request.method,
       path: pathname,
       headers: request.headers as Record<string, string | string[] | undefined>,
+      rawReq: request.raw,
     });
 
     const tFpPerf = benchmarkNow();
@@ -2806,7 +2895,9 @@ export async function buildApp(): Promise<FastifyInstance> {
     );
     markBenchmarkStage(benchmark, "identityMs", tIdPerf);
 
-    const clearanceCookie = request.cookies[config.clearance.cookieName];
+    const clearanceCookie = config.clearance.enabled
+      ? request.cookies[config.clearance.cookieName]
+      : undefined;
     if (clearanceCookie) {
       signals.hasClearance = true;
       signals.clearanceToken = clearanceCookie;
@@ -3275,6 +3366,18 @@ export async function buildApp(): Promise<FastifyInstance> {
     let companyPolicy: Partial<CompanyPolicy> | null = null;
     let backendPolicy: OrgPolicyFromBackend | null = null;
 
+    // الهوية القانونية للطلب — تُحلّ مرة واحدة فقط عند أول استخدام.
+    // device_id → بصمة غير ملتبسة → session_id. لا IP ولا JA3/JA4 كبديل.
+    let chalIdentityResolved = false;
+    let chalIdentity: CanonicalIdentity | null = null;
+    const getChalIdentity = async (): Promise<CanonicalIdentity | null> => {
+      if (!chalIdentityResolved) {
+        chalIdentity = await resolveChallengeIdentity(ctx, orgId);
+        chalIdentityResolved = true;
+      }
+      return chalIdentity;
+    };
+
     // 1) Backend resolve (كاش + dedupe + stale-if-error)
     const tResolve = Date.now();
     const tResolvePerf = benchmarkNow();
@@ -3356,6 +3459,18 @@ export async function buildApp(): Promise<FastifyInstance> {
     const orgId = ctx.signals.orgId;
     const aiParts = aiKeyParts(ctx);
 
+    // إصدار الـ Clearance محكوم بمفتاح الإيقاف العام — كل مسارات الإصدار
+    // الخمسة تمر من هنا، فلا يُصدر توكن/كوكي لما CLEARANCE_ENABLED=false.
+    const issueClearanceCookie = (reply: FastifyReply): void => {
+      if (!config.clearance.enabled) return;
+      setClearanceCookie(reply, {
+        organizationId: orgId,
+        ip: ctx.signals.ip,
+        deviceFingerprint: ctx.signals.deviceFingerprint,
+        policy: backendPolicy,
+      });
+    };
+
     // 1.5) التحقق من المحاكاة — بعد معرفة org/server مباشرة
     //      فشل التوكن + هيدر X-ZP-Sim-* → نتجاهل كل X-ZP-Sim-*
     //      نجاح → ctx.simulation (toSimulationContext)
@@ -3383,6 +3498,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         deviceFingerprint: ctx.signals.deviceFingerprint,
         deviceId: ctx.identity?.deviceDigest ?? null,
         sessionId: ctx.identity?.sessionDigest ?? null,
+        identity: await getChalIdentity(),
         companyPolicy,
         backendPolicy,
         kind: "js",
@@ -3423,7 +3539,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       ctx.jsChallenge = js;
 
       if (js.passed) {
-        await resetChallengeFailCount(orgId, ctx.signals.ip);
+        await resetChallengeFailCountIfIdentity(orgId, await getChalIdentity());
         // التحدي اتحل → أي future تحدي مخزّن خلاص اتنفّذ
         clearAiFuture(aiParts);
         if (challengeAll && !monitorOnly) {
@@ -3434,12 +3550,7 @@ export async function buildApp(): Promise<FastifyInstance> {
             deviceFingerprint: ctx.signals.deviceFingerprint,
           });
         } else {
-          setClearanceCookie(reply, {
-            organizationId: orgId,
-            ip: ctx.signals.ip,
-            deviceFingerprint: ctx.signals.deviceFingerprint,
-            policy: backendPolicy,
-          });
+          issueClearanceCookie(reply);
         }
         emitEvent(ctx, "ALLOW", { referer });
         await forwardToOrigin(request, reply, ctx);
@@ -3493,14 +3604,9 @@ export async function buildApp(): Promise<FastifyInstance> {
         return reply;
       }
       if (adv.passed) {
-        await resetChallengeFailCount(orgId, ctx.signals.ip);
+        await resetChallengeFailCountIfIdentity(orgId, await getChalIdentity());
         clearAiFuture(aiParts);
-        setClearanceCookie(reply, {
-          organizationId: orgId,
-          ip: ctx.signals.ip,
-          deviceFingerprint: ctx.signals.deviceFingerprint,
-          policy: backendPolicy,
-        });
+        issueClearanceCookie(reply);
         emitEvent(ctx, "ALLOW", { referer });
         await forwardToOrigin(request, reply, ctx);
         return reply;
@@ -3513,6 +3619,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         deviceFingerprint: ctx.signals.deviceFingerprint,
         deviceId: ctx.identity?.deviceDigest ?? null,
         sessionId: ctx.identity?.sessionDigest ?? null,
+        identity: await getChalIdentity(),
         companyPolicy,
         backendPolicy,
         kind: "advanced",
@@ -3568,9 +3675,13 @@ export async function buildApp(): Promise<FastifyInstance> {
       });
     }
 
-    // 5) Clearance fast path
+    // 5) Clearance fast path — معطّل بالكامل لما CLEARANCE_ENABLED=false
     //    revalidate_clearance (future من AI) → نشيل الكوكي ونعيد الفحص كزائر جديد
-    if (ctx.signals.hasClearance && ctx.signals.clearanceToken) {
+    if (
+      config.clearance.enabled &&
+      ctx.signals.hasClearance &&
+      ctx.signals.clearanceToken
+    ) {
       if (aiState.future?.action === "revalidate_clearance") {
         revokeClearance(reply);
         ctx.clearanceRevoked = true;
@@ -3621,12 +3732,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     const grantAfterJsStage = () => {
       if (!jsPassedStage) return;
       clearJsPassCookie(reply);
-      setClearanceCookie(reply, {
-        organizationId: orgId,
-        ip: ctx.signals.ip,
-        deviceFingerprint: ctx.signals.deviceFingerprint,
-        policy: backendPolicy,
-      });
+      issueClearanceCookie(reply);
     };
 
     const runSilentJs = async () => {
@@ -3671,14 +3777,9 @@ export async function buildApp(): Promise<FastifyInstance> {
         return reply;
       }
       if (js.phase === "disabled" || js.passed) {
-        await resetChallengeFailCount(orgId, ctx.signals.ip);
+        await resetChallengeFailCountIfIdentity(orgId, await getChalIdentity());
         clearAiFuture(aiParts);
-        setClearanceCookie(reply, {
-          organizationId: orgId,
-          ip: ctx.signals.ip,
-          deviceFingerprint: ctx.signals.deviceFingerprint,
-          policy: backendPolicy,
-        });
+        issueClearanceCookie(reply);
         // مسار الـ clearance الصامت: الطلب بيوصل للـ origin، فالتتبع لازم يشتغل
         // هنا كمان وإلا الدفعة اللي على الكوكي بتضيع.
         await ensureBehaviorAnalysis(ctx, request, backendPolicy);
@@ -3850,12 +3951,16 @@ export async function buildApp(): Promise<FastifyInstance> {
     });
 
     if (assessment.kind === "rep_banned") {
-      // قرار الباك = سياسة صريحة — يحتفظ بسلوكه (IP + بصمة)
+      // قرار الباك = سمعة مرتبطة بهوية موثّقة، مش بعنوان شبكة.
+      // لا نكتب مفتاح IP هنا أبدًا: عنوان مشترك (CGNAT / Wi-Fi) لا يجوز أن
+      // يُحظر بسبب جهاز واحد، وحماية إساءة الشبكة تظل منفصلة.
       await applyBan({
         organizationId: orgId,
         ip: ctx.signals.ip,
         deviceFingerprint: ctx.signals.deviceFingerprint,
-        scope: EXPLICIT_POLICY_BAN_SCOPE,
+        deviceId: ctx.identity?.deviceDigest ?? null,
+        sessionId: ctx.identity?.sessionDigest ?? null,
+        scope: DEVICE_INCIDENT_BAN_SCOPE,
         permanent: assessment.permanent,
         banMinutes: assessment.minutes ?? 120,
         reason: "backend_reputation_ban",
@@ -3979,14 +4084,9 @@ export async function buildApp(): Promise<FastifyInstance> {
         return reply;
       }
       if (adv.passed) {
-        await resetChallengeFailCount(orgId, ctx.signals.ip);
+        await resetChallengeFailCountIfIdentity(orgId, await getChalIdentity());
         clearAiFuture(aiParts);
-        setClearanceCookie(reply, {
-          organizationId: orgId,
-          ip: ctx.signals.ip,
-          deviceFingerprint: ctx.signals.deviceFingerprint,
-          policy: backendPolicy,
-        });
+        issueClearanceCookie(reply);
         emitEvent(ctx, "ALLOW", { referer });
         await forwardToOrigin(request, reply, ctx);
         return reply;
@@ -4001,6 +4101,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         deviceFingerprint: ctx.signals.deviceFingerprint,
         deviceId: ctx.identity?.deviceDigest ?? null,
         sessionId: ctx.identity?.sessionDigest ?? null,
+        identity: await getChalIdentity(),
         companyPolicy,
         backendPolicy,
         kind: "advanced",

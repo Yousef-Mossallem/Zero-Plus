@@ -22,38 +22,23 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import {
+  LAB_HOST,
+  NGINX_URL as NGINX,
+  GATEWAY_URL as GATEWAY,
+  BACKEND_URL as BACKEND,
+  TRACKING_ID,
+  ORG_ID,
+  SERVER_ID,
+  backendEnv,
+} from "./policy.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
 const require = createRequire(path.join(ROOT, "security-lab/package.json"));
 const { chromium } = require("playwright");
 
-const LAB_HOST = "zero-plus-lab.test";
 const BASE = `http://${LAB_HOST}`;
-const NGINX = "http://127.0.0.1";
-const GATEWAY = "http://127.0.0.1:3000";
-const BACKEND = "http://127.0.0.1:4000";
-
-function loadEnv(filePath) {
-  const out = {};
-  if (!fs.existsSync(filePath)) return out;
-  for (const line of fs.readFileSync(filePath, "utf8").split(/\r?\n/)) {
-    const t = line.trim();
-    if (!t || t.startsWith("#")) continue;
-    const eq = t.indexOf("=");
-    if (eq < 0) continue;
-    out[t.slice(0, eq).trim()] = t.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
-  }
-  return out;
-}
-
-const labState = JSON.parse(
-  fs.readFileSync(path.join(ROOT, "security-lab/config/.lab-state.json"), "utf8"),
-);
-const backendEnv = loadEnv(path.join(ROOT, "backend/.env"));
-const TRACKING_ID = labState.trackingId;
-const ORG_ID = labState.orgId;
-const SERVER_ID = labState.serverId;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -403,15 +388,11 @@ async function main() {
 
   report.finishedAt = new Date().toISOString();
 
-  const outPath = path.join(ROOT, "security-lab/results/tracking-verification.json");
+  const runDir = process.env.LAB_RUN_DIR;
+  const outPath = runDir
+    ? path.join(runDir, "tracking-verification.json")
+    : path.join(ROOT, "security-lab/results/tracking-verification.json");
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  // Preserve prior evidence before replacing.
-  if (fs.existsSync(outPath)) {
-    fs.copyFileSync(
-      outPath,
-      path.join(ROOT, `security-lab/results/tracking-verification.prev-${Date.now()}.json`),
-    );
-  }
   fs.writeFileSync(outPath, JSON.stringify(report, null, 2));
 
   console.log(JSON.stringify(report, null, 2));

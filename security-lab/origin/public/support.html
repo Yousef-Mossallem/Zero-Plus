@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support — Zero Plus Lab Store</title>
+  <link rel="stylesheet" href="/styles.css">
+  <meta name="zp-tracking-id" content="">
+  <script src="/zp-tracker-loader.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">ZP</span><span>Zero Plus Lab Store</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/">Home</a>
+      <a href="/catalog.html">Catalog</a>
+      <a href="/login.html">Login</a>
+      <a href="/support.html" aria-current="page">Support</a>
+      <a href="/checkout.html" class="cart-link">Checkout <span id="cart-count" class="cart-count" data-testid="cart-count" aria-label="Items in cart">0</span></a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <p class="eyebrow">Customer care</p>
+      <h1>Support request</h1>
+      <p class="muted">Send a harmless demo support message to the local lab origin. No real tickets are created outside this fixture.</p>
+    </div>
+
+    <div class="two-col">
+      <section class="card" aria-labelledby="support-heading">
+        <h2 id="support-heading" class="card-title">How can we help?</h2>
+        <form id="support-form" class="form-stack" data-testid="support-form" novalidate>
+          <div class="field">
+            <label for="support-name">Name</label>
+            <input id="support-name" name="name" type="text" autocomplete="name" data-testid="support-name" placeholder="Your name">
+          </div>
+          <div class="field">
+            <label for="support-email">Email</label>
+            <input id="support-email" name="email" type="email" autocomplete="email" data-testid="support-email" placeholder="you@example.test">
+          </div>
+          <div class="field">
+            <label for="support-topic">Topic</label>
+            <select id="support-topic" name="topic" data-testid="support-topic">
+              <option value="product">Product question</option>
+              <option value="order">Demo order</option>
+              <option value="other">Something else</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="support-message">Message</label>
+            <textarea id="support-message" name="message" rows="4" data-testid="support-message" placeholder="Describe your question"></textarea>
+          </div>
+          <button type="submit" class="btn" data-testid="support-submit">Send support request</button>
+        </form>
+        <p id="support-status" class="feedback" role="status" aria-live="polite" data-testid="support-status" data-state="idle"></p>
+      </section>
+
+      <aside class="card aside-card">
+        <h2 class="card-title">What happens next</h2>
+        <ul class="check-list">
+          <li>Empty messages show a validation error before anything is sent.</li>
+          <li>A valid message posts once to the local <code>/api/support</code> endpoint.</li>
+          <li>The fixture returns a synthetic ticket id; nothing leaves the lab.</li>
+          <li>No real accounts, payments, or personal data are stored.</li>
+        </ul>
+        <p><a href="/catalog.html">Back to the catalog</a></p>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Zero Plus Lab Store — synthetic storefront for isolated security validation. No real products, payments, or credentials.</p>
+    <p><a href="/">Home</a> · <a href="/catalog.html">Catalog</a> · <a href="/login.html">Demo sign-in</a> · <a href="/checkout.html">Simulated checkout</a></p>
+  </footer>
+
+  <pre id="output" hidden></pre>
+  <script src="/app.js"></script>
+</body>
+</html>

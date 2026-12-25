@@ -45,6 +45,7 @@ import {
   applyReputationBatchBodySchema,
   applyReputationBodySchema,
   gatewayBansQuerySchema,
+  gatewayFingerprintAmbiguityQuerySchema,
   listReputationQuerySchema,
   lookupReputationQuerySchema,
   manualBanBodySchema,
@@ -552,6 +553,38 @@ export async function reputationInternalRoutes(fastify: FastifyInstance) {
       return handleRouteError(request, reply, error);
     }
   });
+
+  // ================================================================
+  // GET /internal/gateway/reputation/fingerprint-ambiguity
+  // ?limit=&organizationId=
+  // مصدر دائم (PostgreSQL) لحالة التباس البصمات — ينجو من فقدان Redis.
+  // ================================================================
+  fastify.get(
+    "/reputation/fingerprint-ambiguity",
+    gateway,
+    async (request, reply) => {
+      const query = gatewayFingerprintAmbiguityQuerySchema.safeParse(
+        request.query,
+      );
+
+      if (!query.success) {
+        return sendValidationError(
+          reply,
+          "معلمات استعلام الالتباس غير صالحة",
+          query.error,
+        );
+      }
+
+      try {
+        const data =
+          await service.listAmbiguousFingerprintsForGateway(query.data);
+
+        return reply.status(200).send({ success: true, data });
+      } catch (error) {
+        return handleRouteError(request, reply, error);
+      }
+    },
+  );
 }
 
 export default reputationRoutes;

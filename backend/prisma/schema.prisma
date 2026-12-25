@@ -713,7 +713,25 @@ model ServerProbeRun {
 
 model ReputationEntry {
   id                String  @id @default(uuid())
-  ipAddress         String
+  /**
+   * Legacy IP history / network metadata only.
+   * Never used as a visitor identity, lookup key, inheritance key, or ban key.
+   * Old rows keep their original IP value; identity rows may leave this empty.
+   */
+  ipAddress         String  @default("")
+  /**
+   * Canonical org-scoped subject. New identity rows populate all three fields:
+   * identityType ∈ DEVICE_ID | DEVICE_FINGERPRINT | SESSION_ID,
+   * identityHash = digest/fingerprint value, subjectKey = `${identityType}:${identityHash}`.
+   * Legacy IP-only rows leave these null and are treated as readable history only.
+   */
+  identityType      String?
+  identityHash      String?
+  subjectKey        String?
+  /** First-party SHA-256 device digest reference (never raw token). */
+  deviceId          String?
+  /** First-party SHA-256 session digest reference (never raw token). */
+  sessionId         String?
   deviceFingerprint String?
   ja3Fingerprint    String?
   ja4Fingerprint    String?
@@ -754,8 +772,12 @@ model ReputationEntry {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  @@unique([organizationId, ipAddress])
+  @@unique([organizationId, subjectKey])
   @@index([organizationId])
+  @@index([organizationId, ipAddress])
+  @@index([organizationId, identityType, identityHash])
+  @@index([organizationId, deviceId])
+  @@index([organizationId, sessionId])
   @@index([banStatus])
   @@index([bannedUntil])
   @@index([score])
@@ -799,6 +821,20 @@ model SecurityEvent {
   userAgent String?
   referer   String?
   requestId String?
+  /** Host/domain للطلب — بيانات سياق، ليست هوية. */
+  host      String?
+
+  /**
+   * هوية الحدث (digests فقط — لا توكنات خام).
+   * IP يبقى بيانات شبكة وصفية ولا يُستخدم كبديل هوية.
+   * السجلات القديمة قبل هذا التغيير تتركها null.
+   */
+  deviceId          String?
+  sessionId         String?
+  deviceFingerprint String?
+  /** JA3/JA4 = دليل داعم فقط، لا هوية ولا طبقة حظر. */
+  ja3Fingerprint    String?
+  ja4Fingerprint    String?
 
   riskScore        Int
   anomalyScore     Float?
@@ -849,6 +885,8 @@ model SecurityEvent {
   @@index([organizationId, decision, createdAt])
   @@index([organizationId, serverId, createdAt])
   @@index([organizationId, ipAddress, createdAt])
+  @@index([organizationId, deviceId, createdAt])
+  @@index([organizationId, sessionId, createdAt])
   @@index([simulationRunId])
   @@index([simulationRunId, createdAt])
 }

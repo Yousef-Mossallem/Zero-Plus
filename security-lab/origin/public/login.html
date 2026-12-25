@@ -2,32 +2,67 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Login Simulation — Zero Plus Lab Store</title>
   <link rel="stylesheet" href="/styles.css">
-  <meta name="zp-tracking-id" content="Edq82-0QGRR7OXMVO-rXFA">
+  <meta name="zp-tracking-id" content="">
   <script src="/zp-tracker-loader.js"></script>
 </head>
 <body>
-  <header>
-    <strong>Zero Plus Lab Store</strong>
-    <nav>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">ZP</span><span>Zero Plus Lab Store</span></a>
+    <nav class="site-nav" aria-label="Primary">
       <a href="/">Home</a>
       <a href="/catalog.html">Catalog</a>
-      <a href="/login.html">Login</a>
-      <a href="/checkout.html">Checkout</a>
+      <a href="/login.html" aria-current="page">Login</a>
+      <a href="/support.html">Support</a>
+      <a href="/checkout.html" class="cart-link">Checkout <span id="cart-count" class="cart-count" data-testid="cart-count" aria-label="Items in cart">0</span></a>
     </nav>
   </header>
+
   <main>
-    <div class="card">
-      <h1>Simulated Login (No Real Credentials)</h1>
-      <form id="login-form">
-        <input id="login-user" type="text" value="demo-user">
-        <input id="login-pass" type="password" value="demo-not-real">
-        <button type="submit">Simulate Login</button>
-      </form>
-      <pre id="output"></pre>
+    <div class="page-head">
+      <p class="eyebrow">Demo account</p>
+      <h1>Simulated sign-in</h1>
+      <p class="muted">This form is a local fixture. It performs no real authentication and stores no credentials.</p>
+    </div>
+
+    <div class="two-col">
+      <section class="card" aria-labelledby="login-heading">
+        <h2 id="login-heading" class="card-title">Sign in to the lab store</h2>
+        <form id="login-form" class="form-stack" data-testid="login-form">
+          <div class="field">
+            <label for="login-user">Username</label>
+            <input id="login-user" name="user" type="text" value="demo-user" autocomplete="off" data-testid="login-user" required>
+          </div>
+          <div class="field">
+            <label for="login-pass">Password</label>
+            <input id="login-pass" name="pass" type="password" value="demo-not-real" autocomplete="off" data-testid="login-pass" required>
+          </div>
+          <button type="submit" class="btn" data-testid="login-submit">Simulate sign-in</button>
+        </form>
+        <p id="login-status" class="feedback" role="status" aria-live="polite" data-testid="login-status" data-state="idle"></p>
+      </section>
+
+      <aside class="card aside-card">
+        <h2 class="card-title">About this demo</h2>
+        <ul class="check-list">
+          <li>No real accounts are created or verified.</li>
+          <li>The demo username and password are placeholders.</li>
+          <li>Submitting the form sends one harmless local API request.</li>
+          <li>Nothing leaves the isolated lab environment.</li>
+        </ul>
+        <p><a href="/catalog.html">Continue browsing the catalog</a></p>
+      </aside>
     </div>
   </main>
+
+  <footer class="site-footer">
+    <p>Zero Plus Lab Store — synthetic storefront for isolated security validation. No real products, payments, or credentials.</p>
+    <p><a href="/">Home</a> · <a href="/catalog.html">Catalog</a> · <a href="/checkout.html">Simulated checkout</a></p>
+  </footer>
+
+  <pre id="output" hidden></pre>
   <script src="/app.js"></script>
 </body>
 </html>

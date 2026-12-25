@@ -83,6 +83,12 @@ export interface EventLoggerInput {
   ja3?: string | null;
   ja4?: string | null;
   deviceFingerprint?: string | null;
+  /** SHA-256 hex digest of the first-party device token (never the raw token). */
+  deviceId?: string | null;
+  /** SHA-256 hex digest of the first-party session token (never the raw token). */
+  sessionId?: string | null;
+  /** Host/domain للطلب — سياق، ليس هوية. */
+  host?: string | null;
 
   anomalyScore?: number | null;
   confidence?: number | null;
@@ -1085,6 +1091,13 @@ export function buildSecurityEvent(
     userAgent: input.userAgent ?? undefined,
     referer: input.referer ?? undefined,
     requestId: input.requestId || randomUUID(),
+    host: input.host ?? undefined,
+    // هوية الحدث — digests فقط. IP يبقى بيانات شبكة وصفية.
+    deviceId: input.deviceId ?? undefined,
+    sessionId: input.sessionId ?? undefined,
+    deviceFingerprint: input.deviceFingerprint ?? undefined,
+    ja3Fingerprint: input.ja3 ?? undefined,
+    ja4Fingerprint: input.ja4 ?? undefined,
     anomalyScore: anomaly,
     confidence: confidence ?? undefined,
     reasonSummary: buildReasonSummary(input, geo),
@@ -1217,7 +1230,10 @@ async function maybeMirrorReputation(input: EventLoggerInput): Promise<void> {
     await applyReputation({
       organizationId: input.organizationId,
       serverId: input.serverId,
+      // ipAddress = بيانات وصفية فقط — لا يُستخدم كحلّ هوية في الباك.
       ipAddress: input.ipAddress,
+      deviceId: cleanFp(input.deviceId),
+      sessionId: cleanFp(input.sessionId),
       signals,
       deviceFingerprint: cleanFp(input.deviceFingerprint),
       ja3Fingerprint: cleanFp(input.ja3),

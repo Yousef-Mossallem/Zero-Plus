@@ -149,9 +149,26 @@ export interface ReputationEffective {
   reputationRiskPoints: number;
 }
 
+export type ReputationMatchedBy =
+  | "DEVICE_ID"
+  | "DEVICE_FINGERPRINT"
+  | "SESSION_ID";
+
+export interface ReputationSubjectRef {
+  identityType: ReputationMatchedBy;
+  identityHash: string;
+  subjectKey: string;
+  deviceId: string | null;
+  sessionId: string | null;
+  deviceFingerprint: string | null;
+  legacyIpOnly: boolean;
+}
+
 export interface ReputationLookupData {
   found: boolean;
-  matchedBy: "IP" | "DEVICE_FINGERPRINT" | null;
+  matchedBy: ReputationMatchedBy | null;
+  matchedIdentity: ReputationSubjectRef | null;
+  subject: ReputationSubjectRef | null;
   entry: Record<string, unknown> | null;
   effective: ReputationEffective;
 }
@@ -168,7 +185,12 @@ export interface ReputationSignal {
 export interface ReputationApplyPayload {
   organizationId: string;
   serverId?: string;
-  ipAddress: string;
+  /** Optional network metadata only — never an identity key. */
+  ipAddress?: string;
+  /** First-party SHA-256 device digest (never raw token). */
+  deviceId?: string;
+  /** First-party SHA-256 session digest (never raw token). */
+  sessionId?: string;
   requestCount?: number;
   signals: ReputationSignal[];
   challenge?: {
@@ -225,7 +247,10 @@ export interface ReputationBatchResult {
 export interface BanSyncItem {
   id: string;
   organizationId: string;
-  ipAddress: string;
+  /** Legacy metadata only — Gateway sync must ignore this. */
+  ipAddress: string | null;
+  deviceId: string | null;
+  sessionId: string | null;
   deviceFingerprint: string | null;
   ja3Fingerprint: string | null;
   ja4Fingerprint: string | null;
@@ -281,6 +306,15 @@ export interface GatewaySecurityEvent {
   userAgent?: string;
   referer?: string;
   requestId?: string;
+  /** Host/domain للطلب — سياق، ليس هوية. */
+  host?: string;
+  /** هوية الحدث — digests فقط، لا توكنات خام. */
+  deviceId?: string;
+  sessionId?: string;
+  deviceFingerprint?: string;
+  /** JA3/JA4 = دليل داعم فقط. */
+  ja3Fingerprint?: string;
+  ja4Fingerprint?: string;
   anomalyScore?: number;
   confidence?: number;
   reasonSummary?: string;
@@ -572,7 +606,9 @@ export async function getPolicyVersion(
 
 export async function lookupReputation(params: {
   organizationId: string;
-  ipAddress: string;
+  ipAddress?: string;
+  deviceId?: string;
+  sessionId?: string;
   deviceFingerprint?: string;
   ja3Fingerprint?: string;
   ja4Fingerprint?: string;
@@ -638,6 +674,33 @@ export async function syncAllBans(params?: {
   } while (cursor);
 
   return { bans: all, serverTime };
+}
+
+// ------------------------------------------------------
+// البصمات الملتبسة — مصدر دائم (PostgreSQL) مستقل عن حالة Redis
+// ------------------------------------------------------
+
+export interface FingerprintAmbiguityItem {
+  organizationId: string;
+  deviceFingerprint: string;
+  distinctDeviceIds: number;
+}
+
+export interface FingerprintAmbiguityData {
+  items: FingerprintAmbiguityItem[];
+  truncated: boolean;
+  serverTime: string;
+}
+
+export async function fetchAmbiguousFingerprints(params?: {
+  limit?: number;
+  organizationId?: string;
+}): Promise<FingerprintAmbiguityData> {
+  const response = await api.get<BackendSuccess<FingerprintAmbiguityData>>(
+    "/internal/gateway/reputation/fingerprint-ambiguity",
+    { params },
+  );
+  return response.data.data;
 }
 
 // ======================================================

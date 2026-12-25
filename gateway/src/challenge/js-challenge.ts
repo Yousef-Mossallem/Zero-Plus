@@ -115,6 +115,13 @@ export interface JsChallengeContext {
   deviceFingerprint: string | null;
   ja4: string | null;
   ja3: string | null;
+  /**
+   * Layer 1 — SHA-256 hex digest of the first-party device token (never raw).
+   * يُخزَّن مع التحدي المفتوح حتى ينسب الـ sweeper الفشل للهوية الأصلية.
+   */
+  deviceId?: string | null;
+  /** Layer 2 — SHA-256 hex digest of the first-party session token (never raw). */
+  sessionId?: string | null;
   requestId: string;
   policy?:
     Partial<JsChallengePolicySlice> | Partial<OrgPolicyFromBackend> | null;
@@ -240,6 +247,17 @@ export interface OpenChallengeRecord {
   deviceFingerprint?: string | null;
   ja3?: string | null;
   ja4?: string | null;
+  /**
+   * Layer 1 — SHA-256 hex digest of the first-party device token.
+   * آمن للتخزين: digest فقط، لا التوكن الخام أبدًا.
+   * غائب في السجلات القديمة (قبل هذا التغيير) — يُعامل كـ null.
+   */
+  deviceId?: string | null;
+  /**
+   * Layer 2 — SHA-256 hex digest of the first-party session token.
+   * digest فقط. غائب في السجلات القديمة — يُعامل كـ null.
+   */
+  sessionId?: string | null;
 }
 
 /** عنصر راجع من claimExpiredOpenChallenges */
@@ -882,6 +900,9 @@ export async function issueJsChallenge(
     deviceFingerprint: ctx.deviceFingerprint,
     ja3: ctx.ja3,
     ja4: ctx.ja4,
+    // هوية موثّقة (digests فقط) — تُسترجع عند الانتهاء لنسبة الفشل لصاحبها.
+    deviceId: ctx.deviceId ?? null,
+    sessionId: ctx.sessionId ?? null,
   });
 
   const script = buildClientScript({

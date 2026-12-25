@@ -691,7 +691,10 @@ export const resetReputationBodySchema = z
 
 export const lookupReputationQuerySchema = z.object({
   organizationId: uuidField("معرف المؤسسة"),
-  ipAddress: ipAddressField,
+  // IP is optional metadata only — never used to resolve an identity or ban.
+  ipAddress: ipAddressField.optional(),
+  deviceId: fingerprintField.optional(),
+  sessionId: fingerprintField.optional(),
   deviceFingerprint: fingerprintField.optional(),
   ja3Fingerprint: fingerprintField.optional(),
   ja4Fingerprint: fingerprintField.optional(),
@@ -751,7 +754,10 @@ export const applyReputationBodySchema = z
     organizationId: uuidField("معرف المؤسسة"),
     serverId: uuidField("معرف السيرفر").optional(),
 
-    ipAddress: ipAddressField,
+    // Legacy IP history / network metadata only — not an identity key.
+    ipAddress: ipAddressField.optional(),
+    deviceId: fingerprintField.optional(),
+    sessionId: fingerprintField.optional(),
     deviceFingerprint: fingerprintField.optional(),
     ja3Fingerprint: fingerprintField.optional(),
     ja4Fingerprint: fingerprintField.optional(),
@@ -812,14 +818,57 @@ export const gatewayBansQuerySchema = z.object({
 });
 
 // ==================================================================
+// 11.b) Gateway: البصمات الملتبسة (authoritative ambiguity source)
+// ------------------------------------------------------------------
+// مصدر دائم (PostgreSQL) لحالة الالتباس، مستقل عن حالة Redis المؤقتة.
+// البصمة "ملتبسة" = مرتبطة بأكثر من هوية جهاز مستقلة داخل نفس المؤسسة.
+// لا تُستخدم هذه المعلومة أبدًا لدمج subjects أو لنقل سمعة.
+// ==================================================================
+
+export const gatewayFingerprintAmbiguityQuerySchema = z.object({
+  limit: queryInt(500, 1, 1000),
+  organizationId: uuidField("معرف المؤسسة").optional(),
+});
+
+// ==================================================================
 // 12) أشكال الردود (بيبنيها الـ Service، والتواريخ ISO strings)
 // ==================================================================
+
+export type ReputationIdentityType =
+  | "DEVICE_ID"
+  | "DEVICE_FINGERPRINT"
+  | "SESSION_ID";
+
+export interface ReputationSubjectRef {
+  identityType: ReputationIdentityType;
+  identityHash: string;
+  subjectKey: string;
+  deviceId: string | null;
+  sessionId: string | null;
+  deviceFingerprint: string | null;
+  legacyIpOnly: boolean;
+}
 
 export interface ReputationEntryPublic {
   id: string;
   organizationId: string;
+  /** Legacy IP metadata / history only; never an identity. */
   ipAddress: string;
+  identityType: ReputationIdentityType | "LEGACY_IP" | null;
+  identityHash: string | null;
+  subjectKey: string | null;
+  deviceId: string | null;
+  sessionId: string | null;
   deviceFingerprint: string | null;
+  /** True for pre-identity IP-only rows kept as readable legacy history. */
+  isLegacyIpOnly: boolean;
+  /**
+   * حالة التباس بصمة الجهاز، مشتقة من المصدر الدائم (PostgreSQL).
+   * true = البصمة مرتبطة بأكثر من هوية جهاز مستقلة داخل المؤسسة، فلا يجوز
+   * استخدامها كطبقة هوية أو حظر.
+   * null = لا توجد بصمة، أو لم يتم تقييم الالتباس لهذا السجل.
+   */
+  fingerprintAmbiguous: boolean | null;
   ja3Fingerprint: string | null;
   ja4Fingerprint: string | null;
   countryCode: string | null;
@@ -848,11 +897,17 @@ export interface ReputationEntryPublic {
   updatedAt: string;
 }
 
-export type ReputationMatchedBy = "IP" | "DEVICE_FINGERPRINT" | "JA3" | "JA4";
+export type ReputationMatchedBy =
+  | "DEVICE_ID"
+  | "DEVICE_FINGERPRINT"
+  | "SESSION_ID";
 
 export interface LookupReputationResult {
   found: boolean;
   matchedBy: ReputationMatchedBy | null;
+  /** Explicit matched identity and canonical subject, or null when not found/ambiguous. */
+  matchedIdentity: ReputationSubjectRef | null;
+  subject: ReputationSubjectRef | null;
   entry: ReputationEntryPublic | null;
   /** القيم الجاهزة للـ Risk Engine (لو مفيش سجل: score=1 ومفيش حظر) */
   effective: {
@@ -921,7 +976,10 @@ export interface ReputationStatsResult {
 export interface GatewayBanItem {
   id: string;
   organizationId: string;
-  ipAddress: string;
+  /** Legacy metadata only; Gateway sync must never write or lift IP keys. */
+  ipAddress: string | null;
+  deviceId: string | null;
+  sessionId: string | null;
   deviceFingerprint: string | null;
   ja3Fingerprint: string | null;
   ja4Fingerprint: string | null;
@@ -934,6 +992,21 @@ export interface GatewayBanItem {
 export interface GatewayBansListResult {
   bans: GatewayBanItem[];
   nextCursor: string | null;
+  serverTime: string;
+}
+
+/** بصمة جهاز مرتبطة بأكثر من هوية جهاز مستقلة داخل نفس المؤسسة. */
+export interface FingerprintAmbiguityItem {
+  organizationId: string;
+  deviceFingerprint: string;
+  /** عدد هويات الأجهزة المستقلة المرتبطة بهذه البصمة (>= 2 دائمًا). */
+  distinctDeviceIds: number;
+}
+
+export interface GatewayFingerprintAmbiguityResult {
+  items: FingerprintAmbiguityItem[];
+  /** true = تم قطع النتيجة عند الحد الأقصى — الـ Gateway يعيد المزامنة دوريًا. */
+  truncated: boolean;
   serverTime: string;
 }
 
@@ -956,3 +1029,6 @@ export type ApplyReputationBatchInput = z.infer<
   typeof applyReputationBatchBodySchema
 >;
 export type GatewayBansQuery = z.infer<typeof gatewayBansQuerySchema>;
+export type GatewayFingerprintAmbiguityQuery = z.infer<
+  typeof gatewayFingerprintAmbiguityQuerySchema
+>;

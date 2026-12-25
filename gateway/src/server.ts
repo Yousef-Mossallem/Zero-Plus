@@ -32,6 +32,7 @@ import {
   syncBehaviorSenderServers,
 } from "./behavior/sender";
 import { flushEventLogger } from "./logging/event-logger";
+import { isBenchmarkModeEnabled, recordRawIngress } from "./logging/decision-benchmark";
 
 const BAN_SYNC_INTERVAL_MS = 60_000;
 const SHUTDOWN_TIMEOUT_MS = 15_000;
@@ -243,6 +244,11 @@ export async function startServer(): Promise<void> {
         enabled: true,
         immediate: true,
       });
+    }
+
+    // Attach earliest possible HTTP ingress timestamp when benchmark mode is enabled.
+    if (isBenchmarkModeEnabled()) {
+      app.server.prependListener("request", (req) => recordRawIngress(req));
     }
 
     // تشغيل السيرفر والاستماع للطلبات
