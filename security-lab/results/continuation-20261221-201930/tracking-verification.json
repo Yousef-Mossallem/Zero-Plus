@@ -1,0 +1,322 @@
+{
+  "runId": "brk-1797726954340",
+  "startedAt": "2026-12-20T00:35:54.340Z",
+  "host": "zero-plus-lab.test",
+  "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
+  "organizationId": "1afbe8fe-327b-41ec-8552-e99690278086",
+  "serverId": "a53640cf-efa0-490e-ac41-1d9739d58381",
+  "browser": {
+    "name": "chromium",
+    "version": "161.0.8219.4"
+  },
+  "scriptDelivery": [
+    {
+      "url": "http://zero-plus-lab.test/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
+      "status": 200,
+      "contentType": "application/javascript; charset=utf-8",
+      "contentLength": null,
+      "bodyLength": 13900,
+      "isActiveTracker": true,
+      "isDisableScript": false,
+      "bodyPreview": "window.__ZP_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
+      "redirected": false
+    },
+    {
+      "url": "http://zero-plus-lab.test/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
+      "status": 200,
+      "contentType": "application/javascript; charset=utf-8",
+      "contentLength": null,
+      "bodyLength": 13900,
+      "isActiveTracker": true,
+      "isDisableScript": false,
+      "bodyPreview": "window.__ZP_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
+      "redirected": false
+    },
+    {
+      "url": "http://zero-plus-lab.test/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
+      "status": 200,
+      "contentType": "application/javascript; charset=utf-8",
+      "contentLength": null,
+      "bodyLength": 13900,
+      "isActiveTracker": true,
+      "isDisableScript": false,
+      "bodyPreview": "window.__ZP_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
+      "redirected": false
+    },
+    {
+      "url": "http://zero-plus-lab.test/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
+      "status": 200,
+      "contentType": "application/javascript; charset=utf-8",
+      "contentLength": null,
+      "bodyLength": 13900,
+      "isActiveTracker": true,
+      "isDisableScript": false,
+      "bodyPreview": "window.__ZP_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
+      "redirected": false
+    },
+    {
+      "url": "http://zero-plus-lab.test/_zp/behavior/script/Edq82-0QGRR7OXMVO-rXFA",
+      "status": 200,
+      "contentType": "application/javascript; charset=utf-8",
+      "contentLength": null,
+      "bodyLength": 13900,
+      "isActiveTracker": true,
+      "isDisableScript": false,
+      "bodyPreview": "window.__ZP_BEHAVIOR_CONFIG__={\"enabled\":true,\"enableBehaviorTracking\":true,\"trackingId\":\"Edq82-0QGRR7OXMVO-rXFA\",\"sampleRate\":100,\"behaviorSampleRate\":100,\"excludedPaths\":[],\"behaviorExcludedPaths\":[],\"collectMouse\":tru",
+      "redirected": false
+    }
+  ],
+  "execution": {
+    "configPresent": false,
+    "config": null,
+    "trackerScriptTag": null,
+    "trackerFetchWrapped": true,
+    "windowListeners": [
+      "__playwright_global_listeners_check__",
+      "auxclick",
+      "click",
+      "contextmenu",
+      "dblclick",
+      "mousedown",
+      "mousemove",
+      "mouseup",
+      "pagehide",
+      "pointerdown",
+      "pointerup",
+      "popstate",
+      "scroll",
+      "touchcancel",
+      "touchend",
+      "touchstart"
+    ],
+    "documentListeners": [
+      "click",
+      "keydown",
+      "mousemove",
+      "pointerdown",
+      "touchstart",
+      "visibilitychange"
+    ]
+  },
+  "cookieBatches": [
+    {
+      "version": 1,
+      "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
+      "sessionId": "_xO8CNTJqsginymARWS-WEWk",
+      "seq": 9,
+      "modality": "mouse",
+      "sentAt": "2026-12-20T00:36:09.065Z",
+      "events": [
+        {
+          "type": "page_view",
+          "timestamp": "2026-12-20T00:36:06.922Z",
+          "data": {
+            "path": "/checkout.html",
+            "isEntry": true
+          }
+        },
+        {
+          "type": "click",
+          "timestamp": "2026-12-20T00:36:08.643Z",
+          "data": {
+            "path": "/checkout.html",
+            "elementLabel": "button"
+          }
+        },
+        {
+          "type": "session_heartbeat",
+          "timestamp": "2026-12-20T00:36:09.065Z",
+          "data": {
+            "path": "/checkout.html",
+            "dwellMs": 2144
+          }
+        }
+      ]
+    }
+  ],
+  "requestsCarryingCookie": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "pageErrors": [],
+  "cspOrCorsFailures": [],
+  "navigation": [
+    {
+      "step": "home",
+      "path": "/",
+      "status": 401,
+      "ms": 1809,
+      "finalUrl": "http://zero-plus-lab.test/"
+    },
+    {
+      "step": "catalog",
+      "path": "/catalog.html",
+      "status": 200,
+      "ms": 2130,
+      "finalUrl": "http://zero-plus-lab.test/catalog.html"
+    },
+    {
+      "step": "catalog->link-click",
+      "path": "/login.html",
+      "viaLinkClick": true,
+      "finalUrl": "http://zero-plus-lab.test/login.html"
+    },
+    {
+      "step": "login",
+      "path": "/login.html",
+      "status": 200,
+      "ms": 42,
+      "finalUrl": "http://zero-plus-lab.test/login.html"
+    },
+    {
+      "step": "login->link-click",
+      "path": "/checkout.html",
+      "viaLinkClick": true,
+      "finalUrl": "http://zero-plus-lab.test/checkout.html"
+    },
+    {
+      "step": "checkout",
+      "path": "/checkout.html",
+      "status": 200,
+      "ms": 510,
+      "finalUrl": "http://zero-plus-lab.test/checkout.html"
+    }
+  ],
+  "cookiePresent": true,
+  "cookieMeta": {
+    "name": "__zp_tid",
+    "domain": "zero-plus-lab.test",
+    "path": "/",
+    "httpOnly": false,
+    "secure": false,
+    "sameSite": "Lax",
+    "valueLength": 391
+  },
+  "submitEndpointRequests": [],
+  "gatewayHealth": {
+    "status": "ok",
+    "service": "zero-plus-gateway",
+    "redis": "connected",
+    "uptime": 1333.8905311,
+    "probesRunning": 0,
+    "challengeSweeper": {
+      "enabled": true,
+      "running": false,
+      "lastRunAt": 1797726966029,
+      "lastClaimed": 0,
+      "totalExpired": 0,
+      "totalRequeued": 0,
+      "totalDropped": 0
+    },
+    "policyCacheSize": 1,
+    "gateway": {
+      "requests": 32,
+      "lightLane": 3,
+      "clearedFastPath": 10,
+      "challengeAllFast": 0,
+      "shadowMonitor": 0,
+      "futureApplied": 1,
+      "clearanceRevoked": 0,
+      "ai": {
+        "called": 14,
+        "ok": 14,
+        "failed": 0,
+        "timeout": 0,
+        "shed": 0,
+        "skipped": 0,
+        "simOverride": 0,
+        "post": 14,
+        "postDropped": 0
+      },
+      "gates": [
+        {
+          "name": "ai",
+          "limit": 64,
+          "inflight": 0,
+          "waiting": 0,
+          "granted": 28,
+          "queued": 0,
+          "shed": 0
+        },
+        {
+          "name": "backend_reputation",
+          "limit": 128,
+          "inflight": 0,
+          "waiting": 0,
+          "granted": 14,
+          "queued": 0,
+          "shed": 0
+        },
+        {
+          "name": "ip_reputation",
+          "limit": 128,
+          "inflight": 0,
+          "waiting": 0,
+          "granted": 14,
+          "queued": 0,
+          "shed": 0
+        }
+      ],
+      "loadTrackedServers": 1,
+      "flags": {
+        "aiEnabled": true,
+        "aiBudgetMs": 400,
+        "aiFutureBlockMode": "challenge",
+        "lightLane": true,
+        "shadowMonitor": true,
+        "postDecisionAi": true
+      }
+    },
+    "behavior": {
+      "enabled": true,
+      "disabledReason": null,
+      "senderActive": true,
+      "lastSuccessfulFlushAt": 1797726958194,
+      "pendingBatches": 0,
+      "deliveredBatches": 0,
+      "failedRetryableBatches": 0,
+      "droppedInvalidBatches": 0
+    }
+  },
+  "gatewayBehaviorStatus": {
+    "enabled": true,
+    "disabledReason": null,
+    "senderActive": true,
+    "lastSuccessfulFlushAt": 1797726958194,
+    "pendingBatches": 0,
+    "deliveredBatches": 0,
+    "failedRetryableBatches": 0,
+    "droppedInvalidBatches": 0
+  },
+  "redis": {
+    "behaviorKeys": [],
+    "behaviorKeyCount": 0
+  },
+  "backend": {
+    "batches": 0,
+    "daily": 0,
+    "pages": 0,
+    "clicks": 0,
+    "transitions": 0,
+    "latest": []
+  },
+  "counts": {
+    "browserEventsInFinalCookie": 3,
+    "browserEventsByType": {
+      "page_view": 1,
+      "click": 1,
+      "session_heartbeat": 1
+    },
+    "distinctSessionIds": [
+      "_xO8CNTJqsginymARWS-WEWk"
+    ],
+    "distinctBatchSeq": [
+      9
+    ],
+    "gatewayDeliveredBatches": 0,
+    "gatewayPendingBatches": 0,
+    "redisBehaviorKeys": 0,
+    "backendIngestBatches": 0
+  },
+  "finishedAt": "2026-12-20T00:36:16.175Z"
+}

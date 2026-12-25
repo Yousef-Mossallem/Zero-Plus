@@ -1,0 +1,181 @@
+{
+  "runId": "brk-1797726875645",
+  "startedAt": "2026-12-20T00:34:35.645Z",
+  "host": "zero-plus-lab.test",
+  "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
+  "organizationId": "1afbe8fe-327b-41ec-8552-e99690278086",
+  "serverId": "a53640cf-efa0-490e-ac41-1d9739d58381",
+  "browser": {
+    "name": "chromium",
+    "version": "161.0.8219.4"
+  },
+  "scriptDelivery": [],
+  "execution": {
+    "configPresent": false,
+    "config": null,
+    "trackerScriptTag": null,
+    "trackerFetchWrapped": true,
+    "windowListeners": [],
+    "documentListeners": []
+  },
+  "cookieBatches": [],
+  "requestsCarryingCookie": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  ],
+  "pageErrors": [],
+  "cspOrCorsFailures": [],
+  "navigation": [
+    {
+      "step": "home",
+      "path": "/",
+      "status": 403,
+      "ms": 1882,
+      "finalUrl": "http://zero-plus-lab.test/"
+    },
+    {
+      "step": "catalog",
+      "path": "/catalog.html",
+      "status": 403,
+      "ms": 1395,
+      "finalUrl": "http://zero-plus-lab.test/catalog.html"
+    },
+    {
+      "step": "login",
+      "path": "/login.html",
+      "status": 403,
+      "ms": 200,
+      "finalUrl": "http://zero-plus-lab.test/login.html"
+    },
+    {
+      "step": "checkout",
+      "path": "/checkout.html",
+      "status": 403,
+      "ms": 196,
+      "finalUrl": "http://zero-plus-lab.test/checkout.html"
+    }
+  ],
+  "cookiePresent": false,
+  "submitEndpointRequests": [],
+  "gatewayHealth": {
+    "status": "ok",
+    "service": "zero-plus-gateway",
+    "redis": "connected",
+    "uptime": 1251.0112737,
+    "probesRunning": 0,
+    "challengeSweeper": {
+      "enabled": true,
+      "running": false,
+      "lastRunAt": 1797726885978,
+      "lastClaimed": 0,
+      "totalExpired": 0,
+      "totalRequeued": 0,
+      "totalDropped": 0
+    },
+    "policyCacheSize": 1,
+    "gateway": {
+      "requests": 20,
+      "lightLane": 0,
+      "clearedFastPath": 0,
+      "challengeAllFast": 0,
+      "shadowMonitor": 0,
+      "futureApplied": 0,
+      "clearanceRevoked": 0,
+      "ai": {
+        "called": 12,
+        "ok": 12,
+        "failed": 0,
+        "timeout": 0,
+        "shed": 0,
+        "skipped": 0,
+        "simOverride": 0,
+        "post": 12,
+        "postDropped": 0
+      },
+      "gates": [
+        {
+          "name": "ai",
+          "limit": 64,
+          "inflight": 0,
+          "waiting": 0,
+          "granted": 24,
+          "queued": 0,
+          "shed": 0
+        },
+        {
+          "name": "backend_reputation",
+          "limit": 128,
+          "inflight": 0,
+          "waiting": 0,
+          "granted": 12,
+          "queued": 0,
+          "shed": 0
+        },
+        {
+          "name": "ip_reputation",
+          "limit": 128,
+          "inflight": 0,
+          "waiting": 0,
+          "granted": 12,
+          "queued": 0,
+          "shed": 0
+        }
+      ],
+      "loadTrackedServers": 1,
+      "flags": {
+        "aiEnabled": true,
+        "aiBudgetMs": 400,
+        "aiFutureBlockMode": "challenge",
+        "lightLane": true,
+        "shadowMonitor": true,
+        "postDecisionAi": true
+      }
+    },
+    "behavior": {
+      "enabled": true,
+      "disabledReason": null,
+      "senderActive": true,
+      "lastSuccessfulFlushAt": 1797726888451,
+      "pendingBatches": 0,
+      "deliveredBatches": 0,
+      "failedRetryableBatches": 0,
+      "droppedInvalidBatches": 0
+    }
+  },
+  "gatewayBehaviorStatus": {
+    "enabled": true,
+    "disabledReason": null,
+    "senderActive": true,
+    "lastSuccessfulFlushAt": 1797726888451,
+    "pendingBatches": 0,
+    "deliveredBatches": 0,
+    "failedRetryableBatches": 0,
+    "droppedInvalidBatches": 0
+  },
+  "redis": {
+    "behaviorKeys": [],
+    "behaviorKeyCount": 0
+  },
+  "backend": {
+    "batches": 0,
+    "daily": 0,
+    "pages": 0,
+    "clicks": 0,
+    "transitions": 0,
+    "latest": []
+  },
+  "counts": {
+    "browserEventsInFinalCookie": 0,
+    "browserEventsByType": {},
+    "distinctSessionIds": [],
+    "distinctBatchSeq": [],
+    "gatewayDeliveredBatches": 0,
+    "gatewayPendingBatches": 0,
+    "redisBehaviorKeys": 0,
+    "backendIngestBatches": 0
+  },
+  "finishedAt": "2026-12-20T00:34:52.807Z"
+}

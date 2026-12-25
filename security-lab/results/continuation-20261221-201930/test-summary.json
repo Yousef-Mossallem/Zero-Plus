@@ -1,0 +1,66 @@
+{
+  "runId": "cont-20261221-201930",
+  "finishedAt": "2026-12-21T18:29:30.000Z",
+  "organizationId": "1afbe8fe-327b-41ec-8552-e99690278086",
+  "serverId": "a53640cf-efa0-490e-ac41-1d9739d58381",
+  "trackingId": "Edq82-0QGRR7OXMVO-rXFA",
+  "database": {
+    "provider": "Neon PostgreSQL",
+    "method": "direct_tls_v1_3_verify_full",
+    "tunnelFallbackPreserved": true,
+    "verified": true
+  },
+  "services": {
+    "redis": "PASS",
+    "neonPostgres": "PASS",
+    "origin": "PASS",
+    "aiService": "PASS",
+    "backend": "PASS",
+    "gateway": "PASS",
+    "nginx": "PASS"
+  },
+  "unitAndIntegrationTests": {
+    "gateway": {
+      "files": [
+        { "file": "tests/behavior/backend-delivery.test.ts", "passed": 22, "failed": 0, "skipped": 0 },
+        { "file": "tests/integration/step51-origin-forwarding-integration.test.ts", "passed": 15, "failed": 0, "skipped": 0 },
+        { "file": "tests/integration/step58-behavior-pre-ai.test.ts", "passed": 13, "failed": 0, "skipped": 0 }
+      ],
+      "totalPassed": 50,
+      "totalFailed": 0,
+      "totalSkipped": 0
+    }
+  },
+  "e2eValidations": {
+    "browserTrackingAndDelivery": {
+      "status": "PASS",
+      "beforeFix": { "requestsCarryingCookie": 1, "gatewayDeliveredBatches": 0, "backendIngestBatches": 0, "deliveryPct": 0.0 },
+      "afterFix": {
+        "requestsCarryingCookie": 1,
+        "gatewayDeliveredBatches": 1,
+        "gatewayDroppedInvalidBatches": 0,
+        "gatewayFailedRetryableBatches": 0,
+        "backendIngestBatches": 1,
+        "backendDaily": 1,
+        "backendPages": 1,
+        "backendClicks": 1,
+        "backendTransitions": 0,
+        "batchDeliveryPct": 100.0,
+        "persistedBatchId": "3298db0c-b8ac-4666-adf1-db9ebf92f4b0"
+      }
+    },
+    "clearanceFastPathBehavior": { "status": "PASS", "correlationId": "e1111843-6ead-4631-b60d-7fcc85ea19fe", "aiInvoked": false, "behaviorOutcome": "valid" },
+    "rolloutCacheInvalidation": { "status": "PASS", "beforeFix": "stale_disabled", "afterFix": "not_ready_shadow" },
+    "behaviorDisabledStageA": { "status": "PASS", "totalRequests": 10, "decisions": { "ALLOW": 6, "CHALLENGE": 0, "BLOCK": 1, "RATE_LIMIT": 0, "OTHER": 3 } },
+    "behaviorEnabledStageB": { "status": "BLOCKED", "reason": "No behavior.joblib artifact and pending_samples=7 < MIN_REAL_SAMPLES_FOR_READY=100" },
+    "rolloutPropagationBackendToAi": { "status": "BLOCKED", "reason": "No caller of AI /admin/behavior/{org_id}/rollout exists in backend/src/ or gateway/src/" }
+  },
+  "overallCounts": {
+    "automatedTestsPassed": 50,
+    "automatedTestsFailed": 0,
+    "automatedTestsSkipped": 0,
+    "e2eChecksPassed": 4,
+    "e2eChecksBlocked": 2,
+    "e2eChecksFailed": 0
+  }
+}
