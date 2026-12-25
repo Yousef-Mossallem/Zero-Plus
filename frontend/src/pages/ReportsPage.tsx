@@ -3,10 +3,9 @@
 // Zero Plus - Reports Page (التقارير + شات المساعد)
 // مربوطة بـ backend/modules/reports:
 //   GET /reports (فلاتر + pagination + summary) • POST /reports • GET /reports/:id
-//   DELETE /reports/:id (OWNER/ADMIN) • POST /reports/chat
+//   DELETE /reports/:id (OWNER/ADMIN + reports:delete) • POST /reports/chat
 // الحالات: PENDING → GENERATING → READY | FAILED
-// اللحظي: حدث السوكيت report:status (created / status_changed / deleted)
-//   بيحدّث الصف في الجدول (والـ Drawer المفتوح) من غير Refresh
+// اللحظي: حدث السوكيت report:status + Polling احتياطي أثناء التوليد
 // الفورم/الـ Drawer/الشات/Markdown في فولدر reports/
 // ==================================================================
 
@@ -33,25 +32,36 @@ import {
   PaginationBar,
   SelectInput,
   Skeleton,
+  TextInput,
 } from "../components/ui/kit";
 import { parseApiError } from "../services/apiError";
 import {
   listReports,
+  type CreatedReport,
   type Report,
   type ReportSocketPayload,
   type ReportStatus,
-  type ReportType,
+  type ReportTypeInput,
   type ReportsQuery,
 } from "../services/reportsService";
 import { listServers, type Server } from "../services/serversService";
 import { SocketEvents, getSocket } from "../services/socket";
-import { selectUserRole, useAuthStore } from "../store/authStore";
-import { cn, formatNumber } from "../utils/format";
+import {
+  selectHasPermission,
+  selectUserRole,
+  useAuthStore,
+} from "../store/authStore";
+import { cn, formatNumber, localInputToIso } from "../utils/format";
 import ChatPanel from "./reports/ChatPanel";
 import CreateReportModal from "./reports/CreateReportModal";
 import ReportDrawer from "./reports/ReportDrawer";
 import ReportCard from "./reports/ReportCard";
-import { MANAGE_ROLES, TYPE_META } from "./reports/shared";
+import {
+  FILTER_REPORT_TYPES,
+  MANAGE_ROLES,
+  TYPE_META,
+  isInProgress,
+} from "./reports/shared";
 
 type Summary = Partial<Record<ReportStatus, number>>;
 
@@ -70,12 +80,31 @@ export default function ReportsPage() {
   const { t } = useTranslation(["reports", "common"]);
   const toast = useToast();
   const role = useAuthStore(selectUserRole);
-  const canDelete = role !== null && MANAGE_ROLES.includes(role);
+  const canView = useAuthStore(selectHasPermission("reports:view"));
+  const canCreate = useAuthStore(selectHasPermission("reports:create"));
+  const canDeletePermission = useAuthStore(
+    selectHasPermission("reports:delete"),
+  );
+  const canViewBehavior = useAuthStore(
+    selectHasPermission("behavior:view"),
+  );
+  const canDelete =
+    canDeletePermission &&
+    role !== null &&
+    MANAGE_ROLES.includes(role);
 
-  // ---------------- filters / paging ----------------
+  // ---------------- filters / paging / sorting ----------------
   const [status, setStatus] = useState("");
   const [type, setType] = useState("");
   const [serverId, setServerId] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [sortBy, setSortBy] = useState<NonNullable<ReportsQuery["sortBy"]>>(
+    "createdAt",
+  );
+  const [sortOrder, setSortOrder] = useState<
+    NonNullable<ReportsQuery["sortOrder"]>
+  >("desc");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
 
@@ -90,23 +119,50 @@ export default function ReportsPage() {
   // ---------------- UI ----------------
   const [creating, setCreating] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [chatReport, setChatReport] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const reqId = useRef(0);
+  const selectedIdRef = useRef<string | null>(null);
+  selectedIdRef.current = selectedId;
+
+  const startIso = localInputToIso(startDate);
+  const endIso = localInputToIso(endDate);
+  const dateRangeInvalid = Boolean(
+    startIso &&
+      endIso &&
+      new Date(startIso).getTime() > new Date(endIso).getTime(),
+  );
 
   const query = useMemo<ReportsQuery>(
     () => ({
       page,
       limit,
-      sortBy: "createdAt",
-      sortOrder: "desc",
+      sortBy,
+      sortOrder,
       ...(status && { status: status as ReportStatus }),
-      ...(type && { type: type as ReportType }),
+      ...(type && { type: type as ReportTypeInput }),
       ...(serverId && { serverId }),
+      ...(!dateRangeInvalid && startIso && { startDate: startIso }),
+      ...(!dateRangeInvalid && endIso && { endDate: endIso }),
     }),
-    [page, limit, status, type, serverId],
+    [
+      page,
+      limit,
+      status,
+      type,
+      serverId,
+      sortBy,
+      sortOrder,
+      startIso,
+      endIso,
+      dateRangeInvalid,
+    ],
   );
 
-  /** silent=true للتحديثات اللحظية: من غير skeleton ولا توست */
+  /** silent=true للتحديثات اللحظية/Polling: من غير skeleton ولا توست */
   const load = useCallback(
     async (silent = false) => {
       const id = ++reqId.current;
@@ -121,6 +177,14 @@ export default function ReportsPage() {
         });
         setSummary(res.summary);
         setError(null);
+        // لو الصفحة الحالية فضيت بعد حذف/فلتر، ارجع لآخر صفحة متاحة
+        if (
+          res.data.length === 0 &&
+          res.pagination.total > 0 &&
+          page > res.pagination.totalPages
+        ) {
+          setPage(res.pagination.totalPages);
+        }
       } catch (err) {
         if (id !== reqId.current) return;
         const { message } = parseApiError(err);
@@ -135,7 +199,7 @@ export default function ReportsPage() {
         if (id === reqId.current && !silent) setLoading(false);
       }
     },
-    [query, toast, t],
+    [query, page, toast, t],
   );
 
   useEffect(() => {
@@ -160,11 +224,10 @@ export default function ReportsPage() {
 
       if (payload.action === "deleted") {
         setReports((prev) => prev.filter((r) => r.id !== payload.id));
-        setSelectedId((cur) => {
-          if (cur === payload.id)
-            toast.info(t("reports:toast.deleted", "This report was deleted"));
-          return cur === payload.id ? null : cur;
-        });
+        if (selectedIdRef.current === payload.id) {
+          setSelectedId(null);
+          toast.info(t("reports:toast.deleted", "This report was deleted"));
+        }
         void loadRef.current(true); // الأعداد والصفحات
         return;
       }
@@ -192,17 +255,37 @@ export default function ReportsPage() {
     return () => {
       socket.off(SocketEvents.REPORT_STATUS, onStatus);
     };
-  }, [toast]);
+  }, [toast, t]);
+
+  // ---------------- Polling fallback ----------------
+  // لو السوكيت مش متاح/متأخر، بنتابع القائمة أثناء وجود تقارير قيد التوليد.
+  const hasInProgress =
+    reports.some((r) => isInProgress(r.status)) ||
+    (summary.PENDING ?? 0) + (summary.GENERATING ?? 0) > 0;
+
+  useEffect(() => {
+    if (!hasInProgress) return;
+    const id = window.setInterval(() => {
+      void loadRef.current(true);
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [hasInProgress]);
 
   // ---------------- helpers ----------------
-  const hasFilters = Boolean(status || type || serverId);
+  const hasFilters = Boolean(
+    status || type || serverId || startDate || endDate,
+  );
   const clearFilters = () => {
     setStatus("");
     setType("");
     setServerId("");
+    setStartDate("");
+    setEndDate("");
     setPage(1);
   };
-  const selected = reports.find((r) => r.id === selectedId) ?? null;
+  const selectedFromList = selectedId
+    ? (reports.find((r) => r.id === selectedId) ?? null)
+    : null;
   const total = Object.values(summary).reduce((n, v) => n + (v ?? 0), 0);
 
   const tabs: { value: string; label: string; count: number; dot: string }[] = [
@@ -239,6 +322,32 @@ export default function ReportsPage() {
   ];
   const firstLoad = loading && reports.length === 0;
 
+  const handleCreated = (created: CreatedReport) => {
+    setSelectedId(created.id);
+    const filtersActive = Boolean(
+      status || type || serverId || startDate || endDate || page !== 1,
+    );
+    // نخلي التقرير الجديد ظاهر في القائمة، ونحدّثها
+    setStatus("");
+    setType("");
+    setServerId("");
+    setStartDate("");
+    setEndDate("");
+    setPage(1);
+    if (!filtersActive) void load(true);
+  };
+
+  const openGeneralChat = () => {
+    setChatReport(null);
+    setChatOpen(true);
+  };
+
+  const openReportChat = (report: Report) => {
+    setSelectedId(null);
+    setChatReport({ id: report.id, title: report.title });
+    setChatOpen(true);
+  };
+
   return (
     <PageShell>
       <PageHeader
@@ -257,13 +366,15 @@ export default function ReportsPage() {
             >
               {t("common:actions.refresh", "Refresh")}
             </Button>
-            <Button
-              variant="primary"
-              icon={FilePlus2}
-              onClick={() => setCreating(true)}
-            >
-              {t("reports:page.newReport", "New report")}
-            </Button>
+            {canCreate && (
+              <Button
+                variant="primary"
+                icon={FilePlus2}
+                onClick={() => setCreating(true)}
+              >
+                {t("reports:page.newReport", "New report")}
+              </Button>
+            )}
           </>
         }
       />
@@ -288,7 +399,7 @@ export default function ReportsPage() {
               </p>
             </div>
           </div>
-          <Button icon={MessageSquareText} onClick={() => setChatOpen(true)}>
+          <Button icon={MessageSquareText} onClick={openGeneralChat}>
             {t("reports:page.startChat", "Start a chat")}
           </Button>
         </div>
@@ -339,48 +450,143 @@ export default function ReportsPage() {
           })}
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <SelectInput
-            className="sm:w-48"
-            value={type}
-            onChange={(e) => {
-              setType(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">{t("reports:page.allTypes", "All types")}</option>
-            {(Object.keys(TYPE_META) as ReportType[]).map((tType) => (
-              <option key={tType} value={tType} className="bg-[#0D1013]">
-                {TYPE_META[tType].label}
+        <div className="space-y-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <SelectInput
+              className="sm:w-44"
+              value={type}
+              onChange={(e) => {
+                setType(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">
+                {t("reports:page.allTypes", "All types")}
               </option>
-            ))}
-          </SelectInput>
-          <SelectInput
-            className="sm:w-64"
-            value={serverId}
-            onChange={(e) => {
-              setServerId(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">
-              {t("reports:page.allServers", "All servers")}
-            </option>
-            {servers.map((s) => (
-              <option key={s.id} value={s.id} className="bg-[#0D1013]">
-                {s.domain}
+              {FILTER_REPORT_TYPES.map((item) => (
+                <option
+                  key={item.value}
+                  value={item.value}
+                  className="bg-[#0D1013]"
+                >
+                  {TYPE_META[item.metaType].label}
+                </option>
+              ))}
+            </SelectInput>
+            <SelectInput
+              className="sm:w-56"
+              value={serverId}
+              onChange={(e) => {
+                setServerId(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">
+                {t("reports:page.allServers", "All servers")}
               </option>
-            ))}
-          </SelectInput>
-          {hasFilters && (
-            <Button icon={X} variant="ghost" onClick={clearFilters}>
-              {t("reports:page.clearFilters", "Clear filters")}
-            </Button>
-          )}
-          {inProgressHint(summary) && (
-            <span className="text-xs text-amber-300/80 sm:ml-auto">
-              Reports in progress update live
-            </span>
+              {servers.map((s) => (
+                <option key={s.id} value={s.id} className="bg-[#0D1013]">
+                  {s.domain}
+                </option>
+              ))}
+            </SelectInput>
+
+            <SelectInput
+              className="sm:w-44"
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(
+                  e.target.value as NonNullable<ReportsQuery["sortBy"]>,
+                );
+                setPage(1);
+              }}
+            >
+              <option value="createdAt">
+                {t("reports:page.sort.createdAt", "Sort: Created")}
+              </option>
+              <option value="updatedAt">
+                {t("reports:page.sort.updatedAt", "Sort: Updated")}
+              </option>
+              <option value="periodStart">
+                {t("reports:page.sort.periodStart", "Sort: Period start")}
+              </option>
+              <option value="status">
+                {t("reports:page.sort.status", "Sort: Status")}
+              </option>
+              <option value="type">
+                {t("reports:page.sort.type", "Sort: Type")}
+              </option>
+            </SelectInput>
+            <SelectInput
+              className="sm:w-36"
+              value={sortOrder}
+              onChange={(e) => {
+                setSortOrder(
+                  e.target.value === "asc" ? "asc" : "desc",
+                );
+                setPage(1);
+              }}
+            >
+              <option value="desc">
+                {t("reports:page.sort.desc", "Newest first")}
+              </option>
+              <option value="asc">
+                {t("reports:page.sort.asc", "Oldest first")}
+              </option>
+            </SelectInput>
+
+            {hasFilters && (
+              <Button icon={X} variant="ghost" onClick={clearFilters}>
+                {t("reports:page.clearFilters", "Clear filters")}
+              </Button>
+            )}
+            {hasInProgress && (
+              <span className="text-xs text-amber-300/80 sm:ml-auto">
+                {t(
+                  "reports:page.inProgressHint",
+                  "Reports in progress update automatically",
+                )}
+              </span>
+            )}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:max-w-xl">
+            <label className="space-y-1.5">
+              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">
+                {t("reports:page.createdFrom", "Created from")}
+              </span>
+              <TextInput
+                type="datetime-local"
+                value={startDate}
+                invalid={dateRangeInvalid}
+                onChange={(e) => {
+                  setStartDate(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <label className="space-y-1.5">
+              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">
+                {t("reports:page.createdTo", "Created to")}
+              </span>
+              <TextInput
+                type="datetime-local"
+                value={endDate}
+                invalid={dateRangeInvalid}
+                onChange={(e) => {
+                  setEndDate(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+          </div>
+          {dateRangeInvalid && (
+            <p dir="auto" className="text-xs text-rose-400">
+              {t(
+                "reports:validation.dateRangeInvalid",
+                "The start date must be before the end date.",
+              )}
+            </p>
           )}
         </div>
       </div>
@@ -410,7 +616,7 @@ export default function ReportsPage() {
                 <Button icon={X} onClick={clearFilters}>
                   {t("reports:page.clearFilters", "Clear filters")}
                 </Button>
-              ) : (
+              ) : canCreate ? (
                 <Button
                   variant="primary"
                   icon={FilePlus2}
@@ -418,7 +624,7 @@ export default function ReportsPage() {
                 >
                   {t("reports:page.newReport", "New report")}
                 </Button>
-              )
+              ) : undefined
             }
           />
         </Card>
@@ -457,38 +663,54 @@ export default function ReportsPage() {
       )}
 
       {/* ---------- Modals / Drawers ---------- */}
-      <CreateReportModal
-        open={creating}
-        servers={servers}
-        onClose={() => setCreating(false)}
-        onCreated={() => {
-          setPage(1);
-          void load(true);
-        }}
-      />
+      {canCreate && (
+        <CreateReportModal
+          open={creating}
+          servers={servers}
+          canIncludeBehavior={canViewBehavior}
+          onClose={() => setCreating(false)}
+          onCreated={handleCreated}
+        />
+      )}
 
       <ReportDrawer
-        report={selected}
+        reportId={selectedId}
+        report={selectedFromList}
         canDelete={canDelete}
+        canChat={canView}
         onClose={() => setSelectedId(null)}
         onDeleted={(id) => {
           setReports((prev) => prev.filter((r) => r.id !== id));
+          setSelectedId(null);
           void load(true);
         }}
+        onAskAi={openReportChat}
       />
 
       <Drawer
         open={chatOpen}
         onClose={() => setChatOpen(false)}
-        title={t("reports:chat.title", "Security assistant")}
-        subtitle="Powered by Gemini · your data stays in your organization"
+        title={
+          chatReport
+            ? t("reports:chat.reportChatTitle", "Ask about this report")
+            : t("reports:chat.title", "Security assistant")
+        }
+        subtitle={
+          chatReport
+            ? chatReport.title
+            : t(
+                "reports:chat.drawerSubtitle",
+                "Powered by Gemini · your data stays in your organization",
+              )
+        }
       >
-        <ChatPanel servers={servers} />
+        <ChatPanel
+          key={chatReport?.id ?? "general"}
+          servers={servers}
+          reportId={chatReport?.id ?? null}
+          reportTitle={chatReport?.title ?? null}
+        />
       </Drawer>
     </PageShell>
   );
-}
-
-function inProgressHint(summary: Summary): boolean {
-  return (summary.GENERATING ?? 0) + (summary.PENDING ?? 0) > 0;
 }

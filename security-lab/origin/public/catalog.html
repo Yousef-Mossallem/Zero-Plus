@@ -2,32 +2,143 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Catalog — Zero Plus Lab Store</title>
   <link rel="stylesheet" href="/styles.css">
-  <meta name="zp-tracking-id" content="Edq82-0QGRR7OXMVO-rXFA">
+  <meta name="zp-tracking-id" content="">
   <script src="/zp-tracker-loader.js"></script>
 </head>
 <body>
-  <header>
-    <strong>Zero Plus Lab Store</strong>
-    <nav>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">ZP</span><span>Zero Plus Lab Store</span></a>
+    <nav class="site-nav" aria-label="Primary">
       <a href="/">Home</a>
-      <a href="/catalog.html">Catalog</a>
+      <a href="/catalog.html" aria-current="page">Catalog</a>
       <a href="/login.html">Login</a>
-      <a href="/checkout.html">Checkout</a>
+      <a href="/support.html">Support</a>
+      <a href="/checkout.html" class="cart-link">Checkout <span id="cart-count" class="cart-count" data-testid="cart-count" aria-label="Items in cart">0</span></a>
     </nav>
   </header>
+
   <main>
-    <h1>Product Catalog</h1>
-    <div class="grid">
-      <div class="card"><h3>Cloud Router Pro</h3><p>$249</p><a class="btn" href="/checkout.html">Buy</a></div>
-      <div class="card"><h3>Edge Shield Appliance</h3><p>$499</p><a class="btn" href="/checkout.html">Buy</a></div>
-      <div class="card"><h3>Zero Trust Key</h3><p>$79</p><a class="btn" href="/checkout.html">Buy</a></div>
-      <div class="card"><h3>Lab Laptop 14</h3><p>$1199</p><a class="btn" href="/checkout.html">Buy</a></div>
+    <div class="page-head">
+      <p class="eyebrow">All products</p>
+      <h1>Product catalog</h1>
+      <p class="muted">Filter by category, search by name, or sort the synthetic lab catalog.</p>
     </div>
-    <p><button id="load-products" type="button">Refresh from API</button></p>
-    <pre id="output"></pre>
+
+    <section class="toolbar" aria-label="Catalog controls">
+      <form id="catalog-search-form" class="search-form" role="search" data-testid="catalog-search-form">
+        <label class="sr-only" for="catalog-search">Search catalog</label>
+        <input id="catalog-search" type="search" name="q" data-testid="catalog-search" placeholder="Search catalog…" autocomplete="off">
+        <button type="submit" class="btn">Search</button>
+      </form>
+      <div class="toolbar-field">
+        <label for="category-filter">Category</label>
+        <select id="category-filter" data-testid="category-filter">
+          <option value="all">All categories</option>
+          <option value="networking">Networking</option>
+          <option value="security">Security</option>
+          <option value="auth">Authentication</option>
+          <option value="compute">Compute</option>
+          <option value="telemetry">Telemetry</option>
+        </select>
+      </div>
+      <div class="toolbar-field">
+        <label for="sort-order">Sort</label>
+        <select id="sort-order" data-testid="sort-order">
+          <option value="featured">Featured</option>
+          <option value="name">Name A–Z</option>
+          <option value="price-asc">Price: low to high</option>
+          <option value="price-desc">Price: high to low</option>
+        </select>
+      </div>
+      <button id="load-products" type="button" class="btn btn-secondary" data-testid="load-products">Refresh from API</button>
+    </section>
+
+    <p class="result-line"><span id="result-count" aria-live="polite" data-testid="result-count">5 products</span></p>
+
+    <div class="grid" id="product-grid" data-testid="product-grid">
+      <article class="card product-card" data-id="p-1" data-category="networking" data-name="Cloud Router Pro" data-price="249">
+        <div class="thumb" style="--thumb-accent:#2563eb" aria-hidden="true">CR</div>
+        <div class="product-body">
+          <span class="tag">Networking</span>
+          <h3>Cloud Router Pro</h3>
+          <p class="muted">Wi-Fi 7 lab router with isolated guest VLANs and simple edge routing.</p>
+          <p class="price">$249</p>
+          <div class="card-actions">
+            <a class="btn btn-secondary" href="/product.html?id=p-1">Details</a>
+            <button class="btn" type="button" data-add-to-cart="p-1">Add to cart</button>
+          </div>
+        </div>
+      </article>
+      <article class="card product-card" data-id="p-2" data-category="security" data-name="Edge Shield Appliance" data-price="499">
+        <div class="thumb" style="--thumb-accent:#0f766e" aria-hidden="true">ES</div>
+        <div class="product-body">
+          <span class="tag">Security</span>
+          <h3>Edge Shield Appliance</h3>
+          <p class="muted">Compact security appliance for demonstrating protected edge traffic.</p>
+          <p class="price">$499</p>
+          <div class="card-actions">
+            <a class="btn btn-secondary" href="/product.html?id=p-2">Details</a>
+            <button class="btn" type="button" data-add-to-cart="p-2">Add to cart</button>
+          </div>
+        </div>
+      </article>
+      <article class="card product-card" data-id="p-3" data-category="auth" data-name="Zero Trust Key" data-price="79">
+        <div class="thumb" style="--thumb-accent:#7c3aed" aria-hidden="true">ZK</div>
+        <div class="product-body">
+          <span class="tag">Authentication</span>
+          <h3>Zero Trust Key</h3>
+          <p class="muted">Demo hardware key placeholder for passwordless sign-in flows.</p>
+          <p class="price">$79</p>
+          <div class="card-actions">
+            <a class="btn btn-secondary" href="/product.html?id=p-3">Details</a>
+            <button class="btn" type="button" data-add-to-cart="p-3">Add to cart</button>
+          </div>
+        </div>
+      </article>
+      <article class="card product-card" data-id="p-4" data-category="compute" data-name="Lab Laptop 14" data-price="1199">
+        <div class="thumb" style="--thumb-accent:#b45309" aria-hidden="true">L14</div>
+        <div class="product-body">
+          <span class="tag">Compute</span>
+          <h3>Lab Laptop 14</h3>
+          <p class="muted">14-inch synthetic laptop for realistic browsing sessions.</p>
+          <p class="price">$1199</p>
+          <div class="card-actions">
+            <a class="btn btn-secondary" href="/product.html?id=p-4">Details</a>
+            <button class="btn" type="button" data-add-to-cart="p-4">Add to cart</button>
+          </div>
+        </div>
+      </article>
+      <article class="card product-card" data-id="p-5" data-category="telemetry" data-name="Monitoring Sensor" data-price="149">
+        <div class="thumb" style="--thumb-accent:#be123c" aria-hidden="true">MS</div>
+        <div class="product-body">
+          <span class="tag">Telemetry</span>
+          <h3>Monitoring Sensor</h3>
+          <p class="muted">Small telemetry sensor for the lab storefront's monitoring aisle.</p>
+          <p class="price">$149</p>
+          <div class="card-actions">
+            <a class="btn btn-secondary" href="/product.html?id=p-5">Details</a>
+            <button class="btn" type="button" data-add-to-cart="p-5">Add to cart</button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="empty-state" id="catalog-empty" hidden>
+      <h2>No matching products</h2>
+      <p class="muted">Try a different search term or reset the category filter.</p>
+      <button type="button" class="btn btn-secondary" id="reset-filters">Reset filters</button>
+    </div>
   </main>
+
+  <footer class="site-footer">
+    <p>Zero Plus Lab Store — synthetic storefront for isolated security validation. No real products, payments, or credentials.</p>
+    <p><a href="/">Home</a> · <a href="/login.html">Demo sign-in</a> · <a href="/checkout.html">Simulated checkout</a></p>
+  </footer>
+
+  <pre id="output" hidden></pre>
   <script src="/app.js"></script>
 </body>
 </html>

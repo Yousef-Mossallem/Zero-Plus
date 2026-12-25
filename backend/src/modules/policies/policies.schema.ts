@@ -195,7 +195,7 @@ const policyFieldsShape = {
   autoBanAfterFails: z
     .number()
     .int("autoBanAfterFails يجب أن يكون رقمًا صحيحًا")
-    .min(1, "autoBanAfterFails لا يقل عن 1")
+    .min(0, "autoBanAfterFails لا يقل عن 0 (0 = تعطيل الحظر التلقائي)")
     .max(20, "autoBanAfterFails لا يزيد عن 20"),
 
   temporaryBanMinutes: z

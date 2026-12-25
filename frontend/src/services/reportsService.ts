@@ -9,20 +9,114 @@
 //   POST   /reports/chat   → { success, data:{ reply, model, tokensUsed } }
 // قيود الباك: periodEnd بعد periodStart • الفترة ≤ 31 يوم • مش أقدم من 365 يوم
 // والتواريخ ISO UTC بتنتهي بـ Z.
+//
+// ملاحظة مهمة:
+// - STATISTICS هو نوع إدخال للعميل، الـ Backend يحوّله داخليًا إلى
+//   MARKETING_ANALYTICS. لذلك Report.type دائمًا من نوع ReportType (المخزّن).
+// - List API لا يرجع content ولا metadata؛ Detail API هو مصدرهما.
 // ==================================================================
 
 import api from "./api";
 import { cleanParams } from "./types";
 import type { Pagination } from "./types";
 
-export type ReportType = "PERIODIC" | "INCIDENT" | "ON_DEMAND";
+/** الأنواع المخزّنة فعليًا في Backend (Prisma ReportType) */
+export type ReportType =
+  | "PERIODIC"
+  | "INCIDENT"
+  | "ON_DEMAND"
+  | "MARKETING_ANALYTICS";
+
+/**
+ * الأنواع المقبولة في POST /reports أو GET /reports?type=
+ * STATISTICS و MARKETING_ANALYTICS يمثّلان نفس نوع التقرير الإحصائي.
+ */
+export type ReportTypeInput =
+  | "PERIODIC"
+  | "INCIDENT"
+  | "ON_DEMAND"
+  | "STATISTICS"
+  | "MARKETING_ANALYTICS";
+
 export type ReportStatus = "PENDING" | "GENERATING" | "READY" | "FAILED";
+export type ReportSource = "MANUAL" | "WEEKLY_AUTOMATIC";
+export type ReportLanguage = "ar" | "en";
+
+export interface ReportUsageMetadata {
+  available?: boolean;
+  source?: string;
+  promptTokens?: number | null;
+  candidatesTokens?: number | null;
+  totalTokens?: number | null;
+  cachedContentTokens?: number | null;
+  cachedTokensUsed?: number | null;
+  thoughtsTokens?: number | null;
+  toolUsePromptTokens?: number | null;
+}
+
+export interface ReportMetadata {
+  schemaVersion?: string;
+  generatedBy?: string;
+  source?: string;
+  reportType?: string;
+  semanticType?: string;
+  templateId?: string;
+  templateVersion?: string;
+  promptVersion?: string | null;
+  knowledgeBaseVersion?: string | null;
+  contextSchemaVersion?: string;
+  contextEstimatedTokens?: number | null;
+  contextMaxTokens?: number | null;
+  contextWithinBudget?: boolean;
+  behaviorState?: string;
+  includesBehaviorData?: boolean;
+  language?: string;
+  durationMs?: number | null;
+  cacheMode?: string | null;
+  finishReason?: string | null;
+  sufficiency?: {
+    sufficient?: boolean;
+    reason?: string | null;
+    totalEvents?: number;
+    eligibleBehaviorVisits?: number | null;
+    minimumEventsRequired?: number;
+  };
+  usage?: ReportUsageMetadata;
+  grounding?: {
+    checked?: boolean;
+    checkedNumbers?: number;
+    violations?: number;
+  };
+  dataQuality?: {
+    partial?: boolean;
+    truncatedSections?: string[];
+  };
+  billing?: {
+    classification?: string;
+    period?: string;
+    customerBillable?: boolean;
+    customerChargeUsd?: number | string | null;
+  };
+  weekly?: {
+    periodKey?: string;
+    attempt?: number;
+  };
+  error?: {
+    code?: string;
+    retryable?: boolean;
+    stage?: string;
+  };
+  errorDetails?: unknown;
+  [key: string]: unknown;
+}
 
 export interface Report {
   id: string;
   title: string;
   type: ReportType;
   status: ReportStatus;
+  source?: ReportSource;
+  reportingPeriodKey?: string | null;
   periodStart: string;
   periodEnd: string;
   /** مش بيجي في القائمة، بيجي من GET /reports/:id بس */
@@ -33,7 +127,12 @@ export interface Report {
   blockedCount: number;
   tokensUsed: number | null;
   modelUsed: string | null;
-  metadata?: Record<string, unknown> | null;
+  /** من Detail API فقط */
+  language?: ReportLanguage | string | null;
+  promptVersion?: string | null;
+  knowledgeBaseVersion?: string | null;
+  includesBehaviorData?: boolean;
+  metadata?: ReportMetadata | null;
   serverId: string | null;
   securityEventId: string | null;
   organizationId: string;
@@ -47,6 +146,7 @@ export interface CreatedReport {
   title: string;
   type: ReportType;
   status: ReportStatus;
+  source?: ReportSource;
   periodStart: string;
   periodEnd: string;
   serverId: string | null;
@@ -70,7 +170,7 @@ export interface ReportsQuery {
   page?: number;
   limit?: number;
   status?: ReportStatus;
-  type?: ReportType;
+  type?: ReportTypeInput;
   serverId?: string;
   startDate?: string;
   endDate?: string;
@@ -79,17 +179,27 @@ export interface ReportsQuery {
 }
 
 export interface CreateReportInput {
-  type: ReportType;
+  type: ReportTypeInput;
   periodStart: string;
   periodEnd: string;
-  serverId?: string;
+  serverId?: string | null;
+  securityEventId?: string | null;
   title?: string;
-  securityEventId?: string;
+  language?: ReportLanguage;
+  includeBehavior?: boolean;
 }
 
 export interface ChatMessage {
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "system";
   content: string;
+}
+
+export interface ChatInput {
+  message: string;
+  messages: ChatMessage[];
+  includeContext: boolean;
+  serverId?: string | null;
+  reportId?: string | null;
 }
 
 export async function listReports(query: ReportsQuery = {}): Promise<{
@@ -119,9 +229,22 @@ export async function getReport(id: string): Promise<Report> {
 export async function createReport(
   input: CreateReportInput,
 ): Promise<{ message: string; report: CreatedReport }> {
+  // الـ Backend يستخدم schema.strict()؛ نبعت الحقول المدعومة فقط
+  const payload: CreateReportInput = {
+    type: input.type,
+    periodStart: input.periodStart,
+    periodEnd: input.periodEnd,
+    ...(input.serverId ? { serverId: input.serverId } : {}),
+    ...(input.securityEventId ? { securityEventId: input.securityEventId } : {}),
+    ...(input.title ? { title: input.title } : {}),
+    ...(input.language ? { language: input.language } : {}),
+    ...(typeof input.includeBehavior === "boolean"
+      ? { includeBehavior: input.includeBehavior }
+      : {}),
+  };
   const { data } = await api.post<{ message: string; data: CreatedReport }>(
     "/reports",
-    input,
+    payload,
   );
   return { message: data.message, report: data.data };
 }
@@ -133,14 +256,18 @@ export async function deleteReport(id: string): Promise<{ message: string }> {
   return { message: data.message };
 }
 
-export async function chatWithReports(input: {
-  message: string;
-  messages: ChatMessage[];
-  includeContext: boolean;
-  serverId?: string;
-}): Promise<{ reply: string; model: string; tokensUsed: number | null }> {
+export async function chatWithReports(
+  input: ChatInput,
+): Promise<{ reply: string; model: string; tokensUsed: number | null }> {
+  const payload = {
+    message: input.message,
+    messages: input.messages.map((m) => ({ role: m.role, content: m.content })),
+    includeContext: input.includeContext,
+    ...(input.serverId ? { serverId: input.serverId } : {}),
+    ...(input.reportId ? { reportId: input.reportId } : {}),
+  };
   const { data } = await api.post<{
     data: { reply: string; model: string; tokensUsed: number | null };
-  }>("/reports/chat", input);
+  }>("/reports/chat", payload);
   return data.data;
 }

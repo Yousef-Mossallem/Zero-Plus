@@ -75,7 +75,8 @@ export interface VerifyClearanceResult {
     | "expired"
     | "org_mismatch"
     | "ip_mismatch"
-    | "device_mismatch";
+    | "device_mismatch"
+    | "disabled";
   payload?: ClearancePayload;
   /** ثواني متبقية */
   secondsLeft?: number;
@@ -95,6 +96,11 @@ function secret(): string {
 
 function cookieName(): string {
   return config.clearance?.cookieName || CLEARANCE_DEFAULTS.cookieName;
+}
+
+/** مفتاح الإيقاف العام للـ Clearance — افتراضيًا مفعّل */
+export function isClearanceEnabled(): boolean {
+  return config.clearance?.enabled !== false;
 }
 
 function clampTtlMinutes(n: unknown): number {
@@ -187,7 +193,8 @@ export function issueClearanceToken(input: IssueClearanceInput): {
 export function setClearanceCookie(
   reply: FastifyReply,
   input: IssueClearanceInput,
-): ClearancePayload {
+): ClearancePayload | null {
+  if (!isClearanceEnabled()) return null;
   const { token, payload, maxAgeSec } = issueClearanceToken(input);
 
   reply.setCookie(cookieName(), token, {
@@ -206,6 +213,13 @@ export function setClearanceCookie(
 // ------------------------------------------------------
 
 export function verifyClearanceToken(
+  input: VerifyClearanceInput,
+): VerifyClearanceResult {
+  if (!isClearanceEnabled()) return { valid: false, reason: "disabled" };
+  return verifyClearanceTokenRaw(input);
+}
+
+function verifyClearanceTokenRaw(
   input: VerifyClearanceInput,
 ): VerifyClearanceResult {
   const token = (input.token || "").trim();
@@ -278,6 +292,7 @@ export function verifyClearanceFromRequest(
     bindDevice?: boolean;
   },
 ): VerifyClearanceResult {
+  if (!isClearanceEnabled()) return { valid: false, reason: "disabled" };
   const raw =
     request.cookies?.[cookieName()] ||
     (request.headers["x-zp-clearance"] as string | undefined) ||
@@ -340,7 +355,9 @@ export function verifyJsPassFromRequest(
 ): boolean {
   const raw = request.cookies?.[JS_PASS_COOKIE] || "";
   if (!raw) return false;
-  return verifyClearanceToken({
+  // علامة JS-pass جزء من مسار التحدي وليست Clearance — تفضل شغالة حتى مع
+  // إيقاف الـ Clearance، ولا تمنح أي تجاوز (بتكمل على Risk/Router/Policy).
+  return verifyClearanceTokenRaw({
     token: raw,
     organizationId: opts.organizationId,
     ip: opts.ip,
@@ -356,6 +373,7 @@ export function clearJsPassCookie(reply: FastifyReply): void {
 
 // ------------------------------------------------------
 export default {
+  isClearanceEnabled,
   issueClearanceToken,
   setClearanceCookie,
   verifyClearanceToken,

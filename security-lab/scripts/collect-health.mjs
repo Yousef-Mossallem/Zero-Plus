@@ -180,9 +180,6 @@ async function main() {
   };
 
   const out = path.join(ROOT, "security-lab/results/service-health.json");
-  if (fs.existsSync(out)) {
-    fs.copyFileSync(out, path.join(ROOT, `security-lab/results/service-health.prev-${Date.now()}.json`));
-  }
   fs.writeFileSync(out, JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
 }

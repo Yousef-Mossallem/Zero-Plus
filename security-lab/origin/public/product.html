@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product Details — Zero Plus Lab Store</title>
+  <link rel="stylesheet" href="/styles.css">
+  <meta name="zp-tracking-id" content="">
+  <script src="/zp-tracker-loader.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">ZP</span><span>Zero Plus Lab Store</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/">Home</a>
+      <a href="/catalog.html">Catalog</a>
+      <a href="/login.html">Login</a>
+      <a href="/support.html">Support</a>
+      <a href="/checkout.html" class="cart-link">Checkout <span id="cart-count" class="cart-count" data-testid="cart-count" aria-label="Items in cart">0</span></a>
+    </nav>
+  </header>
+
+  <main>
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/catalog.html">← Back to catalog</a>
+    </nav>
+
+    <article class="card detail-card" id="product-detail">
+      <div class="detail-thumb thumb" id="product-thumb" style="--thumb-accent:#2563eb" aria-hidden="true">ZP</div>
+      <div class="detail-body">
+        <span class="tag" id="product-category">Product</span>
+        <h1 id="product-name" data-testid="product-name">Product Details</h1>
+        <p id="product-meta" class="muted" data-testid="product-meta">Loading product information…</p>
+        <p id="product-description" class="detail-description">
+          Harmless synthetic product used for Zero Plus lab validation.
+        </p>
+        <ul id="product-features" class="feature-list"></ul>
+
+        <div class="purchase-row">
+          <label class="qty-label" for="product-qty">Quantity</label>
+          <select id="product-qty" data-testid="product-qty">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+          <button id="add-to-cart" type="button" class="btn" data-testid="add-to-cart">Add to cart</button>
+          <a class="btn btn-secondary" href="/checkout.html">Go to checkout</a>
+        </div>
+        <p id="cart-feedback" class="feedback" role="status" aria-live="polite" data-testid="cart-feedback"></p>
+
+        <p class="detail-links">
+          <a href="/catalog.html">Back to catalog</a>
+        </p>
+      </div>
+    </article>
+
+    <section class="section" aria-labelledby="related-heading">
+      <div class="section-head">
+        <h2 id="related-heading">You may also like</h2>
+        <a href="/catalog.html">View all products</a>
+      </div>
+      <div class="grid" id="related-products"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Zero Plus Lab Store — synthetic storefront for isolated security validation. No real products, payments, or credentials.</p>
+    <p><a href="/">Home</a> · <a href="/catalog.html">Catalog</a> · <a href="/checkout.html">Simulated checkout</a></p>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

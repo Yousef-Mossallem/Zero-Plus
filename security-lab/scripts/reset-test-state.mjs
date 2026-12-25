@@ -14,20 +14,12 @@
 //   • no deletion of model registry, provisioning or training state
 //   • no deletion of other organizations' keys
 // ==================================================================
-import { execSync } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { ROOT, ORG_ID, SERVER_ID, redisCli, redisScan, labPrisma } from "./policy.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, "../..");
-
-const labState = JSON.parse(
-  fs.readFileSync(path.join(ROOT, "security-lab/config/.lab-state.json"), "utf8"),
-);
-
-const ORG_ID = labState.orgId;
-const SERVER_ID = labState.serverId;
+if (!ORG_ID) {
+  console.error("No lab organization in run state. Run `npm run e2e` (or bootstrap-final-e2e.mjs) first.");
+  process.exit(1);
+}
 
 // Client IPs that can reach the lab (loopback + docker bridge gateway).
 const LAB_IPS = (process.env.LAB_IPS || "127.0.0.1,172.18.0.1,::1")
@@ -36,16 +28,11 @@ const LAB_IPS = (process.env.LAB_IPS || "127.0.0.1,172.18.0.1,::1")
   .filter(Boolean);
 
 function redis(args) {
-  return execSync(`docker exec zeroplus-redis redis-cli ${args}`, {
-    encoding: "utf8",
-  }).trim();
+  return redisCli(args);
 }
 
 function scan(pattern) {
-  return redis(`--scan --pattern "${pattern}"`)
-    .split("\n")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  return redisScan(pattern);
 }
 
 const report = {
@@ -111,36 +98,7 @@ for (const p of ["zp:prov:*", "zp:train:*", "zp:behavior:state:*", "zp:ban:sync*
 report.dbReputationReset = { skipped: true };
 
 if (process.env.RESET_DB_REPUTATION === "true") {
-  const { createRequire } = await import("node:module");
-  const req = createRequire(path.join(ROOT, "backend/package.json"));
-  const { PrismaClient } = req("@prisma/client");
-  const { PrismaPg } = req("@prisma/adapter-pg");
-
-  const backendEnv = {};
-  for (const line of fs.readFileSync(path.join(ROOT, "backend/.env"), "utf8").split(/\r?\n/)) {
-    const t = line.trim();
-    if (!t || t.startsWith("#")) continue;
-    const eq = t.indexOf("=");
-    if (eq < 0) continue;
-    backendEnv[t.slice(0, eq).trim()] = t.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
-  }
-  const u = new URL(backendEnv.DATABASE_URL);
-
-  const tunnelHost = process.env.DATABASE_TUNNEL_HOST?.trim();
-  const prisma = new PrismaClient({
-    adapter: new PrismaPg(
-      tunnelHost
-        ? {
-            host: tunnelHost,
-            port: Number(process.env.DATABASE_TUNNEL_PORT || 5433),
-            user: decodeURIComponent(u.username),
-            password: decodeURIComponent(u.password),
-            database: u.pathname.replace(/^\//, ""),
-            ssl: { rejectUnauthorized: true, servername: u.hostname },
-          }
-        : { connectionString: backendEnv.DATABASE_URL },
-    ),
-  });
+  const prisma = await labPrisma();
 
   try {
     const before = await prisma.reputationEntry.findMany({

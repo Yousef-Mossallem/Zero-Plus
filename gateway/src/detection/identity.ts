@@ -177,6 +177,85 @@ export function resolveRequestIdentity(
 }
 
 // ------------------------------------------------------
+// الهوية القانونية (Canonical Identity) — للعدادات والحظر المؤقت
+// ------------------------------------------------------
+
+/**
+ * أنواع الهوية المدعومة للعدادات والحظر على مستوى الجهاز/الجلسة.
+ * IP و JA3/JA4 **ممنوعان** كبديل: عنوان الشبكة وبصمة TLS المشتركة ليسا هوية زائر.
+ */
+export type CanonicalIdentityType =
+  | "DEVICE_ID"
+  | "DEVICE_FINGERPRINT"
+  | "SESSION_ID";
+
+export interface CanonicalIdentity {
+  readonly identityType: CanonicalIdentityType;
+  readonly identityHash: string;
+  /** `${identityType}:${identityHash}` — مطابق لمفتاح subjectKey في الباك */
+  readonly subjectKey: string;
+  readonly deviceDigest: string | null;
+  readonly sessionDigest: string | null;
+  readonly deviceFingerprint: string | null;
+}
+
+export interface CanonicalIdentityInput {
+  /** SHA-256 hex digest of the first-party device token (never the raw token). */
+  readonly deviceDigest?: string | null;
+  /** SHA-256 hex digest of the first-party session token (never the raw token). */
+  readonly sessionDigest?: string | null;
+  /** Secondary device fingerprint. */
+  readonly deviceFingerprint?: string | null;
+  /**
+   * True when the fingerprint is already known to belong to more than one
+   * independent device subject. An ambiguous fingerprint may never be used
+   * as a canonical identity or as an enforcement scope.
+   */
+  readonly fingerprintAmbiguous?: boolean;
+}
+
+/**
+ * Resolves the single canonical identity used for challenge-failure counters
+ * and temporary identity bans.
+ *
+ * Priority (mandatory):
+ *   1) DEVICE_ID
+ *   2) DEVICE_FINGERPRINT — only when unambiguous
+ *   3) SESSION_ID
+ *
+ * JA3/JA4 and IP are never accepted as a fallback. When no reliable identity
+ * exists this returns `null` so the caller can preserve safe request-level
+ * behavior **without** creating any IP-based counter or ban.
+ */
+export function resolveCanonicalIdentity(
+  input: CanonicalIdentityInput,
+): CanonicalIdentity | null {
+  const deviceDigest = input.deviceDigest?.trim() || null;
+  const sessionDigest = input.sessionDigest?.trim() || null;
+  const deviceFingerprint = input.deviceFingerprint?.trim() || null;
+  const ambiguous = input.fingerprintAmbiguous === true;
+
+  const build = (
+    identityType: CanonicalIdentityType,
+    identityHash: string,
+  ): CanonicalIdentity => ({
+    identityType,
+    identityHash,
+    subjectKey: `${identityType}:${identityHash}`,
+    deviceDigest,
+    sessionDigest,
+    deviceFingerprint,
+  });
+
+  if (deviceDigest) return build("DEVICE_ID", deviceDigest);
+  if (deviceFingerprint && !ambiguous)
+    return build("DEVICE_FINGERPRINT", deviceFingerprint);
+  if (sessionDigest) return build("SESSION_ID", sessionDigest);
+
+  return null;
+}
+
+// ------------------------------------------------------
 // إصدار الكوكي
 // ------------------------------------------------------
 
@@ -209,4 +288,5 @@ export default {
   resolveRequestIdentity,
   buildDeviceIdCookie,
   buildSessionIdCookie,
+  resolveCanonicalIdentity,
 };

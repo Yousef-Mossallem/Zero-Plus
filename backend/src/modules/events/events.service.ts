@@ -60,6 +60,12 @@ function toRealtimePayload(event: {
   isChallenged: boolean;
   challengePassed: boolean | null;
   createdAt: Date;
+  host?: string | null;
+  deviceId?: string | null;
+  sessionId?: string | null;
+  deviceFingerprint?: string | null;
+  ja3Fingerprint?: string | null;
+  ja4Fingerprint?: string | null;
 }) {
   return {
     id: event.id,
@@ -79,6 +85,13 @@ function toRealtimePayload(event: {
     challengePassed: event.challengePassed,
     createdAt: event.createdAt.toISOString(),
     highlight: HIGHLIGHT_DECISIONS.has(event.decision),
+    // سياق الطلب + الهوية (digests فقط). IP بيانات شبكة وليس هوية.
+    host: event.host ?? null,
+    deviceId: event.deviceId ?? null,
+    sessionId: event.sessionId ?? null,
+    deviceFingerprint: event.deviceFingerprint ?? null,
+    ja3Fingerprint: event.ja3Fingerprint ?? null,
+    ja4Fingerprint: event.ja4Fingerprint ?? null,
   };
 }
 
@@ -419,6 +432,15 @@ export async function getEventById(
           ipType: true,
           countryCode: true,
           asn: true,
+          // الهوية القانونية للسجل المرتبط — IP يبقى بيانات تاريخية/وصفية.
+          identityType: true,
+          identityHash: true,
+          subjectKey: true,
+          deviceId: true,
+          sessionId: true,
+          deviceFingerprint: true,
+          isManualBan: true,
+          bannedUntil: true,
         },
       },
     },
@@ -473,6 +495,14 @@ export async function createGatewayEvent(
       userAgent: data.userAgent ?? null,
       referer: data.referer ?? null,
       requestId: data.requestId ?? null,
+      host: data.host ?? null,
+
+      // هوية الحدث — digests فقط. IP ليس بديلًا عن الهوية.
+      deviceId: data.deviceId ?? null,
+      sessionId: data.sessionId ?? null,
+      deviceFingerprint: data.deviceFingerprint ?? null,
+      ja3Fingerprint: data.ja3Fingerprint ?? null,
+      ja4Fingerprint: data.ja4Fingerprint ?? null,
 
       riskScore: data.riskScore,
       anomalyScore: data.anomalyScore ?? null,

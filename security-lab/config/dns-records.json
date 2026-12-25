@@ -13,7 +13,7 @@
       "type": "TXT",
       "name": "_zeroplus-verify.zero-plus-lab.test",
       "expectedPrefix": "zeroplus-verify=",
-      "expectedValue": "zeroplus-verify=38fac492-b66d-4da5-925d-d4b323189dd7",
+      "expectedValue": "zeroplus-verify=8e2c3bed-9361-43ad-acae-70f884238119",
       "validationResult": "LOCAL_DEV_MARKED_VERIFIED_PUBLIC_DNS_NOT_TESTED"
     },
     "cnameRouting": {

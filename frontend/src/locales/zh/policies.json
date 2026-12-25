@@ -45,6 +45,14 @@
     "capacity": {
       "title": "源站抗载能力",
       "desc": "在源站服务器面临超载风险前提前预警与削峰。"
+    },
+    "aiBudget": {
+      "title": "额外 AI 额度 / 预算",
+      "desc": "以美元计价的每月额外 AI 预算，将叠加在组织的默认每月额度之上。",
+      "currentLabel": "当前额外预算",
+      "currentActive": "当前已叠加到组织的每月 AI 预算中。",
+      "currentZero": "当前未添加额外预算（为 0）。",
+      "note": "该金额会叠加在默认每月 AI 额度之上，保存后生效。"
     }
   },
   "fields": {
@@ -99,6 +107,10 @@
     "permanentBanScore": {
       "label": "永久封禁信誉阈值",
       "hint": "设备累积信誉分 (1–10) 恶化至此级别时触发永久封禁。"
+    },
+    "aiAdditionalMonthlyBudgetUsd": {
+      "label": "额外每月预算（USD）",
+      "hint": "叠加在默认每月额度之上的美元金额，最多支持 4 位小数。"
     }
   },
   "defaultSuffix": "默认值: {{val}}",
@@ -111,10 +123,14 @@
     "rps": "次/秒",
     "percent": "%",
     "fails": "次失败",
-    "score": "分"
+    "score": "分",
+    "usd": "美元"
   },
   "validation": {
     "between": "必须为介于 {{min}} 到 {{max}} 之间的整数",
+    "betweenDecimal": "请输入介于 {{min}} 到 {{max}} 之间的数字",
+    "number": "请输入有效数字",
+    "decimalPlaces": "最多 {{count}} 位小数",
     "allowLeRate": "必须 ≤ 限流阈值",
     "rateLeChallenge": "必须 ≤ 质询阈值",
     "hardGeSoft": "硬限制的请求速率不得低于软限制的速率"

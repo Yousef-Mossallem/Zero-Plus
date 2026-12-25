@@ -2,33 +2,97 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Zero Plus Lab Store</title>
   <link rel="stylesheet" href="/styles.css">
-  <meta name="zp-tracking-id" content="Edq82-0QGRR7OXMVO-rXFA">
+  <meta name="zp-tracking-id" content="">
   <script src="/zp-tracker-loader.js"></script>
 </head>
 <body>
-  <header>
-    <strong>Zero Plus Lab Store</strong>
-    <nav>
-      <a href="/">Home</a>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">ZP</span><span>Zero Plus Lab Store</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/" aria-current="page">Home</a>
       <a href="/catalog.html">Catalog</a>
       <a href="/login.html">Login</a>
-      <a href="/checkout.html">Checkout</a>
+      <a href="/support.html">Support</a>
+      <a href="/checkout.html" class="cart-link">Checkout <span id="cart-count" class="cart-count" data-testid="cart-count" aria-label="Items in cart">0</span></a>
     </nav>
   </header>
+
   <main>
-    <div class="card">
-      <h1>Welcome to the Isolated Security Lab Origin</h1>
-      <p>Harmless synthetic storefront used for Zero Plus Gateway end-to-end validation.</p>
-      <form id="search-form">
-        <input id="search-input" type="text" placeholder="Search products..." value="laptop">
-        <button type="submit">Search</button>
-      </form>
-      <p><button id="load-products" type="button">Load Products API</button></p>
-      <pre id="output">Click a button to test API responses.</pre>
-    </div>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Isolated demo storefront</p>
+        <h1>Small-store essentials for the Zero Plus security lab.</h1>
+        <p class="lede">
+          Browse a synthetic catalog, open product pages, and complete a harmless demo checkout.
+          Every page is served locally by the lab origin behind the Zero Plus Gateway — no real
+          products, payments, or accounts exist here.
+        </p>
+        <form id="search-form" class="search-form" role="search" data-testid="search-form">
+          <label class="sr-only" for="search-input">Search products</label>
+          <input id="search-input" type="search" name="q" data-testid="search-input" placeholder="Search products, e.g. router or laptop" autocomplete="off">
+          <button type="submit" class="btn">Search</button>
+        </form>
+        <div class="chip-row" aria-label="Popular categories">
+          <a class="chip" href="/catalog.html?category=networking">Networking</a>
+          <a class="chip" href="/catalog.html?category=security">Security</a>
+          <a class="chip" href="/catalog.html?category=auth">Authentication</a>
+          <a class="chip" href="/catalog.html?category=compute">Compute</a>
+          <a class="chip" href="/catalog.html?category=telemetry">Telemetry</a>
+        </div>
+      </div>
+      <div class="hero-panel" aria-hidden="true">
+        <div class="hero-card">
+          <span class="hero-pill">Lab demo</span>
+          <p class="hero-stat">5</p>
+          <p class="hero-label">synthetic products</p>
+        </div>
+        <div class="hero-card hero-card-alt">
+          <span class="hero-pill">Local only</span>
+          <p class="hero-stat">0</p>
+          <p class="hero-label">real payments or accounts</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="featured-section">
+      <div class="section-head">
+        <div>
+          <h2 id="featured-heading">Featured products</h2>
+          <p class="muted" id="featured-subtitle">A quick look at what the lab store sells.</p>
+        </div>
+        <button id="load-products" type="button" class="btn btn-secondary" data-testid="load-products">Refresh from API</button>
+      </div>
+      <div class="grid" id="featured-grid" data-testid="featured-grid" aria-live="polite">
+        <p class="muted">Loading products…</p>
+      </div>
+      <div class="grid" id="search-results-grid" hidden></div>
+    </section>
+
+    <section class="section feature-strip" aria-label="How the demo works">
+      <div class="feature">
+        <h3>Browse naturally</h3>
+        <p>Open the catalog, filter by category, search, and visit product pages like a normal shopper.</p>
+      </div>
+      <div class="feature">
+        <h3>Interact for real</h3>
+        <p>Add items to the cart, try the demo sign-in form, and complete the simulated checkout.</p>
+      </div>
+      <div class="feature">
+        <h3>Stay local</h3>
+        <p>No third-party scripts, CDNs, trackers, or external services are loaded by this fixture.</p>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <p>Zero Plus Lab Store — synthetic storefront for isolated security validation. No real products, payments, or credentials.</p>
+    <p><a href="/catalog.html">Browse catalog</a> · <a href="/login.html">Demo sign-in</a> · <a href="/checkout.html">Simulated checkout</a></p>
+  </footer>
+
+  <pre id="output" hidden></pre>
   <script src="/app.js"></script>
 </body>
 </html>

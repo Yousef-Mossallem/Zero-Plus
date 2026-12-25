@@ -60,7 +60,12 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { labelKey: "servers", path: "/servers", icon: Server },
       { labelKey: "policies", path: "/policies", icon: SlidersHorizontal },
-      { labelKey: "reports", path: "/reports", icon: FileText },
+      {
+        labelKey: "reports",
+        path: "/reports",
+        icon: FileText,
+        permission: "reports:view",
+      },
     ],
   },
   {

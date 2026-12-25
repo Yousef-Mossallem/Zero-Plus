@@ -23,6 +23,7 @@ import profile from "../locales/en/profile.json";
 import organization from "../locales/en/organization.json";
 import team from "../locales/en/team.json";
 import behavior from "../locales/en/behavior.json";
+import assistant from "../locales/en/assistant.json";
 
 declare module "i18next" {
   interface CustomTypeOptions {
@@ -47,6 +48,7 @@ declare module "i18next" {
       behavior: typeof behavior;
       organization: typeof organization;
       team: typeof team;
+      assistant: typeof assistant;
     };
   }
 }

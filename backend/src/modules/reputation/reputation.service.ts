@@ -30,14 +30,19 @@ import type {
   GatewayBanItem,
   GatewayBansListResult,
   GatewayBansQuery,
+  GatewayFingerprintAmbiguityQuery,
+  GatewayFingerprintAmbiguityResult,
+  FingerprintAmbiguityItem,
   ListReputationQuery,
   LookupReputationQuery,
   LookupReputationResult,
   ManualBanInput,
   ReputationChallengesQuery,
   ReputationEntryPublic,
+  ReputationIdentityType,
   ReputationMatchedBy,
   ReputationStatsResult,
+  ReputationSubjectRef,
   ResetReputationInput,
   ScoreBand,
   Severity,
@@ -140,7 +145,13 @@ export interface ReputationRealtimePayload {
   id: string;
   organizationId: string;
   ipAddress: string;
+  identityType: ReputationIdentityType | "LEGACY_IP" | null;
+  identityHash: string | null;
+  subjectKey: string | null;
+  deviceId: string | null;
+  sessionId: string | null;
   deviceFingerprint: string | null;
+  isLegacyIpOnly: boolean;
   score: number;
   scoreBand: ScoreBand;
   banStatus: BanStatus;
@@ -185,12 +196,128 @@ const notFound = () =>
     "REPUTATION_NOT_FOUND",
   );
 
-export function toPublic(entry: ReputationEntry): ReputationEntryPublic {
+const TLS_ONLY_SIGNAL_TYPES = new Set<SignalType>([
+  "TLS_FINGERPRINT_BAD",
+  "TLS_FINGERPRINT_MISMATCH",
+]);
+
+/**
+ * أدلة على مستوى الشبكة فقط — مش منسوبة لهوية جهاز بعينها.
+ * مشاركة عنوان (CGNAT / Wi-Fi) أو تصنيف IP لا يجوز أن يعدّل سمعة جهاز
+ * أو يُنشئ حظرًا دائمًا له. تظل هذه الإشارات مؤثرة على قرار الطلب (risk/challenge)
+ * في الـ Gateway، لكنها لا تُسمّم سجل السمعة الدائم.
+ */
+const NETWORK_ONLY_SIGNAL_TYPES = new Set<SignalType>([
+  "DATACENTER_IP",
+  "VPN_PROXY_IP",
+  "TOR_EXIT_NODE",
+  "KNOWN_BOTNET",
+  "HARD_LIMIT_EXCEEDED",
+  "RATE_LIMIT_EXCEEDED",
+  "FINGERPRINT_ROTATION",
+]);
+
+/**
+ * true = كل الأدلة الإيجابية على مستوى الشبكة/الـ IP فقط.
+ * في الحالة دي لا نعدّل سجل السمعة الدائم للجهاز إطلاقًا.
+ */
+function isNetworkOnlyEvidence(
+  accepted: SignalInput[],
+  challenge: ApplyReputationInput["challenge"],
+): boolean {
+  let hasNetwork = false;
+  let hasIdentityAttributable = false;
+
+  for (const signal of accepted) {
+    if (computeSignalPoints(signal) <= 0) continue;
+    if (NETWORK_ONLY_SIGNAL_TYPES.has(signal.type)) {
+      hasNetwork = true;
+      continue;
+    }
+    hasIdentityAttributable = true;
+  }
+
+  // فشل تحدٍّ حقيقي منسوب للهوية، ما لم يكن تحدي TLS.
+  if (challenge && challenge.passed === false) {
+    if (challenge.type === "TLS_FINGERPRINT") hasNetwork = true;
+    else hasIdentityAttributable = true;
+  }
+  if (challenge && challenge.passed === true) {
+    hasIdentityAttributable = true;
+  }
+
+  return hasNetwork && !hasIdentityAttributable;
+}
+
+function isIdentityBackedEntry(entry: ReputationEntry): boolean {
+  return Boolean(entry.identityType && entry.identityHash && entry.subjectKey);
+}
+
+function normalizeIdentityType(
+  value: string | null | undefined,
+): ReputationIdentityType | null {
+  return value === "DEVICE_ID" ||
+    value === "DEVICE_FINGERPRINT" ||
+    value === "SESSION_ID"
+    ? value
+    : null;
+}
+
+function entryIdentityLabel(entry: {
+  identityType?: string | null;
+  identityHash?: string | null;
+  ipAddress?: string | null;
+}): string {
+  if (entry.identityType && entry.identityHash) {
+    return `${entry.identityType} (${entry.identityHash})`;
+  }
+  return entry.ipAddress ? `legacy_ip (${entry.ipAddress})` : "unknown";
+}
+
+function toSubjectRef(entry: ReputationEntry): ReputationSubjectRef | null {
+  const identityType = normalizeIdentityType(entry.identityType);
+  if (!identityType || !entry.identityHash || !entry.subjectKey) return null;
+  return {
+    identityType,
+    identityHash: entry.identityHash,
+    subjectKey: entry.subjectKey,
+    deviceId: entry.deviceId ?? null,
+    sessionId: entry.sessionId ?? null,
+    deviceFingerprint: entry.deviceFingerprint ?? null,
+    legacyIpOnly: false,
+  };
+}
+
+/** يحوّل صفحة سجلات مع مراعاة حالة الالتباس المحسوبة مسبقًا. */
+function toPublicListWithAmbiguity(
+  rows: ReputationEntry[],
+  ambiguousFingerprints: ReadonlySet<string>,
+): ReputationEntryPublic[] {
+  return rows.map((row) => toPublic(row, ambiguousFingerprints));
+}
+
+export function toPublic(
+  entry: ReputationEntry,
+  ambiguousFingerprints?: ReadonlySet<string>,
+): ReputationEntryPublic {
   return {
     id: entry.id,
     organizationId: entry.organizationId,
     ipAddress: entry.ipAddress,
+    identityType:
+      normalizeIdentityType(entry.identityType) ??
+      (entry.identityType ? null : "LEGACY_IP"),
+    identityHash: entry.identityHash ?? null,
+    subjectKey: entry.subjectKey ?? null,
+    deviceId: entry.deviceId ?? null,
+    sessionId: entry.sessionId ?? null,
     deviceFingerprint: entry.deviceFingerprint,
+    isLegacyIpOnly: !isIdentityBackedEntry(entry),
+    fingerprintAmbiguous: entry.deviceFingerprint
+      ? ambiguousFingerprints
+        ? ambiguousFingerprints.has(entry.deviceFingerprint)
+        : null
+      : null,
     ja3Fingerprint: entry.ja3Fingerprint,
     ja4Fingerprint: entry.ja4Fingerprint,
     countryCode: entry.countryCode,
@@ -228,7 +355,13 @@ function toRealtimePayload(
     id: entry.id,
     organizationId: entry.organizationId,
     ipAddress: entry.ipAddress,
+    identityType: entry.identityType,
+    identityHash: entry.identityHash,
+    subjectKey: entry.subjectKey,
+    deviceId: entry.deviceId,
+    sessionId: entry.sessionId,
     deviceFingerprint: entry.deviceFingerprint,
+    isLegacyIpOnly: entry.isLegacyIpOnly,
     score: entry.score,
     scoreBand: entry.scoreBand,
     banStatus: entry.banStatus,
@@ -357,6 +490,229 @@ function prune(map: Map<string, number>, nowMs: number) {
   for (const [key, expiresAt] of map) {
     if (expiresAt <= nowMs) map.delete(key);
   }
+}
+
+type ReputationDb =
+  | Prisma.TransactionClient
+  | FastifyInstance["prisma"];
+
+interface IdentityTarget {
+  entry: ReputationEntry | null;
+  identityType: ReputationIdentityType | null;
+  identityHash: string | null;
+  subjectKey: string | null;
+  matchedBy: ReputationMatchedBy | null;
+  matchedHash: string | null;
+  ambiguousFingerprint: boolean;
+  hadUsableIdentity: boolean;
+}
+
+function subjectKeyFor(
+  identityType: ReputationIdentityType,
+  identityHash: string,
+): string {
+  return `${identityType}:${identityHash}`;
+}
+
+/**
+ * Resolve only an existing canonical identity (never IP, never legacy IP rows).
+ *
+ * Precedence:
+ *   1) device_id (if supplied, only device_id is used — no FP/TLS merge)
+ *   2) unambiguous device_fingerprint (exactly one canonical subject)
+ *   3) session_id when no stronger usable identity matched
+ *
+ * For `apply` a new canonical subject is proposed when nothing exists yet.
+ * Ambiguous fingerprints are never turned into a shared subject.
+ */
+async function resolveIdentityTarget(
+  db: ReputationDb,
+  organizationId: string,
+  input: {
+    deviceId?: string | null;
+    sessionId?: string | null;
+    deviceFingerprint?: string | null;
+  },
+  options: { allowCreateSubject: boolean },
+): Promise<IdentityTarget> {
+  const deviceId = input.deviceId?.trim() || null;
+  const sessionId = input.sessionId?.trim() || null;
+  const deviceFingerprint = input.deviceFingerprint?.trim() || null;
+
+  const empty = (ambiguousFingerprint = false): IdentityTarget => ({
+    entry: null,
+    identityType: null,
+    identityHash: null,
+    subjectKey: null,
+    matchedBy: null,
+    matchedHash: null,
+    ambiguousFingerprint,
+    hadUsableIdentity: false,
+  });
+
+  if (deviceId) {
+    const existing = await db.reputationEntry.findFirst({
+      where: {
+        organizationId,
+        deviceId,
+        identityType: "DEVICE_ID",
+        identityHash: deviceId,
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    });
+    if (existing) {
+      return {
+        entry: existing,
+        identityType: "DEVICE_ID",
+        identityHash: deviceId,
+        subjectKey: existing.subjectKey ?? subjectKeyFor("DEVICE_ID", deviceId),
+        matchedBy: "DEVICE_ID",
+        matchedHash: deviceId,
+        ambiguousFingerprint: false,
+        hadUsableIdentity: true,
+      };
+    }
+    if (!options.allowCreateSubject) return empty();
+    return {
+      entry: null,
+      identityType: "DEVICE_ID",
+      identityHash: deviceId,
+      subjectKey: subjectKeyFor("DEVICE_ID", deviceId),
+      matchedBy: null,
+      matchedHash: null,
+      ambiguousFingerprint: false,
+      hadUsableIdentity: true,
+    };
+  }
+
+  let fingerprintAmbiguous = false;
+  if (deviceFingerprint) {
+    const rows = await db.reputationEntry.findMany({
+      where: {
+        organizationId,
+        deviceFingerprint,
+        identityType: { not: null },
+        identityHash: { not: null },
+        subjectKey: { not: null },
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    });
+    const distinctSubjects = new Map<string, ReputationEntry>();
+    for (const row of rows) {
+      const key = row.subjectKey;
+      if (key && !distinctSubjects.has(key)) distinctSubjects.set(key, row);
+    }
+
+    if (distinctSubjects.size === 1) {
+      const only = [...distinctSubjects.values()][0] as ReputationEntry;
+      const canonicalType =
+        normalizeIdentityType(only.identityType) ?? "DEVICE_FINGERPRINT";
+      return {
+        entry: only,
+        identityType: canonicalType,
+        identityHash: only.identityHash ?? deviceFingerprint,
+        subjectKey: only.subjectKey ?? subjectKeyFor(canonicalType, only.identityHash ?? deviceFingerprint),
+        matchedBy: "DEVICE_FINGERPRINT",
+        matchedHash: deviceFingerprint,
+        ambiguousFingerprint: false,
+        hadUsableIdentity: true,
+      };
+    }
+
+    if (distinctSubjects.size > 1) {
+      fingerprintAmbiguous = true;
+    } else if (options.allowCreateSubject) {
+      return {
+        entry: null,
+        identityType: "DEVICE_FINGERPRINT",
+        identityHash: deviceFingerprint,
+        subjectKey: subjectKeyFor("DEVICE_FINGERPRINT", deviceFingerprint),
+        matchedBy: null,
+        matchedHash: null,
+        ambiguousFingerprint: false,
+        hadUsableIdentity: true,
+      };
+    }
+  }
+
+  if (sessionId) {
+    const existing = await db.reputationEntry.findFirst({
+      where: {
+        organizationId,
+        sessionId,
+        identityType: { not: null },
+        identityHash: { not: null },
+        subjectKey: { not: null },
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    });
+    if (existing) {
+      const canonicalType =
+        normalizeIdentityType(existing.identityType) ?? "SESSION_ID";
+      return {
+        entry: existing,
+        identityType: canonicalType,
+        identityHash: existing.identityHash ?? sessionId,
+        subjectKey: existing.subjectKey ?? subjectKeyFor(canonicalType, existing.identityHash ?? sessionId),
+        matchedBy: "SESSION_ID",
+        matchedHash: sessionId,
+        ambiguousFingerprint: fingerprintAmbiguous,
+        hadUsableIdentity: true,
+      };
+    }
+    if (!options.allowCreateSubject) return empty(fingerprintAmbiguous);
+    return {
+      entry: null,
+      identityType: "SESSION_ID",
+      identityHash: sessionId,
+      subjectKey: subjectKeyFor("SESSION_ID", sessionId),
+      matchedBy: null,
+      matchedHash: null,
+      ambiguousFingerprint: fingerprintAmbiguous,
+      hadUsableIdentity: true,
+    };
+  }
+
+  return empty(fingerprintAmbiguous);
+}
+
+function isTlsOnlyEvidence(
+  accepted: SignalInput[],
+  challenge: ApplyReputationInput["challenge"],
+): boolean {
+  let hasTls = false;
+  let hasNonTls = false;
+
+  // Challenge failures are materialised as CHALLENGE_FAILED signals. That
+  // synthetic signal inherits its nature from the challenge type, so a failed
+  // TLS_FINGERPRINT challenge remains TLS-only evidence unless a non-TLS
+  // positive signal is also present.
+  const isSyntheticChallengeFail =
+    challenge !== undefined && challenge.passed === false;
+
+  for (const signal of accepted) {
+    if (computeSignalPoints(signal) <= 0) continue;
+
+    if (TLS_ONLY_SIGNAL_TYPES.has(signal.type)) {
+      hasTls = true;
+      continue;
+    }
+
+    if (isSyntheticChallengeFail && signal.type === "CHALLENGE_FAILED") {
+      if (challenge?.type === "TLS_FINGERPRINT") hasTls = true;
+      else hasNonTls = true;
+      continue;
+    }
+
+    hasNonTls = true;
+  }
+
+  if (challenge && challenge.passed === false) {
+    if (challenge.type === "TLS_FINGERPRINT") hasTls = true;
+    else hasNonTls = true;
+  }
+
+  return hasTls && !hasNonTls;
 }
 
 // ==================================================================
@@ -578,6 +934,55 @@ export class ReputationService {
   // Dashboard: قراءة
   // ================================================================
 
+  /**
+   * يحسب البصمات الملتبسة (مرتبطة بأكثر من هوية جهاز مستقلة) لمجموعة بصمات،
+   * مقصورة على المؤسسة. مصدر دائم — لا يعتمد على حالة Redis.
+   */
+  private async ambiguousFingerprintSet(
+    organizationId: string,
+    fingerprints: ReadonlyArray<string | null | undefined>,
+  ): Promise<Set<string>> {
+    const fps = [
+      ...new Set(fingerprints.filter((f): f is string => Boolean(f))),
+    ];
+    if (fps.length === 0) return new Set();
+
+    const rows = await this.fastify.prisma.reputationEntry.findMany({
+      where: {
+        organizationId,
+        identityType: "DEVICE_ID",
+        deviceId: { not: null },
+        deviceFingerprint: { in: fps },
+      },
+      select: { deviceFingerprint: true, deviceId: true },
+      distinct: ["deviceFingerprint", "deviceId"],
+    });
+
+    const byFingerprint = new Map<string, Set<string>>();
+    for (const row of rows) {
+      if (!row.deviceFingerprint || !row.deviceId) continue;
+      const set = byFingerprint.get(row.deviceFingerprint) ?? new Set<string>();
+      set.add(row.deviceId);
+      byFingerprint.set(row.deviceFingerprint, set);
+    }
+
+    const ambiguous = new Set<string>();
+    for (const [fp, ids] of byFingerprint) {
+      if (ids.size >= 2) ambiguous.add(fp);
+    }
+    return ambiguous;
+  }
+
+  private async toPublicWithAmbiguity(
+    organizationId: string,
+    entry: ReputationEntry,
+  ): Promise<ReputationEntryPublic> {
+    const ambiguous = await this.ambiguousFingerprintSet(organizationId, [
+      entry.deviceFingerprint,
+    ]);
+    return toPublic(entry, ambiguous);
+  }
+
   async list(
     organizationId: string,
     query: ListReputationQuery,
@@ -608,6 +1013,18 @@ export class ReputationService {
               contains: query.search,
               mode: "insensitive",
             },
+          },
+          {
+            identityHash: { contains: query.search, mode: "insensitive" },
+          },
+          {
+            subjectKey: { contains: query.search, mode: "insensitive" },
+          },
+          {
+            deviceId: { contains: query.search, mode: "insensitive" },
+          },
+          {
+            sessionId: { contains: query.search, mode: "insensitive" },
           },
         ],
       });
@@ -664,7 +1081,10 @@ export class ReputationService {
     const totalPages = Math.ceil(total / query.limit);
 
     return {
-      data: rows.map(toPublic),
+      data: toPublicListWithAmbiguity(rows, await this.ambiguousFingerprintSet(
+        organizationId,
+        rows.map((r) => r.deviceFingerprint),
+      )),
       pagination: {
         page: query.page,
         limit: query.limit,
@@ -680,7 +1100,8 @@ export class ReputationService {
     organizationId: string,
     id: string,
   ): Promise<ReputationEntryPublic> {
-    return toPublic(
+    return this.toPublicWithAmbiguity(
+      organizationId,
       await this.findOwned(this.fastify.prisma, organizationId, id),
     );
   }
@@ -814,6 +1235,14 @@ export class ReputationService {
     const outcome = await this.fastify.prisma.$transaction(async (tx) => {
       const entry = await this.findOwned(tx, organizationId, id);
 
+      if (!isIdentityBackedEntry(entry)) {
+        throw new ReputationServiceError(
+          "Legacy IP-only records are read-only history and cannot be manually banned. Target an identity-backed record instead.",
+          409,
+          "LEGACY_IP_ENTRY",
+        );
+      }
+
       if (entry.isAllowlisted) {
         throw new ReputationServiceError(
           "الجهاز ده موثوق (allowlist). ارفع الثقة عنه الأول قبل الحظر",
@@ -849,12 +1278,17 @@ export class ReputationService {
           organizationId,
           type: "NEW_BLOCK",
           title: permanent ? "حظر دائم يدوي" : "حظر مؤقت يدوي",
-          message: `${actor.email ?? "مستخدم"} حظر ${entry.ipAddress}: ${input.reason}`,
+          message: `${actor.email ?? "مستخدم"} حظر ${entryIdentityLabel(entry)}: ${input.reason}`,
           severity: permanent ? 3 : 2,
           metadata: {
             action: "MANUAL_BAN",
             reputationEntryId: id,
-            ipAddress: entry.ipAddress,
+            identityType: entry.identityType,
+            identityHash: entry.identityHash,
+            subjectKey: entry.subjectKey,
+            deviceId: entry.deviceId,
+            sessionId: entry.sessionId,
+            deviceFingerprint: entry.deviceFingerprint,
             banType: input.type,
             bannedUntil: updated.bannedUntil?.toISOString() ?? null,
             reason: input.reason,
@@ -864,7 +1298,10 @@ export class ReputationService {
         },
       });
 
-      return { entry: toPublic(updated), changed: true };
+      return {
+        entry: await this.toPublicWithAmbiguity(organizationId, updated),
+        changed: true,
+      };
     });
 
     if (outcome.changed) {
@@ -886,7 +1323,10 @@ export class ReputationService {
       const entry = await this.findOwned(tx, organizationId, id);
 
       if (entry.banStatus === "NONE" && !input.resetScore) {
-        return { entry: toPublic(entry), changed: false };
+        return {
+        entry: await this.toPublicWithAmbiguity(organizationId, entry),
+        changed: false,
+      };
       }
 
       const updated = await tx.reputationEntry.update({
@@ -913,11 +1353,16 @@ export class ReputationService {
         tx,
         organizationId,
         "تم رفع الحظر",
-        `${actor.email ?? "مستخدم"} رفع الحظر عن ${entry.ipAddress}`,
+        `${actor.email ?? "مستخدم"} رفع الحظر عن ${entryIdentityLabel(entry)}`,
         {
           action: "UNBAN",
           reputationEntryId: id,
-          ipAddress: entry.ipAddress,
+          identityType: entry.identityType,
+          identityHash: entry.identityHash,
+          subjectKey: entry.subjectKey,
+          deviceId: entry.deviceId,
+          sessionId: entry.sessionId,
+          deviceFingerprint: entry.deviceFingerprint,
           previousBanStatus: entry.banStatus,
           resetScore: input.resetScore,
           reason: input.reason ?? null,
@@ -926,7 +1371,10 @@ export class ReputationService {
         },
       );
 
-      return { entry: toPublic(updated), changed: true };
+      return {
+        entry: await this.toPublicWithAmbiguity(organizationId, updated),
+        changed: true,
+      };
     });
 
     if (outcome.changed) {
@@ -945,8 +1393,19 @@ export class ReputationService {
     const outcome = await this.fastify.prisma.$transaction(async (tx) => {
       const entry = await this.findOwned(tx, organizationId, id);
 
+      if (!isIdentityBackedEntry(entry)) {
+        throw new ReputationServiceError(
+          "Legacy IP-only records are read-only history and cannot be added to the allowlist.",
+          409,
+          "LEGACY_IP_ENTRY",
+        );
+      }
+
       if (entry.isAllowlisted === input.enabled) {
-        return { entry: toPublic(entry), changed: false };
+        return {
+        entry: await this.toPublicWithAmbiguity(organizationId, entry),
+        changed: false,
+      };
       }
 
       const updated = await tx.reputationEntry.update({
@@ -967,18 +1426,26 @@ export class ReputationService {
         tx,
         organizationId,
         input.enabled ? "تمت إضافة جهاز موثوق" : "تم إلغاء الثقة في جهاز",
-        `${actor.email ?? "مستخدم"} ${input.enabled ? "وثّق" : "ألغى توثيق"} ${entry.ipAddress}`,
+        `${actor.email ?? "مستخدم"} ${input.enabled ? "وثّق" : "ألغى توثيق"} ${entryIdentityLabel(entry)}`,
         {
           action: input.enabled ? "ALLOWLIST_ON" : "ALLOWLIST_OFF",
           reputationEntryId: id,
-          ipAddress: entry.ipAddress,
+          identityType: entry.identityType,
+          identityHash: entry.identityHash,
+          subjectKey: entry.subjectKey,
+          deviceId: entry.deviceId,
+          sessionId: entry.sessionId,
+          deviceFingerprint: entry.deviceFingerprint,
           reason: input.reason ?? null,
           byUserId: actor.userId,
           byEmail: actor.email ?? null,
         },
       );
 
-      return { entry: toPublic(updated), changed: true };
+      return {
+        entry: await this.toPublicWithAmbiguity(organizationId, updated),
+        changed: true,
+      };
     });
 
     if (outcome.changed) {
@@ -1016,11 +1483,16 @@ export class ReputationService {
         tx,
         organizationId,
         "تم تصفير سمعة جهاز",
-        `${actor.email ?? "مستخدم"} صفّر سمعة ${entry.ipAddress}`,
+        `${actor.email ?? "مستخدم"} صفّر سمعة ${entryIdentityLabel(entry)}`,
         {
           action: "RESET",
           reputationEntryId: id,
-          ipAddress: entry.ipAddress,
+          identityType: entry.identityType,
+          identityHash: entry.identityHash,
+          subjectKey: entry.subjectKey,
+          deviceId: entry.deviceId,
+          sessionId: entry.sessionId,
+          deviceFingerprint: entry.deviceFingerprint,
           scoreBefore: entry.score,
           reason: input.reason ?? null,
           byUserId: actor.userId,
@@ -1028,7 +1500,10 @@ export class ReputationService {
         },
       );
 
-      return { entry: toPublic(updated), changed: true };
+      return {
+        entry: await this.toPublicWithAmbiguity(organizationId, updated),
+        changed: true,
+      };
     });
 
     if (outcome.changed) {
@@ -1048,58 +1523,17 @@ export class ReputationService {
     const db = this.fastify.prisma;
     const now = new Date();
 
-    const ipEntry = await db.reputationEntry.findUnique({
-      where: {
-        organizationId_ipAddress: {
-          organizationId: query.organizationId,
-          ipAddress: query.ipAddress,
-        },
-      },
+    const target = await resolveIdentityTarget(db, query.organizationId, query, {
+      allowCreateSubject: false,
     });
+    let chosen = target.entry;
 
-    const deviceEntry =
-      query.deviceFingerprint && !ipEntry?.isAllowlisted
-        ? await db.reputationEntry.findFirst({
-            where: {
-              organizationId: query.organizationId,
-              deviceFingerprint: query.deviceFingerprint,
-              isAllowlisted: false,
-              ...(ipEntry && { id: { not: ipEntry.id } }),
-            },
-            orderBy: [{ score: "desc" }, { lastSeenAt: "desc" }],
-          })
-        : null;
-
-    let chosen: ReputationEntry | null = ipEntry;
-    let matchedBy: ReputationMatchedBy | null = ipEntry ? "IP" : null;
-
-    if (deviceEntry) {
-      if (!ipEntry) {
-        chosen = deviceEntry;
-        matchedBy = "DEVICE_FINGERPRINT";
-      } else {
-        const ipBan = resolveEffectiveBan(
-          ipEntry.banStatus,
-          ipEntry.bannedUntil,
-          now,
-        );
-        const deviceBan = resolveEffectiveBan(
-          deviceEntry.banStatus,
-          deviceEntry.bannedUntil,
-          now,
-        );
-
-        if (deviceBan.isCurrentlyBanned && !ipBan.isCurrentlyBanned) {
-          chosen = deviceEntry;
-          matchedBy = "DEVICE_FINGERPRINT";
-        }
-      }
-    }
-
-    if (!chosen) {
+    if (!chosen || !isIdentityBackedEntry(chosen)) {
       return {
         found: false,
         matchedBy: null,
+        matchedIdentity: null,
+        subject: null,
         entry: null,
         effective: {
           score: 1,
@@ -1116,6 +1550,21 @@ export class ReputationService {
         },
       };
     }
+
+    const matchedBy = target.matchedBy;
+    const matchedHash = target.matchedHash;
+    const matchedIdentity: ReputationSubjectRef | null =
+      matchedBy && matchedHash && chosen.subjectKey
+        ? {
+            identityType: matchedBy,
+            identityHash: matchedHash,
+            subjectKey: chosen.subjectKey,
+            deviceId: chosen.deviceId ?? null,
+            sessionId: chosen.sessionId ?? null,
+            deviceFingerprint: chosen.deviceFingerprint ?? null,
+            legacyIpOnly: false,
+          }
+        : toSubjectRef(chosen);
 
     if (
       chosen.banStatus === "TEMPORARY" &&
@@ -1153,7 +1602,9 @@ export class ReputationService {
     return {
       found: true,
       matchedBy,
-      entry: toPublic(chosen),
+      matchedIdentity,
+      subject: toSubjectRef(chosen),
+      entry: await this.toPublicWithAmbiguity(query.organizationId, chosen),
       effective: {
         score: effectiveScore,
         scoreBand: getScoreBand(effectiveScore),
@@ -1235,7 +1686,7 @@ export class ReputationService {
     input: ApplyReputationInput,
     cache: Map<string, OrgContext>,
   ): Promise<ApplyReputationResult> {
-    const { organizationId, ipAddress } = input;
+    const { organizationId } = input;
     const nowMs = Date.now();
 
     const ctx = await this.getOrgContext(organizationId, cache);
@@ -1260,15 +1711,22 @@ export class ReputationService {
       : null;
 
     if (idemKey && isFresh(idempotencySeen, idemKey, nowMs)) {
-      const existing = await this.fastify.prisma.reputationEntry.findUnique({
-        where: {
-          organizationId_ipAddress: { organizationId, ipAddress },
-        },
-      });
+      const target = await resolveIdentityTarget(
+        this.fastify.prisma,
+        organizationId,
+        input,
+        { allowCreateSubject: false },
+      );
+      const existing =
+        target.entry && isIdentityBackedEntry(target.entry)
+          ? target.entry
+          : null;
 
       return {
         applied: false,
-        entry: existing ? toPublic(existing) : null,
+        entry: existing
+          ? await this.toPublicWithAmbiguity(organizationId, existing)
+          : null,
         change: null,
       };
     }
@@ -1296,16 +1754,34 @@ export class ReputationService {
     result: ApplyReputationResult;
     marks: Array<{ key: string; expiresAt: number }>;
   }> {
-    const { organizationId, ipAddress } = input;
+    const { organizationId } = input;
     const now = new Date();
     const nowMs = now.getTime();
     const marks: Array<{ key: string; expiresAt: number }> = [];
 
-    const existing = await tx.reputationEntry.findUnique({
-      where: {
-        organizationId_ipAddress: { organizationId, ipAddress },
-      },
+    // Resolve canonical org-scoped identity. No IP fallback, no legacy IP rows,
+    // no shared TLS subject, and no merge of established Device IDs.
+    const target = await resolveIdentityTarget(tx, organizationId, input, {
+      allowCreateSubject: true,
     });
+    if (
+      !target.identityType ||
+      !target.identityHash ||
+      !target.subjectKey ||
+      target.ambiguousFingerprint
+    ) {
+      return {
+        result: { applied: false, entry: null, change: null },
+        marks: [],
+      };
+    }
+    const identityType = target.identityType;
+    const identityHash = target.identityHash;
+    const subjectKey = target.subjectKey;
+    const existing =
+      target.entry && isIdentityBackedEntry(target.entry)
+        ? target.entry
+        : null;
 
     const candidates: SignalInput[] = mergeSignals(input.signals);
 
@@ -1321,9 +1797,18 @@ export class ReputationService {
     const accepted: SignalInput[] = [];
     const dedupedTypes: SignalType[] = [];
 
+    // أدلة الشبكة/الـ IP فقط لا تُعدّل سمعة الجهاز الدائمة ولا تُنشئ حظرًا له.
+    // (حماية إساءة الشبكة المستقلة في الـ Gateway تظل قائمة ومنفصلة.)
+    if (isNetworkOnlyEvidence(candidates, input.challenge)) {
+      return {
+        result: { applied: false, entry: null, change: null },
+        marks: [],
+      };
+    }
+
     for (const signal of candidates) {
       const def: SignalDefinition = SIGNAL_CATALOG[signal.type];
-      const key = `${organizationId}:${ipAddress}:${signal.type}`;
+      const key = `${organizationId}:${subjectKey}:${signal.type}`;
 
       if (def.dedupeWindowSec > 0) {
         if (isFresh(signalSeen, key, nowMs)) {
@@ -1368,7 +1853,7 @@ export class ReputationService {
       return {
         result: {
           applied: true,
-          entry: toPublic(saved),
+          entry: await this.toPublicWithAmbiguity(organizationId, saved),
           change: {
             scoreBefore: existing.score,
             scoreAfter: existing.score,
@@ -1390,27 +1875,11 @@ export class ReputationService {
 
     let scoreBase = 1;
     let failedBase = 0;
-    let inheritedBotnet = false;
     const decay = existing ? computeDecay(existing, now) : null;
 
     if (existing) {
       scoreBase = existing.score - (decay?.scorePoints ?? 0);
       failedBase = decay?.failedAfter ?? existing.failedChecksCount;
-    } else if (input.deviceFingerprint) {
-      const sameDevice = await tx.reputationEntry.findFirst({
-        where: {
-          organizationId,
-          deviceFingerprint: input.deviceFingerprint,
-          isAllowlisted: false,
-          score: { gte: 3 },
-        },
-        orderBy: { score: "desc" },
-      });
-
-      if (sameDevice) {
-        scoreBase = Math.max(1, sameDevice.score - 1);
-        inheritedBotnet = sameDevice.isKnownBotnet;
-      }
     }
 
     const factor = rawBase > 0 ? repeatOffenderFactor(failedBase) : 1;
@@ -1458,17 +1927,30 @@ export class ReputationService {
     const hardLimitHit = accepted.some(
       (s) => s.type === "HARD_LIMIT_EXCEEDED" && computeSignalPoints(s) > 0,
     );
+    const tlsOnlyEvidence = isTlsOnlyEvidence(accepted, input.challenge);
+    // هوية جلسة معزولة لا تتحول تلقائيًا إلى حظر جهاز دائم:
+    // الجلسة ليست جهازًا دائمًا، والحظر الدائم يجب أن يتبع هوية جهاز موثّقة.
+    const sessionOnlySubject = identityType === "SESSION_ID";
 
     if (banStatus !== "PERMANENT" && negativeEvidence) {
-      if (scoreAfter >= policy.permanentBanScore) {
+      // TLS-only evidence may raise score/risk, but must NEVER create a
+      // permanent device ban by itself.
+      if (
+        scoreAfter >= policy.permanentBanScore &&
+        !tlsOnlyEvidence &&
+        !sessionOnlySubject
+      ) {
         banStatus = "PERMANENT";
         bannedUntil = null;
         bannedAt = now;
         banReason = `سمعة حرجة (${scoreAfter}/10): ${reasonText}`;
         isManualBan = false;
       } else if (!isManualBan) {
+        // autoBanAfterFails = 0 means disabled.
         const failTrigger =
-          failedInc > 0 && failedAfter >= policy.autoBanAfterFails;
+          policy.autoBanAfterFails > 0 &&
+          failedInc > 0 &&
+          failedAfter >= policy.autoBanAfterFails;
         const limitTrigger = hardLimitHit && policy.banOnMaxRequests;
 
         if (failTrigger || limitTrigger) {
@@ -1492,10 +1974,26 @@ export class ReputationService {
     const newlyBanned = !wasBanned && banStatus !== "NONE";
 
     const knownBotnet =
-      inheritedBotnet ||
-      (accepted.some((s) => s.type === "KNOWN_BOTNET") && pointsApplied > 0);
+      accepted.some((s) => s.type === "KNOWN_BOTNET") && pointsApplied > 0;
 
     const lastFailedAt = negativeEvidence ? now : (decay?.anchor ?? undefined);
+
+    const identityFields = {
+      identityType,
+      identityHash,
+      subjectKey,
+      deviceId:
+        identityType === "DEVICE_ID"
+          ? identityHash
+          : (input.deviceId ?? existing?.deviceId ?? null),
+      sessionId:
+        identityType === "SESSION_ID"
+          ? identityHash
+          : (input.sessionId ?? existing?.sessionId ?? null),
+      deviceFingerprint:
+        input.deviceFingerprint ??
+        (identityType === "DEVICE_FINGERPRINT" ? identityHash : null),
+    };
 
     const data = {
       score: scoreAfter,
@@ -1511,6 +2009,7 @@ export class ReputationService {
       ...(lastFailedAt && { lastFailedAt }),
       ...(knownBotnet && { isKnownBotnet: true }),
       ...enrichment,
+      ...(existing ? {} : identityFields),
     };
 
     const saved = existing
@@ -1521,13 +2020,25 @@ export class ReputationService {
       : await tx.reputationEntry.create({
           data: {
             organizationId,
-            ipAddress,
+            ipAddress: "",
             firstSeenAt: now,
             ...data,
+            ...identityFields,
           },
         });
 
     await this.logChallenge(tx, input, saved.id);
+
+    const subjectLabel = entryIdentityLabel(identityFields);
+    const subjectMetadata = {
+      reputationEntryId: saved.id,
+      identityType,
+      identityHash,
+      subjectKey,
+      deviceId: identityFields.deviceId,
+      sessionId: identityFields.sessionId,
+      deviceFingerprint: identityFields.deviceFingerprint,
+    };
 
     if (newlyBanned) {
       await tx.notification.create({
@@ -1536,11 +2047,10 @@ export class ReputationService {
           type: "NEW_BLOCK",
           title:
             banStatus === "PERMANENT" ? "حظر دائم تلقائي" : "حظر مؤقت تلقائي",
-          message: `تم حظر ${ipAddress}: ${banReason ?? reasonText}`,
+          message: `تم حظر ${subjectLabel}: ${banReason ?? reasonText}`,
           severity: banStatus === "PERMANENT" ? 4 : 3,
           metadata: {
-            reputationEntryId: saved.id,
-            ipAddress,
+            ...subjectMetadata,
             banType: banStatus,
             bannedUntil: bannedUntil?.toISOString() ?? null,
             score: scoreAfter,
@@ -1555,11 +2065,10 @@ export class ReputationService {
           organizationId,
           type: "CRITICAL_REPUTATION",
           title: "سمعة حرجة لمصدر مشبوه",
-          message: `سمعة ${ipAddress} وصلت ${scoreAfter}/10: ${reasonText}`,
+          message: `سمعة ${subjectLabel} وصلت ${scoreAfter}/10: ${reasonText}`,
           severity: 4,
           metadata: {
-            reputationEntryId: saved.id,
-            ipAddress,
+            ...subjectMetadata,
             score: scoreAfter,
             signals: accepted.map((s) => s.type),
           } as Prisma.InputJsonObject,
@@ -1606,10 +2115,11 @@ export class ReputationService {
   }
 
   private buildEnrichment(input: ApplyReputationInput) {
+    // Identity references are canonical subject attributes, not enrichment
+    // metadata. They are written only when a subject is created so an incoming
+    // request can never merge established Device IDs or attach unrelated
+    // session/fingerprint references to an existing subject.
     return {
-      ...(input.deviceFingerprint && {
-        deviceFingerprint: input.deviceFingerprint,
-      }),
       ...(input.ja3Fingerprint && { ja3Fingerprint: input.ja3Fingerprint }),
       ...(input.ja4Fingerprint && { ja4Fingerprint: input.ja4Fingerprint }),
       ...(input.countryCode && { countryCode: input.countryCode }),
@@ -1650,13 +2160,88 @@ export class ReputationService {
   // Gateway: مزامنة الحظر
   // ================================================================
 
+  /**
+   * مصدر دائم لحالة التباس بصمات الأجهزة.
+   *
+   * البصمة "ملتبسة" = مرتبطة بأكثر من هوية جهاز مستقلة (DEVICE_ID) داخل نفس
+   * المؤسسة. هذه المعلومة مشتقة من PostgreSQL، فهي تنجو من فقدان حالة Redis
+   * بعد إعادة التشغيل، وتسمح للـ Gateway بفرض القرار دون انتظار حركة مرور
+   * جديدة تعيد بناء حالته المحلية.
+   *
+   * لا تُستخدم أبدًا لدمج subjects ولا لنقل سمعة ولا لتخمين ملكية سجلات IP.
+   */
+  async listAmbiguousFingerprintsForGateway(
+    query: GatewayFingerprintAmbiguityQuery,
+  ): Promise<GatewayFingerprintAmbiguityResult> {
+    const serverTime = new Date();
+
+    // أزواج (بصمة، هوية جهاز) متمايزة، مقصورة على subjects من نوع DEVICE_ID.
+    const rows = await this.fastify.prisma.reputationEntry.findMany({
+      where: {
+        organization: { isActive: true },
+        identityType: "DEVICE_ID",
+        deviceId: { not: null },
+        deviceFingerprint: { not: null },
+        ...(query.organizationId && {
+          organizationId: query.organizationId,
+        }),
+      },
+      select: {
+        organizationId: true,
+        deviceFingerprint: true,
+        deviceId: true,
+      },
+      distinct: ["organizationId", "deviceFingerprint", "deviceId"],
+    });
+
+    const byFingerprint = new Map<string, Set<string>>();
+    for (const row of rows) {
+      if (!row.deviceFingerprint || !row.deviceId) continue;
+      const key = `${row.organizationId}\u0000${row.deviceFingerprint}`;
+      const set = byFingerprint.get(key) ?? new Set<string>();
+      set.add(row.deviceId);
+      byFingerprint.set(key, set);
+    }
+
+    const items: FingerprintAmbiguityItem[] = [];
+    for (const [key, deviceIds] of byFingerprint) {
+      if (deviceIds.size < 2) continue;
+      const [organizationId, deviceFingerprint] = key.split("\u0000");
+      if (!organizationId || !deviceFingerprint) continue;
+      items.push({
+        organizationId,
+        deviceFingerprint,
+        distinctDeviceIds: deviceIds.size,
+      });
+    }
+
+    // ترتيب حتمي للاستجابة
+    items.sort(
+      (a, b) =>
+        a.organizationId.localeCompare(b.organizationId) ||
+        a.deviceFingerprint.localeCompare(b.deviceFingerprint),
+    );
+
+    const truncated = items.length > query.limit;
+    return {
+      items: truncated ? items.slice(0, query.limit) : items,
+      truncated,
+      serverTime: serverTime.toISOString(),
+    };
+  }
+
   async listBansForGateway(
     query: GatewayBansQuery,
   ): Promise<GatewayBansListResult> {
     const serverTime = new Date();
 
+    // Identity-backed rows only. Legacy IP-only rows stay readable in the
+    // dashboard but are never converted or synced to Gateway identity bans.
     const where: Prisma.ReputationEntryWhereInput = {
       organization: { isActive: true },
+      identityType: { not: null },
+      identityHash: { not: null },
+      subjectKey: { not: null },
       ...(query.organizationId && {
         organizationId: query.organizationId,
       }),
@@ -1687,7 +2272,9 @@ export class ReputationService {
     const bans: GatewayBanItem[] = page.map((entry) => ({
       id: entry.id,
       organizationId: entry.organizationId,
-      ipAddress: entry.ipAddress,
+      ipAddress: entry.ipAddress || null,
+      deviceId: entry.deviceId ?? null,
+      sessionId: entry.sessionId ?? null,
       deviceFingerprint: entry.deviceFingerprint,
       ja3Fingerprint: entry.ja3Fingerprint,
       ja4Fingerprint: entry.ja4Fingerprint,

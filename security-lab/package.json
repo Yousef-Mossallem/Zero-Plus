@@ -4,6 +4,13 @@
   "type": "module",
   "description": "Isolated local end-to-end validation lab. Test-only dependencies; not part of any deployed service.",
   "scripts": {
+    "e2e": "node scripts/e2e/runner.mjs",
+    "e2e:smoke": "node scripts/e2e/runner.mjs --profile smoke",
+    "e2e:standard": "node scripts/e2e/runner.mjs --profile standard",
+    "e2e:comprehensive": "node scripts/e2e/runner.mjs --profile comprehensive",
+    "e2e:validate": "node scripts/e2e/runner.mjs --validate-config",
+    "e2e:layer1": "node scripts/e2e/runner.mjs --layer 1",
+    "e2e:layer2": "node scripts/e2e/runner.mjs --layer 2",
     "inspect": "node scripts/inspect-state.mjs",
     "provision": "node scripts/provision-org-model.mjs",
     "browser-tracking": "node scripts/browser-tracking.mjs",

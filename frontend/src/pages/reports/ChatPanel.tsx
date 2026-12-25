@@ -3,10 +3,23 @@
 // شات التقارير (مساعد Gemini) → POST /reports/chat
 // مطوّر بأسلوب OrbUI (AiOrb) + affectUI (thinking shimmer, streaming reveal,
 // context source chips, model/tokens metadata, copy reply)
+//
+// يدعم وضعين:
+//   - شات عام عن نشاط المؤسسة (بدون reportId)
+//   - شات مرتبط بتقرير محدد (reportId) — محتوى التقرير مصدر أساسي للإجابة
+// التاريخ يُرسل في الطلب التالي، والرسالة الحالية تُرسل في message فقط.
 // ==================================================================
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, Database, Send, Trash2, User } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Database,
+  FileText,
+  Send,
+  Trash2,
+  User,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useToast } from "../../components/ui/Toast";
@@ -42,6 +55,7 @@ interface RichMessage extends ChatMessage {
     tokensUsed?: number;
     contextUsed?: boolean;
     serverLabel?: string;
+    reportTitle?: string;
   };
 }
 
@@ -55,7 +69,16 @@ function trimHistory(history: ChatMessage[]): ChatMessage[] {
   return out;
 }
 
-export default function ChatPanel({ servers }: { servers: Server[] }) {
+export default function ChatPanel({
+  servers,
+  reportId = null,
+  reportTitle = null,
+}: {
+  servers: Server[];
+  /** ربط المحادثة بتقرير محدد — يُرسل كـ reportId للـ Backend */
+  reportId?: string | null;
+  reportTitle?: string | null;
+}) {
   const { t, i18n } = useTranslation(["reports", "common"]);
   const isAr = i18n.language?.startsWith("ar");
   const toast = useToast();
@@ -72,17 +95,35 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
-  const SUGGESTIONS = [
-    t(
-      "reports:chat.suggestions.weekly",
-      "Summarize the attacks I faced this week",
-    ),
-    t("reports:chat.suggestions.paths", "Which paths are targeted the most?"),
-    t(
-      "reports:chat.suggestions.policies",
-      "What policy changes do you recommend?",
-    ),
-  ];
+  const SUGGESTIONS = reportId
+    ? [
+        t(
+          "reports:chat.reportSuggestions.summary",
+          "Summarize the key findings of this report",
+        ),
+        t(
+          "reports:chat.reportSuggestions.risks",
+          "What are the most important risks in this report?",
+        ),
+        t(
+          "reports:chat.reportSuggestions.actions",
+          "What actions do you recommend based on this report?",
+        ),
+      ]
+    : [
+        t(
+          "reports:chat.suggestions.weekly",
+          "Summarize the attacks I faced this week",
+        ),
+        t(
+          "reports:chat.suggestions.paths",
+          "Which paths are targeted the most?",
+        ),
+        t(
+          "reports:chat.suggestions.policies",
+          "What policy changes do you recommend?",
+        ),
+      ];
 
   const thinkingSteps = isAr ? THINKING_STEPS_AR : THINKING_STEPS_EN;
   const orbState: AiOrbState = sending
@@ -147,19 +188,26 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
     const message = text.trim();
     if (!message || sending) return;
     if (message.length > MAX_MESSAGE) {
-      setError(t("reports:validation.messageTooLong", { max: MAX_MESSAGE }));
+      setError(
+        t("reports:validation.messageTooLong", {
+          max: MAX_MESSAGE,
+          defaultValue: "The message is longer than {{max}} characters",
+        }),
+      );
       return;
     }
 
     setError(null);
     setInput("");
     setStreamingIdx(null);
+    // التاريخ = الرسائل السابقة فقط؛ الرسالة الحالية تُرسل في message
     const history = trimHistory(
       messages.map(({ role, content }) => ({ role, content })),
     );
     const selectedDomain = serverId
       ? servers.find((s) => s.id === serverId)?.domain
       : undefined;
+    const assistantIndex = messages.length + 1;
 
     setMessages((m) => [...m, { role: "user", content: message }]);
     setSending(true);
@@ -170,6 +218,7 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
         messages: history,
         includeContext,
         ...(serverId && { serverId }),
+        ...(reportId && { reportId }),
       });
       const assistantMsg: RichMessage = {
         role: "assistant",
@@ -179,20 +228,39 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
           tokensUsed: res.tokensUsed ?? undefined,
           contextUsed: includeContext,
           serverLabel: selectedDomain,
+          reportTitle: reportId && reportTitle ? reportTitle : undefined,
         },
       };
-      setMessages((m) => {
-        const next = [...m, assistantMsg];
-        revealReply(res.reply, next.length - 1);
-        return next;
-      });
+      setMessages((m) => [...m, assistantMsg]);
+      revealReply(res.reply, assistantIndex);
     } catch (err) {
       const parsed = parseApiError(err);
-      setError(parsed.message);
+      let messageText = parsed.message;
+      if (parsed.code === "REPORT_NOT_READY") {
+        messageText = t(
+          "reports:errors.reportNotReady",
+          "This report is not ready yet. Open it again after generation completes.",
+        );
+      } else if (
+        parsed.code === "RATE_LIMITED" ||
+        parsed.status === 429
+      ) {
+        messageText = t(
+          "reports:errors.rateLimited",
+          "The assistant is busy right now. Please try again in a moment.",
+        );
+      } else if (parsed.code === "TIMEOUT") {
+        messageText = t(
+          "reports:errors.timeout",
+          "The assistant request timed out. Please try again.",
+        );
+      }
+      setError(messageText);
       toast.error(
         t("reports:toast.chatFailed", "The assistant could not answer"),
-        parsed.message,
+        messageText,
       );
+      // نحافظ على كل الرسائل السابقة ونرجّع الرسالة الفاشلة للإدخال
       setMessages((m) => m.slice(0, -1));
       setInput(message);
     } finally {
@@ -202,7 +270,7 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
 
   return (
     <Card
-      className="zp-beam-line flex h-[660px] flex-col overflow-hidden"
+      className="zp-beam-line flex h-[660px] max-h-[calc(100dvh-12rem)] min-h-[420px] flex-col overflow-hidden"
       accent
     >
       {/* ---------- Header ---------- */}
@@ -211,7 +279,9 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
           <AiOrb state={orbState} size="sm" />
           <div>
             <p className="text-sm font-semibold text-white">
-              {t("reports:chat.title", "Security assistant")}
+              {reportId
+                ? t("reports:chat.reportChatTitle", "Ask about this report")
+                : t("reports:chat.title", "Security assistant")}
             </p>
             <p className="text-[11px] text-slate-500">
               {sending
@@ -269,6 +339,21 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
         </div>
       </div>
 
+      {reportId && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-white/6 bg-cyan-500/[0.03] px-5 py-2 text-[11px] text-slate-400">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/25 bg-cyan-500/10 px-2 py-0.5 text-cyan-200">
+            <FileText className="h-3 w-3" />
+            {reportTitle || t("reports:chat.reportContext", "Report")}
+          </span>
+          <span>
+            {t(
+              "reports:chat.reportContextAlways",
+              "The report content is always used as the primary source. The toggle only controls extra 7-day statistics.",
+            )}
+          </span>
+        </div>
+      )}
+
       {/* ---------- Messages ---------- */}
       <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
         {messages.length === 0 ? (
@@ -278,10 +363,16 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
               {t("reports:chat.welcomeTitle", "How can I help?")}
             </p>
             <p className="mt-1 max-w-sm text-sm text-slate-500">
-              {t(
-                "reports:chat.welcomeDesc",
-                "Pick a question or write your own.",
-              )}
+              {reportTitle
+                ? t(
+                    "reports:chat.reportWelcomeDesc",
+                    "Ask anything about “{{title}}”.",
+                    { title: reportTitle },
+                  )
+                : t(
+                    "reports:chat.welcomeDesc",
+                    "Pick a question or write your own.",
+                  )}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               {SUGGESTIONS.map((s) => (
@@ -350,12 +441,18 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
                   {/* affectUI context sources & copy action */}
                   {m.role === "assistant" && !isStreamingThis && (
                     <div className="flex flex-wrap items-center gap-2 px-1 text-[10px] text-slate-500">
+                      {m.meta?.reportTitle && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/25 bg-indigo-500/8 px-2 py-0.5 text-indigo-300/90">
+                          <FileText className="h-2.5 w-2.5" />
+                          {m.meta.reportTitle}
+                        </span>
+                      )}
                       {m.meta?.contextUsed && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/20 bg-cyan-500/8 px-2 py-0.5 text-cyan-300/90">
                           <Database className="h-2.5 w-2.5" />
                           {m.meta.serverLabel
                             ? `${m.meta.serverLabel} · 7d`
-                            : "7d org context"}
+                            : "7d stats"}
                         </span>
                       )}
                       {m.meta?.model && (
@@ -418,7 +515,7 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
       {/* ---------- Input ---------- */}
       <div className="border-t border-white/6 bg-white/[0.015] p-4">
         {error && (
-          <p dir="auto" className="mb-2 text-xs text-rose-400">
+          <p dir="auto" role="alert" className="mb-2 text-xs text-rose-400">
             {error}
           </p>
         )}
@@ -436,10 +533,17 @@ export default function ChatPanel({ servers }: { servers: Server[] }) {
                 void send(input);
               }
             }}
-            placeholder={t(
-              "reports:chat.inputPlaceholder",
-              "Ask anything about your traffic, attacks, IPs or policies…",
-            )}
+            placeholder={
+              reportId
+                ? t(
+                    "reports:chat.reportInputPlaceholder",
+                    "Ask about this report…",
+                  )
+                : t(
+                    "reports:chat.inputPlaceholder",
+                    "Ask anything about your traffic, attacks, IPs or policies…",
+                  )
+            }
             className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-white/10 bg-white/3 px-4 py-2.5 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-500/50 focus:ring-2 focus:ring-cyan-500/20"
           />
           <Button

@@ -103,6 +103,7 @@ const ai = {
 // ======================================================
 
 const clearance = {
+  enabled: envBoolean("CLEARANCE_ENABLED", true),
   secret: envString("CLEARANCE_SECRET", "zeroplusgateway2024secretkey9999"),
   ttlSeconds: envNumber("CLEARANCE_TTL_SECONDS", 1800),
   cookieName: envString("CLEARANCE_COOKIE_NAME", "__zp_clearance"),

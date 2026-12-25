@@ -212,9 +212,9 @@ class AnomalyDetector(BaseOnlineModel):
         if not math.isfinite(raw):
             raw = 0.0
 
-        # Update calibration stats (read-path safe; does not train trees)
-        self._update_calibration(raw)
-
+        # Scoring is read-only: calibration stats are updated on the learn path
+        # (see _learn_impl) so scoring twice or restoring from a serialized
+        # state cannot change the score for identical model state.
         norm = self._normalize_raw(raw)
         self._last_norm_score = norm
 
@@ -247,29 +247,27 @@ class AnomalyDetector(BaseOnlineModel):
         """
         Map raw HST score → [0, 1].
 
-        Strategy:
-          1) scale by running max (primary)
-          2) blend with a soft z-style term from EMA so early traffic is not all ~1.0
-        """
-        if self._raw_max <= 0:
-            return 0.0
+        Strategy: centre on the running EMA and scale by the running spread
+        so in-distribution traffic maps near 0 (ALLOW range) while traffic
+        well above the learned mean climbs toward 1.
 
-        by_max = raw / self._raw_max
-        by_max = _clip01(by_max)
+        The mapping is a pure function of (raw, running EMA, running EMA of
+        squares): scoring the same raw value twice yields the same result, and
+        a detector restored from a serialized state reproduces the score of
+        the original for identical calibration state.
+        """
+        if self._raw_max <= 0 or self._raw_count <= 0:
+            return 0.0
 
         # variance proxy from EMA
         var = max(0.0, self._raw_ema_sq - self._raw_ema * self._raw_ema)
         std = math.sqrt(var) if var > 0 else 0.0
-        if std > 1e-9:
-            z = (raw - self._raw_ema) / (3.0 * std)  # ~3σ soft
-            by_z = _clip01(0.5 + 0.5 * z)
-        else:
-            by_z = by_max
-
-        # Early life: trust by_max less until we have samples
-        warm = min(1.0, self._raw_count / 50.0)
-        blended = (1.0 - warm) * by_max + warm * (0.65 * by_max + 0.35 * by_z)
-        return _clip01(blended)
+        # Floor the spread so a very stable calibration does not turn tiny
+        # raw fluctuations into extreme z-scores.
+        spread = max(std, 0.02)
+        z = (raw - self._raw_ema) / spread
+        # ema → 0.10, +1σ → 0.35, +1.4σ → 0.45 (medium), +2.6σ → 0.75 (high)
+        return _clip01(0.10 + 0.25 * z)
 
     # ------------------------------------------------------------------
     # Learn (with anti-poisoning gate)
@@ -317,6 +315,14 @@ class AnomalyDetector(BaseOnlineModel):
         self._applied_learns += 1
         self.meta.extra["applied_learns"] = self._applied_learns
         self.meta.extra["last_learn_skip_reason"] = reason
+        # Calibration of the raw HST score lives on the learn path: accepted
+        # training samples (not every scored request) define normality.
+        try:
+            raw_after = float(self._algorithm.score_one(features))
+            if math.isfinite(raw_after):
+                self._update_calibration(raw_after)
+        except Exception:  # pragma: no cover - calibration must never break learning
+            pass
 
     def learn_one(self, features: Mapping[str, Any]) -> LearnResult:
         """

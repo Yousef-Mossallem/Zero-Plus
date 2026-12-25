@@ -83,6 +83,18 @@ export const gatewayEventSchema = z.object({
   userAgent: z.string().trim().max(1024).optional(),
   referer: z.string().trim().max(2048).optional(),
   requestId: z.string().trim().max(128).optional(),
+  host: z.string().trim().max(255).optional(),
+
+  // الهوية — digests فقط (لا توكنات خام). IP يبقى بيانات شبكة وصفية.
+  deviceId: z.string().trim().max(128).optional(),
+  sessionId: z.string().trim().max(128).optional(),
+  deviceFingerprint: z.string().trim().max(512).optional(),
+  // JA3/JA4 = دليل داعم فقط، لا هوية ولا طبقة حظر.
+  // Real JA3 strings from modern browsers exceed 128 chars (Chrome ≈151),
+  // and the Gateway's own FP_RE accepts up to 512. Keeping 128 here made the
+  // Backend reject — and silently drop — every event from a real TLS client.
+  ja3Fingerprint: z.string().trim().max(512).optional(),
+  ja4Fingerprint: z.string().trim().max(512).optional(),
 
   // المخاطر والقرار
   riskScore: z.number().int().min(0).max(100),

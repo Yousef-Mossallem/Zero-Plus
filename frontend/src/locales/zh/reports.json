@@ -13,6 +13,18 @@
     "empty": {
       "title": "未找到报告",
       "description": "创建您的首份报告以获取流量的人工智能分析。"
+    },
+    "createdFrom": "创建起始时间",
+    "createdTo": "创建截止时间",
+    "inProgressHint": "生成中的报告会自动更新",
+    "sort": {
+      "createdAt": "排序：创建时间",
+      "updatedAt": "排序：更新时间",
+      "periodStart": "排序：周期开始",
+      "status": "排序：状态",
+      "type": "排序：类型",
+      "desc": "最新优先",
+      "asc": "最早优先"
     }
   },
   "status": {
@@ -24,7 +36,8 @@
   "types": {
     "PERIODIC": "定期报告",
     "INCIDENT": "事件分析",
-    "ON_DEMAND": "按需生成"
+    "ON_DEMAND": "按需生成",
+    "STATISTICS": "统计报告"
   },
   "modal": {
     "title": "新建报告",
@@ -45,7 +58,18 @@
       "h24": "最近 24 小时",
       "d7": "最近 7 天",
       "d30": "最近 30 天"
-    }
+    },
+    "serverHint": "留空表示整个组织",
+    "allOrganization": "整个组织",
+    "language": "报告语言",
+    "languages": {
+      "ar": "阿拉伯语",
+      "en": "英语"
+    },
+    "includeBehavior": "包含行为数据",
+    "includeBehaviorHint": "在跟踪可用时添加汇总行为分析。需要 behavior:view 权限。",
+    "behaviorOn": "已请求行为数据",
+    "behaviorOff": "未请求行为数据"
   },
   "drawer": {
     "title": "报告详情",
@@ -61,7 +85,41 @@
     "executiveSummary": "执行摘要",
     "deleteReport": "删除报告",
     "deleteConfirmTitle": "删除报告？",
-    "deleteConfirmDesc": "确定要永久删除“{{title}}”吗？此操作不可逆。"
+    "deleteConfirmDesc": "确定要永久删除“{{title}}”吗？此操作不可逆。",
+    "source": "来源",
+    "language": "语言",
+    "modelUsed": "模型",
+    "duration": "耗时",
+    "generatedBy": "生成方式",
+    "promptVersion": "提示词版本",
+    "knowledgeBaseVersion": "知识库版本",
+    "contextSchemaVersion": "上下文模式版本",
+    "contextEstimatedTokens": "预计上下文 Token",
+    "contextMaxTokens": "上下文最大 Token",
+    "contextWithinBudget": "上下文在预算内",
+    "behaviorState": "行为数据状态",
+    "includesBehaviorData": "包含行为数据",
+    "cacheMode": "缓存模式",
+    "finishReason": "结束原因",
+    "behaviorLabel": "行为数据",
+    "failedHelp": "目前没有自动重试。您可以在需要时创建新报告。",
+    "errorCode": "错误代码",
+    "errorStage": "阶段",
+    "errorRetryable": "可重试",
+    "errorDetails": "错误详情",
+    "technicalDetails": "技术详情",
+    "sufficiency": "数据充足性",
+    "usage": "Token 使用情况",
+    "grounding": "事实依据校验",
+    "dataQuality": "数据质量",
+    "billing": "计费",
+    "weekly": "每周计划",
+    "errorMetadata": "错误元数据",
+    "rawMetadata": "原始元数据",
+    "noTechnicalDetails": "暂无更多技术详情。",
+    "noContent": "此报告没有内容。",
+    "askAi": "向助手询问此报告",
+    "deleteDisabledGenerating": "报告生成期间无法删除。"
   },
   "chat": {
     "title": "安全助手",
@@ -79,7 +137,18 @@
       "weekly": "总结本周遭遇的攻击情况",
       "paths": "哪些路径被攻击最频繁？",
       "policies": "您建议对防护策略进行哪些调整？"
-    }
+    },
+    "reportChatTitle": "询问此报告",
+    "reportSuggestions": {
+      "summary": "总结此报告的关键发现",
+      "risks": "此报告中最重要的风险是什么？",
+      "actions": "根据此报告您推荐采取哪些行动？"
+    },
+    "reportContext": "报告",
+    "reportContextAlways": "报告内容始终作为主要来源使用。开关仅控制是否附加近 7 天统计数据。",
+    "reportWelcomeDesc": "可以询问关于“{{title}}”的任何问题。",
+    "reportInputPlaceholder": "询问关于此报告的问题…",
+    "drawerSubtitle": "由 Gemini 提供支持 · 您的数据仅保留在您的组织内"
   },
   "card": {
     "events": "{{count}} 次事件",
@@ -102,6 +171,25 @@
     "maxPast": "不可查询超过 365 天前的数据",
     "titleLength": "标题长度需在 3 至 200 个字符之间",
     "eventIdInvalid": "请输入合法的事件 ID (UUID)",
-    "messageTooLong": "消息长度超过限制（最多 {{max}} 字符）"
+    "messageTooLong": "消息长度超过限制（最多 {{max}} 字符）",
+    "dateRangeInvalid": "开始日期必须早于结束日期。"
+  },
+  "source": {
+    "MANUAL": "手动",
+    "WEEKLY_AUTOMATIC": "每周自动"
+  },
+  "common": {
+    "yes": "是",
+    "no": "否"
+  },
+  "errors": {
+    "concurrencyLimit": "已达到同时生成报告的最大数量，请稍后再试。",
+    "budgetExceeded": "可用的每月 AI 预算不足以生成此报告。",
+    "budgetRemaining": "剩余：${{amount}}",
+    "budgetRequired": "需要：${{amount}}",
+    "forbidden": "您没有执行此操作的权限。",
+    "reportNotReady": "此报告尚未就绪。请在生成完成后重新打开。",
+    "rateLimited": "助手当前繁忙，请稍后再试。",
+    "timeout": "助手请求超时，请重试。"
   }
 }

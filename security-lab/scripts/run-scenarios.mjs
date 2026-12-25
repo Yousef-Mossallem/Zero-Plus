@@ -6,37 +6,33 @@ import path from "node:path";
 import http from "node:http";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import {
+  ROOT as LAB_ROOT,
+  LAB_HOST,
+  BACKEND_URL,
+  GATEWAY_URL,
+  NGINX_URL,
+  gwEnv,
+  backendEnv,
+  ORG_ID,
+  redisCli,
+  redisScan,
+} from "./policy.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, "../..");
+const ROOT = LAB_ROOT;
 const RESULTS_DIR = path.join(ROOT, "security-lab/results");
 
 const phaseArg = process.argv[2] || "disabled"; // "disabled" | "enabled"
 const samplesArg = Number(process.argv[3] || 5); // repeated requests per scenario
 const THROUGH_NGINX = process.env.LAB_BYPASS_NGINX !== "1";
-
-function loadEnv(filePath) {
-  const out = {};
-  if (!fs.existsSync(filePath)) return out;
-  for (const line of fs.readFileSync(filePath, "utf8").split(/\r?\n/)) {
-    const t = line.trim();
-    if (!t || t.startsWith("#")) continue;
-    const eq = t.indexOf("=");
-    if (eq < 0) continue;
-    out[t.slice(0, eq).trim()] = t.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
-  }
-  return out;
-}
-
-const gwEnv = loadEnv(path.join(ROOT, "gateway/.env"));
-const backendEnv = loadEnv(path.join(ROOT, "backend/.env"));
-const labState = JSON.parse(fs.readFileSync(path.join(ROOT, "security-lab/config/.lab-state.json"), "utf8"));
 const scenariosConfig = JSON.parse(fs.readFileSync(path.join(ROOT, "security-lab/config/scenarios.json"), "utf8"));
 
-const BASE_URL = THROUGH_NGINX ? "http://127.0.0.1" : "http://127.0.0.1:3000";
-const GATEWAY_INTERNAL = "http://127.0.0.1:3000";
-const BACKEND_URL = "http://127.0.0.1:4000";
-const DOMAIN = labState.domain;
+// This legacy probe client speaks plain HTTP; keep the configured host/port
+// but downgrade the scheme for the port-80 Nginx listener.
+const BASE_URL = THROUGH_NGINX ? NGINX_URL.replace(/^https:/, "http:") : GATEWAY_URL;
+const GATEWAY_INTERNAL = GATEWAY_URL;
+const DOMAIN = LAB_HOST;
 const GW_KEY = gwEnv.GATEWAY_INTERNAL_SECRET || backendEnv.GATEWAY_SECRET;
 
 function percentile(sorted, p) {
@@ -86,16 +82,18 @@ async function fetchBenchmarkRecords() {
 }
 
 async function flushRedisRateLimitsAndBans() {
-  const { execSync } = await import("node:child_process");
-  // Remove only transient test keys without wiping AI provisioning state
+  // Remove only transient test keys belonging to the current lab organization.
+  if (!ORG_ID) return;
   try {
-    const out = execSync(
-      'docker exec zeroplus-redis redis-cli --scan --pattern "zp:gw:*"',
-      { encoding: "utf8" },
+    const keys = redisScan("zp:gw:*").filter(
+      (k) => k.includes(ORG_ID) && /rl:|rate:|ban:|chal:/i.test(k),
     );
-    const keys = out.split(/\r?\n/).filter((k) => /rl:|rate:|ban:|chal:/i.test(k));
     for (const k of keys) {
-      execSync(`docker exec zeroplus-redis redis-cli DEL "${k}"`, { stdio: "ignore" });
+      try {
+        redisCli(`DEL "${k}"`);
+      } catch {
+        // ignore individual key deletion failures
+      }
     }
   } catch {
     // ignore

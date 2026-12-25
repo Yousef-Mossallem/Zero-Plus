@@ -5,31 +5,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { AI_URL, ORG_ID, aiEnv, backendEnv } from "./policy.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
 
-function loadEnv(filePath) {
-  const out = {};
-  if (!fs.existsSync(filePath)) return out;
-  for (const line of fs.readFileSync(filePath, "utf8").split(/\r?\n/)) {
-    const t = line.trim();
-    if (!t || t.startsWith("#")) continue;
-    const eq = t.indexOf("=");
-    if (eq < 0) continue;
-    out[t.slice(0, eq).trim()] = t.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
-  }
-  return out;
+if (!ORG_ID) {
+  console.error("No lab organization in run state. Run `npm run e2e` first or set up the lab state file.");
+  process.exit(1);
 }
-
-const aiEnv = loadEnv(path.join(ROOT, "ai-service/.env"));
-const backendEnv = loadEnv(path.join(ROOT, "backend/.env"));
-const labState = JSON.parse(
-  fs.readFileSync(path.join(ROOT, "security-lab/config/.lab-state.json"), "utf8"),
-);
-
-const AI_URL = "http://127.0.0.1:8001";
-const ORG_ID = labState.orgId;
 const SIZE = process.argv[2] || "medium";
 const adminKey = aiEnv.ADMIN_API_KEY || backendEnv.AI_ADMIN_API_KEY;
 const H = { "Content-Type": "application/json", "X-Admin-Key": adminKey };

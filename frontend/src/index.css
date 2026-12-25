@@ -744,6 +744,16 @@ html[dir="rtl"] .zp-anim-bar {
 
 .eyt-ball[data-poke]:active { scale: 0.96; transition-duration: 160ms; transition-timing-function: ease; }
 
+/* small inline EyeTracker mark inside the assistant UI: let the
+   component size itself to the Size knob instead of the 200px stage */
+.zp-assistant-eyt .eyt {
+  width: auto;
+  height: auto;
+  display: inline-grid;
+}
+
+.zp-assistant-eyt .eyt-ball { display: block; }
+
 .eyt-say {
   position: absolute;
   left: calc(50% + var(--eyt-size, 100px) * 0.36);

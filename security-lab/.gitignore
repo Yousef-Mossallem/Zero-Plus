@@ -1,0 +1,17 @@
+# Local E2E lab environment file — may contain credentials, tokens, or DB URLs.
+.env
+.env.local
+.env.*.local
+
+# Run-state files carrying owner JWTs and clearance tokens.
+config/.*-state.json
+config/.e2e-state.json
+
+# E2E run artifacts (one directory per unique run id); keep only the placeholder.
+results/*
+!results/.gitkeep
+
+# Test-only dependencies (Playwright) and editor/OS noise.
+node_modules/
+.DS_Store
+Thumbs.db
